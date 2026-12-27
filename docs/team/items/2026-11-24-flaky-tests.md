@@ -54,6 +54,13 @@ after a style load, native heap about 25 MB, the map goes on drawing). Runs 5179
 (51813602281). Cause inside MapLibre not known, phones not checked for it. Nothing loosened.
 Also NewcomerE2ETest, run 51926412998 (std::bad_alloc with native 64 MB, 1116 MB free, no memory pressure).
 
+CorePlanE2ETest#losGehtsInMyRoutesStartsTheTourOnThatRoute, run 52018361727 (5e3cee4d4), „the place's menu stands, the map moved for
+it“: a fault of the app, not a short wait. MapLibre loses a frame (std::bad_alloc) and the camera move stops part way (1338 of 1358 px
+for 15 s). Shown on GitHub 2026-12-27 with a throwaway probe (a 638 px move, the pin appears 150 ms into it, 10 app starts each,
+bad_alloc in every start): 5e3cee4d4 stopped 2 of 10 times, at 342 and 460 px, and one more frame brought the map home (run
+52030243914); with fix/lost-map-frame 5b5281765 0 of 10 (run 52030256865). That the red run was this same loss is inferred: its
+logcat shows only the first bad_alloc of the process. A small number, but it fits the mechanism.
+
 ## Real, not flaky
 areas-smoke „while built … left“ (neighbour request) · areas/parity „2 h 15 min“ line break · GermanScreenshotTest
 2026-12-04 (text change) · web-build „app changed since the web mirror was checked“ (parity, real) · CorePoiTapE2ETest ·

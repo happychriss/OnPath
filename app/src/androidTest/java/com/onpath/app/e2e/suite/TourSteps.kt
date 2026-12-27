@@ -32,6 +32,7 @@ import com.onpath.strings.routes_unfinished_continue
 import com.onpath.strings.routes_unfinished_title
 import com.onpath.strings.suggest_ui_from_here
 import com.onpath.strings.suggest_ui_take
+import com.onpath.strings.suggest_ui_time_more
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -83,6 +84,11 @@ class TourSteps(private val h: E2EBase.Hands, private val n: NewcomerSteps) {
         h.clickText(Txt.s(Res.string.suggest_ui_from_here))
         h.waitUntil("the wish sheet", 10_000) { read { it.suggest.wishOpen } }
         h.shot("flow1-roundtrip-wish")
+        // a search needs a length or a time (owner 2026-12-13): the first + on the time = etwa 2 h
+        val more = h.findFresh(By.desc(Txt.s(Res.string.suggest_ui_time_more)), 5_000)
+        assertNotNull("+ on the time in the wish sheet", more)
+        more!!.click()
+        h.waitUntil("a time is set", 5_000) { read { (it.suggest.wish?.hours ?: 0.0) > 0.0 } }
         h.clickText(Txt.s(Res.string.common_ok))
         h.waitProgressing("the suggestions (cards) – phase ${read { it.suggest.phase }}", { h.mapLoadProgress() to read { it.suggest.phase to it.suggest.notes } }, hardMs = 6 * 60_000L, expectedMs = 50_000L,
             onTimeout = { h.shot("flow1-roundtrip-no-cards"); "notes ${read { it.suggest.notes }} – ${h.state()}" }) {
