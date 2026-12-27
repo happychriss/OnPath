@@ -363,7 +363,7 @@ class MapDataFlow(
         }
         val here = first || job?.why == com.onpath.app.cells.CellWhy.HERE
         val many = key == "modal" && multiDayModal; val route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size
-        val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, if (ownFirst.waiting) 0L else MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status, around), whole = if (route && !many) background.amount() else null) }
+        val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, if (ownFirst.waiting) 0L else MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status, around), whole = if (route) background.amount() else null) }
             ?.copy(here = here, firstMap = first && why && !host.startWaits, stoppable = key == "modal" && !many && MapLoadWait.stoppable(job, waypoints.isNotEmpty(), recState.value != null || host.startWaits), asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = route).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
         if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false; ownFirst.done(); placeLoad.kept() } // everything waited for is there
         return readyHold.next(ui, now, cells.generation.value)

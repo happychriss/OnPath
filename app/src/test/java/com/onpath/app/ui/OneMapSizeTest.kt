@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -152,6 +153,53 @@ class OneMapSizeTest {
         sizes((b.areas + b.packages).associateWith(b::size))
         assertNotNull(window())
         same("all are known", ((b.real + mb - 1) / mb).toInt())
+    }
+
+    /**
+     * What stands there is what loads. Pixel 7, 2026-12-27: 505 MB came evenly, but from the half on the window said „dauert etwas
+     * länger…“ – its time counted the route's own areas only, those beside it load in between. And a trip's window counts every day that loads.
+     */
+    @Test fun theTimeAndATripCountAllThatLoads() {
+        val data = AppViewModel(RuntimeEnvironment.getApplication()).also { vm = it }.mapData
+        data.viewWithoutDetail = true
+        val t = Trip(8.7)
+        sizes((t.areas + t.packages).associateWith(t::size))
+        data.routeComputed(t.line, null, t.line.last(), Activity.BIKE_TREKKING)
+        data.answerRouteAsk(true)
+        routing.status!!.names.let { n -> field<MutableMap<String, Long>>(routing, "sizes").putAll(n.associateWith { mb }) }
+        state(t.packages) { CellState.Ready("v") }
+        // one area after the other in the order of the route, 11 MB in a second
+        val all = t.areas.sumOf(t::size)
+        val need = (all / (11 * mb)).toInt()
+        var before = Int.MAX_VALUE
+        for (s in 0..need) {
+            var left = s * 11 * mb
+            for (c in t.areas) {
+                val got = left.coerceIn(0, t.size(c)); left -= got
+                state(listOf(c)) { if (got >= t.size(c)) CellState.Downloaded else if (got > 0) CellState.Downloading(got, t.size(c)) else CellState.Queued(1, 0) }
+            }
+            val ui = data.mapLoadUi(cells.states.value, s * 1_000L)!!
+            assertNull("second $s of $need, ${ui.count}", ui.line)
+            val says = ui.secondsLeft ?: continue
+            assertTrue("second $s of $need: says $says s", says >= need - s)
+            assertTrue("it only counts down: $before, $says", says <= before)
+            before = says
+        }
+        assertTrue("a time was said", before < Int.MAX_VALUE)
+        data.cancelLoadModal()
+        state(t.areas) { CellState.Ready("v") }
+
+        // a trip: its first day opened, the other days load behind the window
+        val trip = Trip(20.0)
+        val day = trip.areas.take(6)
+        sizes((trip.areas + trip.packages).associateWith(trip::size))
+        data.loadTourMaps(day, trip.areas - day.toSet(), trip.line.take(60), trip.line)
+        state(trip.packages) { CellState.Requested }
+        val ui = data.mapLoadUi(cells.states.value, 200_000L)!!
+        assertTrue("the trip's window", ui.multiDay)
+        val whole = data.background.amount()!!
+        assertTrue("all days: $whole", whole.known >= (trip.areas + trip.packages).sumOf(trip::size))
+        assertEquals(whole, ui.amount)
     }
 
     private companion object { /** The routing data of a trip, all of its parts. */ const val ROUTING = 30L * 1_048_576 }

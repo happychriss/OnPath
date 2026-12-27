@@ -56,9 +56,7 @@ class MapWaitCountTest {
             val ui = w.update(all, states(t / 40, 16), emptyMap(), null, null, t * 1000L)!!
             assertNull("second $t: ${ui.line}", ui.line)
         }
-    }
-
-    @Test fun oneAreaWithoutAServerEstimatePromisesNoThreeMinutes() {
+        // nor for one area without a server estimate
         val ui = MapWait().update(all.take(1), mapOf(all[0] to CellState.Requested), emptyMap(), null, null, 0)!!
         assertNull(ui.secondsLeft)
     }
