@@ -501,6 +501,8 @@ export class MapAreas {
     this.show();
     this.rested(); // „Nur Übersichtskarte“ where the map rests now
   }
+  /** The grey „Karte geladen“ goes once the map is touched (the app's MapBackgroundState.touched). */
+  backgroundSeen() { this.background = []; this.show(); }
   /** The sign's tap: the window comes back for the same areas (the app's sign opens the progress window). */
   reopen() { if (this.job) { this.handedOver = false; this.hidden = false; this.show(); } }
   /** The background areas' sign: one state per area (requested, queued, building, ready, failed, offline, server), and

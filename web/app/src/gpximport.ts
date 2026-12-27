@@ -17,7 +17,7 @@ import { profileSvg } from './profile';
 import './gpximport.css';
 import { elapsed } from './msgcard';
 import { t, tp, distance, number } from './i18n';
-import { keepUnder, readUnder } from './trackunder';
+import { keepUnder, openKey, readUnder } from './trackunder';
 import { TRACK_UNDER, TRACK_DEV } from './trackcolours';
 import * as maplibre from 'maplibre-gl';
 
@@ -58,6 +58,8 @@ export interface GpxHost {
   routeShown?(on: boolean): void;
   /** The track came, went or was switched on / off (main.ts: the eye's menu). */
   trackShown?(): void;
+  /** The track under the plan was taken away with ✕ (main.ts notes it in the folder's draft). */
+  trackTakenAway?(): void;
   /** The deviation list in the sheet (#gpxDevs) changed – the sheet's „how it is routed“ group shows / hides with it. */
   propsChanged?(): void;
 }
@@ -243,15 +245,19 @@ export function setupGpxImport(h: GpxHost) {
   /** The track's points in order (segments joined). */
   const line = (tr: Track): LatLon[] => tr.segments.flat().map(([la, lo]) => [la, lo] as LatLon);
 
-  function show(t: Track, asUnder = false) {
+  /** [keptId]: the track comes back from this browser (else a track under a plan is kept from now on); [fit]: the camera shows it whole. */
+  function show(t: Track, asUnder = false, keptId: string | null = null, fit = true) {
     shown = t;
     under = asUnder; devs = null; hidden = false;
+    keptAs = keptId;
+    if (under && !keptAs) { keptAs = openKey(); void keepUnder(keptAs, t); }
     setVisible(true);
-    if (!ensureLayers()) { h.map.once('idle', () => { if (shown === t) show(t); }); }
+    // a page that just opened: the style is not there yet – the lines follow, the rest stands
+    if (!ensureLayers()) h.map.once('idle', () => { if (shown === t && ensureLayers()) { drawTrack(t); setVisible(!hidden); } });
     startTrim(t);
     drawTrack(t);
     const pts: LatLon[] = [...t.segments.flat().map(([la, lo]) => [la, lo] as LatLon), ...t.waypoints.map((w) => [w.lat, w.lon] as LatLon)];
-    if (pts.length) {
+    if (fit && pts.length) {
       const w = Math.min(...pts.map((p) => p[1])), e = Math.max(...pts.map((p) => p[1]));
       const s = Math.min(...pts.map((p) => p[0])), n = Math.max(...pts.map((p) => p[0]));
       h.map.fitBounds([[w, s], [e, n]], { padding: h.fitPadding(), maxZoom: 15, duration: 0 });
@@ -395,7 +401,7 @@ export function setupGpxImport(h: GpxHost) {
 
   function close() {
     stopTrim();
-    shown = null; under = false; devs = null; savedFor = null;
+    shown = null; under = false; devs = null; keptAs = null;
     devList(null);
     if (!routeOn) setRoute(true);
     (h.map.getSource('gpx-track') as GeoJSONSource | undefined)?.setData(empty());
@@ -412,8 +418,8 @@ export function setupGpxImport(h: GpxHost) {
   let routeOn = true;
   /** The deviation list shows all rows (after „Alle N anzeigen“, until the next plan). */
   let devsAll = false;
-  /** The saved plan this track is kept with (trackunder.ts), once saved. */
-  let savedFor: string | null = null;
+  /** The key this track under a plan is kept with in this browser (trackunder.ts): the saved plan's id, before a save its own. */
+  let keptAs: string | null = null;
   function setVisible(on: boolean) {
     hidden = !on;
     for (const id of ['gpx-track-casing', 'gpx-track', 'gpx-waypoints']) if (h.map.getLayer(id)) h.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
@@ -445,7 +451,7 @@ export function setupGpxImport(h: GpxHost) {
       ${t.note ? `<div class="infoline">${esc(t.note)}</div>` : ''}
       ${t.skippedNote ? `<div class="infoline">${esc(t.skippedNote)}</div>` : ''}`;
     sheet.prepend(b);
-    b.querySelector<HTMLButtonElement>('#closeTrack')!.onclick = close;
+    b.querySelector<HTMLButtonElement>('#closeTrack')!.onclick = () => { close(); h.trackTakenAway?.(); };
     field();
   }
 
@@ -530,17 +536,15 @@ export function setupGpxImport(h: GpxHost) {
 
   /** Keeps the track with the saved plan [id] in this browser (only a track under a plan; once per plan). */
   async function saved(id: string) {
-    if (!shown || !under || savedFor === id) return;
-    savedFor = id;
+    if (!shown || !under || keptAs === id) return;
+    keptAs = id;
     await keepUnder(id, shown);
   }
 
-  /** A saved plan opened here: its track comes back grey under it when one is kept. */
-  async function reopen(id: string) {
+  /** A plan opened here again (a saved one, or the open one after a reload): its track comes back grey under it when one is kept as [id]. */
+  async function reopen(id: string, fit = true) {
     const tr = await readUnder<Track>(id);
-    if (!tr) return;
-    show(tr, true);
-    savedFor = id;
+    if (tr) show(tr, true, id, fit);
   }
 
   /** The app's TrackPanel: name + Close, distance and time, climb, the grey lines, the profile, the two ways on. */
@@ -650,7 +654,7 @@ export function setupGpxImport(h: GpxHost) {
   const pick = () => input.click();
   /** A synced track from My routes (GPX text from the engine), shown like an imported file – not kept again. */
   const showGpx = (text: string, name: string) => importFile(new File([text], name + '.gpx'), false);
-  return { importFile, pick, close, showGpx, planShown, saved, reopen, trackOn: () => !hidden, setTrack: setVisible, get shown() { return shown; }, get under() { return under; } };
+  return { importFile, pick, close, showGpx, planShown, saved, reopen, trackOn: () => !hidden, setTrack: setVisible, get shown() { return shown; }, get under() { return under; }, get kept() { return under ? keptAs : null; } };
 }
 
 /** The modal "Planning a route from the tour…" box with a spinner and Cancel (the app's PlanFromTrackDialog). */

@@ -83,6 +83,36 @@ for (const way of ['file', 'synced']) {
       `${way}, ${label}: Space held hides the route, never the track (${JSON.stringify({ before: before.shown, held, after })})`);
     check(after.route, `${way}, ${label}: let go, the route is back`);
   }
+  // a reload keeps the plan – and the track under it with the eye's menu to compare them (Chriss 2026-12-27: after the
+  // import of a long GPX the choice „Geplanter Weg / GPX-Track“ was gone), saved or not; ✕ stays ✕
+  const reload = async () => {
+    await page.reload();
+    await page.waitForFunction(() => document.body.dataset.draft === 'done', null, { timeout: 60_000 }).catch(() => {});
+    await planned(page);
+  };
+  const menuThere = async () => {
+    await page.click('#eye');
+    const there = await page.waitForSelector('#eyeMenu #eyeTrack', { timeout: 3_000 }).then(() => true, () => false);
+    if (there) await page.keyboard.press('Escape'); else await page.click('#eye'); // no menu: the click switched the route off
+    return there;
+  };
+  const red = () => page.evaluate(() => (window.__gpx.under ? !document.getElementById('gpxDevs').hidden : false));
+  await reload();
+  s = await track(page);
+  check(visible(s) && await menuThere(), `${way}, saved: after a reload the track lies under its plan, the eye has its menu (${JSON.stringify(s)})`);
+  check(await red(), `${way}, saved: after a reload the comparison (how far the plan follows the track) is there`);
+  await page.click('#closeTrack');
+  await page.waitForTimeout(1000); // stays off: the draft notes it
+  await reload();
+  s = await track(page);
+  check(!s.bar && s.lines === 0, `${way}: a track taken away with ✕ stays away after a reload (${JSON.stringify(s)})`);
+  if (way === 'file') {
+    await replacing(page, () => page.setInputFiles('#gpxFile', gpx));
+    await planned(page);
+    await reload();
+    s = await track(page);
+    check(visible(s) && await menuThere(), `never saved: after a reload the track lies under its plan, the eye has its menu (${JSON.stringify(s)})`);
+  }
   await page.close();
 }
 
