@@ -29,7 +29,7 @@ object TurnArrowLayer {
     val LAYERS = listOf("$HEAD-edge", "$HEAD-body", HEAD, "$HEAD-back")
 
     private const val IMG = "nav-turn-arrow"
-    internal const val EDGE_COLOR = RouteLayers.ROUTE_COLOR
+    private const val EDGE_COLOR = RouteLayers.ROUTE_COLOR
     private const val BODY_DP = 9f
     private const val EDGE_DP = 2.5f
 
