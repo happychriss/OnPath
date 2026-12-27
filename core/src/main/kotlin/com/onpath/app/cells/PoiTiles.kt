@@ -2,6 +2,7 @@ package com.onpath.app.cells
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
+import com.onpath.app.poi.PoiKinds
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -40,9 +41,9 @@ object PoiTiles {
     /**
      * What the tiles hold; a store with tiles of an older version writes them again once ([CellStore.needsPoiTiles]).
      * 1 = every POI from its kind's zoom; 2 = the density limit for city POIs ([PoiDensity]); 3 = every kind
-     * from z13 (owner).
+     * from z13 (owner); 4 = signs close together in quiet surroundings moved apart ([PoiSpread]).
      */
-    const val VERSION = 3
+    const val VERSION = 4
 
     /** Every kind but the train stations is drawn from this zoom (tools/make_style.py POI_TIERS). */
     const val ALL_KINDS_ZOOM = 13
@@ -128,7 +129,7 @@ object PoiTiles {
      * (first quarter), the [points] placed (up to three quarters), the tiles compressed (the rest).
      */
     private fun encodeCell(cell: CellId, jsonl: File, points: Int = 0, part: (Double) -> Unit = {}): Map<Triple<Int, Int, Int>, ByteArray> {
-        val firstZoom = densityZooms(jsonl) { lineNo -> if (lineNo % 64 == 0 && points > 0) part(0.25 * minOf(1.0, lineNo.toDouble() / points)) }
+        val placed = placing(jsonl) { lineNo -> if (lineNo % 64 == 0 && points > 0) part(0.25 * minOf(1.0, lineNo.toDouble() / points)) }
         part(0.25)
         val layers = HashMap<Triple<Int, Int, Int>, LayerBuilder>()
         jsonl.bufferedReader(Charsets.UTF_8).useLines { lines ->
@@ -141,8 +142,10 @@ object PoiTiles {
                 val kind = props.firstOrNull { it.first == "kind" }?.second as? String
                 val mx = mercX(lon); val my = mercY(lat)
                 // the density limit (PoiDensity): drawn only from its first zoom – left out of the tiles below it
-                val dz = firstZoom[lineNo] ?: 0
+                val dz = placed.firstZoom[lineNo] ?: 0
                 if (dz > 0) props = props.filter { it.first != PoiDensity.PROP } + (PoiDensity.PROP to dz.toLong())
+                // moved off a sign beside it in quiet surroundings (PoiSpread)
+                placed.shifts[lineNo]?.let { props = props + it }
                 for (z in maxOf(MIN_ZOOM, minZoom(kind), minOf(dz, MAX_ZOOM))..MAX_ZOOM) {
                     val s = 1 shl (z - CellId.Z)
                     val n = (1 shl z).toDouble()
@@ -162,13 +165,16 @@ object PoiTiles {
         }.also { part(1.0) }
     }
 
+    /** Line number → first zoom, only for POIs drawn later than their kind; line number → the shift properties of a sign that moves. */
+    private class Placing(val firstZoom: Map<Int, Int>, val shifts: Map<Int, List<Pair<String, Any>>>)
+
     /**
-     * First pass over one cell's POIs: line number → first zoom, only for POIs the density limit draws later than their
-     * kind ([PoiDensity]). Kept small: a position, kind and priority per restaurant / café / bar / snack bar / shop.
+     * First pass over one cell's POIs: what the density limit draws later ([PoiDensity]) and which signs move apart
+     * ([PoiSpread]). Kept small: a position, kind, priority and flags per POI.
      */
-    private fun densityZooms(jsonl: File, onLine: (Int) -> Unit = {}): Map<Int, Int> {
-        val lineOf = ArrayList<Int>()
-        val points = ArrayList<PoiDensity.Point>()
+    private fun placing(jsonl: File, onLine: (Int) -> Unit = {}): Placing {
+        class Sign(val line: Int, val at: PoiDensity.Point, val merged: Boolean, val detail: Boolean)
+        val signs = ArrayList<Sign>()
         jsonl.bufferedReader(Charsets.UTF_8).useLines { lines ->
             for ((lineNo, line) in lines.withIndex()) {
                 onLine(lineNo)
@@ -176,18 +182,29 @@ object PoiTiles {
                 val f = JsonParser.parseString(line)
                 val p = f.asJsonObject.get("properties")?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
                 val kind = p.get("kind")?.takeIf { it.isJsonPrimitive }?.asString ?: continue
-                if (kind !in PoiDensity.KINDS) continue
+                if (kind !in PoiDensity.KINDS && kind in PoiKinds.defaultHidden) continue
                 val (lat, lon) = GeoJsonMerge.firstPosition(f) ?: continue
                 val named = p.get("name")?.takeIf { it.isJsonPrimitive }?.asString?.isNotBlank() == true
                 val pr = p.get("pr")?.takeIf { it.isJsonPrimitive }?.asString?.toDoubleOrNull()?.toLong() ?: 0L
-                points += PoiDensity.Point(mercX(lon), mercY(lat), kind, named, pr)
-                lineOf += lineNo
+                signs += Sign(lineNo, PoiDensity.Point(mercX(lon), mercY(lat), kind, named, pr), p.has("merged"), p.has("detail"))
             }
         }
-        val zooms = PoiDensity.firstZooms(points)
-        val out = HashMap<Int, Int>()
-        for (i in points.indices) if (zooms[i] > PoiDensity.KINDS.getValue(points[i].kind)) out[lineOf[i]] = zooms[i]
-        return out
+        val limited = signs.filter { it.at.kind in PoiDensity.KINDS }
+        val zooms = PoiDensity.firstZooms(limited.map { it.at })
+        val later = HashMap<Int, Int>()
+        limited.forEachIndexed { i, s -> if (zooms[i] > PoiDensity.KINDS.getValue(s.at.kind)) later[s.line] = zooms[i] }
+        val lineOf = ArrayList<Int>()
+        val points = ArrayList<PoiSpread.Point>()
+        for (s in signs) {
+            points += PoiSpread.sign(s.at, later[s.line] ?: 0, s.merged, s.detail) ?: continue
+            lineOf += s.line
+        }
+        val shifts = HashMap<Int, MutableList<Pair<String, Any>>>()
+        PoiSpread.shifts(points).forEachIndexed { i, moved ->
+            val z = PoiSpread.MIN_ZOOM + i
+            for ((k, s) in moved) shifts.getOrPut(lineOf[k]) { ArrayList() }.let { it += PoiSpread.xProp(z) to s.x.toLong(); it += PoiSpread.yProp(z) to s.y.toLong() }
+        }
+        return Placing(later, shifts)
     }
 
     /** Properties in file order; null values left out, numbers as Long when whole, objects / arrays as JSON text. */

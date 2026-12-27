@@ -360,8 +360,18 @@
       "blob": "030d996c975cea07d9058d89bd0592b28e1ea41a"
     },
     {
+      "app": "core/src/main/kotlin/com/onpath/app/cells/PoiSpread.kt",
+      "what": "signs close together in quiet surroundings moved apart (Chriss 2026-12-27, reason 4 planner changed alike): shifts, ORDER, sign, onScreen; PoiTiles.placing (\"x13\" / \"y13\" … \"x16\" / \"y16\" per cell) – the web sets them on each cell's pois.geojson (cells.ts loadPois), a click looks at the moved sign (main.ts poiSignAt – ShownPois.signAt)",
+      "web": [
+        "web/app/src/poispread.ts",
+        "web/app/src/cells.ts",
+        "web/app/src/main.ts"
+      ],
+      "blob": "1d856acd1c59cbb93de86c4be6485cafdb8fd448"
+    },
+    {
       "app": "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt",
-      "what": "the density limit for city POIs: KINDS / CAP / ALL_FROM / PROP and firstZooms; PoiTiles.densityZooms (one cell's POIs, \"dz\" only when later than the kind) – the web sets \"dz\" on each cell's pois.geojson (cells.ts loadPois)",
+      "what": "the density limit for city POIs: KINDS / CAP / ALL_FROM / PROP and firstZooms; PoiTiles.placing (one cell's POIs, \"dz\" only when later than the kind) – the web sets \"dz\" on each cell's pois.geojson (cells.ts loadPois)",
       "web": [
         "web/app/src/poidensity.ts",
         "web/app/src/cells.ts"
@@ -639,7 +649,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/poi/PoiTap.kt",
       "why": "how a tap / hold finds the POI under the finger (app: ShownPois, read once per camera stop – MapLibre Native's queryRenderedFeatures waits for its render thread; web: main.ts poiAt asks GL JS at the click, p50 0.1 ms in Köln, no render thread)",
-      "blob": "f8f2070e42dc7ec7da2c85a1d9d7a43e29f8cc23"
+      "blob": "841cfb6482894c51692f69ee8e72f1926e3ec09c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PlanPanel.kt",
@@ -724,7 +734,7 @@
     {
       "app": "tools/make_style.py",
       "why": "map style (the web copies the generated style). On purpose different (owner: big screen vs phone): the planner shows the signed routes further out – regional (net 2) from z10, every signed route from z11.5, 1.8–2.4 px, bikes and hiking (web/app/src/routezooms.ts overrides route_tiers()'s zooms and the overview widths; colours stay the app's); a change to route_tiers / the route layers' ids → check routezooms.ts",
-      "blob": "8644e10e5e7da152e155e75201913cd57a981d7b"
+      "blob": "6d2b002a988eb4e78058fe665ea7e72c8fa4430d"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt",
@@ -947,7 +957,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PoiTiles.kt": {
-      "blob": "3510d306b75d89aafd801231e902128b2bee2ad8",
+      "blob": "07e30ff09bb52cc50f87cde4547520ab69a248a8",
       "perf": [
         "* cut – ~5.5 KB per POI, 0.8 GB native heap for 145 k POIs (19 cells), more after each join. From PMTiles MapLibre only",
         "const val MAX_ZOOM = 14",
@@ -956,7 +966,7 @@
         "* cell's tiles are encoded on their own and the cells joined with [PmTiles.merge] – memory stays at one cell's POIs.",
         "// the density limit (PoiDensity): drawn only from its first zoom – left out of the tiles below it",
         "for (z in maxOf(MIN_ZOOM, minZoom(kind), minOf(dz, MAX_ZOOM))..MAX_ZOOM) {",
-        "* First pass over one cell's POIs: line number → first zoom, only for POIs the density limit draws later than their"
+        "* First pass over one cell's POIs: what the density limit draws later ([PoiDensity]) and which signs move apart"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PoiTilesJoin.kt": {
@@ -4612,6 +4622,26 @@
     "core/src/main/kotlin/com/onpath/app/navigation/FarHint.kt": {
       "blob": "0f79df5e8a1bcdb0840f02710abe8e3f8511097d",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/PoiSpread.kt": {
+      "blob": "1d856acd1c59cbb93de86c4be6485cafdb8fd448",
+      "perf": [
+        "* Per map zoom [MIN_ZOOM]..[MAX_ZOOM] (from 17 the places are far enough apart on the screen): signs whose boxes touch",
+        "* form a group; a group of at most [MAX_GROUP] signs with at most [MAX_AROUND] others near it is pushed apart along the",
+        "const val MAX_ZOOM = 16",
+        "const val MAX_GROUP = 4",
+        "const val MAX_AROUND = 3",
+        "const val MAX_SHIFT = 36",
+        "/** The style's „icon-size“ at the zooms [MIN_ZOOM]..[MAX_ZOOM] (PoiTilesStyleTest). */",
+        "/** The style's „icon-size“ at [zoom] (between [MIN_ZOOM] and [MAX_ZOOM] + 1). */",
+        "if (z !in MIN_ZOOM..MAX_ZOOM) return 0.0 to 0.0",
+        "return Point(p.mx, p.my, max(if (bus && detail) MAX_ZOOM else MIN_ZOOM, dz), if (bus && merged) MAX_ZOOM - 1 else Int.MAX_VALUE, p.kind == \"train\",",
+        "/** Per zoom [MIN_ZOOM]..[MAX_ZOOM]: index in [points] → shift, only for the signs that move. */",
+        "fun shifts(points: List<Point>): List<Map<Int, Shift>> = (MIN_ZOOM..MAX_ZOOM).map { shiftsAt(points, it) }",
+        "if (group.size !in 2..MAX_GROUP || around.size - group.size > MAX_AROUND) continue",
+        "/** The whole-pixel shifts that take the boxes off each other while [first] stays, null when they do not fit within [MAX_SHIFT]. */",
+        "if (r.any { abs(it.x) > MAX_SHIFT || abs(it.y) > MAX_SHIFT }) return null"
+      ]
     }
   },
   "refs": {

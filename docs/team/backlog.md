@@ -31,6 +31,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **signs side by side in quiet surroundings** (Chriss 2026-12-27), branch `feat/poi-by-surroundings` on fix/lift-before-restaurant: PoiSpread, PoiTiles 4, make_style.py icon-offset, PoiTap, poispread.ts, main.ts. Parity: reason 4, planner changed alike – since 2026-12-27
 - [donald] **lift stations before restaurants on the map** (Chriss 2026-12-27), branch `fix/lift-before-restaurant` on fix/map-is-one: make_style.py POI_TIERS + both styles.
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25

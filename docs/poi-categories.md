@@ -8,6 +8,8 @@ Zoom tiers / priority: `tools/make_style.py` (`POI_TIERS`).
 
 Every icon shows from z13 (train stations from z10) and every POI name from z17 ("Style layers" below). The tier and, within a tier, the order
 in the table are the placement priority (collision is on, so higher rows win).
+Signs that would cover each other where little stands around are moved side by side instead (`PoiSpread`, zoom 13–16: a
+group of at most 4 signs with at most 3 others near it; the most important one stays on its place). In a town the order decides.
 Named POIs win over unnamed ones of the same kind. Place and peak labels always win over POIs.
 
 | Kind | Group | EN / DE | Tier | Default |

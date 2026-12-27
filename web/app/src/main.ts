@@ -60,6 +60,7 @@ import { keepStats, planKey, trackKey, statsText } from './planstats';
 import { keepShape, lineOnly } from './routeshape';
 import { RouteReveal } from './routereveal';
 import { poiFeatureAt } from './poipin';
+import { onScreen } from './poispread';
 import { installSuggestSwitch, setupSuggest, SUGGEST_LAYERS, suggestOn, type SuggestUi } from './suggest';
 import { MultiDay, endPill, type DayPlan } from './multiday';
 import { tourText, type Tour } from './tourtext';
@@ -1414,6 +1415,13 @@ function poiSymbolLayers(): string[] {
 /** The click box's half (px) and the app's PoiHit.ICON_HALF_DP: a POI is hit only through its icon, not its name. */
 const CLICK_HALF_PX = 10, ICON_HALF_PX = 11;
 
+/** Where the map draws a POI's sign: its place, moved in quiet surroundings (poispread.ts – the app's ShownPois.signAt). */
+function poiSignAt(f: { geometry: GeoJSON.Geometry; properties: Record<string, unknown> | null }): { x: number; y: number } {
+  const s = map.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+  const [dx, dy] = onScreen(map.getZoom(), f.properties);
+  return { x: s.x + dx, y: s.y + dy };
+}
+
 /**
  * The POI under a click (the app's PoiHit.pick): one the map draws with its symbol whose icon the click's box touches –
  * the name beside an icon is no target of its own; the nearest POI point wins.
@@ -1426,7 +1434,7 @@ function poiAt(pt: maplibregl.Point): MapGeoJSONFeature | null {
   let best: MapGeoJSONFeature | null = null, bestD = Infinity;
   for (const x of f) {
     if (x.geometry.type !== 'Point') continue;
-    const s = map.project((x.geometry as GeoJSON.Point).coordinates as [number, number]);
+    const s = poiSignAt(x);
     if (Math.abs(s.x - pt.x) > reach || Math.abs(s.y - pt.y) > reach) continue;
     const d = (s.x - pt.x) ** 2 + (s.y - pt.y) ** 2;
     if (d < bestD) { bestD = d; best = x; }
@@ -1455,7 +1463,7 @@ function poiAtPlacementFree(pt: maplibregl.Point): MapGeoJSONFeature | null {
       const sourceLayer = src.type === 'vector' ? (l['source-layer'] ?? 'pois') : undefined;
       for (const x of map.querySourceFeatures('pois', { sourceLayer, filter: l.filter as maplibregl.FilterSpecification | undefined })) {
         if (x.geometry.type !== 'Point') continue;
-        const s = map.project((x.geometry as GeoJSON.Point).coordinates as [number, number]);
+        const s = poiSignAt(x);
         if (Math.abs(s.x - pt.x) > reach || Math.abs(s.y - pt.y) > reach) continue;
         const d = (s.x - pt.x) ** 2 + (s.y - pt.y) ** 2;
         if (d < bestD) { bestD = d; best = x as MapGeoJSONFeature; }

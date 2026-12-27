@@ -14,6 +14,7 @@ import { PMTiles } from 'pmtiles';
 import { PACKED, MemorySource } from './packed';
 import { problem } from './diag';
 import { applyDensity } from './poidensity';
+import { applySpread } from './poispread';
 import { softly } from './softdetail';
 
 const CELL_Z = 10;
@@ -423,8 +424,9 @@ export class Cells {
         // snack bars / shops beyond 24 per tile – the style draws them only from that zoom, as from the app's POI tiles
         const t0 = performance.now();
         const later = applyDensity(fc.features);
+        const moved = applySpread(fc.features); // and its signs moved apart in quiet surroundings (PoiSpread)
         const ms = performance.now() - t0;
-        if (ms > 100) console.info(`[cells] map cell ${key}: POI density limit took ${Math.round(ms)} ms (${fc.features.length} POIs, ${later} from z17)`);
+        if (ms > 100) console.info(`[cells] map cell ${key}: POI density limit and spread took ${Math.round(ms)} ms (${fc.features.length} POIs, ${later} from z17, ${moved} moved apart)`);
         if (this.poisLoaded.has(key)) { this.pois.set(key, fc.features); added = true; }
       } catch (e) {
         // POIs are optional: left out, asked again on a later move (once per move – no loop)

@@ -49,7 +49,7 @@ class PoiTilesStyleTest {
             }
         }
         for (k in kinds) assertEquals(k, if (k == "train") 10 else 13, PoiTiles.minZoom(k))
-        assertEquals("tiles of an older version are written again once", 3, PoiTiles.VERSION)
+        assertEquals("tiles of an older version are written again once", 4, PoiTiles.VERSION)
     }
 
     /**
@@ -65,6 +65,36 @@ class PoiTilesStyleTest {
             assertEquals(kind, zoom.toDouble(), drawing.minOf { it.optDouble("minzoom", 0.0) }, 0.0)
             for (l in drawing) assertTrue("${l.getString("id")}: hides $kind below its dz",
                 l.get("filter").toString().replace(" ", "").contains("""[">=",["zoom"],["to-number",["get","${PoiDensity.PROP}"],0]]"""))
+        }
+    }
+
+    /**
+     * [PoiSpread] knows the style: the kinds in the placement order, the icon size it reckons with, and every icon layer of
+     * a kind that is on the map by default moves its icon by the tiles' shifts.
+     */
+    @Test fun spreadMatchesTheStyle() {
+        val layers = f2.getJSONArray("layers").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+            .filter { it.optString("id").startsWith(POI_LAYER_PREFIX) }
+        val tier1 = layers.first { it.getString("id") == "poi-tier1" }.getJSONObject("layout")
+        val order = kinds.filter { it !in PoiKinds.defaultHidden }.sortedBy { k ->
+            // ["match", ["get","kind"], "train", 0, "hut", 1, …] inside the sort key
+            Regex("\"$k\",(\\d+)").find(tier1.get("symbol-sort-key").toString().replace(" ", ""))!!.groupValues[1].toInt()
+        }
+        assertEquals(order, PoiSpread.ORDER)
+        val size = tier1.getJSONArray("icon-size") // interpolate, linear, zoom, z, size, z, size …
+        val stops = (3 until size.length() step 2).map { size.getDouble(it) to size.getDouble(it + 1) }
+        for ((i, s) in PoiSpread.SIZE.withIndex()) {
+            val z = PoiSpread.MIN_ZOOM + i.toDouble()
+            val (a, b) = stops.zipWithNext().first { (a, b) -> z >= a.first && z < b.first }
+            val drawn = a.second + (z - a.first) / (b.first - a.first) * (b.second - a.second)
+            assertEquals("icon size at $z", drawn, s, 1e-9)
+            assertEquals(drawn, PoiSpread.onScreen(z) { 1 }.first, 1e-9)
+        }
+        for (l in layers.filter { !it.getString("id").endsWith("-named") && it.getString("id") != "poi-station" }) {
+            val offset = l.getJSONObject("layout").get("icon-offset").toString().replace(" ", "")
+            for (z in PoiSpread.MIN_ZOOM..PoiSpread.MAX_ZOOM) for (p in listOf(PoiSpread.xProp(z), PoiSpread.yProp(z)))
+                assertTrue("${l.getString("id")} $p", offset.contains("""["get","$p"]"""))
+            assertTrue(offset.contains("[-${PoiSpread.MAX_SHIFT},-${PoiSpread.MAX_SHIFT}]") && offset.contains("[${PoiSpread.MAX_SHIFT},${PoiSpread.MAX_SHIFT}]"))
         }
     }
 
