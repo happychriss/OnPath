@@ -71,8 +71,14 @@ def layers():
         },
         "paint": {"text-color": REF_COL, "text-halo-color": "#ffffff", "text-halo-width": 2.2},
     }
+    # The wide view (z13) has only the first tier, and a sign often covers the only place of a name. More places to try,
+    # below every other name: what is there stays where it is, a name comes only where there is room (Panoramaweg at
+    # Vigiljoch, Chriss 2026-12-27). Closer spacing in the layer itself moved every place and lost names.
+    more = _name_layer(1, 13, MED, NAME_T1, 11)
+    more["id"], more["maxzoom"], more["layout"]["symbol-spacing"] = "trail-name-more", 14, 140
+    more["layout"]["text-max-angle"] = 25  # never round a sharp bend, letters lay on each other there
     return [
-        ref,
+        ref, more,
         _name_layer(3, 15, ITA, NAME_T2, interp(15, 10.5, 18, 12.5)),
         _name_layer(2, 14, ITA, NAME_T2, interp(14, 10.5, 16, 12, 18, 13)),
         _name_layer(1, 13, MED, NAME_T1, interp(13, 11, 15, 12.5, 17, 14)),
