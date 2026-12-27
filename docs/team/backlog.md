@@ -31,8 +31,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [donald] **lists and place details draw the map's own symbols** (Chriss 2026-12-27: a bus stop was a lorry), branch `fix/search-icons` on Train 4 c18b8056b: core poi/KindSigns.kt (generated, tools/make_kind_signs.py), KindSign.kt, SearchScreen, PoiSheet. Parity: planner search + map content changed alike – since 2026-12-27
-- [donald] **box before the start: „Auf Karten warten“ / „Zurück zum Plan“, then „Karten vollständig“** (Chriss 2026-12-27), branch `feat/wait-for-maps` on Train 4 c18b8056b: TourSession, StartBox.kt, PlanQuestion.kt, strings_plan. Parity: nothing for the planner, it starts no tour – since 2026-12-27
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
 - [cloud] **own place search in „OnPath Test“** (Chriss 2026-12-25, captain: train 8, only when the measurement passes), branch `feat/own-search-test`: core search/OwnSearch, OnlineServices, app search/OwnSearch – since 2026-12-25
@@ -45,7 +43,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [donald] **turn cue where a paved footway simply bends** (Chriss 2026-12-27): built on branch `fix/right-turn-cue` (on fix/first-stop-said), the captain decides whether it goes into the release → [detail](items/2026-12-27-turn-cue-at-a-footway-bend.md)
 - [donald] **app: remove dead code of the cellular / long-route questions** (captain 2026-12-27): „Mobilfunk: Nur WLAN / Laden“ and „Route ist lang“ are no longer asked (askSlow = false, AppViewModel.kt:428) – prove it in the code first, then remove.
 - [donald] **„unter N MB“ more exact** (captain 2026-12-27): read the routing data's index before the question (~200 bytes per 5° file) instead of 20 MB per piece – Kazakhstan counted 80 MB, really 0.2 MB.
 - [donald] **locate button cuts a long distance** (captain 2026-12-27): „4133 km“ is cut off (picture pixel7-frage-neue-version.png).
