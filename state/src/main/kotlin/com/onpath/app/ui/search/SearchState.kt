@@ -71,8 +71,6 @@ data class SearchUi(
     val offlineFor: String? = null,
     /** Map rows that fit only a part of the text ([SearchHit.part]), kept back while the online search has not answered. */
     val held: List<SearchHit> = emptyList(),
-    /** The box above the list, before the first online search: what it sends (search_online_note) with OK ([SearchState.onlineNoteOk]). */
-    val onlineNote: Boolean = false,
 ) {
     val active: Boolean get() = query.isNotBlank() || category != null
 
@@ -125,9 +123,6 @@ interface SearchPorts {
     fun clearRecent()
     /** The offline index's copy of the place with this id (full details), or null (no index yet / not in it). */
     fun indexedPlace(id: String): Place?
-    /** The user has read what the online search sends; until then nothing goes online (the planner has no such note). */
-    fun onlineNoteRead(): Boolean = true
-    fun setOnlineNoteRead() {}
 }
 
 /** One search run, as plain data: what [SearchState.begin] decided, handed to the stages after it (it may cross a message border). */
@@ -216,16 +211,6 @@ abstract class SearchState(
 
     fun clearRecent() { ports.clearRecent(); ui = ui.copy(recent = emptyList()) }
 
-    /** An online search exists, but the user has not yet read what it sends: only the phone is searched. */
-    protected val onlineNoteOpen: Boolean get() = hasOnline && !ports.onlineNoteRead()
-
-    /** OK on the note: it never comes back, and a text typed meanwhile is searched online too (rows on screen stay). */
-    fun onlineNoteOk() {
-        ports.setOnlineNoteRead()
-        ui = ui.copy(onlineNote = false)
-        if (ui.active) run()
-    }
-
     /** „Alle Favoriten ›“: every favourite place, until the search is opened again. */
     fun showAllFavourites() { allFavourites = true; ui = startLists(ui, context()) }
 
@@ -289,7 +274,7 @@ abstract class SearchState(
             return null
         }
         val text = u.query.trim()
-        val useOnline = hasOnline && text.length >= 3 && ports.onlineNoteRead()
+        val useOnline = hasOnline && text.length >= 3
         // the online search counts from the keystroke on (its 350 ms wait too): the spinner never drops between the two
         // answers, and the online state of the text before never ends this one's ([SearchUi.searching])
         ui = u.copy(onlineState = if (useOnline) OnlineState.LOADING else OnlineState.IDLE, held = emptyList())
