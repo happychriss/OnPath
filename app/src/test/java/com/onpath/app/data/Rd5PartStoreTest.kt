@@ -65,7 +65,7 @@ class Rd5PartStoreTest {
         val (seg, remote, store) = setup()
         val rIdx = Rd5Parts.readIndex(remote.file)!!
         assertEquals(listOf(meran), store.missing(listOf(meran)))
-        assertEquals(rIdx.size(6), store.bytesToLoad(listOf(meran))) // honest size before loading
+        assertEquals(rIdx.size(6), store.plan(listOf(meran)).sumOf { it.bytes }) // honest size before loading
         var last = 0L to 0L
         assertEquals(listOf(meran), store.download(listOf(meran), { d, t -> last = d to t }))
         assertEquals(rIdx.size(6) to rIdx.size(6), last)
@@ -99,12 +99,12 @@ class Rd5PartStoreTest {
     @Test fun brokenConnectionResumes() {
         val (seg, remote, store) = setup()
         val size = Rd5Parts.readIndex(remote.file)!!.size(6)
-        store.bytesToLoad(listOf(meran)) // tail fetched now, so the break hits the part
+        store.plan(listOf(meran)) // tail fetched now, so the break hits the part
         remote.breakAfter = 100
         try { store.download(listOf(meran)); throw AssertionError("must fail") } catch (e: IOException) { /* expected */ }
         assertFalse(store.has(meran))
         assertFalse(File(seg, "E10_N45.rd5").exists()) // never a half file in place
-        assertEquals(size - 100, store.bytesToLoad(listOf(meran)))
+        assertEquals(size - 100, store.plan(listOf(meran)).sumOf { it.bytes })
         store.download(listOf(meran))
         assertTrue(store.has(meran))
         assertTrue(remote.ranges.last().first == Rd5Parts.readIndex(remote.file)!!.start(6) + 100) // resumed, not restarted
@@ -143,7 +143,7 @@ class Rd5PartStoreTest {
 
     @Test fun serverChangesDuringDownloadStartsOver() {
         val (seg, remote, store) = setup()
-        store.bytesToLoad(listOf(meran)) // head cached with v1
+        store.plan(listOf(meran)) // head cached with v1
         val (v2, _, _) = Rd5PartsTest.fakeRemoteFile(tmp.newFolder("server2"), Rd5PartsTest.sizes(), created = 1_770_000_000_000L, seed = 99)
         remote.file = v2; remote.etag = "\"v2\""
         store.download(listOf(meran))

@@ -719,7 +719,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/data/Rd5PartStore.kt",
       "why": "rd5 part storage (web: Engine.writeParts)",
-      "blob": "395f79dc87f60bfbb1c1f1f645cffb75ef9ca948"
+      "blob": "3fc8e08e6a8c2f67420fdaec185206e5c071facc"
     },
     {
       "app": "tools/make_style.py",

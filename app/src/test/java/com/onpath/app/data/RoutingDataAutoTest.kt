@@ -137,7 +137,7 @@ class RoutingDataAutoTest {
         RoutingDataLoader(dir, net, { wifiOnly }, launch = { it() }, onInstalled = { installed += it }, store = store,
             download = { names, d, progress, cancelled ->
                 calls += names.joinToString("+")
-                if (fail) { server.breakAfter = 10; store.bytesToLoad(names.map { com.onpath.app.routing.Rd5Parts.Part.parse(it)!! }) }
+                if (fail) { server.breakAfter = 10; store.plan(names.map { com.onpath.app.routing.Rd5Parts.Part.parse(it)!! }) }
                 RoutingDataLoader.fetch(store, names, d, progress, cancelled)
             })
 
