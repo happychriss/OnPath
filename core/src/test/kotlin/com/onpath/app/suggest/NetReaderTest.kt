@@ -81,6 +81,10 @@ class NetReaderTest {
 
     @Test fun routerUsesOnlyAllowedLinks() {
         needData()
+        // where streets meet beside a pavement's bend (BendCue): a corner in Dortmund, one in Essen; a street that bends alone, a park path
+        val walk = RouterProfile.of(profiles, Activity.HIKE, 2)
+        assertEquals(listOf(true, true, false, false), listOf(7.474164 to 51.513877, 7.001115 to 51.443191, 7.006291 to 51.448152, 7.480645 to 51.496057)
+            .map { (lon, lat) -> NetReader(segments).streetsMeet(walk, lon, lat, com.onpath.app.navigation.BendCue.CORNER_M) })
         for ((activity, sac) in listOf(Activity.HIKE to 2, Activity.HIKE to 4, Activity.BIKE_TOURING to 0, Activity.MTB to 0)) {
             val profile = RouterProfile.of(profiles, activity, sac)
             val net = NetReader(segments).read(profile, hilden.first, hilden.second, 3000.0)
