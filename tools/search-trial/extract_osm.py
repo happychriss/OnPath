@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Peaks, mountain huts, valleys, glaciers, small places, islands, lakes, regions and countries of one country from its OpenStreetMap extract (needs osmium-tool).
 
-  extract_osm.py COUNTRY.osm.pbf OUT.tsv
+  extract_osm.py COUNTRY.osm.pbf OUT.tsv [regions]      # regions: only these, the country and mountain ranges, beside names that are there already
 
 One line each: kind, OSM id, name, other names (|), latitude, longitude, elevation (of islands, lakes, regions and countries the number of languages their name is
 written in), 0-2 for a Wikidata and a Wikipedia entry.
@@ -26,6 +26,7 @@ BUILT = {"landuse": {"meadow": "locality", "grass": "locality", "farmyard": "iso
 FILTER = [f"nwr/{k}={','.join(v for v in d if v != 'water')}" for k, d in KINDS.items()]
 # the states and regions that have no point of their own on the map, as outlines: Toscana, Bayern, Bretagne. Below level 4 are the counties and districts.
 LEVELS, WIDE = ("3", "4"), ("island", "lake", "region", "country")
+WIDE_FILTER = ["n/place=country", "nwr/place=state,province,region", "nwr/natural=mountain_range"]
 MORE = ["nwr/building", "nwr/amenity=shelter", *(f"nwr/{k}={','.join(d)}" for k, d in BUILT.items())]
 
 
@@ -76,10 +77,10 @@ def named(pbf, out, what):
     return some
 
 
-def main(pbf, out):
+def main(pbf, out, only=None):
     seen, parts = set(), [out + f".{i}.osm.pbf" for i in range(4)]
-    subprocess.run(["osmium", "tags-filter", "--overwrite", "-o", parts[0], pbf, *FILTER], check=True)
-    found = [True, named(pbf, parts[1], MORE), named(pbf, parts[2], ["wr/natural=water"]), named(pbf, parts[3], [f"r/admin_level={','.join(LEVELS)}"])]
+    subprocess.run(["osmium", "tags-filter", "--overwrite", "-o", parts[0], pbf, *(WIDE_FILTER if only else FILTER)], check=True)
+    found = [True, not only and named(pbf, parts[1], MORE), not only and named(pbf, parts[2], ["wr/natural=water"]), named(pbf, parts[3], [f"r/admin_level={','.join(LEVELS)}"])]
     with open(out, "w", encoding="utf-8") as f:
         for path, some in zip(parts, found):
             if some:
@@ -122,4 +123,4 @@ def write(small, f, seen):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:]) if len(sys.argv) == 3 else sys.exit(__doc__)
+    main(*sys.argv[1:]) if len(sys.argv) == 3 or sys.argv[3:] == ["regions"] else sys.exit(__doc__)
