@@ -40,7 +40,7 @@ permissions:
   actions: read # the artifacts of an earlier run
 
 concurrency:
-  group: search-trial-${{ contains(fromJSON('["deploy","switch","back","remove"]'), inputs.action) && format('online-{0}', inputs.environment) || format('{0}{1}', inputs.action, inputs.countries == 'ask' && '-ask' || inputs.reuse && '-again' || '') }} # a build never holds up what is online
+  group: search-trial-${{ contains(fromJSON('["deploy","switch","back","remove"]'), inputs.action) && format('online-{0}', inputs.environment) || format('{0}{1}', inputs.action, inputs.countries == 'ask' && '-ask' || startsWith(inputs.countries, '[') && inputs.countries || inputs.reuse && '-again' || '') }} # a build never holds up what is online
   cancel-in-progress: false
 
 env:
@@ -188,7 +188,7 @@ jobs:
             path=${c#*:} box=
             if [[ "$path" == *@* ]]; then box=${path#*@} path=${path%@*}; fi # a part of the extract
             if [ "$path" != "${got:-}" ]; then # the next box may be in the same one
-              curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o "$RUNNER_TEMP/whole.osm.pbf" "https://download.geofabrik.de/$path-latest.osm.pbf"
+              curl -fsSL --retry 25 --retry-all-errors --retry-delay 60 -o "$RUNNER_TEMP/whole.osm.pbf" "https://download.geofabrik.de/$path-latest.osm.pbf"
               got=$path
               # the state of the map, for whoever builds the same index again (the licence asks for it)
               printf '%s\t%s\n' "$path" "$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$RUNNER_TEMP/whole.osm.pbf")" >> "names/$PART.date"
