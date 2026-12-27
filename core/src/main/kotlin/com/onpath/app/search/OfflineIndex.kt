@@ -364,7 +364,21 @@ object SearchRanking {
     const val FAR_TOWN = 0.3
 
     /** The kinds whose name equal to the query leads over every other hit ([textMatch]): places to go to, not shops. */
-    val EXACT_NAME_LEADS = setOf("place", "peak", "saddle", "spring", "waterfall", "hut", "castle", "lift")
+    val EXACT_NAME_LEADS = setOf("place", "peak", "saddle", "spring", "waterfall", "hut", "castle", "lift", "attraction")
+
+    /**
+     * [SearchKinds.boost] for a text: half where only a word for one sort of a kind is typed – a near „Alm“ that is an inn before huts far off;
+     * without such a word less for what is only called after the goal ([CALLED_AFTER]).
+     */
+    fun boost(meaning: QueryMeaning, kind: String, sub: String?): Double = when {
+        meaning.surelyKind && meaning.narrow -> SearchKinds.boost(kind, sub) / 2
+        meaning.kinds.isEmpty() && kind in CALLED_AFTER -> SearchKinds.boost(kind, sub) - AFTER
+        else -> SearchKinds.boost(kind, sub)
+    }
+
+    /** Stops, car parks, streets and houses often have the name of the goal near by („Vintgar“, a gorge). */
+    private val CALLED_AFTER = setOf("bus", "parking", "toilets", "street", "address", "guest_house", "hotel")
+    private const val AFTER = 8.0
 
     /** Distance penalty in score points: 0 next to you, ~18 at 5 km, ~30 at 20 km. */
     fun distancePenalty(m: Double) = 10.0 * ln(1.0 + m / 1000.0)
@@ -394,7 +408,7 @@ object SearchRanking {
         for (e in entries) {
             if (kinds != null && e.place.kind !in kinds) continue
             val d = Geo.distance(q.refLat, q.refLon, e.place.lat, e.place.lon)
-            val (score, tier, via) = towns.score(textMatch(meaning, e), e.place.lat, e.place.lon, SearchKinds.boost(e.place.kind, e.place.sub), d) { near -> textMatch(meaning, e, near) } ?: continue
+            val (score, tier, via) = towns.score(textMatch(meaning, e), e.place.lat, e.place.lon, boost(meaning, e.place.kind, e.place.sub), d) { near -> textMatch(meaning, e, near) } ?: continue
             cand += SearchHit(e.place, score, tier, d, false, via = if (via >= 0) entries[via].place.name else null)
             if (!meaning.onlyKind && e.fullNames.any { it == meaning.full }) calledSo += cand.last()
             else if (!meaning.onlyKind && e.fullNames.any { it.length > meaning.full.length && it.startsWith(meaning.full) && it[meaning.full.length] != ' ' }) begun += cand.last()
@@ -467,7 +481,7 @@ object SearchRanking {
                 return@mapIndexedNotNull null
             // far away, of another kind than typed, and we see none of the words („Fähre Helgoland“: a street 892 km away)
             if (dc > FAR_ONLINE_M && judged == null && !named && meaning.kinds.isNotEmpty() && p.kind !in meaning.kinds && !mostly(meaning, p)) return@mapIndexedNotNull null
-            var score = 100.0 * text + SearchKinds.boost(p.kind, p.sub) - distancePenalty(dc) - 1.5 * i - ONLINE_PENALTY
+            var score = 100.0 * text + boost(meaning, p.kind, p.sub) - distancePenalty(dc) - 1.5 * i - ONLINE_PENALTY
             if (p.town != null && SearchText.normalize(p.town) in queryTowns) score += QUERY_TOWN_BONUS
             // a town / city named exactly like the query is what was meant, however far – also over a nearby shop of that
             // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first); not for a word for a kind
@@ -539,7 +553,7 @@ object SearchRanking {
             if (q.category != null && p.kind !in q.category.kinds) continue
             val fit = fits(meaning, p) ?: continue
             val d = Geo.distance(q.refLat, q.refLon, p.lat, p.lon)
-            val h = SearchHit(p, 100.0 * fit.text + SearchKinds.boost(p.kind, p.sub) - distancePenalty(d), fit.tier, d, false, kept = true)
+            val h = SearchHit(p, 100.0 * fit.text + boost(meaning, p.kind, p.sub) - distancePenalty(d), fit.tier, d, false, kept = true)
             val at = out.indexOfFirst { SearchMerge.oneRow(it.place, p) }
             if (at < 0) out += h
             else out[at] = out[at].let { it.copy(score = maxOf(it.score, h.score), tier = maxOf(it.tier, h.tier), part = false) }
@@ -633,7 +647,10 @@ object SearchRanking {
      */
     private fun withoutFarLikes(list: List<SearchHit>, q: String): List<SearchHit> {
         val least = if (list.any { it.tier >= 2 && !it.part && it.distanceM <= NEAR_PLACE_M }) 2 else 1
-        return list.filterNot { it.place.source != Place.Source.ONLINE && it.tier < least && it.distanceM > NEAR_PLACE_M && !it.place.isNamed(q) }
+        val meaning = QueryMeaning(q.split(' '))
+        // only some of the words: beside anything that fits near by, or without the kind that was typed
+        val noPart = list.any { it.tier > 0 && !it.part && it.distanceM <= NEAR_PLACE_M } || meaning.kinds.isNotEmpty()
+        return list.filterNot { it.place.source != Place.Source.ONLINE && (it.tier < least || it.part && noPart || least == 2 && !asTyped(it, meaning.rest)) && it.distanceM > NEAR_PLACE_M && !it.place.isNamed(q) }
     }
 
     /**
@@ -641,9 +658,18 @@ object SearchRanking {
      * they come later („Fähre“ in Hamburg: the landings before the stops „… (Fähre)“ of the map; user-eye test 2026-12-27).
      */
     private fun kindFirst(list: List<SearchHit>, query: String?): List<SearchHit> {
-        val (of, other) = list.partition { it.tier >= 2 && !it.part }
-        return if (of.isEmpty() || other.isEmpty() || !QueryMeaning(SearchText.tokens(query)).surelyKind) list else of + other
+        val meaning = QueryMeaning(SearchText.tokens(query))
+        if (!meaning.surelyKind) return list
+        // a street of the address list whose name does not say the word is none („Fahrenholzstraße“)
+        val (of, other) = list.filterNot { it.place.kind == "street" && it.place.source != Place.Source.ONLINE && textMatch(meaning, onlineEntry(it.place)) == null }
+            .partition { it.tier >= 2 && !it.part }
+        return of + other
     }
+
+    /** All [words] stand in the names, the address or the town of [h] as typed, whole or as a piece. */
+    private fun asTyped(h: SearchHit, words: Collection<String>): Boolean = h.via != null ||
+        (h.place.names + listOfNotNull(h.place.address, h.place.town)).flatMap { SearchText.tokens(it) }
+            .let { t -> words.all { w -> t.any { SearchText.matchWord(w, it) >= SearchText.Match.INFIX } } }
 
     /**
      * The place called as typed goes before rows that have the text only with a typing mistake, also when it comes later and is
@@ -653,9 +679,9 @@ object SearchRanking {
         val words = q.split(' ')
         val i = list.indexOfFirst { it.tier == 3 && !it.part && it.place.isNamed(q) }
         if (i <= 0 || QueryMeaning(words).onlyKind) return list
-        fun asTyped(h: SearchHit) = h.via != null || (h.place.names + listOfNotNull(h.place.address, h.place.town)).flatMap { SearchText.tokens(it) }
-            .let { t -> words.all { w -> t.any { SearchText.matchWord(w, it) >= SearchText.Match.INFIX } } }
-        return if (list.take(i).any { asTyped(it) }) list else listOf(list[i]) + list.filterIndexed { k, _ -> k != i }
+        // a goal of that name near by: before the stops, car parks and toilets there that have it too („Kugelbake“)
+        val goal = list[i].place.kind != "place" && list[i].distanceM <= NEAR_PLACE_M
+        return if (!goal && list.take(i).any { asTyped(it, words) }) list else listOf(list[i]) + list.filterIndexed { k, _ -> k != i }
     }
 
     /**

@@ -161,6 +161,27 @@ class SearchTextRulesTest {
         assertEquals(listOf("Schwarzsee"), two("Schwarzse", pl("Schwarzsee", "lift", 45.99, 7.71), way))
         assertEquals(listOf("Schwarzsee", "Schwarzsee"), two("Schwarzsee", pl("Schwarzsee", "lift", 45.99, 7.71), pl("Schwarzsee", "peak", 51.2, 8.5), way))
         assertEquals(emptyList<String?>(), two("Fähre Helgoland", pl("Helgoländer Straße", "street", 51.2, 8.5), pl("Helgolandstraße", "bus", 51.2, 8.5)))
+        // a street of the address list that has only a part of the words, far away: the same („An der Bahn“ 835 km from „Sunnegga Bahn“)
+        fun street(text: String, name: String, vararg p: Place) = SearchRanking.goalsFirst(SearchRanking.rank(p.map { OfflineIndex.Entry(it) }, SearchQuery(text, null, 46.02, 7.75),
+            listOf(AddressHit(pl(name, "street", 51.2, 8.5), 0.6, 1, part = true))), text).map { it.place.name }
+        assertEquals(listOf("Sunnegga"), street("Sunnegga Bahn", "An der Bahn", pl("Sunnegga", "lift", 46.017, 7.77)))
+        assertEquals(emptyList<String?>(), street("Fähre Helgoland", "Helgoländer Straße"))
+        assertEquals(listOf("Hauptstraße"), street("Hauptstraße Winterberk", "Hauptstraße"))
+        // „Fahrenholz“ says no „Fähre“
+        assertEquals(emptyList<String?>(), SearchRanking.goalsFirst(listOf(SearchRanking.addressHit(AddressHit(pl("Fahrenholzstraße", "street", 46.02, 7.76), 0.85, 2),
+            SearchQuery("Fähre", null, 46.02, 7.75))), "Fähre").map { it.place.name })
+        assertEquals(listOf("Alte Fähre"), two("Fähre", pl("Fahrenholzstraße", "street", 46.02, 7.76), pl("Alte Fähre", "bus", 46.02, 7.76)))
+        // the sight called as typed near by, from the online search: before the map's stop, car park and toilets of that name
+        val kugelbake = rank("Kugelbake", pl("Döse, Kugelbake", "bus", 53.89, 8.675), pl("Kugelbake", "parking", 53.89, 8.674), lat = 53.88, lon = 8.69)
+        val sight = SearchRanking.onlineHits(listOf(pl("Kugelbake", "attraction", 53.892, 8.687, online = true, exact = true)), SearchQuery("Kugelbake", null, 53.88, 8.69))
+        assertEquals("attraction", SearchRanking.goalsFirst(SearchRanking.mix(kugelbake, sight, keepShown = true), "Kugelbake").first().place.kind)
+        // only a word for a kind: the nearest, whatever sort of it („Alm“: an alp that is an inn, 1.7 km, before the huts 12 km away)
+        assertEquals("Kochelberg-Alm", two("Alm", pl("Wangalm", "hut", 46.1, 7.75), pl("Kochelberg-Alm", "restaurant", 46.03, 7.76)).first())
+        // the same word in the names: the place to go to before street, stop and inn called after it („Vintgr“, the gorge)
+        assertEquals("Blejski Vintgar", two("Vintgr", pl("Cesta v Vintgar", "street", 46.02, 7.76), pl("Pension Vintgar", "guest_house", 46.02, 7.76),
+            pl("Postaja Vintgar", "bus", 46.02, 7.76), pl("Blejski Vintgar", "attraction", 46.03, 7.77)).first())
+        // a far name with a typing mistake goes too beside a near one („Marienplaz“: no stop 80 km away)
+        assertEquals(listOf("train"), SearchRanking.goalsFirst(rank("Marienplaz", pl("Marienplatz", "train", 46.02, 7.76), pl("Marienplatz", "bus", 46.7, 7.75), lat = 46.02, lon = 7.75), "Marienplaz").map { it.place.kind })
         // a name with a typing mistake is still found on the only map there is, however far
         assertEquals(listOf("Zugspitze"), two("Zugspize", pl("Zugspitze", "peak", 47.42, 10.98)))
         // only „Fähre“: the landings before the map's stops and snack bars with the word in their name, also when they come later
@@ -253,6 +274,16 @@ class SearchTextRulesTest {
         val linde = hits.single { it.place.name == "Zur Linde" }
         assertEquals("Marling", linde.via)
         val line = SearchLines.subtitle(linde)
+        // large type never cuts the distance: a part of its own
+        val parts = SearchLines.subtitleParts(linde)
+        assertEquals(line, parts.first + parts.second + parts.third)
+        assertEquals(" · " + com.onpath.app.data.Format.distance(linde.distanceM), parts.second)
+        // every way to travel has its own sign
+        assertEquals(4, listOf("train", "bus", "ferry", "lift").map { SearchKinds.of(it).glyph }.distinct().size)
+        // one name of one kind stands once within 50 m; the kind that was typed before streets
+        val stops = SearchRanking.stopsOnce(rank("Bahnhof Marling", pl("Marling", "train", 46.66, 11.12), pl("Marling", "train", 46.6603, 11.12), lat = 46.66, lon = 11.12))
+        assertEquals(1, stops.size)
+        assertEquals("train", rank("Bahnhof", pl("Bahnhofstraße", "street", 46.66, 11.12), pl("Marling", "train", 46.7, 11.12), lat = 46.66, lon = 11.12).first().place.kind)
         assertTrue(line, line.contains(Txt.s(Res.string.search_at_place, "Marling")))
         // the height is marked as one, never two numbers in metres side by side („695 m · 605 m“)
         val peak = SearchLines.subtitle(SearchHit(pl("Hirzer", "peak", 46.7, 11.2).copy(ele = 2781), 0.0, 2, 605.0, false))
