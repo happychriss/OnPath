@@ -1,6 +1,7 @@
 package com.onpath.app.search
 
 import com.google.gson.JsonParser
+import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import java.util.Locale
 
@@ -19,7 +20,6 @@ class OwnSearchFirst(
     private val near: () -> List<Pair<Double, Double>> = { emptyList() },
 ) : SearchProvider {
     override val attribution get() = next.attribution
-    override val sendsPosition get() = own.sendsPosition
 
     override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
         val (mine, coverage) = try { own.answer(query, lat, lon, limit) } catch (e: Exception) {
@@ -39,10 +39,9 @@ class OwnSearchFirst(
     override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = next.searchAgain(query, lat, lon, limit)
 }
 
-/** The own search's request: Photon's normal one ([PhotonProvider.urlOf]) with the rough position ([coarse]) – our server, the only one that gets it. */
+/** The own search's request: Photon's normal one ([PhotonProvider.urlOf]) with the rough position ([coarseLat], [coarseLon]) – our server, the only one that gets it. */
 class OwnSearchProvider(private val userAgent: String, private val baseUrl: String, private val timeoutMs: Int = TIMEOUT_MS) : SearchProvider {
     override val attribution = "OnPath · © OpenStreetMap"
-    override val sendsPosition get() = true
 
     /** The rows, and what the service knows itself – said in every answer, so that a new region needs no new app. */
     data class Answer(val places: List<Place>, val coverage: OwnSearchCoverage)
@@ -57,15 +56,35 @@ class OwnSearchProvider(private val userAgent: String, private val baseUrl: Stri
         const val TIMEOUT_MS = 2_500
 
         fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): String =
-            PhotonProvider.urlOf(base, query, limit) + "&lat=${coarse(lat)}&lon=${coarse(lon)}"
+            PhotonProvider.urlOf(base, query, limit) + "&lat=${coarseLat(lat)}&lon=${coarseLon(lat, lon)}"
 
         /**
-         * A coordinate on a grid of [GRID_DEG] (0.03°, owner) for the request, written with 2 decimals; "46.68".
-         * A grid cell is 0.03° × 0.03° ≈ 11.1 km² × cos(latitude): at least 3 km² up to about 74.4° (35°–71° N: 9.1–3.6 km²).
+         * The latitude for the request: the middle of its band of [GRID_DEG] (0.03° ≈ 3.3 km, owner), written with 2 decimals; "46.68".
+         * With [coarseLon] every place of a cell sends the same value, and every cell is at least 3 × 3 km – what the first
+         * start promises (maps_first_why_sent). Two places on both sides of a cell's border send two values, however near.
          */
-        fun coarse(v: Double): String = String.format(Locale.ROOT, "%.2f", Math.round(v / GRID_DEG) * GRID_DEG)
+        fun coarseLat(lat: Double): String = twoDecimals(band(lat))
 
-        /** The search request's position grid in degrees (≈ 3.3 km north–south). */
+        /**
+         * The longitude for the request: the band of [lat] is cut into equal cells all around the earth, as many as fit with
+         * [CELL_KM] at the band's edge towards the pole (its narrowest) – about 0.04° at 50° N, 0.03° at the equator. A whole number
+         * of them, so none is cut short at the date line (180° and -180° are one place). At the pole one cell is left.
+         */
+        fun coarseLon(lat: Double, lon: Double): String {
+            val narrowest = (kotlin.math.abs(band(lat)) + GRID_DEG / 2).coerceAtMost(90.0)
+            val cells = (360 * Geo.mPerDegLon(narrowest) / (CELL_KM * 1000)).toLong().coerceAtLeast(1)
+            val step = 360.0 / cells
+            val v = Math.floorMod(Math.round(lon / step), cells) * step
+            return twoDecimals(if (v >= 180) v - 360 else v)
+        }
+
+        private fun band(lat: Double): Double = Math.round(lat / GRID_DEG) * GRID_DEG
+        private fun twoDecimals(v: Double): String = String.format(Locale.ROOT, "%.2f", v)
+
+        /** A cell's least width east–west in km. */
+        const val CELL_KM = 3.0
+
+        /** A cell's height in degrees of latitude (≈ 3.3 km). */
         const val GRID_DEG = 0.03
     }
 }

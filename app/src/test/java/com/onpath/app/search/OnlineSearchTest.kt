@@ -1,5 +1,6 @@
 package com.onpath.app.search
 
+import com.onpath.app.data.Geo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -64,35 +65,42 @@ class OnlineSearchTest {
         assertEquals("https://www.google.com/maps/search/?api=1&query=Spar%20Algund", GoogleSearchLink.url(" Spar Algund "))
     }
 
+    /** What the first start promises („auf etwa 3 × 3 km gerundet“, Chriss 2026-12-27): OnPath's own search, the only one that gets a position, never gets the exact GPS fix. */
     @Test fun requestSendsOnlyARoughPosition() {
-        // OnPath's own search, the only one that gets a position, never gets the exact GPS fix: a 0.03° grid (~3 km, Chriss
-        // 2026-12-04), written with at most 2 decimals. What Photon gets: OwnSearchTest, Nominatim: NominatimRulesTest
         val precise = Regex("""[?&](lat|lon)=(-?\d+)(?:\.(\d+))?""")
-        for ((lat, lon) in listOf(46.684213 to 11.144987, -33.868820 to 151.209290, 46.675 to 11.165, 0.0 to -0.004999, 89.999999 to 179.999999)) {
+        for ((lat, lon) in listOf(46.684213 to 11.144987, -33.868820 to 151.209290, 46.675 to 11.165, 0.0 to -0.004999, 71.17 to -179.999, 89.999999 to 179.999999)) {
             val found = precise.findAll(OwnSearchProvider.urlOf("https://own/api/", "Laurinstraße 5", lat, lon)).toList()
             assertEquals(2, found.size)
-            for (m in found) {
-                assertTrue("too precise: ${m.value}", (m.groupValues[3]).length <= 2)
-                val v = m.value.substringAfter('=').toDouble()
-                val exact = if (m.groupValues[1] == "lat") lat else lon
-                assertTrue("off by more than half a grid cell: ${m.value}", kotlin.math.abs(v - exact) <= OwnSearchProvider.GRID_DEG / 2 + 1e-9)
-                assertEquals("on the grid: ${m.value}", 0.0, kotlin.math.abs(v / OwnSearchProvider.GRID_DEG - Math.round(v / OwnSearchProvider.GRID_DEG)), 1e-6)
-            }
+            for (m in found) assertTrue("too precise: ${m.value}", m.groupValues[3].length <= 2)
+            val (sLat, sLon) = found.map { it.value.substringAfter('=').toDouble() }
+            assertTrue("a place on the earth: $sLat, $sLon", sLat in -90.0..90.0 && sLon in -180.0..180.0)
+            // half a cell each way: about 1.7 km north–south, half the cell's width east–west (up to twice 3 km next to the pole)
+            assertTrue("the sent place is near: $lat, $lon → $sLat, $sLon", Geo.distance(lat, lon, sLat, sLon) < 4_000)
         }
     }
 
-    @Test fun aGridCellIsAtLeast3SquareKilometresFrom35To71North() {
-        // a cell: 0.03° latitude × 0.03° longitude × cos(latitude); 1° ≈ 111.32 km (WGS84 mean, enough here)
-        fun areaKm2(lat: Double) = (OwnSearchProvider.GRID_DEG * 111.32) * (OwnSearchProvider.GRID_DEG * 111.32 * kotlin.math.cos(Math.toRadians(lat)))
-        for (lat in 35..71) assertTrue("at $lat°: ${areaKm2(lat.toDouble())} km²", areaKm2(lat.toDouble()) >= 3.0)
-        assertEquals(9.13, areaKm2(35.0), 0.01)
-        assertEquals(3.63, areaKm2(71.0), 0.01)
-        // the limit: above about 74.4° a cell is smaller than 3 km²
-        val limit = Math.toDegrees(kotlin.math.acos(3.0 / (OwnSearchProvider.GRID_DEG * 111.32).let { it * it }))
-        assertEquals(74.4, limit, 0.1)
-        assertTrue(areaKm2(75.0) < 3.0)
-        // a neighbour 1 km away often gets the same cell: Meran's centre and 1 km east
-        assertEquals(OwnSearchProvider.coarse(11.16), OwnSearchProvider.coarse(11.17))
+    /**
+     * All places that send the same value fill a cell of at least 3 × 3 km on every latitude, at the date line too – so places less than 3 km
+     * apart send the same value unless a cell's border lies between them (Central Europe and beyond). Walked in 50 m steps.
+     */
+    @Test fun aSearchCellIsAtLeast3KilometresWideAndHighEverywhere() {
+        fun runs(values: List<String>): List<Int> {
+            val out = ArrayList<Int>(); var n = 1
+            for (i in 1 until values.size) if (values[i] == values[i - 1]) n++ else { out += n; n = 1 }
+            return out.drop(1) // the first one is cut by the walk's start
+        }
+        for (lat in listOf(0.0, 35.01, -33.87, 46.68, 48.14, 50.0, 51.17, 54.9, 60.17, 65.0, 71.17, 78.22)) for (from in listOf(6.5, -0.1, 179.8)) {
+            val step = 50 / Geo.mPerDegLon(lat)
+            val sent = (0..600).map { i -> (from + i * step).let { OwnSearchProvider.coarseLon(lat, if (it >= 180) it - 360 else it) } }
+            val widths = runs(sent).map { it * 50 }
+            assertTrue("at $lat°, from $from°: cells $widths m wide", widths.size >= 5 && widths.all { it in 2_950..3_400 })
+        }
+        assertEquals("180° is -180°", OwnSearchProvider.coarseLon(50.0, 180.0), OwnSearchProvider.coarseLon(50.0, -180.0))
+        val heights = runs((0..1_000).map { OwnSearchProvider.coarseLat(46.0 + it * 50 / Geo.M_PER_DEG) }).map { it * 50 }
+        assertTrue("cells $heights m high", heights.size >= 5 && heights.all { it in 3_250..3_400 })
+        // Hilden: 2.9 km east–west, inside one cell
+        val step = 360.0 / (360 * Geo.mPerDegLon(51.18 + 0.015) / 3_000).toLong(); val mid = Math.round(6.94 / step) * step; val half = 1_450 / Geo.mPerDegLon(51.17)
+        assertEquals(OwnSearchProvider.coarseLon(51.17, mid - half), OwnSearchProvider.coarseLon(51.17, mid + half))
     }
 
     @Test fun deduplicatesOnlineAgainstOffline() {
