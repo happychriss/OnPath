@@ -205,6 +205,7 @@ test("a hamlet and a lake are found by name from far away", async () => {
 
 test("a well-known sight is found from far away, also by another name or with a mistake; a hotel by its everyday name with its town", async () => {
   for (const q of ["Attraktion Neuschwanstein", "Sehenswürdigkeit Neuschwanstein", "Attraction Neuschwanstein"]) assert.equal((await ask(q)).rows[0].name, "Schloss Neuschwanstein", q);
+  assert.equal((await ask("Rothorn Peak")).rows[0]?.kind, "peak", "the map says only Rothorn");
   assert.deepEqual((await ask("Gipfel Rothorn")).rows.map((r) => r.kind), ["peak", "peak"]);
   for (const q of ["Schloss Neuschwanstein", "Neuschwanstein", "Neuschwanstein Castle", "Château Neuschwanstein", "Schloss Neuschwanstien"]) assert.equal((await ask(q)).rows[0]?.name, "Schloss Neuschwanstein", q);
   assert.equal((await ask("Schloss Neuschwanstein")).rows[0].area, "DE", "the side of the border");
