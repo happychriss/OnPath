@@ -41,6 +41,8 @@ interface TourStore {
     fun addTrack(name: String, track: TrackContent, createdMs: Long, uuid: String? = null): Tour
     fun replaceTrack(t: Tour, track: TrackContent): Boolean
     fun rename(t: Tour, name: String)
+    /** Only the tour's date ([Tour.createdMs]); its plan, line and everything else stay ([PlanSyncPass] corrects old dates once). */
+    fun setCreated(t: Tour, createdMs: Long)
     /** Starred or not (owner, item field 9). */
     fun setFavourite(t: Tour, favourite: Boolean)
     /** Into the recycle bin (C11: never deleted for good from outside). */
@@ -109,6 +111,7 @@ class PlanSyncPass(
         val ledger = files.ledger()
         val links = files.links()
         val now = clock()
+        val redated = !recording() && correctDates(ledger, links, device)
         export(ledger, links, now, device)
         val seen = exportPlaces(ledger, links, now, device, recording)
         // the hello says how many tours this phone brings into a mailbox (field 14): a browser pairing for the first time
@@ -129,7 +132,7 @@ class PlanSyncPass(
         files.saveLinks(links)
         files.saveLedger(ledger)
         val peer = ledger.devices(device).firstOrNull()?.name
-        if (outcome is SyncRound.Outcome.Ended) return SyncPassResult(outcome, peer, placesChanged = placesChanged)
+        if (outcome is SyncRound.Outcome.Ended) return SyncPassResult(outcome, peer, placesChanged = placesChanged, toursChanged = redated)
         val touring = recording()
         val r = import(ledger, links, before, now, device, if (touring) followed() else -1L)
         files.saveLinks(links)
@@ -148,10 +151,36 @@ class PlanSyncPass(
         files.saveLinks(links)
         val waits = touring && links.pending.isNotEmpty()
         if (outcome is SyncRound.Outcome.Done) files.saveLastOk(now)
-        return r.copy(outcome = outcome, peer = peer, placesChanged = placesChanged, skippedForRecording = waits,
+        return r.copy(outcome = outcome, peer = peer, placesChanged = placesChanged, toursChanged = r.toursChanged || redated, skippedForRecording = waits,
             unreadable = r.unreadable + ((outcome as? SyncRound.Outcome.Done)?.unreadable ?: 0) +
             ledger.entries.values.count { !it.item.deleted && it.item.kind != SyncItem.DEVICE && it.item.kind != SyncItem.JOIN &&
                 it.item.kind != SyncItem.PLACE && !it.item.isUserItem })
+    }
+
+    /**
+     * Once per install ([SyncFiles.datesCorrected]): until 2026-12-27 a tour from the browser was dated by its arrival, so a
+     * first pairing stood upside down in „Neueste zuerst“ (field bug Chriss). Where the ledger still knows better, the
+     * tour gets the browser's date. Only a tour whose last change is another device's AND that is dated after that change:
+     * one made on this phone and edited in the browser later is older than its item, so it keeps its date, and so does one
+     * changed here since. Only the date is written; the date is no part of an item, so nothing goes to the browser. A
+     * failure is tried again next pass. True when a date changed.
+     */
+    private fun correctDates(ledger: SyncLedger, links: SyncLinks, device: String): Boolean {
+        if (files.datesCorrected()) return false
+        var n = 0
+        try {
+            for (t in store.tours().filter(RouteItems::synced)) {
+                val item = links.itemOf(t.uuid)?.let { ledger.get(it) } ?: continue
+                if (item.deleted || !item.isUserItem || item.device == device || item.updatedAt !in 1 until t.createdMs) continue
+                store.setCreated(t, item.updatedAt)
+                n++
+            }
+            files.saveDatesCorrected()
+        } catch (e: Exception) {
+            Problems.warn("sync", "Sync: the dates of tours from the browser not all corrected – tried again next time", e)
+        }
+        if (n > 0) Problems.info("sync", "Sync: $n tour(s) from the browser dated as the browser has them")
+        return n > 0
     }
 
     /**

@@ -776,6 +776,7 @@ class JdbcTourStore(private val db: JdbcTours, private val clock: () -> Long) : 
     }
 
     override fun rename(t: Tour, name: String) = db.rename(t.id, name)
+    override fun setCreated(t: Tour, createdMs: Long) = db.setCreated(t.id, createdMs)
     override fun setFavourite(t: Tour, favourite: Boolean) { db.setFavourite(t.id, favourite) }
     override fun toBin(t: Tour) { db.setDeleted(t.id, clock()) }
     override fun fromBin(t: Tour) { db.setDeleted(t.id, null) }

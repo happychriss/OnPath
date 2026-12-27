@@ -128,6 +128,74 @@ class CorePlanSyncTest {
     }
 
     /**
+     * The phone of Chriss 2026-12-27 as the app before left it: the browser's tours dated by their arrival, newest first – and
+     * no note that dates were ever corrected. The first pass of the new app gives them the browser's date, once: tours made
+     * on the phone keep theirs (also one edited in the browser since), nothing else in any table changes, nothing goes up.
+     */
+    @Test fun toursDatedByTheirArrivalGetTheBrowsersDateOnce() = com.onpath.app.testkit.JdbcTours().use { db ->
+        val pass = PlanSyncPass(files, JdbcTourStore(db) { clock }, { server.box(it) }, { k -> rnd.nextBytes(k) }, { clock }, "Pixel 8",
+            { if (it == SyncItem.TRACK) "Track" else "Route" }, AesGcm)
+        var touring = false
+        fun phonePass() = pass.run { touring }!!.also { clock += 1000 }
+        fun dates() = db.listTours().associate { it.name to it.createdMs }
+        /** Every row of the tours and points without the date: what must not change. */
+        fun rest() = listOf("tours", "points").associateWith { t ->
+            db.db.createStatement().use { s -> s.executeQuery("SELECT * FROM $t ORDER BY rowid").use { r ->
+                val cols = (1..r.metaData.columnCount).filter { r.metaData.getColumnName(it) != "created" }
+                buildList { while (r.next()) add(cols.map { r.getObject(it) }) }
+            } }
+        }
+        val day = 86_400_000L
+        val wps = listOf(a, b, c).map { GpxWaypoint(it.lat, it.lon, null) }
+        for ((i, name) in listOf("Phone kept", "Phone, edited in the browser", "Phone, renamed here").withIndex())
+            db.insertTour(TourKind.PLANNED, name, Activity.HIKE.name, 2, waypoints = wps, createdMs = clock - (20 - i) * day)
+        val saved = clock - 9 * day
+        for ((i, name) in listOf("Old", "Middle", "New", "Later renamed on the phone").withIndex())
+            browser.save(id(40 + i), PlanCode.encode(SharedPlan(listOf(a, b), Activity.HIKE, 2)), name, saved + i * day, web)
+        browserSync(); phonePass(); browserSync()
+        val edited = browserPlan("Phone, edited in the browser")
+        browser.save(edited.id, PlanCode.encode(SharedPlan(listOf(a, c), Activity.HIKE, 2)), edited.title, clock, web)
+        browserSync(); phonePass()
+        // the state the app before left: arrival dates, upside down
+        val arrived = clock - day / 2
+        for ((i, name) in listOf("New", "Middle", "Old", "Later renamed on the phone").withIndex())
+            db.setCreated(db.listTours().single { it.name == name }.id, arrived + i)
+        db.rename(db.listTours().single { it.name == "Later renamed on the phone" }.id, "Renamed on the phone")
+        phonePass(); browserSync(); phonePass()
+        assertTrue(java.io.File(files.dir, "dates.txt").delete())
+        val before = dates(); val rows = rest(); val links = files.links().all.toMap()
+        val items = files.ledger().entries.mapValues { it.value.item }
+        val inBrowser = browser.write()
+        assertEquals(listOf("Old", "Middle", "New"), before.entries.sortedByDescending { it.value }.map { it.key }.filter { it in listOf("Old", "Middle", "New") })
+
+        // while a tour records nothing is touched, and it is not used up
+        touring = true
+        phonePass()
+        assertEquals(before, dates())
+        touring = false
+        // the database is full: said, tried again next pass
+        db.failWrites = 1
+        phonePass()
+        assertFalse(files.datesCorrected())
+        val r = phonePass()
+        assertTrue("My routes is drawn again", r.toursChanged)
+        assertEquals("nothing sent", 0, (r.outcome as SyncRound.Outcome.Done).pushed)
+        assertTrue(files.datesCorrected())
+        assertEquals("only the browser's tours, and only those surely known",
+            before + mapOf("Old" to saved, "Middle" to saved + day, "New" to saved + 2 * day), dates())
+        assertEquals("no plan, line or other column changed", rows, rest())
+        assertEquals(links, files.links().all.toMap())
+        assertEquals("no item changed", items, files.ledger().entries.mapValues { it.value.item })
+        browserSync()
+        assertEquals("nothing arrived in the browser", inBrowser, browser.write())
+        // once: a date set afterwards stays
+        db.setCreated(db.listTours().single { it.name == "Old" }.id, clock)
+        val set = dates()
+        assertFalse(phonePass().toursChanged)
+        assertEquals(set, dates())
+    }
+
+    /**
      * Captain 2026-12-05 („the day is the unit“): a trip from the browser with its day numbers (tag 11) and overview line
      * (field 13) – the phone stores it (the days in the store's JSON form, as the database keeps them), writes its own plan code
      * again on a rename, and the item it sends still has the same day keys, the numbers and the line; nothing goes back
@@ -567,6 +635,7 @@ class CorePlanSyncTest {
             override fun addTrack(name: String, track: TrackContent, createdMs: Long, uuid: String?) = error("tour written during a tour")
             override fun replaceTrack(t: com.onpath.app.data.Tour, track: TrackContent) = error("tour written during a tour")
             override fun rename(t: com.onpath.app.data.Tour, name: String) = error("tour written during a tour")
+            override fun setCreated(t: com.onpath.app.data.Tour, createdMs: Long) = error("tour written during a tour")
             override fun setFavourite(t: com.onpath.app.data.Tour, favourite: Boolean) = error("tour written during a tour")
             override fun toBin(t: com.onpath.app.data.Tour) = error("tour written during a tour")
             override fun fromBin(t: com.onpath.app.data.Tour) = error("tour written during a tour")

@@ -114,6 +114,7 @@ class SyncFiles(val dir: File) {
     private val endedFile = File(dir, "ended.txt")
     private val marksFile = File(dir, "marks.txt")
     private val scanFile = File(dir, "scan.txt")
+    private val datesFile = File(dir, "dates.txt")
 
     /** Routes from the browser not opened yet (My routes: a "New" / "Changed" tag); one instance per folder user. */
     val marks = SyncMarks({ readOurs(marksFile, SyncMarks.HEADER) }, { write(marksFile, it) })
@@ -153,6 +154,10 @@ class SyncFiles(val dir: File) {
     fun ended(): Long = read(endedFile)?.trim()?.toLongOrNull() ?: 0
     fun saveEnded(ms: Long) = write(endedFile, "$ms\n")
     fun clearEnded() { if (endedFile.exists() && !endedFile.delete()) throw java.io.IOException("ended file not removed") }
+
+    /** The dates of tours that came before 2026-12-27 were corrected on this install (PlanSyncPass.correctDates, once). */
+    fun datesCorrected(): Boolean = datesFile.exists()
+    fun saveDatesCorrected() = write(datesFile, "1\n")
 
     /** A pairing scan (JOIN) still waiting for its browser's hello ([PairScan]); null = none. */
     fun scan(): PairScan? {
