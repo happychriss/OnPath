@@ -202,6 +202,14 @@ test("after a start one step for the words, one for a mistake in them, the areas
   for (const q of ["Xilden", "ilden", "Ihlden", "Hhilden", "Hulden", "Hlden"]) assert.equal((await ask(q)).rows[0]?.name, "Hilden", q);
 });
 
+test("a name nobody knows in a town that is known: no look for mistakes in the first letters, and a limit to what is read", async () => {
+  const { rows, reader } = await ask("Qqqabel Xilden Wwwort, Hilden", new Map(), { lat: 46.5, lon: 11.3 });
+  assert.equal(rows[0]?.name, "Hilden");
+  assert.ok(!reader.steps.some((s) => s.name === "mistakes") && reader.reads <= 40, JSON.stringify(reader.steps));
+  assert.equal((await ask("Restaurnat Olvie, Hilden")).rows[0]?.name, "Restaurant Olive", "a mistake in the name is found in the area");
+  assert.equal((await ask("Olive, Hlden")).rows[0]?.name, "Restaurant Olive", "one in the town in the index");
+});
+
 test("the worker answers rows and its waits, and keeps the query out of the log when the index is missing", async (t) => {
   log = [];
   const get = (path, INDEX) => worker.fetch(new Request("https://trial.test" + path), { INDEX });
