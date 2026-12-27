@@ -79,6 +79,9 @@ class MapViewSlice(
     /** Bumped to turn the map north (MapScreen → MapController.northUp). */
     var northTick by mutableIntStateOf(0)
         private set
+    private var northTaken = 0
+    /** Each tap turns the map once, never again on a new style (a map loaded during a tour). */
+    fun takeNorth(): Boolean = (northTaken != northTick).also { northTaken = northTick }
     /** Bumped when the camera must follow the position again although [followMe] did not change. */
     var recentreTick by mutableIntStateOf(0)
         private set

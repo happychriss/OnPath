@@ -184,10 +184,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
 
     /** The user moved the map: stop following; the reason goes to Diagnostics. */
     private fun dismissed(why: String) {
-        // a new style came (a map loaded during a tour): the next controller sets the location layer up afresh, which ends the
-        // tracking of this one – nobody moved the map, following goes on there
-        if (!live()) return
-        val cb = onTrackingDismissed ?: return
+        val cb = onTrackingDismissed?.takeIf { live() } ?: return // not live: a new style's controller sets the location layer up afresh, no finger
         MapEvents.followingStopped(why)
         cb()
     }

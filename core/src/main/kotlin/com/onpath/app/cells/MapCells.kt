@@ -396,8 +396,7 @@ class MapCells(
     /**
      * Deletes installed cells (tiles, POIs, addresses) – Settings → Offline maps (one area, "Clean up", "Clear all").
      * Their requests go at once; the files leave the map through the normal store generation path on the worker
-     * ([removeIfDue]): batched (several calls in one generation), never while the user drags the map, and never while
-     * [holdUpdates] (a tour runs; removed after the tour).
+     * ([removeIfDue]): batched (several calls in one generation), never while the user drags the map or [holdUpdates] (a tour runs).
      */
     fun delete(cells: Collection<CellId>, why: String = "deleted in Settings") {
         if (cells.isEmpty()) return
