@@ -96,7 +96,8 @@ class QueryMeaning(val tokens: List<String>) {
                     // „Burg“ no „RothenburgMuseum“)
                     onlyKind && m != Match.NONE && m < Match.PREFIX -> return null
                     kind in w.named -> { s = maxOf(s, KIND_SCORE); if (m < Match.PREFIX) sure = false }
-                    m == Match.NONE -> { if (onlyKind) return null; s = UNSAID_KIND; other = true }
+                    // not of the kind, and its name does not say it: a word that only looks like it says nothing („Fähre“ is no „Favre“)
+                    !says && m < Match.INFIX -> { if (onlyKind) return null; s = UNSAID_KIND; other = true }
                 }
             } else if (s < BEGUN_KIND && kind in begun[i]) { s = BEGUN_KIND; own = true }
             if (s > 0.0 && (w == null || right)) own = true
@@ -208,7 +209,7 @@ object KindWords {
             "funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine, žičnica")
         add("lift", "sessellift, sesselbahn, korblift, seggiovia, chairlift, chair lift, télésiège, standseilbahn, funicular, sedežnica", narrow = 0.07)
         add("lift", "bergstation, talstation, mittelstation, stazione a monte, stazione a valle", narrow = 0.15)
-        add("ferry", "fähre, schiffsanleger, ferry, traghetto")
+        add("ferry", "fähre, fähren, fähranleger, schiffsanleger, bootsanleger, anleger, anlegestelle, ferry, ferry terminal, ferry landing, traghetto, traghetti, imbarcadero")
         add("bus tram", "bus, bushaltestelle, bushaltestellen, haltestelle, haltestellen, busbahnhof, bus stop, bus station, stop, fermata, fermata autobus, autobus, arrêt, arrêt de bus")
         add("hut", "hütte, hütten, berghütte, berghütten, alpenhütte, schutzhütte, schutzhaus, hut, huts, mountain hut, alpine hut, rifugio, rifugi, refuge, cabane, koča", named = "bivouac shelter restaurant guest_house hostel")
         add("hut", "alm, almen, alpe, alp, malga, malghe, baita, jausenstation, almhütte", named = "restaurant guest_house cafe bar bivouac shelter", narrow = 0.15)

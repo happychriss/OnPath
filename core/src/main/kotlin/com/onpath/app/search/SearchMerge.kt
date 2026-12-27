@@ -62,7 +62,7 @@ object SearchMerge {
         Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_ROW_M
 
     const val SAME_ROW_M = 30.0
-    private val STOPS = setOf("bus", "train", "lift")
+    private val STOPS = setOf("bus", "train", "lift", "ferry")
 
     /**
      * One town from two sources: a common name, both a settlement ([SearchKinds.SETTLEMENTS]), at most [SAME_TOWN_M] apart

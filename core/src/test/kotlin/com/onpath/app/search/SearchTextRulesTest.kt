@@ -83,7 +83,7 @@ class SearchTextRulesTest {
 
     /** Every kind a search result can have: the POI kinds plus the search-only ones. */
     private val searchable = PoiKinds.all.map { it.key }.toSet() +
-        setOf("peak", "saddle", "place", "trail", "address", "street", "store", "other")
+        setOf("peak", "saddle", "place", "trail", "address", "street", "store", "other", "ferry")
 
     @Test fun theOwnersChips() {
         // every kind in at most one chip – huts excepted (Essen + Schlafen, owner 2026-11-26/27); every chip names only
@@ -102,7 +102,7 @@ class SearchTextRulesTest {
             "street" to SearchKinds.Category.PLACES, "address" to SearchKinds.Category.PLACES,
             "hut" to SearchKinds.Category.FOOD, "bar" to SearchKinds.Category.FOOD /* beer gardens */,
             "peak" to SearchKinds.Category.SIGHTS, "waterfall" to SearchKinds.Category.SIGHTS,
-            "spring" to SearchKinds.Category.WATER, "lift" to SearchKinds.Category.TRANSIT,
+            "spring" to SearchKinds.Category.WATER, "lift" to SearchKinds.Category.TRANSIT, "ferry" to SearchKinds.Category.TRANSIT,
             "parking" to SearchKinds.Category.PARKING, "toilets" to null,
             "hotel" to SearchKinds.Category.SLEEP, "guest_house" to SearchKinds.Category.SLEEP,
             "hostel" to SearchKinds.Category.SLEEP, "camping" to SearchKinds.Category.SLEEP,
@@ -143,7 +143,15 @@ class SearchTextRulesTest {
         assertEquals("Zugspitze", SearchRanking.goalsFirst(SearchRanking.mix(map, online, keepShown = true), "Gipfel Zugspitze").first().place.name)
         // a far row none of our rules sees is a part and goes nowhere, whatever the service says
         val vogel = SearchRanking.onlineHits(listOf(pl("Rheinseilbahn", "attraction", 50.95, 6.97, online = true, exact = true)), SearchQuery("Seilbahn Vogel", null, 46.37, 14.11))
-        assertTrue(vogel.single().part)
+        assertTrue(vogel.none { !it.part })
+        // „Fähre“ is a landing of the online search, never a name that only looks like the word far away
+        val landing = SearchAnswerParser.kindOf("amenity", "ferry_terminal").first
+        val cux = SearchQuery("Fähre Helgoland", null, 53.86, 8.70)
+        assertEquals(listOf("Schiffsanleger Helgoland"), SearchRanking.onlineHits(listOf(pl("Schiffsanleger Helgoland", landing, 53.876, 8.701, online = true, exact = true),
+            pl("Place Abbé Jean-Baptiste Favre", "street", 46.0, 6.0, online = true, exact = true)), cux).map { it.place.name })
+        assertEquals("Ferry landing", SearchKinds.of(landing).label)
+        assertEquals(listOf("Alte Liebe"), SearchRanking.onlineHits(listOf(pl("Alte Liebe", "attraction", 53.873, 8.711, online = true, exact = true),
+            pl("Na Kovárně", "street", 50.069, 14.454, online = true, exact = true)), SearchQuery("Alte Lieb", null, 53.86, 8.70)).map { it.place.name })
         // far away and called a little differently: it stays, as a part, when most of the text is in its name – not for one word of it
         fun far(text: String, name: String, kind: String) = SearchRanking.onlineHits(listOf(pl(name, kind, 67.1, 17.0, online = true, exact = false)), SearchQuery(text, null, 48.14, 11.58)).map { it.part }
         assertEquals(listOf(true), far("STF Såmmarlappa Fjällstuga", "Såmmarlappa fjällstuga", "hut"))

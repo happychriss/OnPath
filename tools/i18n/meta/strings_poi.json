@@ -24,6 +24,7 @@
   "poi_kind_bus": {"area": "POIs", "context": "POI kind: bus stop", "priority": 2, "confidence": "sicher"},
   "poi_kind_train": {"area": "POIs", "context": "POI kind: train station", "priority": 2, "confidence": "sicher"},
   "poi_kind_lift": {"area": "POIs", "context": "POI kind: cable car / lift station", "priority": 2, "confidence": "sicher"},
+  "poi_kind_ferry": {"area": "POIs", "context": "POI kind: ferry landing", "priority": 2, "confidence": "sicher"},
   "poi_kind_parking": {"area": "POIs", "context": "POI kind: parking", "priority": 2, "confidence": "sicher"},
   "poi_kind_toilets": {"area": "POIs", "context": "POI kind: toilets", "priority": 2, "confidence": "sicher"},
   "poi_kind_picnic": {"area": "POIs", "context": "POI kind: picnic site", "priority": 2, "confidence": "bitte prüfen", "doubt": "'Rastplatz' (also motorway rest area) – or 'Picknickplatz'"},
