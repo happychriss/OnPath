@@ -31,6 +31,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## In progress
 - [donald] **profile: the plan's points, short stretches joined** (Chriss 2026-12-27 „B“, captain), branch `feat/profile-points`: ProfileData.fillSteps, PlanPointRow.atM, ElevationProfile.kt, profile.ts; no merge before the captain's go.
+- [donald] **welcome page calmer** (Chriss 2026-12-27, his picture; he sees the pictures before the merge), branch `feat/welcome-calm` on feat/floating-window-2: WelcomePage, strings_setup, Theme. Parity: app only
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [donald] **one sentence for maps and search at the first start, no note in the search** (Chriss 2026-12-27, captain; no merge before the captain's go), branch `fix/one-location-sentence`: OwnSearch.kt (cells ≥ 3 × 3 km), SearchState, SearchSession, SearchScreen, SearchStore, MessageCard, strings_maps/_search – since 2026-12-27
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25

@@ -84,21 +84,21 @@
   },
   "welcome_yours": {
     "area": "Phone setup",
-    "context": "Welcome page, shown once at the very first start: the big line in the light green box",
+    "context": "Welcome page, shown once at the very first start: the big green line under the five benefits",
     "priority": 1,
     "confidence": "sicher",
     "decided": "Chriss 2026-12-25 (the German words are his)"
   },
   "welcome_free": {
     "area": "Phone setup",
-    "context": "Welcome page, shown once at the very first start: first line in the light green box, three words with a middle dot (one line)",
+    "context": "Welcome page, shown once at the very first start: first quiet line under „Deine Touren gehören dir.“, three words with a middle dot (one line)",
     "priority": 1,
     "confidence": "sicher",
     "decided": "Chriss 2026-12-25 (the German words are his)"
   },
   "welcome_no_account": {
     "area": "Phone setup",
-    "context": "Welcome page, shown once at the very first start: second line in the light green box",
+    "context": "Welcome page, shown once at the very first start: second quiet line under „Deine Touren gehören dir.“",
     "priority": 1,
     "confidence": "sicher",
     "decided": "Chriss 2026-12-25 (the German words are his)"
