@@ -1,5 +1,8 @@
 package com.onpath.app.e2e
 
+import com.onpath.strings.Res
+import com.onpath.strings.Txt
+import com.onpath.strings.common_delete
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -62,7 +65,7 @@ class CoreDeleteE2ETest : E2EBase() {
         settle()
         for (dp in listOf(30f, 45f)) {
             holdAbove(1, dp)
-            assertNotNull("menu at $dp dp – ${state()}", device.wait(Until.findObject(By.text("Delete")), 5_000))
+            assertNotNull("menu at $dp dp – ${state()}", device.wait(Until.findObject(By.text(Txt.s(Res.string.common_delete))), 5_000))
             assertEquals("no point added at $dp dp", 2, waypointCount())
             closeMenu()
         }
@@ -77,7 +80,7 @@ class CoreDeleteE2ETest : E2EBase() {
         settle()
         val before = points()
         holdOnWaypoint(1)
-        clickText("Delete")
+        clickText(Txt.s(Res.string.common_delete))
         waitUntil("deleted") { waypointCount() == 2 }
         settle()
         assertEquals(listOf(before[0], before[2]).size, points().size)
@@ -122,7 +125,7 @@ class CoreDeleteE2ETest : E2EBase() {
         val before = points()
         scenario.onActivity { vm(it).planEdit.deletePointFromList(0) }
         pause(300, "the list deletion lands")
-        clickText("Delete")
+        clickText(Txt.s(Res.string.common_delete))
         waitUntil("the held point deleted – ${state()}") { waypointCount() == 1 }
         val left = points().single()
         assertTrue("point 2 is left (maybe snapped): $left vs ${before[1]}",
@@ -136,11 +139,11 @@ class CoreDeleteE2ETest : E2EBase() {
         holdOnWaypoint(1)
         scenario.onActivity { vm(it).reloadMapStyleForTest() }
         waitForMap(reloaded = true)
-        val del = device.wait(Until.findObject(By.text("Delete")), 3_000)
+        val del = device.wait(Until.findObject(By.text(Txt.s(Res.string.common_delete))), 3_000)
         if (del == null) { // the menu may close when the map reloads – then it must open again
             holdOnWaypoint(1)
         }
-        clickText("Delete")
+        clickText(Txt.s(Res.string.common_delete))
         waitUntil("deleted after the map reloaded") { waypointCount() == 1 }
     }
 }

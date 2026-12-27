@@ -256,6 +256,7 @@ class NewcomerE2ETest : E2EBase() {
         }
         assertTrue("the offline word is gone", goneFresh(offlineSign, 15_000))
         pause(2_000, "the joined map is drawn: no observable idle signal")
+        hands.assertMapDrawn()
         n.pic("map-online")
         n.assertNoProblems()
     }
