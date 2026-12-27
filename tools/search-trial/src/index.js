@@ -1,5 +1,6 @@
 // The trial's worker: GET / the page that measures · /ping an empty answer, the way through the network alone ·
 // /api/?q=…&lat=…&lon=…&limit=…&lang=… the answer of the app's online search, in Photon's form (photon.js) ·
+// /sources the map extracts of the index online, with their dates ·
 // /search?q=…&lat=…&lon=… → rows, and how long each step waited for the storage.
 import { PAGE } from "./page.js";
 import { photon } from "./photon.js";
@@ -31,9 +32,13 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), headers = { "cache-control": "no-store", "content-type": "application/json", "x-robots-tag": "noindex", "x-version": env.VERSION?.id ?? "" };
     const answer = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
-    if (request.method !== "GET" || !["/", "/ping", "/search", "/api/", "/api"].includes(url.pathname)) return answer({ error: "not found" }, 404);
+    if (request.method !== "GET" || !["/", "/ping", "/sources", "/search", "/api/", "/api"].includes(url.pathname)) return answer({ error: "not found" }, 404);
     if (env.RATE && !(await env.RATE.limit({ key: "all" })).success) return answer({ error: "too many requests" }, 429);
     if (url.pathname === "/") return new Response(PAGE, { headers: { ...headers, "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'" } });
+    if (url.pathname === "/sources") {
+      const list = await env.INDEX.get(`${env.INDEX_DIR ?? ""}sources.txt`);
+      return new Response(list?.body ?? "unknown", { status: list ? 200 : 404, headers: { ...headers, "content-type": "text/plain; charset=utf-8" } });
+    }
     if (url.pathname === "/ping") return answer({});
     const q = (url.searchParams.get("q") ?? "").slice(0, 120), num = (k, d, max) => { const v = Number(url.searchParams.get(k) ?? d); return Math.abs(v) <= max ? v : d; };
     const cold = url.searchParams.has("cold"); // measure at the worst: everything is read from the storage again

@@ -61,6 +61,7 @@ small{opacity:.75}
 <pre id="result" hidden></pre>
 <button id="copy" hidden>Ergebnis kopieren</button>
 <p><small>Feste Testfragen, kein Standort, nichts wird gespeichert.<br>© OpenStreetMap contributors, Overture Maps Foundation</small></p>
+<p><small lang="en">The search index is a derivative of OpenStreetMap data under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. <a href="https://github.com/happychriss/OnPath/tree/main/tools/search-trial">Build it yourself with this code</a>, or ask us for the files: <a href="mailto:info@onpath.earth">info@onpath.earth</a>. <a href="/sources">Its map extracts and their dates</a></small></p>
 <script type="module">
 const measure = ${measure};
 const report = ${report};

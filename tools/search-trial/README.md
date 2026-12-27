@@ -65,4 +65,8 @@ fixed limits: 95 of 100 places, 90 peaks, 80 addresses, 80 restaurants; that `co
 
 **Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Everything else: Geofabrik
 extracts, © OpenStreetMap contributors. Questions: GeoNames, CC BY 4.0, Overture Maps and Wikidata, CC0. Index files are never committed.
+The search index is a derivative of OpenStreetMap data under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Build it yourself with
+[this code](https://github.com/happychriss/OnPath/tree/main/tools/search-trial), or ask us for the files: info@onpath.earth. `sources.txt` in every index, online at
+`/sources`, names the extracts and the state of the map in each. **Keep** the bucket's folder of every version that was online as long as it is in
+use and for 30 days afterwards, so that we can hand it out; the artifact on GitHub alone does not last that long, and "remove" deletes them all.
 Queries are neither stored nor logged.

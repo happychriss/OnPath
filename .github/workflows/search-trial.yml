@@ -176,6 +176,8 @@ jobs:
             if [ "$path" != "${got:-}" ]; then # the next box may be in the same one
               curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o "$RUNNER_TEMP/whole.osm.pbf" "https://download.geofabrik.de/$path-latest.osm.pbf"
               got=$path
+              # the state of the map, for whoever builds the same index again (the licence asks for it)
+              printf '%s\t%s\n' "$path" "$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$RUNNER_TEMP/whole.osm.pbf")" >> "names/$PART.date"
             fi
             if [ -n "$box" ]; then osmium extract --no-progress --overwrite -b "$box" -o "$RUNNER_TEMP/map.osm.pbf" "$RUNNER_TEMP/whole.osm.pbf"
             else ln -f "$RUNNER_TEMP/whole.osm.pbf" "$RUNNER_TEMP/map.osm.pbf"; fi
@@ -252,6 +254,12 @@ jobs:
           for r in $RUNS; do
             [[ "$r" =~ ^[0-9]+$ ]]
             gh run download "$r" -R "$GITHUB_REPOSITORY" -p "search-names-*" -D "got-$r"
+            for d in got-"$r"/*; do # names from before the dates were kept: the day of the download
+              part=${d##*/search-names-}
+              ls "$d"/*.date > /dev/null 2>&1 && continue
+              day=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r/artifacts?name=search-names-$part" --jq '.artifacts[0].created_at[:10]')
+              sed -n "s/^$part //p" tools/search-trial/extracts.txt | tr ' ' '\n' | sed 's/^[^:]*://; s/@.*//' | sort -u | sed "s/$/\tdownloaded $day/" > "$d/$part.date"
+            done
             mv got-"$r"/*/* data/
           done
           ls data | wc -l; du -sh data; df -h . | tail -1
@@ -280,6 +288,8 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/*.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/search-trial/build_index.py index peaks $(ls data/*.tsv | grep -E "/[A-Za-z_-]+(\.stations|\.sights)?\.tsv$" | grep -vE "/(questions|overture|sights|world)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/search-trial/build_index.py index shards | tee -a "$GITHUB_STEP_SUMMARY"
+          { sort -u data/*.date; printf 'Overture Maps divisions\t%s\n' "$(sed -n 's|^OVERTURE = ".*release/\([^/]*\)/.*|\1|p' tools/search-trial/build_index.py)"; } > index/sources.txt
+          cat index/sources.txt
       - name: The questions
         run: |
           set -euo pipefail
@@ -322,5 +332,6 @@ jobs:
             index/cells-*.bin
             index/pieces-*.bin
             index/coverage.js
+            index/sources.txt
           retention-days: 14
           compression-level: 0

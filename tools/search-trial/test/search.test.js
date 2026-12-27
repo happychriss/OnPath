@@ -2,7 +2,7 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Reader, search } from "../src/search.js";
@@ -209,6 +209,8 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   assert.equal((await get("/search?q=Geheim&cold", { get: async () => null })).status, 500);
   assert.ok(said.mock.calls.length === 1 && !said.mock.calls[0].arguments.join(" ").includes("Geheim"));
   assert.match(await (await get("/", store)).text(), /Suche messen/);
+  writeFileSync(join(dir, "sources.txt"), "europe/germany\t2026-12-26T20:21:00Z\n");
+  assert.match(await (await get("/sources", store)).text(), /^europe\/germany\t2026/);
   assert.equal((await get("/ping", store)).status, 200);
   assert.equal((await get("/other", store)).status, 404);
 });
