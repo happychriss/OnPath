@@ -2885,8 +2885,8 @@ async function savedPlanChanged(): Promise<boolean> {
   if (!(await samePointsAsSaved())) return true;
   // a multi-day tour's days and nights are part of it (multi-day tours §1 #10: saved as every plan – so a change asks for Save)
   const saved = await savedPoints(state.savedCode).plan;
-  // the detour points are saved with the route (the app's PlanDocument.unsaved: points alike, other detour points = not saved –
-  // "Ganz neu berechnen" on a saved route): the saved code carries them, so the mark holds across a reload. Those of the saved
+  // the detour points are saved with the route (the app's PlanDocument.unsaved: points alike, other detour points = not
+  // saved): the saved code carries them, so the mark holds across a reload. Those of the saved
   // route's profile only, as the code keeps them (sameAnchors): detour points of another profile are not saved, never a change
   if ((saved?.anchors ?? '') !== (saved ? await anchorsCountingFor(saved) : engine.anchors)) return true;
   // its marked-trails level (PlanCode tag 8): saved with the plan, another one is another line on the phone

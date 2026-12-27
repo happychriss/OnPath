@@ -168,7 +168,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
         val adopt = anchors?.profile?.takeIf { anchors.anchors.isNotEmpty() && c.whole.anchors.isEmpty() && it != c.anchorProfile }
         val profile = adopt ?: c.anchorProfile
         val dayAnchors = anchors?.takeIf { it.anchors.isEmpty() || it.profile == profile }?.anchors
-        // equal points go on when the detour points differ ("Ganz neu berechnen" and its Undo keep the points)
+        // equal points go on when only the detour points differ
         if (points == c.part.points && (dayAnchors == null || dayAnchors == c.part.anchors)) return
         try {
             val (whole, part) = DayFollow.writeBack(c.whole, c.part, points, pinned, nameOf, ::nightOf, dayAnchors)

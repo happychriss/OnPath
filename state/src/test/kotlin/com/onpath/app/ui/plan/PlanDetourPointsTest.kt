@@ -19,18 +19,16 @@ import com.onpath.app.ui.PlanSize
 import com.onpath.app.ui.Say
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 /**
- * "Ganz neu berechnen" (docs/design/detour-stitch.md) in the planner's chain (setup as PlanRecalcNoTourTest, no tour, no map
- * data): [PlanEditState.recalcFromScratch] clears the anchors in one undoable step and asks for a run; the next run carries none,
- * one Undo brings them back.
+ * A plan's detour points (docs/design/detour-stitch.md) in the planner's chain (setup as PlanRecalcNoTourTest, no tour, no map
+ * data): the run carries what the plan has, Undo / Redo of a step that drops them too; they are stored, and a saved plan is
+ * unsaved while its detour points differ from the saved ones.
  */
-class PlanRecalcFromScratchTest {
+class PlanDetourPointsTest {
     @get:Rule val problems = ProblemsRule()
 
     private val a = GeoPoint(46.600, 11.100)
@@ -104,11 +102,10 @@ class PlanRecalcFromScratchTest {
         Say { text, _, _ -> said += text }, host, background, elapsedMs = { 0L })
 
     /** The edit's ports: every call answers "nothing" (no tour, no menus) and is logged by name. */
-    private var touring = false
     private val editPorts = java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(PlanEditPorts::class.java)) { _, m, _ ->
-        if (m.name != "touring") did += m.name // a question, not a follow-up
+        did += m.name
         when (m.returnType) {
-            java.lang.Boolean.TYPE -> m.name == "touring" && touring
+            java.lang.Boolean.TYPE -> false
             java.lang.Integer.TYPE -> 0
             else -> null
         }
@@ -125,24 +122,33 @@ class PlanRecalcFromScratchTest {
         did.clear()
     }
 
+    /** The same points without any detour point, in one step. */
+    private fun withoutAnchors(d: PlanDocument) {
+        val pts = d.points.toList()
+        d.arriving(pts, AnchorSet.NONE)
+        d.edit { clear(); addAll(pts) }
+        assertTrue(d.anchorSet.anchors.isEmpty())
+    }
+
     private fun nextRun(): PlanRecalcState.Run = state.begin()!!
 
-    @Test fun recalcFromScratchClearsTheAnchorsRoutesAgainAndOneUndoBringsThemBack() {
+    @Test fun theNextRunCarriesTheAnchorsThePlanHasAlsoAfterUndoAndRedo() {
         val c = GeoPoint(46.62, 11.16)
         withAnchors(plan, listOf(a, b, c))
-        assertTrue(plan.hasDetours(Activity.HIKE, 2))
+        assertTrue(plan.anchorsFor(Activity.HIKE, 2).isNotEmpty())
         assertEquals(anchors, nextRun().anchors)
-        edit.recalcFromScratch(Activity.HIKE, 2)
-        assertFalse(plan.hasDetours(Activity.HIKE, 2))
+        plan.arriving(listOf(a, b, c), AnchorSet.NONE)
+        edit.set(listOf(a, b, c))
+        assertFalse(plan.anchorsFor(Activity.HIKE, 2).isNotEmpty())
         assertEquals(listOf(a, b, c), plan.points.toList())
         assertTrue("a run was asked for", "recalc" in did && "planChanged" in did)
         assertEquals(emptyMap<Int, Anchors>(), nextRun().anchors)
         edit.undoStep()
-        assertTrue(plan.hasDetours(Activity.HIKE, 2))
+        assertTrue(plan.anchorsFor(Activity.HIKE, 2).isNotEmpty())
         assertEquals(listOf(a, b, c), plan.points.toList())
         assertEquals(anchors, nextRun().anchors)
         edit.redoStep()
-        assertFalse(plan.hasDetours(Activity.HIKE, 2))
+        assertFalse(plan.anchorsFor(Activity.HIKE, 2).isNotEmpty())
         assertEquals(emptyMap<Int, Anchors>(), nextRun().anchors)
     }
 
@@ -151,24 +157,11 @@ class PlanRecalcFromScratchTest {
         val d = PlanDocument(store)
         withAnchors(d, listOf(a, b, rome))
         assertTrue(store.anchorsJson != null)
-        assertTrue(d.clearDetours())
+        withoutAnchors(d)
         assertEquals(null, store.anchorsJson)
         d.replace(d.undo()!!)
         assertTrue(store.anchorsJson != null)
         assertEquals(anchors, PlanDocument(store).anchorSet.anchors) // the next start of the app
-    }
-
-    @Test fun otherProfileOrNoAnchorsDoNothing() {
-        withAnchors(plan, listOf(a, b, rome))
-        edit.recalcFromScratch(Activity.HIKE, 3) // the anchors lie on T2
-        assertTrue(plan.hasDetours(Activity.HIKE, 2))
-        assertTrue(did.isEmpty())
-        val bare = PlanDocument(MemoryPlanStore()).also { it.edit { addAll(listOf(a, b)) } }
-        val steps = bare.canUndo
-        PlanEditState(bare, planRun, causes, editPorts).recalcFromScratch(Activity.HIKE, 2)
-        assertTrue("no run", did.isEmpty())
-        assertEquals("no history step", steps, bare.canUndo)
-        assertFalse(bare.clearDetours())
     }
 
     @Test fun aClearedSavedPlanIsUnsavedUntilSavedAgainAndItsUndoIsSavedAgain() {
@@ -178,11 +171,11 @@ class PlanRecalcFromScratchTest {
         withAnchors(d, pts)
         d.setSaved("Tour", 5L, pts)
         assertFalse("saved with its detour points", d.unsaved)
-        assertTrue(d.clearDetours())
+        withoutAnchors(d)
         assertTrue("the saved row still holds the old detour points", d.unsaved)
         d.replace(d.undo()!!)
         assertFalse("the undo equals the saved ones", d.unsaved)
-        assertTrue(d.clearDetours())
+        withoutAnchors(d)
         assertTrue(d.unsaved)
         d.setSaved("Tour", 5L, pts)
         assertFalse("saved again without them", d.unsaved)
@@ -197,42 +190,6 @@ class PlanRecalcFromScratchTest {
         assertFalse(d.unsaved)
         d.edit { add(rome) }
         assertTrue(d.unsaved)
-        assertFalse("nothing to clear", d.clearDetours())
-    }
-
-    @Test fun notWhileATourRuns() {
-        withAnchors(plan, listOf(a, b, rome))
-        touring = true
-        assertFalse("the row is hidden", edit.canRecalcFromScratch(Activity.HIKE, 2))
-        assertFalse(edit.recalcFromScratch(Activity.HIKE, 2))
-        assertTrue("anchors unchanged", plan.hasDetours(Activity.HIKE, 2))
-        assertEquals(anchors, plan.anchorSet.anchors)
-        assertTrue("nothing re-routes", did.none { it == "recalc" || it == "planChanged" })
-        touring = false
-        assertTrue(edit.canRecalcFromScratch(Activity.HIKE, 2))
-        assertTrue(edit.recalcFromScratch(Activity.HIKE, 2))
-        assertFalse(plan.hasDetours(Activity.HIKE, 2))
-    }
-
-    /** The plan menu's row (PlanTopBar, picture B): [PlanEditState.recalcRow] is the callback MapScreen hands to the menu, null = no row. */
-    @Test fun theMenuRowIsThereOnlyForAPlanWithAnchorsOnItsProfile() {
-        val pts = listOf(a, b, rome)
-        plan.edit { clear(); addAll(pts) }
-        assertNull("no anchors, no row", edit.recalcRow(Activity.HIKE, 2))
-        withAnchors(plan, pts)
-        assertNotNull("anchors on the profile: the row", edit.recalcRow(Activity.HIKE, 2))
-        assertNull("the anchors belong to another sac level", edit.recalcRow(Activity.HIKE, 3))
-        assertNull("the anchors belong to another activity", edit.recalcRow(Activity.MTB, 2))
-        touring = true
-        assertNull("no row while a tour runs", edit.recalcRow(Activity.HIKE, 2))
-    }
-
-    @Test fun aTapOnTheMenuRowRecalculatesInOneStep() {
-        withAnchors(plan, listOf(a, b, rome))
-        edit.recalcRow(Activity.HIKE, 2)!!.invoke()
-        assertFalse(plan.hasDetours(Activity.HIKE, 2))
-        edit.undoStep()
-        assertTrue("one Undo brings the detours back", plan.hasDetours(Activity.HIKE, 2))
     }
 
     private val hikeProfile = com.onpath.app.routing.AnchorProfile.of(Activity.HIKE, 2)
@@ -248,7 +205,7 @@ class PlanRecalcFromScratchTest {
         val pts = listOf(a, b, rome)
         withAnchors(d, pts)
         d.setSaved("Tour", 5L, pts)
-        assertTrue(d.clearDetours())
+        withoutAnchors(d)
         assertTrue(d.unsaved)
         snap(d, pts)
         assertTrue("the cold run's snap is no save", d.unsaved)
@@ -268,7 +225,7 @@ class PlanRecalcFromScratchTest {
         val pts = listOf(a, b, rome)
         withAnchors(d, pts)
         d.setSaved("Tour", 5L, pts)
-        assertTrue(d.clearDetours())
+        withoutAnchors(d)
         d.relinking { d.setSaved("Neu", 5L, d.savedPoints) }
         assertEquals("Neu", d.linkName)
         assertTrue(d.unsaved)
@@ -280,7 +237,7 @@ class PlanRecalcFromScratchTest {
         val pts = listOf(a, b, rome)
         withAnchors(d, pts)
         d.setSaved("Tour", 5L, pts)
-        assertTrue(d.clearDetours())
+        withoutAnchors(d)
         assertTrue(PlanDocument(store).unsaved)
         d.setSaved("Tour", 5L, pts)
         assertFalse(PlanDocument(store).unsaved)

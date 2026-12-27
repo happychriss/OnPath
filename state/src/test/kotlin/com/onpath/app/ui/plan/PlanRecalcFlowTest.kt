@@ -1544,23 +1544,26 @@ class PlanRecalcFlowTest {
         assertEquals(3, asked)
     }
 
-    /** What "Ganz neu berechnen" does to the run chain (PlanEditState.recalcFromScratch): the anchors go in one step, the plan is routed again. */
-    private fun recalcFromScratchNow() = ui { assertTrue(plan.clearDetours()); recalc.recalc() }
-
-    @Test fun ganzNeuBerechnenDuringTheSettlingStopsItAndTheLegInHandIsNotWritten() {
-        anchoredPlanTaken()
-        val base = engine.inner.calls.size
-        engine.onRoute = { n -> if (n == base + 2) recalcFromScratchNow() }
-        stepRouting()
-        assertTrue("the run of the cleared plan is going", planRun.routing)
-        assertEquals("nothing asked after the cancel", base + 2, engine.inner.calls.size)
-        assertTrue("the cleared plan has no detour points", plan.anchorsFor(planRoute.activity, planRoute.sac).isEmpty())
-        engine.onRoute = { }
-        advance(60_000); stepRouting()
-        assertTrue("the settling did not go on after the clear", problems.traced("routing").count { it.startsWith("Settling started") } == 1)
+    /** The same points arrive without any detour point (a plan opened over it) and are routed. */
+    private fun arriveBareNow() = ui {
+        val pts = plan.points.toList()
+        plan.arriving(pts, com.onpath.app.routing.AnchorSet.NONE); plan.edit { clear(); addAll(pts) }; recalc.recalc()
     }
 
-    @Test fun ganzNeuBerechnenResetsTheFailureCapOfTheSettling() {
+    @Test fun aPlanWithoutDetourPointsDuringTheSettlingStopsItAndTheLegInHandIsNotWritten() {
+        anchoredPlanTaken()
+        val base = engine.inner.calls.size
+        engine.onRoute = { n -> if (n == base + 2) arriveBareNow() }
+        stepRouting()
+        assertTrue("the run of the new plan is going", planRun.routing)
+        assertEquals("nothing asked after the cancel", base + 2, engine.inner.calls.size)
+        assertTrue("it has no detour points", plan.anchorsFor(planRoute.activity, planRoute.sac).isEmpty())
+        engine.onRoute = { }
+        advance(60_000); stepRouting()
+        assertTrue("the settling did not go on", problems.traced("routing").count { it.startsWith("Settling started") } == 1)
+    }
+
+    @Test fun aPlanWithoutDetourPointsResetsTheFailureCapOfTheSettling() {
         anchoredPlanTaken()
         val e = expandedNow()
         val from = com.onpath.app.routing.PlanAnchors.exact(e.points[1])
@@ -1571,12 +1574,12 @@ class PlanRecalcFlowTest {
         recalcNow(); finishRun(); settleRound()
         recalcNow(); finishRun(); settleRound()
         assertEquals("the leg is at its cap: skipped", 2, asked)
-        recalcFromScratchNow(); finishRun(); settleRound()
+        arriveBareNow(); finishRun(); settleRound()
         assertEquals("no detour points, no settling", 2, asked)
         ui { plan.replace(plan.undo()!!) }
         assertTrue(plan.anchorsFor(planRoute.activity, planRoute.sac).isNotEmpty())
         recalcNow(); finishRun(); settleRound()
-        assertEquals("the from-scratch run began the cap anew: the leg is tried again", 3, asked)
+        assertEquals("the run without detour points began the cap anew: the leg is tried again", 3, asked)
     }
 
     @Test fun aClearOfTheCacheDuringTheSettlingLeavesNoOldLegBehind() {
