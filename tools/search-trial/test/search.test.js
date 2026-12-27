@@ -140,6 +140,7 @@ test("the whole world: by the local name and the one in Latin letters, beside a 
   }
   assert.equal((await ask("Randweg, Bergen", new Map(), { lat: 40, lon: 0 })).rows[0]?.name, "Randweg", "a town with a common name behind the comma");
   assert.equal((await ask("Randweg, Neuhof", new Map(), { lat: 40, lon: 0 })).rows[0]?.name, "Randweg", "the sixth town of that name has it");
+  assert.equal((await ask("Mittelstr. 40, Erbil", new Map(), { lat: 40, lon: 0 })).rows[0]?.kind, "place", "the town behind the comma, not a street elsewhere");
   assert.equal((await ask("San")).rows.length, 4);
   assert.equal((await ask("Ouray")).rows[0]?.name, "Ouray");
   assert.deepEqual((await ask("Hilen")).rows.slice(0, 2).map((r) => r.name), ["Hilen", "Hilden"], "a village on another continent does not hide the town that was meant");

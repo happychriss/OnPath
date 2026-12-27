@@ -27,7 +27,7 @@ const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao
   ["church museum attraction", "kathedrale dom kirche basilika kloster abtei cathedral church basilica abbey monastery cathedrale eglise basilique abbaye cattedrale duomo chiesa abbazia catedral iglesia monasterio kerk katedra kosciol"],
   ["airport", "flughafen airport aeroport aeroporto aeropuerto lufthavn flygplats lotnisko letiste letisko"]].flatMap(([k, l]) => l.split(" ").flatMap(tokens).map((w) => [w, k])));
 // kinds of streets, often shortened or left out ("R Fogueteiros" for "Rua dos Fogueteiros")
-const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd boulevard blvd bulevar calle c cl plaza pl place pc praca trg ulica ul ulice strada str piazza corso largo chemin ch route rte impasse travessa tv cesta iela gatve g odos leoforos street road rd drive dr lane ln court ct circle cir way boulevard parkway pkwy highway hwy terrace ter trail trl".split(" "));
+const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd boulevard blvd bulevar calle c cl plaza pl place pc praca trg ulica ul ulice strada str piazza corso largo chemin ch route rte impasse travessa tv cesta iela gatve g odos leoforos street road rd drive dr lane ln court ct circle cir way boulevard parkway pkwy highway hwy terrace ter trail trl crescent cres close circuit cct parade pde esplanade square sq loop mews grove pasaje psje privada circuito".split(" "));
 const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel", "airport"]); // the well-known ones, in memory
 export const KIND = new Set([...KINDS.keys(), ...WAY]); // words that need not match
 const alsoTown = (w) => /^(castle|church)/.test(KINDS.get(w) ?? ""); // Burg, Klosters and Kirchen are towns
@@ -241,6 +241,8 @@ async function find(text, near, reader) {
   const dull = words.map((w) => KIND.has(w) && !alsoTown(w)), [{ common }] = await reader.step("lists", () => Promise.all(LISTS.map((l) => reader.where(l))));
   // nor is "San" beside "Francisco"; of "San José" the word that fewer names have is, and of what stands behind the comma, the town, one as well
   const behind = new Set(text.includes(",") ? queryWords(text.slice(text.lastIndexOf(",") + 1)) : []), from = words.findLastIndex((w) => !behind.has(w)) + 1;
+  // the town as it stands behind the comma, whole and without a mistake, before towns that are only like a word of the street ("Juan José Morosoli, Rocha")
+  const tail = words.reduce((m, w, b) => (b < from ? m : m | 1 << b), 0) & full, isTail = (h) => from > 0 && tail > 0 && !h.typos && !h.begun && (h.mask & tail) === tail;
   const rare = words.map((w, b) => (dull[b] || !(full & 1 << b) ? Infinity : common.get(w) ?? 0)), leastOf = (some) => some.reduce((m, v, b) => (v < (some[m] ?? Infinity) ? b : m), -1);
   const least = new Set([leastOf(rare), leastOf(rare.map((v, b) => (b < from ? Infinity : v)))]);
   words.forEach((w, b) => { if (!least.has(b) && common.has(w)) dull[b] = true; });
@@ -284,7 +286,7 @@ async function find(text, near, reader) {
       // "Brocken" is also one of Schierke's names
       if ((h.mask & full) === full && !island) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town") - noStreet(towns.name(i)) - (byOtherName(towns.name(i), h, words) ? 2 : 0) + said, exact: exact(h, h.mask), begun: h.begun, town: true });
       // the town usually ends the query, or begins it ("Hilden Olive")
-      if (words.length > 1 && h.mask !== whole) places.push({ names: towns, at: i, imp, begun: h.begun, lat, lon, mask: h.mask, typos: h.typos, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) });
+      if (words.length > 1 && h.mask !== whole) places.push({ names: towns, at: i, imp, begun: h.begun, lat, lon, mask: h.mask, typos: h.typos, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) + (isTail(h) ? 4 : 0) });
     }
     places.sort((a, b) => b.value - a.value);
     const spaces = [];
@@ -341,7 +343,7 @@ async function find(text, near, reader) {
           if (part && extra) continue;
           // a name that the query says completely, close by, stands before famous names that only begin like it
           const complete = whole2 && !extra && !h.begun && !h.typos ? (km(near.lat, near.lon, lat, lon) < 10 ? 3 : 1) : 0;
-          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete, exact: !part && exact(h, best.mask) && !best.similar, begun: h.begun || best.begun, cell: c, whole: whole2, part });
+          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete, exact: !part && exact(h, best.mask) && !best.similar, begun: h.begun || best.begun, cell: c, whole: whole2, part, mask: best.mask });
         }
       }
       return rows;
@@ -351,7 +353,9 @@ async function find(text, near, reader) {
     const lists = [...spaces.filter((s) => !s.typos), here, ...spaces.filter((s) => s.typos)].map((s) => [s, cellsOf(s)]);
     for (let k = 0; k < 8; k++) for (const [s, l] of lists) if (l[k] && (cells.has(l[k]) || cells.size < MAX_CELLS)) cells.set(l[k], [...(cells.get(l[k]) ?? []), s]);
     rows.push(...await areas(cells));
-    if (rows.some((r) => r.exact)) return rows;
+    // "Greer Drive" is not yet the "Greer Road" that another Burlington has
+    const ways = number ? words.reduce((m, w, b) => (WAY.has(w) && w.length > 3 ? m | 1 << b : m), 0) : 0; // shorter ones are written out on the map
+    if (rows.some((r) => r.exact && (r.names.kindOf(r.i) !== "street" || (r.mask & ways) === ways))) return rows;
     // many towns are called so and none of those had it: the next ones, the more so when a journey is planned at home ("中興里" in Taiwan)
     const next = [];
     for (const p of places) {
