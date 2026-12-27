@@ -13,18 +13,13 @@ data class StartBoxLoad(val percent: Int, val line: String?, val paused: Boolean
                         /** „Mobilfunk“ beside the amount; null = not on it. */
                         val network: String? = null,
                         /** The maps are on their way now, none of them failed: only then the box says they load. */
-                        val loading: Boolean = !paused,
-                        /** Nothing is measured yet, or all is here and is joined in: the calm bar runs. */
-                        val running: Boolean = false) {
+                        val loading: Boolean = !paused) {
     companion object {
         fun of(ui: MapLoadUi?): StartBoxLoad? {
             ui ?: return null
-            // the bar says what the line under it says: „117 von 242 MB“ is not quite half
-            val percent = ui.loaded ?: ui.loadedMin
-            if (ui.kind == MapLoadUi.Kind.OFFLINE) return StartBoxLoad(percent, null, true, offline = true)
+            if (ui.kind == MapLoadUi.Kind.OFFLINE) return StartBoxLoad(ui.percent, null, true, offline = true)
             val paused = ui.paused || ui.kind == MapLoadUi.Kind.FAILED
-            return StartBoxLoad(percent, ui.count, paused, barLabel = ui.barLabel, network = ui.window.mobileLine, loading = !paused && ui.failed == 0,
-                running = ui.loaded == null && !paused)
+            return StartBoxLoad(ui.percent, ui.count, paused, barLabel = ui.barLabel, network = ui.window.mobileLine, loading = !paused && ui.failed == 0)
         }
     }
 }

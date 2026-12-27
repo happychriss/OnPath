@@ -193,9 +193,9 @@ class OneWait {
             }
             WaitStep(label, state)
         }
-        // one piece per row, each filled by its own measure – how long the maps take beside the route nobody knows, so no share
-        // of one bar is made up for them (captain); nothing measured: the running piece's calm bar
-        val part = if (phase == 0) map?.loaded?.let { it / 100f } else route?.pieceFill?.takeIf { it >= 0f }
+        // one piece per row – how long the maps take beside the route nobody knows, so no share of one bar is made up for them
+        // (captain 2026-12-26): the maps' piece is their one bar (Chriss 2026-12-27), a route that measures nothing runs calmly
+        val part = if (phase == 0) map?.let { it.percent / 100f } else route?.pieceFill?.takeIf { it >= 0f }
         fill = maxOf(fill, if (allDone) 1f else (phase + (part ?: 0f)) / 2)
         val paused = map?.paused == true
         // the server builds an area: the route flow says so like the map window (owner) – a day too (16:51), its
