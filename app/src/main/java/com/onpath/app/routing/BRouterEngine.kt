@@ -50,6 +50,8 @@ class BRouterEngine(
      * estimate, and each searched leg teaches the phone's factor. Null (the web planner, the JVM tests) = today's limit.
      */
     private val searchCost: SearchCost? = null,
+    /** Hints where a pavement goes round a street corner without a junction ([com.onpath.app.navigation.BendCue]): the app only, the planner has no navigation. */
+    private val bendCues: Boolean = false,
 ) : TrailsRouter {
 
     private val appContext: Context = context.applicationContext ?: context
@@ -338,6 +340,7 @@ class BRouterEngine(
         try { JunctionCue.apply(points, btools.router.OnPathHints.of(track)) } catch (e: Exception) {
             Problems.warn("routing", "Junction instructions not read; navigation gives no junction vibration on this route", e)
         }
+        val line = if (bendCues && activity == Activity.HIKE) withBends(points) else points
 
         val distanceM = track.distance.toDouble()
         // breakdown is a nice-to-have: never fail a route because of it
@@ -348,7 +351,7 @@ class BRouterEngine(
             BRouterWayStats.Breakdown(emptyList(), emptyList())
         }
         return RouteResult(
-            points = points,
+            points = line,
             distanceM = distanceM,
             ascentM = track.ascend.toDouble(),
             descentM = descent,
@@ -357,6 +360,16 @@ class BRouterEngine(
             surfaces = stats.surfaces,
             matched = matched,
         )
+    }
+
+    /** The hints of [com.onpath.app.navigation.BendCue]; the streets come from the routing data around each bend. Never fails a route. */
+    private fun withBends(points: List<GeoPoint>): List<GeoPoint> = try {
+        val net = com.onpath.app.suggest.NetReader(segmentsDir)
+        val profile = com.onpath.app.suggest.NetReader.Profile(File(profileDir, profileFile(Activity.HIKE)), emptyMap())
+        com.onpath.app.navigation.BendCue.add(points) { net.streetsMeet(profile, it.lon, it.lat, com.onpath.app.navigation.BendCue.CORNER_M) }
+    } catch (e: Exception) {
+        Problems.warn("routing", "Street corners along the route not read; a pavement's bend gives no hint", e)
+        points
     }
 
     // ---- profiles -------------------------------------------------------------------------

@@ -56,6 +56,8 @@ interface RouterPort {
     fun fingerprint(trails: Int): String = fingerprint()
     /** The folder of the stored legs ([LegFiles]). */
     val legsDir: File
+    /** A tour runs or waits to be continued (LegFiles; asked rarely, on a routing thread). */
+    fun tourOpen(): Boolean = false
     /** The version of one routing data part (a stored leg counts only with the same one). */
     fun partVersion(part: Rd5Parts.Part): String
 }
@@ -288,7 +290,7 @@ class PlanRouteSlice(
      */
     private val legs = LegCache(store = LegFiles(
         router.legsDir, fingerprint = ::legFingerprint,
-        partVersion = { router.partVersion(it) }))
+        partVersion = { router.partVersion(it) }, tourOpen = router::tourOpen))
 
     /** [legs] of the open plan's level; another plan's: [legCacheOf]. */
     val legCache: LegCache get() = legs.withTrails(trails)
