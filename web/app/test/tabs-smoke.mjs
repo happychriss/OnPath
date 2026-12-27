@@ -87,6 +87,42 @@ try {
   check(await covered(one), 'link tab: the tab before is dimmed');
   const recent = await three.evaluate(() => localStorage.getItem('onpath.recent') ?? '');
   check(recent.includes(C), 'link tab: the other tab\'s unsaved plan is kept under Zuletzt');
+
+  // (4) a link opened while the page brings back the plan from before: the link's plan is shown, nothing asks, the plan
+  // from before is under Zuletzt (it was laid over the link's plan, or asked „Save plan?“ – 2026-12-26). The moment is the
+  // engine's reading of the kept plan, not a delay
+  const own = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  await own.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
+  const before = await own.newPage();
+  await before.goto(url + 'index.html#p=' + C);
+  await started(before);
+  // asked from here: waitForFunction takes an async function's promise for a yes
+  let keptBefore = false;
+  for (const end = Date.now() + 60_000; !keptBefore && Date.now() < end; await settle(before, 100)) keptBefore = await before.evaluate(async () => !!(await window.__sync.draft())?.code);
+  check(keptBefore, 'link during the start: the plan from before is kept in the draft');
+  await before.close();
+  const four = await own.newPage();
+  await four.addInitScript((to) => {
+    let kept;
+    Object.defineProperty(window, '__engine', { configurable: true, get: () => kept, set: (v) => {
+      kept = v;
+      const real = v.parse.bind(v);
+      v.parse = (...args) => {
+        const out = real(...args);
+        if (!window.__came && !String(args[0]).startsWith('http')) { window.__came = true; location.hash = 'p=' + to; }
+        return out;
+      };
+    } });
+  }, B);
+  await four.goto(url + 'index.html');
+  await started(four);
+  await four.waitForFunction(() => window.__came && document.body.dataset.draft === 'done' && document.querySelectorAll('#points li').length >= 2, null, { timeout: 60_000 }).catch(() => {});
+  await settle(four);
+  check(await four.evaluate(() => window.__came === true), 'link during the start: it came while the plan from before was read');
+  check(await four.locator('dialog.replaceask').count() === 0, 'link during the start: nothing asks');
+  check(/Leiteralm/.test(await names(four)), `link during the start: the link's plan is shown (${await names(four)})`);
+  check((await four.evaluate(() => localStorage.getItem('onpath.recent') ?? '')).includes(C), 'link during the start: the plan from before is kept under Zuletzt');
+  await own.close();
 } catch (e) {
   check(false, String(e).split('\n')[0]);
 } finally {

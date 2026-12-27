@@ -406,7 +406,7 @@ fun NavigateOverlay(
         val mid = ui.offRoute?.prompt as? NavPrompt.MidStart
         val message = Messages.pick(listOf(
             question?.let { q -> rerouteMessage(q, onTake = { onTakeRoute(q.id) }, onKeep = { onKeepRoute(q.id) }, onVia = { onTakeVia(q.id) }) },
-            ui.offRoute?.takeIf { it.prompt == NavPrompt.Searching }?.let { o -> searchingMessage(o, onKeep = { onKeepRoute(-1) }) },
+            ui.offRoute?.takeIf { it.prompt == NavPrompt.Searching }?.let { searchingMessage(onKeep = { onKeepRoute(-1) }) },
             far?.let { p -> farStartMessage(p, onLead = { onLeadThere(p.id) }, onJustRecord = { onJustRecord(p.id) }, onCancel = { onCancelLead(p.id) }) },
             mid?.let { p -> midStartMessage(p, onLead = { onLeadThere(p.id) }, onJoin = { onJoinHere(p.id) }) },
             leadFailed?.let { e -> errorMessage(NavText.title(e)) { onLeadFailedOk(e.id) } },
@@ -900,8 +900,8 @@ private fun OffRouteCard(o: OffRouteUi) {
 /**
  * The off-route question (owner: ask every time, never re-route silently) as a FRAGE box under the status card: stays
  * until one of the big buttons is pressed or the user is back on the route. Buttons 56 dp – fine with gloves. With a
- * stop in question (StopSkip, owner): "You're 120 m off the route" – Keep original · ③ auslassen ·
- * Über ③ (primary; ③ = the map's numbered circle, [StopText]).
+ * stop in question (StopSkip, owner): Keep original · ③ auslassen · Über ③ (primary; the map's numbered circle, [StopText]).
+ * The title is only what the amber card does not say (Chriss 2026-12-27); the lock screen has [NavText.title].
  * The activity switch ("New route for MTB") is the same question with the activity's icon.
  */
 @Composable
@@ -918,7 +918,7 @@ internal fun rerouteMessage(q: NavPrompt.Question, onTake: () -> Unit, onKeep: (
         q.skipStop != null -> listOf(MessageButton(NavText.KEEP, onKeep), MessageButton(NavText.skipButton(q), onTake))
         else -> listOf(MessageButton(NavText.KEEP, onKeep), MessageButton(NavText.TAKE, onTake))
     }
-    return Message(MessageKind.FRAGE, NavText.title(q), NavText.question(q, maxName), buttons, icon = icon, navigate = true)
+    return Message(MessageKind.FRAGE, NavText.state(q), NavText.question(q, maxName), buttons, icon = icon, navigate = true)
 }
 
 /**

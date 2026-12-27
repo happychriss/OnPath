@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,7 +24,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -173,13 +171,13 @@ private fun MoreRow(onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoreSheet(parts: More.Parts, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = OnPathColors.Paper) { MoreContent(parts) }
+    com.onpath.app.ui.common.FloatSheet(onClose) { MoreContent(parts) }
 }
 
 /** The sheet's content (also drawn alone in the screenshots): one block per known part, calm, the app's colours. */
 @Composable
 internal fun MoreContent(parts: More.Parts) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 20.dp).navigationBarsPadding(),
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Text(str(Res.string.routes_review_more), style = MaterialTheme.typography.titleLarge, color = OnPathColors.Ink)
         parts.clock?.let { ClockBar(it) }

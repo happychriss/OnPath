@@ -31,5 +31,7 @@ export async function replacing(page, act, which = 'raDiscard') {
 export async function gotoLink(page, to, which = 'raDiscard') {
   const same = page.url().split('#')[0] === new URL(to, page.url() === 'about:blank' ? to : page.url()).href.split('#')[0];
   if (!same) { await page.goto(to); return false; }
+  // the page's start is over first: a plan from before that comes back right after the look below would ask unanswered
+  await page.waitForFunction(() => document.body.dataset.draft === 'done' || window.__state?.points.length > 0, null, { timeout: 15_000 }).catch(() => {}); // expected: no engine, no draft
   return replacing(page, () => page.goto(to), which);
 }

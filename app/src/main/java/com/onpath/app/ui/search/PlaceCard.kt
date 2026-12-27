@@ -23,7 +23,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,8 +59,8 @@ fun PlaceCard(ui: PlaceCardUi, actions: PlaceCardActions, modifier: Modifier = M
     val isStop = ui.routeIndex != null
     Surface(
         modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
-            .warmShadow(OnPathShadow.HIGH, MaterialTheme.shapes.extraLarge),
-        shape = MaterialTheme.shapes.extraLarge, color = OnPathColors.Paper, // over the map: paper
+            .warmShadow(OnPathShadow.HIGH, com.onpath.app.ui.OnPathShapes.Thumb),
+        shape = com.onpath.app.ui.OnPathShapes.Thumb, color = OnPathColors.Paper, // over the map: paper
     ) {
         Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -111,15 +110,15 @@ fun PlaceCard(ui: PlaceCardUi, actions: PlaceCardActions, modifier: Modifier = M
                     val small = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     val atStart = ui.routeIndex == 0
                     val atEnd = ui.routeIndex != null && ui.routeIndex == ui.waypointCount - 1 && ui.waypointCount > 1
-                    if (isStop || !ui.addIsStart) OutlinedButton(colors = ActionButtons.editOutlined(), onClick = actions.onStart, enabled = !atStart, contentPadding = small,
+                    if (isStop || !ui.addIsStart) Button(colors = ActionButtons.wayOut(), onClick = actions.onStart, enabled = !atStart, contentPadding = small,
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                         Text(str(Res.string.search_card_as_start), maxLines = 1, style = MaterialTheme.typography.labelMedium)
                     }
-                    if (isStop || !ui.addIsDestination) OutlinedButton(colors = ActionButtons.editOutlined(), onClick = actions.onDestination, enabled = !atEnd, contentPadding = small,
+                    if (isStop || !ui.addIsDestination) Button(colors = ActionButtons.wayOut(), onClick = actions.onDestination, enabled = !atEnd, contentPadding = small,
                         modifier = Modifier.weight(1.25f).heightIn(min = 48.dp)) {
                         Text(str(Res.string.search_card_as_destination), maxLines = 1, style = MaterialTheme.typography.labelMedium)
                     }
-                    OutlinedButton(onClick = actions.onGoogle, contentPadding = small,
+                    Button(colors = ActionButtons.wayOut(), onClick = actions.onGoogle, contentPadding = small,
                         modifier = Modifier.weight(1.2f).heightIn(min = 48.dp)) {
                         // „Google Maps ↗“ like every Google link (owner)
                         Text(str(Res.string.search_google_maps), maxLines = 1, style = MaterialTheme.typography.labelMedium)

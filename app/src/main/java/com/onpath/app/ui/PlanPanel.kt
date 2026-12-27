@@ -350,7 +350,7 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
         // while a route is calculated the old profile stays where it is, faded and still (owner: the sheet
         // went down and up on Reverse / Round trip – the profile, the badge and the lines vanished and came back)
         if (route != null) {
-            Column(Modifier.fillMaxWidth().padding(top = 8.dp).calculating(ui.routing)
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp).calculating(ui.routing)
                 .semantics { contentDescription = Txt.s(Res.string.plan_elevation_profile) }) {
                 // stable callbacks: a new PlanCallbacks (every sheet recomposition) must not recompose the profile
                 val highlight = cb.onHighlight
@@ -448,7 +448,7 @@ private fun PlanHead(ui: PlanUi, cb: PlanCallbacks) {
         }
     }
     // the hairline under the plan row (a route being calculated: the pill on the map, then the box – WaitForm)
-    if (ui.pointCount >= 1) Box(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 1.dp).height(3.dp), contentAlignment = Alignment.Center) {
+    if (ui.pointCount >= 1) Box(Modifier.fillMaxWidth().padding(top = 1.dp).height(3.dp), contentAlignment = Alignment.Center) {
         HorizontalDivider(thickness = 1.dp, color = OnPathColors.PlanAccent.copy(alpha = 0.18f))
     }
 }
@@ -476,21 +476,12 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
     }
     val route = ui.route; if (ui.pointCount == 1 && route == null) return ThumbGoalRow(ui.activity, ui.sac, cb.onActivity, cb.onSearch) { AppMenuButton(cb.menu, square = true) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        ThumbActivityChip(ui.activity, ui.sac, cb.onActivity, words = false)
-        Spacer(Modifier.width(8.dp))
-        androidx.compose.foundation.layout.FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ThumbActivityChip(ui.activity, ui.sac, cb.onActivity, words = false, tight = true)
+        Spacer(Modifier.width(4.dp))
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             // no title (owner: „Neuer Plan“ goes); a leg not routed: no numbers either (rule 2, [PlanUi.numbers])
             if (route == null || !ui.numbers) Spacer(Modifier.height(40.dp))
-            // with a route: time · km · ↑ as pieces that wrap between them, never "…" (a tap on the time = Time details)
-            else {
-                PlanTimeText(route.durationS, cb.onTimeDetails, Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
-                Text(instrument(Format.distance(route.distanceM), MaterialTheme.typography.titleMedium),
-                    style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                    softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
-            }
-            if (route != null && ui.numbers) Text(instrument("↑${Format.meters(PlannedNumbers.dayAscentM(route.ascentM))}", MaterialTheme.typography.bodyLarge),
-                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
+            else PlanFactsRow(route, cb.onTimeDetails, Modifier.weight(1f).align(Alignment.CenterVertically), Modifier.calculating(ui.routing))
             // rolled up the warning line is hidden: its ⚠ count stays in the row
             if (ui.collapsed && !ui.routing && ui.warnText != null && ui.warnCount > 0) Row(Modifier.align(Alignment.CenterVertically),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -499,10 +490,13 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
                     color = OnPathColors.Amber, modifier = Modifier.padding(start = 2.dp))
             }
         }
-        Spacer(Modifier.width(8.dp))
-        ThumbSquare(Icons.Outlined.Search, str(Res.string.plan_search_hint), cb.onSearch)
-        Spacer(Modifier.width(8.dp))
-        AppMenuButton(cb.menu, square = true)
+        Spacer(Modifier.width(4.dp))
+        // 40 dp wide beside the numbers (picture of 2026-12-26), 48 dp to touch
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentSize provides androidx.compose.ui.unit.Dp.Unspecified) {
+            ThumbSquare(Icons.Outlined.Search, str(Res.string.plan_search_hint), cb.onSearch, 40.dp)
+            Spacer(Modifier.width(6.dp))
+            AppMenuButton(cb.menu, square = true, width = 40.dp)
+        }
     }
 }
 

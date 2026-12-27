@@ -6,8 +6,8 @@ package com.onpath.app.navigation
  * 1. **Off the route** – the amber off-route card on Navigate (ANZEIGE: "Abseits der Route", arrow and distance to the
  *    route), held while the state holds, also while the question below is open; the tour notification's status line
  *    "Abseits der Route"; the voice "Abseits der Route. Bitte aufs Handy schauen." when it is confirmed.
- * 2. **Re-plan?** – the question box (FRAGE): the way back being found, then "Du bist 120 m von der Route weg" · New route /
- *    Keep original; on the lock screen the heads-up question. When it asks again (the first reminder, a way found after
+ * 2. **Re-plan?** – the question box (FRAGE): "Rückweg wird gesucht…", then "Neue Route gefunden" · New route /
+ *    Keep original; on the lock screen the heads-up question, which also says "Du bist 120 m von der Route weg". When it asks again (the first reminder, a way found after
  *    none, asked again after Keep) the voice says it, as the phone would vibrate.
  * Back on the route: the card goes; "Wieder auf der Route." ([VoiceGuide]). Pure; `OffRouteStepsTest`.
  */

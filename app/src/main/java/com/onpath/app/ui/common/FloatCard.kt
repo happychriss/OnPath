@@ -107,8 +107,8 @@ data class FloatCardUi(
     val hint: String? = null,
 )
 
-/** A button by what it does: the way out (grey), on (green), plan (blue), on although something is missing (yellow). */
-enum class FloatTone { WAY_OUT, GO, PLAN, WARN }
+/** A button by what it does: the way out (grey), on (green), plan (blue), on although something is missing (yellow), delete (red). */
+enum class FloatTone { WAY_OUT, GO, PLAN, WARN, DELETE }
 
 class FloatButton(val label: String, val tone: FloatTone, val icon: ImageVector? = null, /** Not ready yet: a small ring, no tap. */ val busy: Boolean = false, val onClick: () -> Unit)
 
@@ -122,19 +122,19 @@ fun FloatCard(ui: FloatCardUi, buttons: List<FloatButton>, modifier: Modifier = 
 
 /**
  * The card's inside. What it says scrolls when it is taller than the screen, the hint and the buttons always stand.
- * [guarded]: the buttons take no tap that began before the card stood still for [EndSheetGuard.GUARD_MS].
+ * [field]: what one types into, under the texts. [foot]: buttons of its own instead of [buttons]. [guarded]: the buttons take no tap that began before the card stood still for [EndSheetGuard.GUARD_MS].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() -> Unit)? = null, scroll: ScrollState = rememberScrollState(),
-                     unfolded: Boolean = false, guarded: Boolean = false) {
+                     unfolded: Boolean = false, guarded: Boolean = false, field: (@Composable () -> Unit)? = null, foot: (@Composable () -> Unit)? = null) {
     var open by rememberSaveable { mutableStateOf(unfolded) }
     val type = MaterialTheme.typography
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Column(Modifier.weight(1f, fill = false).fadeAtEdges(scroll, OnPathColors.Paper, above = false).verticalScroll(scroll)) {
             val below = ui.timeBelow && ui.status != null
             // the time goes under the title when both do not fit on one line
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            if (ui.title.isNotEmpty()) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     ui.sign?.let { (icon, tint) -> Icon(icon, null, tint = tint, modifier = Modifier.padding(end = 10.dp).size(24.dp)) }
                     Text(ui.title, style = type.titleMedium, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink, modifier = Modifier.semantics { heading() })
@@ -154,6 +154,7 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
                 }
             }
             ui.texts.forEach { Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.padding(top = 6.dp)) }
+            field?.let { Box(Modifier.padding(top = 8.dp)) { it() } }
             ui.question?.let { q ->
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { open = !open }
                     .semantics { if (open) collapse { open = false; true } else expand { open = true; true } },
@@ -171,6 +172,7 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
             HorizontalDivider(color = OnPathColors.Line, modifier = Modifier.padding(top = if (ui.question == null) 10.dp else 0.dp))
             Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
         }
+        foot?.let { Box(Modifier.padding(top = 10.dp)) { it() } }
         if (buttons.isNotEmpty()) Buttons(buttons, guarded, Modifier.padding(top = if (ui.hint == null && ui.question != null) 0.dp else 10.dp))
     }
 }
@@ -218,7 +220,13 @@ private fun RunningBar(on: Color) {
 @Composable
 private fun Buttons(all: List<FloatButton>, guarded: Boolean, modifier: Modifier) {
     val buttons = all.sortedBy { it.tone != FloatTone.WAY_OUT } // the main one last
-    Layout(content = { buttons.forEach { ButtonView(it, guarded) } }, modifier = modifier.fillMaxWidth()) { items, c ->
+    ButtonRow(modifier, guarded) { buttons.forEach { ButtonView(it, guarded) } }
+}
+
+/** The row itself, for the message box too: [content] = the buttons, the main one last. */
+@Composable
+internal fun ButtonRow(modifier: Modifier = Modifier, wayOutBelow: Boolean = false, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = modifier.fillMaxWidth()) { items, c ->
         val gap = 8.dp.roundToPx()
         val share = ((c.maxWidth - gap) * WAY_OUT_SHARE).toInt()
         val left = if (items.size != 2) share else (c.maxWidth - gap - items[1].maxIntrinsicWidth(Constraints.Infinity)).coerceAtMost(share)
@@ -228,7 +236,7 @@ private fun Buttons(all: List<FloatButton>, guarded: Boolean, modifier: Modifier
             val h = placed.maxOf { it.height }
             layout(c.maxWidth, h) { var x = 0; placed.forEach { p -> p.placeRelative(x, (h - p.height) / 2); x += p.width + gap } }
         } else {
-            val placed = (if (guarded) items else items.reversed()).map { it.measure(Constraints.fixedWidth(c.maxWidth)) }
+            val placed = (if (wayOutBelow) items else items.reversed()).map { it.measure(Constraints.fixedWidth(c.maxWidth)) }
             layout(c.maxWidth, placed.sumOf { it.height } + gap * (placed.size - 1)) { var y = 0; placed.forEach { p -> p.placeRelative(0, y); y += p.height + gap } }
         }
     }
@@ -240,6 +248,7 @@ private fun ButtonView(b: FloatButton, guarded: Boolean) {
         FloatTone.WAY_OUT -> OnPathColors.PaperDeep to OnPathColors.Ink
         FloatTone.GO -> OnPathColors.ActionGo to Color.White
         FloatTone.PLAN -> OnPathColors.ActionEdit to Color.White
+        FloatTone.DELETE -> OnPathColors.Bad to Color.White
         FloatTone.WARN -> OnPathColors.WarnGo to OnPathColors.OnWarnContainer
     }
     val source = remember { MutableInteractionSource() }

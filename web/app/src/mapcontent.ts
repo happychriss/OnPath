@@ -3,6 +3,7 @@
 // contour lines / hill shading switches. Applied live to the style's poi- layers with the app's rules: kinds and
 // defaults from poi/PoiKinds, the layer filter from poi/PoiFilter (both in the engine, as map/LayerSettings uses them);
 // group names are the app's Settings strings (engine call poiKinds). Remembered in this browser.
+import { floatDialog } from './floatcard';
 import { esc } from './html';
 import type * as maplibregl from 'maplibre-gl';
 import type { EngineClient } from './engine/client';
@@ -60,7 +61,7 @@ export class MapContentPanel {
     const d = document.createElement('dialog');
     d.className = 'mapcontent';
     d.setAttribute('aria-label', t('web_map_content'));
-    d.innerHTML = `<div class="mchead"><h2>${esc(t('web_map_content'))}</h2>
+    const html = `<div class="mchead"><h2>${esc(t('web_map_content'))}</h2>
         <input id="kindFilter" type="search" placeholder="${esc(t('web_mc_find'))}" aria-label="${esc(t('web_mc_find_label'))}" autocomplete="off">
         <button id="mcClose" class="iconbtn" aria-label="${esc(t('common_close'))}" autofocus>${icon('close')}</button></div>
       <div class="mcbody">
@@ -73,8 +74,9 @@ export class MapContentPanel {
           <div id="mcGroups" class="mcgroups"></div></section>
       </div>`;
     document.body.append(d);
+    floatDialog(d, html);
     this.d = d;
-    d.addEventListener('close', () => { d.remove(); if (this.d === d) this.d = null; });
+    d.addEventListener('close', () => { if (this.d === d) this.d = null; });
     d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // backdrop
     const q = <T extends HTMLElement>(id: string) => d.querySelector<T>('#' + id)!;
     q('mcClose').onclick = () => d.close();
@@ -95,7 +97,6 @@ export class MapContentPanel {
     });
     this.filter = '';
     this.draw();
-    d.showModal();
   }
 
   private set(hidden: string[]) { this.change({ hidden }); }

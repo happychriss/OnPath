@@ -1,5 +1,8 @@
 package com.onpath.app.ui
 
+import com.onpath.app.ui.common.FloatTone
+import com.onpath.app.ui.common.FloatDialog
+import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.domain.RouteShape
 import com.onpath.app.domain.RoutesTab
 import com.onpath.app.ui.routes.RouteRowActions
@@ -15,7 +18,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,18 +34,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.ContentCopy
@@ -56,7 +53,6 @@ import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.UploadFile
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -83,7 +79,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -97,9 +92,6 @@ import com.onpath.app.routing.Activity
 import com.onpath.app.plansync.SyncMark
 import com.onpath.strings.*
 import org.jetbrains.compose.resources.StringResource
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import com.onpath.app.domain.plan.LivePlan
 import com.onpath.app.domain.plan.LivePlanRows
 import com.onpath.app.domain.plan.RecentRow
@@ -866,13 +858,10 @@ internal fun TourMenuItems(t: Tour, onRename: () -> Unit, onExport: () -> Unit, 
 @Composable
 fun NameDialog(title: String, initial: String, onDone: (String) -> Unit, onDismiss: () -> Unit, confirmLabel: String = str(Res.string.common_save)) {
     var text by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, label = { Text(str(Res.string.routes_name_label)) }) },
-        confirmButton = { TextButton(onClick = { onDone(text) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) } },
-    )
+    FloatDialog(title, listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onDismiss), FloatButton(confirmLabel, FloatTone.PLAN) { onDone(text) }), onDismiss) {
+        OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, label = { Text(str(Res.string.routes_name_label)) },
+            shape = OnPathShapes.Small, modifier = Modifier.fillMaxWidth())
+    }
 }
 
 /**
@@ -882,21 +871,14 @@ fun NameDialog(title: String, initial: String, onDone: (String) -> Unit, onDismi
  */
 @Composable
 fun SavedTourDialog(t: Tour, times: com.onpath.app.time.TourTimes?, onOpen: () -> Unit, onOk: () -> Unit) {
-    val neutral = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.Ink)
-    AlertDialog(
-        onDismissRequest = onOk,
-        icon = { Icon(Icons.Filled.CheckCircle, null, tint = OnPathColors.ActionGo) },
-        title = { Text(str(Res.string.routes_track_saved)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(t.name, fontWeight = FontWeight.SemiBold)
-                StatsRow(t.distanceM, t.ascentM, t.descentM, t.durationS)
-                times?.let { TourTimesText(it) } // moving time, breaks, planned vs. needed (PaceSettings.kt)
-            }
-        },
-        // M3: one row ("In Meine Touren ›" · OK); a large font that does not fit: equal full-width buttons, never ragged
-        confirmButton = { SavedTourActions(str(Res.string.routes_saved_open), onOpen, str(Res.string.common_ok), onOk, neutral) },
-    )
+    FloatDialog(str(Res.string.routes_track_saved), listOf(FloatButton(str(Res.string.routes_saved_open), FloatTone.WAY_OUT, onClick = onOpen),
+        FloatButton(str(Res.string.common_ok), FloatTone.GO, onClick = onOk)), onOk, sign = Icons.Filled.CheckCircle to OnPathColors.ActionGo) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(t.name, fontWeight = FontWeight.SemiBold)
+            StatsRow(t.distanceM, t.ascentM, t.descentM, t.durationS)
+            times?.let { TourTimesText(it) } // moving time, breaks, planned vs. needed (PaceSettings.kt)
+        }
+    }
 }
 
 /**
@@ -907,33 +889,8 @@ fun SavedTourDialog(t: Tour, times: com.onpath.app.time.TourTimes?, onOpen: () -
  */
 @Composable
 fun ShortRecordingDialog(t: Tour, onUndo: () -> Unit, onOk: () -> Unit) {
-    val neutral = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.Ink)
-    AlertDialog(
-        onDismissRequest = onOk,
-        icon = { Icon(Icons.Outlined.DeleteOutline, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        title = { Text(str(Res.string.routes_short_recording_title, Format.distance(t.distanceM).replace(' ', '\u00A0'))) }, // "12 m" never breaks
-        text = { DialogText(str(Res.string.routes_short_recording_text, com.onpath.app.backup.RecycleBin.DAYS)) },
-        confirmButton = { SavedTourActions(str(Res.string.plan_undo), onUndo, str(Res.string.common_ok), onOk, neutral) },
-    )
-}
-
-@Composable
-private fun SavedTourActions(open: String, onOpen: () -> Unit, ok: String, onOk: () -> Unit,
-                             neutral: androidx.compose.material3.ButtonColors) {
-    val tm = androidx.compose.ui.text.rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelLarge
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // each text button: its word + 12 dp padding each side; 8 dp between
-        val need = with(density) { listOf(open, ok).sumOf { tm.measure(it, style).size.width.toDp().value.toDouble() + 24 } }.toFloat() + 8f
-        if (DecisionLayout.oneRow(need, maxWidth.value)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onOpen, colors = neutral, modifier = Modifier.heightIn(min = 48.dp)) { Text(open, maxLines = 1, softWrap = false) }
-            Spacer(Modifier.width(8.dp))
-            TextButton(onClick = onOk, colors = neutral, modifier = Modifier.heightIn(min = 48.dp)) { Text(ok, maxLines = 1, softWrap = false) }
-        } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            androidx.compose.material3.OutlinedButton(onClick = onOk, colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.Ink),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(ok) }
-            TextButton(onClick = onOpen, colors = neutral, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(open) }
-        }
-    }
+    FloatDialog(str(Res.string.routes_short_recording_title, Format.distance(t.distanceM).replace(' ', '\u00A0')), // "12 m" never breaks
+        listOf(FloatButton(str(Res.string.plan_undo), FloatTone.WAY_OUT, onClick = onUndo), FloatButton(str(Res.string.common_ok), FloatTone.GO, onClick = onOk)), onOk,
+        sign = Icons.Outlined.DeleteOutline to MaterialTheme.colorScheme.onSurfaceVariant,
+        texts = listOf(str(Res.string.routes_short_recording_text, com.onpath.app.backup.RecycleBin.DAYS)))
 }

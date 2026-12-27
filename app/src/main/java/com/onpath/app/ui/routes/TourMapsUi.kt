@@ -2,13 +2,10 @@ package com.onpath.app.ui.routes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,12 +15,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -37,11 +31,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.onpath.app.ui.common.FloatTone
+import com.onpath.app.ui.common.FloatFrame
+import com.onpath.app.ui.common.FloatCardUi
+import com.onpath.app.ui.common.FloatCardContent
+import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.cells.BrowserToursLoad
 import com.onpath.app.cells.BrowserToursLoad.Offline
 import com.onpath.app.data.Tour
 import com.onpath.app.ui.AppViewModel
-import com.onpath.app.ui.DialogText
 import com.onpath.app.ui.OnPathColors
 import com.onpath.app.ui.mb
 import com.onpath.strings.Res
@@ -138,32 +136,13 @@ fun TourMapsLine(m: BrowserToursLoad.TourMaps, onTap: () -> Unit, modifier: Modi
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun TourMapsBox(name: String, lowStorage: Boolean, onLoad: () -> Unit, onCancel: () -> Unit, waitsWifi: Boolean = false, bytes: Long = 0) {
-    androidx.compose.material3.BasicAlertDialog(onDismissRequest = onCancel) { TourMapsBoxContent(name, lowStorage, onLoad, onCancel, waitsWifi = waitsWifi, bytes = bytes) }
+    FloatFrame(onCancel) { TourMapsBoxContent(name, lowStorage, onLoad, onCancel, waitsWifi = waitsWifi, bytes = bytes) }
 }
 
-/** The box's surface – the screenshot tests draw it in place (Paparazzi shows no dialog window). Laid out as M3's AlertDialog. */
+/** What stands in the floating card (the screenshot tests draw it without the layer). */
 @Composable
-fun TourMapsBoxContent(name: String, lowStorage: Boolean, onLoad: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier,
-                       waitsWifi: Boolean = false, bytes: Long = 0) {
-    Surface(modifier, shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor,
-        tonalElevation = AlertDialogDefaults.TonalElevation) {
-        Column(Modifier.padding(24.dp)) {
-            Text(str(Res.string.routes_maps_missing_title, name), style = MaterialTheme.typography.headlineSmall,
-                color = AlertDialogDefaults.titleContentColor)
-            if (lowStorage) Box(Modifier.padding(top = 16.dp)) { DialogText(str(Res.string.routes_maps_low_storage)) }
-            else if (waitsWifi) Box(Modifier.padding(top = 16.dp)) { DialogText(str(Res.string.maps_state_wifi)) }
-            if (bytes > 0) Box(Modifier.padding(top = 16.dp)) { DialogText(str(Res.string.maps_about_mb, mb(bytes).toInt()).replaceFirstChar { it.uppercase() }) }
-            val cancel = @Composable { m: Modifier -> TextButton(onClick = onCancel, modifier = m.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) } }
-            val load = @Composable { m: Modifier -> TextButton(onClick = onLoad, modifier = m.heightIn(min = 48.dp)) { Text(str(Res.string.routes_maps_load)) } }
-            // a large font: full width, one under the other, the action first (M3 – never two ragged words on the right)
-            if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE)
-                Column(Modifier.padding(top = 24.dp).fillMaxWidth()) { load(Modifier.fillMaxWidth()); cancel(Modifier.fillMaxWidth()) }
-            else Row(Modifier.padding(top = 24.dp).align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                cancel(Modifier); load(Modifier)
-            }
-        }
-    }
-}
-
-/** From this font scale the box's two buttons stand full width, one under the other. */
-private const val STACK_FONT_SCALE = 1.5f
+fun TourMapsBoxContent(name: String, lowStorage: Boolean, onLoad: () -> Unit, onCancel: () -> Unit, waitsWifi: Boolean = false, bytes: Long = 0) =
+    FloatCardContent(FloatCardUi(str(Res.string.routes_maps_missing_title, name), texts = listOfNotNull(
+        if (lowStorage) str(Res.string.routes_maps_low_storage) else if (waitsWifi) str(Res.string.maps_state_wifi) else null,
+        if (bytes > 0) str(Res.string.maps_about_mb, mb(bytes).toInt()).replaceFirstChar { it.uppercase() } else null)),
+        listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel), FloatButton(str(Res.string.routes_maps_load), FloatTone.PLAN, onClick = onLoad)))
