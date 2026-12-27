@@ -160,6 +160,9 @@ class SearchTextRulesTest {
         val way = pl("Schwarzer Weg", "street", 51.2, 8.5)
         assertEquals(listOf("Schwarzsee"), two("Schwarzse", pl("Schwarzsee", "lift", 45.99, 7.71), way))
         assertEquals(listOf("Schwarzsee", "Schwarzsee"), two("Schwarzsee", pl("Schwarzsee", "lift", 45.99, 7.71), pl("Schwarzsee", "peak", 51.2, 8.5), way))
+        assertEquals(emptyList<String?>(), two("Fähre Helgoland", pl("Helgoländer Straße", "street", 51.2, 8.5), pl("Helgolandstraße", "bus", 51.2, 8.5)))
+        // a name with a typing mistake is still found on the only map there is, however far
+        assertEquals(listOf("Zugspitze"), two("Zugspize", pl("Zugspitze", "peak", 47.42, 10.98)))
         // only „Fähre“: the landings before the map's stops and snack bars with the word in their name, also when they come later
         val named = rank("Fähre", pl("Teufelsbrück (Fähre)", "bus", 53.55, 9.99), pl("Fähre 7", "fast_food", 53.551, 9.991), lat = 53.55, lon = 9.99)
         assertEquals(2, named.size)

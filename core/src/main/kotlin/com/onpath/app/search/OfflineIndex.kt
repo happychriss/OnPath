@@ -629,10 +629,12 @@ object SearchRanking {
     /**
      * Two maps on the phone, one at home and one on holiday: a place of the map farther than [NEAR_PLACE_M] that only looks like the
      * text goes, once a place near by fits („Schwarzsee“ in Zermatt: no „Schwarzer Weg“ 835 km away; user-eye test 2026-12-27).
+     * One of another kind than typed goes always: nothing found says more than a far street („Fähre Helgoland“ without a network).
      */
-    private fun withoutFarLikes(list: List<SearchHit>, q: String): List<SearchHit> =
-        if (list.none { it.tier >= 2 && !it.part && it.distanceM <= NEAR_PLACE_M }) list
-        else list.filterNot { it.place.source != Place.Source.ONLINE && it.tier < 2 && it.distanceM > NEAR_PLACE_M && !it.place.isNamed(q) }
+    private fun withoutFarLikes(list: List<SearchHit>, q: String): List<SearchHit> {
+        val least = if (list.any { it.tier >= 2 && !it.part && it.distanceM <= NEAR_PLACE_M }) 2 else 1
+        return list.filterNot { it.place.source != Place.Source.ONLINE && it.tier < least && it.distanceM > NEAR_PLACE_M && !it.place.isNamed(q) }
+    }
 
     /**
      * Only a word for a kind: the places of it go before those of another kind that have the word only in their name, also when
