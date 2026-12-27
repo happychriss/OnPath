@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parts, Reader, search, twice } from "../src/search.js";
 import { onlyKind } from "../src/kinds.js";
+import { landIn } from "../src/lands.js";
 import { queryWords } from "../src/names.js";
 import worker from "../src/index.js";
 import { photon } from "../src/photon.js";
@@ -55,6 +56,9 @@ peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
 peak\tn31\t鳳凰山 Lantau Peak\t\t22.249\t113.92\t934\t0
 peak\tn32\t鳳凰山\tFenghuangshan\t23.40\t120.60\t1500\t0
+locality\tn33\tPosta Romania\t\t45.0\t24.0\t\t0
+peak\tn34\tSanto Antão\t\t41.0\t-8.0\t900\t0
+island\tr61\tSanto Antão\t\t17.07\t-25.17\t40\t2
 isolated_dwelling\tw20\tKohleralm\t\t47.75\t12.80\t\t0
 locality\tw21\tKohleralm\t\t47.7502\t12.8004\t\t0
 locality\tw22\tStiegel-Alm\t\t47.73\t12.21\t\t0
@@ -146,6 +150,20 @@ test("a station is the one of the town in the query, also with a mistake in the 
   for (const q of ["Hauptbahnhof Hilden", "Hilden Hbf", "Hautpbahnhof Hilden"]) assert.deepEqual((await ask(q, new Map(), { lat: 51.19, lon: 7.02 })).rows.filter((r) => r.kind === "train").map((r) => r.name), ["Hilden Hauptbahnhof"], q);
 });
 
+test("the country beside a name is understood, as people write it", async () => {
+  const land = (q) => { const l = landIn(q); return l && [l.codes[0], l.rest]; };
+  assert.deepEqual(["Santo Antao kap verden", "Schweiz, Bern", "Kapverden", "Bern", "Rue 5, Fribourg, Schweiz", "Granada Nicaragua", "Réunion Frankreich"].map(land), [["CV", "Santo Antao"], ["CH", "Bern"], null, null, ["CH", "Rue 5 Fribourg"], ["NI", "Granada"], ["FR", "Réunion"]]);
+  assert.ok(landIn("Réunion Frankreich").codes.includes("RE"));
+  for (const q of ["Santo Antao Österreich", "Santo Antão, Austria"]) assert.deepEqual((await ask(q)).rows.map((r) => r.kind), ["island", "peak"], q);
+  assert.ok(!(await ask("Santo Antao Kapverden")).rows.some((r) => r.exact), "not the one of another country");
+  for (const [q, area] of [["Bergen Deutschland", "DE"], ["Neuhof Rumänien", "RO"], ["Neuhof, Germany", "DE"]]) for (const near of [NEAR, { lat: 42, lon: 20 }]) {
+    const { rows } = await ask(q, new Map(), near);
+    assert.ok(rows[0].exact && rows.every((r) => r.area === area), `${q}: ${rows.map((r) => r.name + r.area)}`);
+  }
+  assert.deepEqual([(await ask("Rothorn Österreich", new Map(), { lat: 47.1, lon: 10.1 })).rows[0].lat], [47.2], "a peak");
+  assert.deepEqual((await ask("Posta Romania")).rows.map((r) => r.name).filter((n, k, all) => all.indexOf(n) === k), ["Posta", "Posta Romania"], "the town before what is called like both");
+});
+
 test("the landing stage is a word for the ferry, as the app says it", () => {
   for (const q of ["Fähranleger", "Faehranleger", "Anlegestelle", "ferry terminal", "imbarcadero"]) assert.ok(onlyKind(queryWords(q))?.main.has("ferry"), q);
 });
@@ -184,7 +202,7 @@ test("the whole world: by the local name and the one in Latin letters, beside a 
   }
   assert.equal((await ask("Randweg, Bergen", new Map(), { lat: 40, lon: 0 })).rows[0]?.name, "Randweg", "a town with a common name behind the comma");
   assert.equal((await ask("Randweg, Neuhof", new Map(), { lat: 40, lon: 0 })).rows[0]?.name, "Randweg", "the sixth town of that name has it");
-  assert.equal((await ask("San")).rows.length, 4);
+  assert.equal((await ask("San")).rows.length, 6);
   assert.equal((await ask("Ouray")).rows[0]?.name, "Ouray");
   assert.deepEqual((await ask("Hilen")).rows.slice(0, 2).map((r) => r.name), ["Hilen", "Hilden"], "a village on another continent does not hide the town that was meant");
   assert.equal((await ask("Ourray", new Map(), { lat: 37, lon: -108 })).rows[0]?.name, "Ouray");

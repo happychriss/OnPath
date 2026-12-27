@@ -1,5 +1,6 @@
 // The search of the trial (README.md): the pieces of the index for the query's words, then the names of the areas it may mean, all at once.
 import { Names, nearPieces, oneMistake, plain, queryWords, tokens, unpack, Where } from "./names.js";
+import { landIn } from "./lands.js";
 import { alsoTown, KIND_WORDS, kindsOf, onlyKind, says } from "./kinds.js";
 
 const PIECES = "pieces", CELLS = "cells"; // towns, peaks, huts, stations and well-known sights by the letters of their words; the names of each area
@@ -28,7 +29,8 @@ export const KIND = new Set([...KIND_WORDS, ...WAY]); // words that need not mat
 const AND = new Set("und and e et y".split(" "));
 const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island".split(" "));
 // what is called just so, to the letter, leads; a summit before the lift and the viewpoint of its name. Not stations and hamlets: a town may have the name
-const LEADS = new Map([["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
+const KNOWN_ISLAND = 25; // its name is written in about eight languages
+const LEADS = new Map([["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
 const TWO_SCRIPTS = /(?<=[^\p{Script=Latin}\P{L}]) +(?=\p{Script=Latin})|(?<=\p{Script=Latin}) +(?=[^\p{Script=Latin}\P{L}])/u; // "鳳凰山 Lantau Peak"
 // where to eat, sleep and shop: many have the same name, the near one is meant, not the one that is called so to the letter
 const NEAR_ONES = new Set("restaurant cafe bar fast_food bakery shop bike_shop hotel guest_house hostel charging parking".split(" "));
@@ -303,6 +305,7 @@ async function named(text, near, reader) {
     const other = all.length > 1 && meant.some((w, i) => w !== all[i]) ? await find(meant.join(" "), near, reader) : [];
     if (other.some((r) => r.exact)) rows = other;
   }
+  rows = await inLand(text, rows, near, reader);
   if (!rows.some((r) => r.exact)) for (const other of otherways(text)) {
     const found = (await find(other, near, reader)).filter((r) => r.exact);
     if (found.length) { rows = [...found, ...rows].slice(0, ROWS); break; }
@@ -310,6 +313,19 @@ async function named(text, near, reader) {
   const comma = text.lastIndexOf(",");
   return (comma > 0 && rows.every((r) => r.part && r.kind === "place") ? await withoutTown(rows, text.slice(0, comma), near, reader) : rows)
     .map(({ part, ...row }) => row);
+}
+
+/** "Santo Antao Kap Verden", "Bergen Niederlande": what is called so in the country that is named, before what fits the words by chance (a
+ *  "Calle España" in Valencia). What says the country in its own name ("England Birmingham Mission") stays behind the town, and so does a street or a kind that was found
+ *  ("Hotel Jamaica"). */
+async function inLand(text, rows, near, reader) {
+  const land = landIn(text), rest = land && queryWords(land.rest), exact = rows.filter((r) => r.exact);
+  if (!rest || rest.every((w) => KIND.has(w))) return rows;
+  if (exact.length && rest.some((w) => KIND.has(w))) return rows;
+  const whole = [...rest, ...land.said.split(" ")], own = exact.filter((r) => whole.every((w) => tokens(r.name).includes(w)));
+  const there = (await find(land.rest, near, reader, false, land.codes)).filter((r) => !r.part && (r.exact || !exact.length));
+  if (!there.length || own.length && there[0].kind !== "place") return rows;
+  return [...there.slice(0, ROWS - Math.min(2, own.length)), ...own.slice(0, 2)];
 }
 
 /** Nothing has the name and the town: "Red Fish, Aruba", "Subway, Central District". What is called just so near the town that was
@@ -320,8 +336,9 @@ async function withoutTown(rows, name, near, reader) {
   return [...rows.slice(0, 1), ...found.map((r) => ({ ...r, exact: false })), ...rows.slice(1)].slice(0, ROWS);
 }
 
-/** [strict]: only what is called just so near by – no mistakes, no further towns. */
-async function find(text, near, reader, strict = false) {
+/** [strict]: only what is called just so near by – no mistakes, no further towns. [land]: only in the country with these codes. */
+async function find(text, near, reader, strict = false, land = null) {
+  const abroad = (names, i) => land && !land.includes(names.areaOf(i));
   const { number, named } = parts(text);
   let core = (number ? named : stations(named)).filter((t) => !JOIN.has(t));
   if (core.some((t) => t.length > 3)) core = core.filter((t) => t.length > 1); // "Viby J", "Jonavos m."
@@ -405,7 +422,7 @@ async function find(text, near, reader, strict = false) {
     for (const h of found) {
       const { names: towns, i } = h;
       const island = towns.kindOf(i) === "island"; // "Lola Washbar, Curaçao"
-      if (!TOWNS.has(towns.kindOf(i)) && !island) continue;
+      if (!TOWNS.has(towns.kindOf(i)) && !island || abroad(towns, i)) continue;
       const lat = towns.lat[i] / 1e5, lon = towns.lon[i] / 1e5, imp = towns.imp[i], own = towns.wordsIn(i);
       const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
       const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
@@ -428,7 +445,7 @@ async function find(text, near, reader, strict = false) {
     for (const s of spaces) if (!s.typos && !s.begun && s.mask & must) rows.push({ names: s.names, i: s.at, lat: s.lat, lon: s.lon, imp: s.imp, value: s.value - 20, exact: false, begun: false, town: true, part: true });
     for (const h of found) {
       const { names: peaks, i } = h, kind = peaks.kindOf(i), station = kind === "train";
-      if (TOWNS.has(kind)) continue;
+      if (TOWNS.has(kind) || abroad(peaks, i)) continue;
       const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i];
       let mask = h.mask, near2 = 0, town = null;
       if ((mask & full) !== full) {
@@ -442,7 +459,7 @@ async function find(text, near, reader, strict = false) {
       // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
       const other = byOtherName(peaks.name(i), h, words);
       const stop = STOPS.has(kind) && !kinds.some(Boolean) ? 1.5 : 0; // the last one meant of what is called so
-      const letter = !stop && LEADS.has(kind) && same(peaks.name(i)), own = letter ? 0 : peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
+      const letter = !stop && LEADS.has(kind) && (kind !== "island" || imp >= KNOWN_ISLAND) && same(peaks.name(i)), own = letter ? 0 : peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
       rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - stop - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (letter ? LEADS.get(kind) * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
     }
 
@@ -482,7 +499,7 @@ async function find(text, near, reader, strict = false) {
     };
     const cells = new Map(); // area → the towns that led to it; every town's own area before any neighbour
     // the person's own surroundings before towns that the query only resembles
-    const lists = [...spaces.filter((s) => !s.typos), here, ...spaces.filter((s) => s.typos)].map((s) => [s, cellsOf(s)]);
+    const lists = [...spaces.filter((s) => !s.typos), ...(land ? [] : [here]), ...spaces.filter((s) => s.typos)].map((s) => [s, cellsOf(s)]);
     for (let k = 0; k < 8; k++) for (const [s, l] of lists) if (l[k] && (cells.has(l[k]) || cells.size < MAX_CELLS)) cells.set(l[k], [...(cells.get(l[k]) ?? []), s]);
     rows.push(...await areas(cells));
     // "Greer Drive" is not yet the "Greer Road" that another Burlington has

@@ -333,6 +333,8 @@ jobs:
             "$RUNNER_TEMP/venv/bin/python" tools/search-trial/release.py tools/search-trial/photon.tsv index/countries.tsv beside.js 85
             cat beside.js
           fi
+          ask tools/search-trial/questions-islands.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # with and without the country
+          ask tools/search-trial/questions-namesakes.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # "30 km away" is beside the other of that name
           ask tools/search-trial/examples.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() && inputs.countries == '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
