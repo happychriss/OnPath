@@ -19,7 +19,8 @@ Android 8 or newer · No OnPath account · No ads · No analytics · German and 
 ## Plan, check, go
 
 1. **Choose your destination.** Search for a place or hold it on the map to plan from your location.
-   The search understands typos and words such as "hut", "cable car" or "station". Add stops or choose a different starting point.
+   The search understands typos and words such as "hut", "cable car" or "station"; online,
+   a country beside the name helps too ("Santo Antão Cape Verde"). Add stops or choose a different starting point.
 2. **Check the way ahead.** Review time, distance, climbing, the elevation profile and route notices.
    The route follows your activity: Hike, Bike, Gravelbike, E-bike, MTB or E-MTB.
 3. **Start your outing.** OnPath guides you and records your tour. Choose spoken directions or vibration at junctions,
@@ -77,6 +78,8 @@ the [website](https://onpath.earth/).
 - **Routes for your activity.** Planning considers paths, surfaces and access tags. Hiking has a SAC difficulty
   setting (T1–T5). Route notices highlight relevant entries such as steep sections, steps, pushing sections or ferries.
   They depend on OpenStreetMap data; missing tags and changing conditions still require your judgement.
+- **Places on the map.** Signs show huts, drinking water, lifts, funiculars, ferry landings, tram stops, observation towers,
+  via ferratas and rescue points. The newer kinds appear area by area as the maps are rebuilt.
 - **Places from other apps.** Share a supported place link from Google Maps or a message into OnPath and use it as
   a start, stop or destination. From a place in OnPath, open Google Maps for information such as opening hours.
   Resolving short links and viewing online information may need a connection.
