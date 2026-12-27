@@ -397,7 +397,7 @@ object SearchRanking {
             val (score, tier, via) = towns.score(textMatch(meaning, e), e.place.lat, e.place.lon, SearchKinds.boost(e.place.kind, e.place.sub), d) { near -> textMatch(meaning, e, near) } ?: continue
             cand += SearchHit(e.place, score, tier, d, false, via = if (via >= 0) entries[via].place.name else null)
             if (!meaning.onlyKind && e.fullNames.any { it == meaning.full }) calledSo += cand.last()
-            else if (!meaning.onlyKind && e.fullNames.any { it.startsWith(meaning.full) }) begun += cand.last()
+            else if (!meaning.onlyKind && e.fullNames.any { it.length > meaning.full.length && it.startsWith(meaning.full) && it[meaning.full.length] != ' ' }) begun += cand.last()
         }
         asTypedFirst(cand, calledSo, begun)
         addresses.forEach { if (kinds == null || it.place.kind in kinds) cand += addressHit(it, q) }
@@ -417,8 +417,9 @@ object SearchRanking {
     }
 
     /**
-     * A name as typed goes before the names that only begin so, in its tier, however far („Bozn“, a bar: before the
-     * „Bozner Eck“ near by; captain 2026-12-27). A name that only has the typed word keeps its place („Restaurant Olive“).
+     * A name as typed goes before the names whose word it only begins, in its tier, however far („Bozn“, a bar: before the
+     * „Bozner Eck“ near by; captain 2026-12-27). A name with the typed word whole keeps its place („Restaurant Olive“,
+     * „Nebelhornbahn Talstation“ before the stop „Nebelhornbahn“).
      */
     private fun asTypedFirst(cand: MutableList<SearchHit>, calledSo: Set<SearchHit>, begun: List<SearchHit>) {
         if (calledSo.isEmpty() || begun.isEmpty()) return

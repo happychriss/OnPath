@@ -319,7 +319,7 @@ class DiskIndex internal constructor(
         return res
     }
 
-    /** 2 = a full name is the query as typed, 1 = one only begins with it, 0 = neither (no typing mistakes, unlike [fullNameMatch]). */
+    /** 2 = a full name is the query as typed, 1 = one has its last word only begun, 0 = neither (no typing mistakes, unlike [fullNameMatch]). */
     private fun nameAsTyped(w: WordIndex, i: Int, nq: Int, match: Array<ByteArray>, exactId: IntArray): Int {
         if (nq == 0) return 0
         var res = 0
@@ -328,7 +328,7 @@ class DiskIndex internal constructor(
             if (len < nq || (0 until nq - 1).any { w.tokens[s + it] != exactId[it] }) continue
             val last = w.tokens[s + nq - 1]
             if (len == nq && last == exactId[nq - 1]) return 2
-            if (match[nq - 1][last] >= PREFIX) res = 1
+            if (last != exactId[nq - 1] && match[nq - 1][last] >= PREFIX) res = 1 // the word only begun
         }
         return res
     }
