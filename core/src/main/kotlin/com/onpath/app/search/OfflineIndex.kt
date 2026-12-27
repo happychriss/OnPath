@@ -586,8 +586,8 @@ object SearchRanking {
         // rows of another kind stood only while nothing else was found: one of the kind typed (online, later) goes before them
         // („Gipfel Zugspitze“ from München: the peak before „Zugspitzblick“ and the stop „Zugspitzstraße“)
         fun fits(h: SearchHit) = h.tier > 0 && !h.part
-        val list = if (shownList.firstOrNull()?.tier == 0 && shownList.any { fits(it) })
-            shownList.filter { fits(it) } + shownList.filter { !fits(it) } else shownList
+        val list = nearFirst(if (shownList.firstOrNull()?.tier == 0 && shownList.any { fits(it) })
+            shownList.filter { fits(it) } + shownList.filter { !fits(it) } else shownList, q)
         nearTown(list, q)?.let { t -> return listOf(t) + list.filter { it !== t } }
         val exact = list.filter { (SearchMerge.isTown(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && it.place.isNamed(q) }
         val (near, far) = exact.partition { it.distanceM <= NEAR_PLACE_M }
@@ -602,6 +602,20 @@ object SearchRanking {
         val nearest = lead.minByOrNull { it.distanceM } ?: return list
         if (lead.indexOf(nearest) > 2) { lead.remove(nearest); lead.add(2, nearest) }
         return parksBeforeAreas(lead + list.filter { it !in lead }, query)
+    }
+
+    /**
+     * A row farther than [NEAR_PLACE_M] that is not called as typed stands behind the ones near by that are just what was typed:
+     * found at the place named („Bus Silbach“: the stops there, before „Hinternah, Abzweig Silbach“ 176 km away), or called so
+     * with other gaps („Leiter Alm“: the Leiteralm, before the Leiterhütte 204 km away; user-eye test 2026-12-27).
+     */
+    private fun nearFirst(list: List<SearchHit>, q: String): List<SearchHit> {
+        val joined = q.replace(" ", "")
+        fun typed(h: SearchHit) = h.via != null || SearchText.fullNames(h.place.names).any { SearchText.normalize(it).replace(" ", "") == joined }
+        val last = list.indexOfLast { it.distanceM <= NEAR_PLACE_M && it.tier > 0 && !it.part && typed(it) }
+        if (last < 0) return list
+        val (far, near) = list.take(last + 1).partition { it.distanceM > NEAR_PLACE_M && !it.place.isNamed(q) }
+        return if (far.isEmpty()) list else near + far + list.drop(last + 1)
     }
 
     /**

@@ -149,6 +149,17 @@ class SearchTextRulesTest {
         assertEquals(listOf(true), far("STF Såmmarlappa Fjällstuga", "Såmmarlappa fjällstuga", "hut"))
         assertEquals(listOf(true), far("Hintere Krottnealpe", "Hintere Krottenalm", "hut"))
         assertEquals(emptyList<Boolean>(), far("Naturschutzgebiet Huntloser Moor", "Moor", "place"))
+        // near by just what was typed, far away only a name with its words: the near ones first
+        fun far(text: String, near: List<SearchHit>, online: Place) = SearchRanking.goalsFirst(SearchRanking.mix(near,
+            SearchRanking.onlineHits(listOf(online), SearchQuery(text, null, 47.5, 11.0))), text).map { it.place.name }
+        assertEquals("Leiteralm", far("Leiter Alm", rank("Leiter Alm", pl("Leiteralm", "restaurant", 47.53, 11.02)),
+            pl("Leiterhütte", "hut", 46.86, 13.82, online = true, exact = true)).first())
+        assertEquals(listOf("Kirche", "Abzweig Silbach"), far("Bus Silbach", rank("Bus Silbach", pl("Silbach", "place", 47.53, 11.02, sub = "village"),
+            pl("Kirche", "bus", 47.531, 11.021)), pl("Abzweig Silbach", "bus", 50.52, 10.8, online = true, exact = true)).filter { it != "Silbach" })
+        // one row for a name with two languages: the map has one, the service both
+        val station = pl("Marling", "train", 46.6642, 11.1387)
+        assertTrue(SearchMerge.onlineExtras(listOf(station), listOf(pl("Marling - Marlengo", "train", 46.66418, 11.13866, online = true))).isEmpty())
+        assertEquals(1, SearchMerge.onlineExtras(listOf(station), listOf(pl("Marling - Marlengo", "bus", 46.66418, 11.13866, online = true))).size)
         // „Café Les Houches“: the cafés at the village of that name
         val houches = rank("Café Les Houches", pl("Les Houches", "place", 45.89, 6.80, sub = "village"), pl("Le Délice", "cafe", 45.891, 6.801),
             pl("Café du Centre", "cafe", 45.92, 6.87), lat = 45.92, lon = 6.87)
