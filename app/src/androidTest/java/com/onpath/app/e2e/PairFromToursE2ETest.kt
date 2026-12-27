@@ -127,6 +127,8 @@ class PairFromToursE2ETest : E2EBase() {
             // field case 2026-12-26: the tours gone while the pairing stayed, then the app starts – first emptied tables, then a damaged
             // database (TourDb moves it aside and starts with an empty one). The browser keeps both, the phone gets them back, once each
             val both = listOf("A later one", "From the browser")
+            // tours other classes left on the phone went to the browser with the pairing: only this test's two count, twice stays twice
+            fun own(names: List<String?>) = names.filterNotNull().filter { it in both }.sorted()
             val db = TourDb.get(ctx)
             fun lostAndBack(what: String, lose: () -> Unit) {
                 scenario.close()
@@ -136,8 +138,8 @@ class PairFromToursE2ETest : E2EBase() {
                 scenario = ActivityScenario.launch(com.onpath.app.MainActivity::class.java)
                 waitUntil("$what: the app start's pass is over", 60_000) { read { it.sync.state.value.let { s -> !s.running && s.checkedMs > before } } }
                 assertTrue(browserRound(browser) is SyncRound.Outcome.Done)
-                assertEquals("$what: the browser keeps them", both, browser.plans().map { it.title }.sortedBy { it })
-                waitUntil("$what: back on the phone, once each", 60_000) { db.listTours().map { it.name }.sorted() == both }
+                assertEquals("$what: the browser keeps them", both, own(browser.plans().map { it.title }))
+                waitUntil("$what: back on the phone, once each", 60_000) { own(db.listTours().map { it.name }) == both }
             }
             lostAndBack("emptied") { (db.listTours() + db.listDeleted()).forEach { db.deleteTour(it.id) } }
             lostAndBack("damaged") {
