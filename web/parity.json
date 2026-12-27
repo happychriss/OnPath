@@ -134,11 +134,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ElevationProfile.kt",
-      "what": "the profile's four greens by steepness under one dark green line, and the legend (steepColor / STEEP_COLORS – Compose Color, stays a mirror: profile.ts STEEP_COLOURS, PROFILE_LINE) · 2026-12-26 reason 4 planner changed the same",
+      "what": "the profile's four greens by steepness under one dark green line, and the legend (steepColor / STEEP_COLORS – Compose Color, stays a mirror: profile.ts STEEP_COLOURS, PROFILE_LINE) · 2026-12-26 reason 4 planner changed the same · 2026-12-27 the plan's points on the line (profileMarks – main.ts drawPoints → profile.ts marks) and the area from ProfileData.fillSteps, reason 4 planner changed the same",
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "4ef51134824f915c93d404fc6b23448b601049dc"
+      "blob": "0f018e169eab188dd5008b1b3b43567298ad1a31"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",

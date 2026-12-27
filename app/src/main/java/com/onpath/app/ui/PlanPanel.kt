@@ -358,7 +358,7 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
                 Box {
                     val sign = remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
                     ElevationProfile(route.points, height = PROFILE_HEIGHT, gradient = true, corner = remember { { sign.value } },
-                        onHighlight = highlight, onRelease = remember(highlight) { { highlight(null) } })
+                        onHighlight = highlight, onRelease = remember(highlight) { { highlight(null) } }, marks = remember(ui.points) { profileMarks(ui.points) })
                     if (!ui.numbers) androidx.compose.runtime.SideEffect { sign.value = androidx.compose.ui.unit.IntSize.Zero }
                     // the difficulty sits on the profile's top right (the facts are in the card's top row)
                     if (ui.numbers) DifficultyBadge(rememberRating(route, ui.activity),

@@ -62,7 +62,7 @@ fun ElevationProfile(
     onHighlight: (GeoPoint?) -> Unit = {},
     /** The finger left the profile (drag end / tap release). */
     onRelease: () -> Unit = {},
-    /** Small stop signs on the line (Navigate, owner): numbered dark circles, the goal dark red. */
+    /** Small signs on the line, as on the map: the start green, numbered dark stops, the goal dark red with its flag. */
     marks: List<ProfileMark> = emptyList(),
     /**
      * Navigate's whole way (owner, [com.onpath.app.domain.tour.NavProfile]): metres done along [points] – the
@@ -81,7 +81,7 @@ fun ElevationProfile(
         }
         return
     }
-    val steep = remember(data, gradient) { if (gradient) data.steepness() else null }
+    val steep = remember(data, gradient) { if (gradient) data.fillSteps() else null }
     @Suppress("NAME_SHADOWING") val color = if (gradient) OnPathColors.ProfileLine else color
     val cache = remember(data, steep, color) { ProfileCache(data, steep, color) }
     var cursor by remember { mutableStateOf<Int?>(null) }
@@ -100,10 +100,10 @@ fun ElevationProfile(
 
     // the axis' room follows the labels (captain, largest font: „341 m“ lay on the line, „6.0 km“ was cut)
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val (left, under) = remember(data, density, labelStyle, measurer) {
+    val (left, under) = remember(data, gradient, density, labelStyle, measurer) {
         val sizes = listOf(data.max, data.min).map { measurer.measure("${it.toInt()} m", labelStyle).size }
         with(density) {
-            ProfileAxis.left(sizes.maxOf { it.width }.toFloat(), 4.dp.toPx(), 40.dp.toPx()) to
+            ProfileAxis.left(sizes.maxOf { it.width }.toFloat(), (if (gradient) 10.dp else 4.dp).toPx(), 40.dp.toPx()) /* room for the start's sign */ to
                 ProfileAxis.bottom(sizes.maxOf { it.height }.toFloat(), 1.dp.toPx(), 16.dp.toPx())
         }
     }
@@ -146,7 +146,7 @@ fun ElevationProfile(
         val edge = 6.dp.toPx()
         val sign = corner()
         val top = if (sign.width == 0 || size.width - left - sign.width < 1f) edge else ProfileAxis.top(
-            cache.shareFrom(1.0 - (sign.width + 2.dp.toPx()) / (size.width - left)), bottom, sign.height + 2.dp.toPx(), edge)
+            cache.shareFrom(1.0 - (sign.width + 2.dp.toPx()) / (size.width - left)), bottom, sign.height + (if (marks.isEmpty()) 2.dp else 9.dp).toPx(), edge) // the goal's sign stands above the line
         // While the sheet opens / closes the profile is briefly only a few pixels high or narrow: draw nothing then
         // (a label range "0 .. negative" throws in coerceIn).
         if (bottom - top < 12.dp.toPx() || size.width - left < 24.dp.toPx()) return@Canvas
@@ -185,10 +185,11 @@ fun ElevationProfile(
 
         // stop signs on the line: where each stop lies (distance from the profile's start), small, white ring
         for (m in marks) {
-            if (m.distanceM < 0 || m.distanceM > data.total) continue
-            val cx = g.x(m.distanceM); val cy = g.y(eleAt(data, m.distanceM))
+            val at = if (m.goal) m.distanceM.coerceAtMost(data.total) else m.distanceM
+            if (at < 0 || at > data.total) continue
+            val cx = g.x(at); val cy = g.y(eleAt(data, at))
             drawCircle(Color.White, 8.dp.toPx(), Offset(cx, cy))
-            drawCircle(if (m.goal) OnPathColors.PointGoal else OnPathColors.PointStop, 6.5.dp.toPx(), Offset(cx, cy))
+            drawCircle(if (m.goal) OnPathColors.PointGoal else if (m.start) OnPathColors.PointStart else OnPathColors.PointStop, 6.5.dp.toPx(), Offset(cx, cy))
             // the goal: a small flag like on the map and in Navigate (owner, polish 7)
             if (m.goal) drawPath(GoalFlag.path(cx, cy, 9.dp.toPx()), Color.White)
             else {
@@ -305,8 +306,21 @@ fun GradientLegend() {
     }
 }
 
-/** A stop on the profile: metres from the profile's start, its number, the goal. */
-data class ProfileMark(val distanceM: Double, val number: Int, val goal: Boolean)
+/** A point on the profile: metres from the profile's start (the goal: at most its end), its number, the goal, the start. */
+data class ProfileMark(val distanceM: Double, val number: Int, val goal: Boolean, val start: Boolean = false)
+
+/**
+ * The plan's points on its profile (Chriss 2026-12-27): start, stops and goal at their places along the route, with the
+ * map's numbers; a round trip ends at the goal's flag. Stops first – start and goal lie on top. None without a route line.
+ */
+internal fun profileMarks(rows: List<com.onpath.app.routing.PlanPointRow>): List<ProfileMark> {
+    val at = rows.filter { it.atM != null }
+    if (at.size < 2 && at.none { it.loop }) return emptyList()
+    val loop = at.any { it.loop }
+    val marks = at.map { ProfileMark(it.atM!!, it.planIndex + 1, goal = !loop && it === at.last(), start = it.planIndex == 0) }
+    val end = if (loop) listOf(ProfileMark(Double.MAX_VALUE, rows.size + 1, goal = true)) else emptyList()
+    return (marks + end).sortedBy { it.start || it.goal }
+}
 
 /** The profile's elevation at [d] metres from its start (linear between the kept points). */
 internal fun eleAt(data: ProfileData, d: Double): Double {
