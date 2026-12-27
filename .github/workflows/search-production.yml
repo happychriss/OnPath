@@ -1,0 +1,34 @@
+# The place search of the published app and planner at search.onpath.earth (tools/search-trial/README.md "Production"): worker
+# and bucket "onpath-search-production". Only by hand and only with the owner's word: the GitHub environment "production" asks
+# for the approval before anything runs. The steps are search-trial.yml's; there is no "remove" here.
+name: Search production
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "deploy = the index of a quality run (reuse) and a new version beside the one online (the first one goes online at once) · time = how long it takes (version: the waiting one) · switch = that version goes online · back = the version before"
+        type: choice
+        options: [deploy, time, switch, back]
+        default: deploy
+      reuse:
+        description: "deploy: the quality run whose index is used · time: the run with the questions"
+        required: false
+      version:
+        description: "switch, time: the version that deploy named"
+        required: false
+
+permissions:
+  contents: read
+  actions: read # the artifacts of an earlier run
+
+jobs:
+  search:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/search-trial.yml
+    with:
+      environment: production
+      action: ${{ inputs.action }}
+      reuse: ${{ inputs.reuse }}
+      version: ${{ inputs.version }}
+    secrets: inherit
