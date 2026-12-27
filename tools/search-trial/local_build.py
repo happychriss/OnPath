@@ -83,10 +83,10 @@ def update(data):
         f = extract(data, path)
         new = f + ".new.osm.pbf"
         done = subprocess.run(["pyosmium-up-to-date", "--size", "500", "-o", new, f], capture_output=True, text=True)
-        # 0: up to date now, 1: more to load, 3: nothing new
+        # 0: up to date now, without a file when nothing is new; 1: more to load
         if done.returncode in (0, 1) and os.path.exists(new):
             os.replace(new, f)
-        elif done.returncode != 3:
+        elif done.returncode:
             bad += 1
         say(path, "code", done.returncode, done.stderr.strip()[-200:])
         time.sleep(1)

@@ -336,6 +336,7 @@ jobs:
             cat beside.js
           fi
           ask tools/search-trial/questions-islands.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # with and without the country
+          ask tools/search-trial/questions-regions.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # regions and countries as goals
           ask tools/search-trial/questions-namesakes.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # "30 km away" is beside the other of that name
           ask tools/search-trial/examples.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() && inputs.countries == '' }}

@@ -370,6 +370,13 @@ def worth(kind, ele, known):
     return 14 + min(32, round(5 * math.log2(1 + languages))) + 2 * int(known)
 
 
+def spoken():
+    """The names people also use for a country, from src/lands.js. Not Great Britain's: England, Scotland and Wales are goals of their own."""
+    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "lands.js"), encoding="utf-8").read()
+    rows = re.findall(r'([A-Z]{2}): "([^"]*)"', text[text.index("const ALSO"):text.index("};")])
+    return [names.split(", ") for code, names in rows if code != "GB"]
+
+
 class Countries:
     """The country of the nearest town: an extract reaches a little beyond its border."""
     def __init__(self, path):
@@ -410,6 +417,7 @@ def few(words):
 
 def build_peaks(out, files):
     items, seen, alps, count, countries = [], {}, set(), defaultdict(int), Countries(os.path.join(out, "countries.tsv"))
+    lands, regions = spoken(), []
     more = set()  # a summit or hut that is a viewpoint as well is the summit or the hut
     for path in files:
         if not re.search(r"\.(sights|stations)\.tsv$", path):
@@ -427,6 +435,11 @@ def build_peaks(out, files):
                     count[kind, False] += 1
                     continue
                 name, others = own[0], "|".join(own[1:])
+            if kind in ("region", "county"):
+                name = name.replace(" - ", " / ")  # two languages, each is what it is called: "Alto Adige / Südtirol"
+            if kind == "country":
+                says = {normalize(n) for n in (name, *others.split("|"))}
+                others = "|".join([others, *(n for names in lands if says & set(map(normalize, names)) for n in names)])
             words, codes = peak_words(name, *others.split("|")), codes_of(path)
             if kind != "train" and osm in seen:  # near a border it stands in both countries' extracts
                 seen[osm] += [c for c in codes if c not in seen[osm]]
@@ -448,8 +461,12 @@ def build_peaks(out, files):
                 continue
             if kind == "attraction" and words & AIRPORT:
                 kind = "airport"
-            if kind == "county":
-                kind = "region"
+            if kind in ("region", "county", "country"):  # its point and its outline, written in two ways: "Friuli Venezia Giulia", "Friuli-Venezia Giulia"
+                kind = "region" if kind == "county" else kind
+                called, y, x = {normalize(n) for n in name.split(" / ")}, float(lat), float(lon)
+                if any(kind == k and called & c and abs(a - y) < 1 and abs(o - x) < 1.5 for k, c, a, o in regions):
+                    continue
+                regions.append((kind, called, y, x))
             items.append({"name": name if codes[0] in GERMAN_FIRST else beside(name, others.split("|")), "words": few(words), "imp": imp, "kind": kind, "area": codes[0], "osm": osm,
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
     where = lambda name, lat, lon, stop: hash((normalize(name), lat // 1000, lon // 1000, stop))  # both sides of the road, about 1 km
