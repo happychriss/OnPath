@@ -4636,7 +4636,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/poi/KindSigns.kt": {
-      "blob": "81ec16dc173d0432f38eeba173c017209e9ad91b",
+      "blob": "72fa7037881504e197335b4be9c697f1b3b40712",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/BendCue.kt": {
