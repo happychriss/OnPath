@@ -79,6 +79,19 @@ island\tr6\tKleinholm\t\t51.16\t6.93\t5\t1
 lake\tw5\tEibsee\t\t47.45\t10.98\t9\t2
 peak\tn3\tCerro Gordo\t\t51.17\t6.94\t900\t0
 """)
+open(out + "/IT.places.tsv", "w").write("town\\tSiena\\t\\t43.32\\t11.33\\t53000\\ncity\\tBolzano - Bozen\\tBozen|Bolzano\\t46.5\\t11.35\\t100000\\ntown\\tLienz\\t\\t46.83\\t12.77\\t12000\\n")
+from extract_osm import region
+def outline(level, **more): return region({"boundary": "administrative", "admin_level": level, **more})
+assert [outline("4"), outline("6", wikidata="Q1"), outline("6"), outline("8", wikidata="Q1"), region({"admin_level": "4"})] == ["region", "county", None, None, None]
+open(out + "/IT.regions.tsv", "w").write("""country\tn81\tCabo Verde\tKap Verde\t16.0\t-24.0\t90\t2
+region\tn82\tToscana\tToskana\t43.4\t11.1\t60\t2
+region\tr82\tRegione - Toscana\tToskana\t43.5\t11.2\t60\t2
+county\tr83\tSiena\tSI\t43.3\t11.3\t20\t2
+county\tr84\tBolzano - Bozen\tAlto Adige - Südtirol\t46.7\t11.4\t40\t2
+county\tr85\tBezirk Lienz\tOsttirol\t46.8\t12.7\t10\t2
+county\tr86\tCornwall\t\t50.4\t-4.8\t40\t2
+ridge\tw87\tNordkette\t\t47.3\t11.4\t\t1
+""")
 open(out + "/DE.stations.tsv", "w").write("train\\ts1\\tHaan Hauptbahnhof\\t\\t51.19\\t7.01\\t\\t0\\ntrain\\ts2\\tHilden Hauptbahnhof\\t\\t51.169\\t6.934\\t\\t0\\n")
 open(out + "/DE.sights.tsv", "w").write("""castle\\tw7\\tSchloss Neuschwanstein\\tNeuschwanstein Castle\\t47.5576\\t10.7498\\t60\\t2
 hotel\\tr8\\tRheinkempinski\\tHotel Rheinadlon\\t51.17\\t6.935\\t0\\t2
@@ -122,7 +135,7 @@ import shutil
 shutil.move(out + "/cells", out + "/kept")
 build_index.pack = lambda out: None
 build_index.build_cells(out, out + "/parts", [out + "/DE.tsv"])
-build_peaks(out, [out + "/AT.sights.tsv", out + "/AT.tsv", out + "/DE.stations.tsv", out + "/DE.sights.tsv"])
+build_peaks(out, [out + "/AT.sights.tsv", out + "/AT.tsv", out + "/IT.regions.tsv", out + "/DE.stations.tsv", out + "/DE.sights.tsv"])
 for f in os.listdir(out + "/kept"): shutil.move(out + "/kept/" + f, out + "/cells/" + f)
 pack(out)
 build_shards(out)
@@ -173,6 +186,12 @@ test("the country beside a name is understood, as people write it", async () => 
   }
   assert.deepEqual([(await ask("Rothorn Österreich", new Map(), { lat: 47.1, lon: 10.1 })).rows[0].lat], [47.2], "a peak");
   assert.deepEqual((await ask("Posta Romania")).rows.map((r) => r.name).filter((n, k, all) => all.indexOf(n) === k), ["Posta", "Posta Romania"], "the town before what is called like both");
+  // countries and regions themselves; a province only by a name that is not its town's
+  for (const [q, name, kind] of [["Kap Verden", "Cabo Verde", "country"], ["Kapverden", "Cabo Verde", "country"], ["Toskana", "Toscana", "region"], ["Südtirol", "Alto Adige / Südtirol", "region"], ["Osttirol", "Osttirol", "region"], ["Cornwall", "Cornwall", "region"], ["Nordkette", "Nordkette", "ridge"]]) {
+    assert.deepEqual((await ask(q)).rows.map((r) => [r.name, r.kind]).slice(0, 1), [[name, kind]], q);
+  }
+  assert.equal((await ask("Toscana")).rows.filter((r) => r.kind === "region").length, 1, "its point and its outline are one");
+  assert.ok(!(await ask("Siena")).rows.some((r) => r.kind === "region"), "called like its town");
 });
 
 test("the landing stage is a word for the ferry, as the app says it", () => {
@@ -202,6 +221,8 @@ test("a hut or peak is found without a town, written together, apart or with a m
   assert.deepEqual([await rothorn(46.8, 8.3), await rothorn(47.1, 10.1)], [46.7, 47.2]);
   assert.equal((await ask("鳳凰山", new Map(), { lat: 22.4, lon: 114.1 })).rows[0].name, "鳳凰山 Lantau Peak", "one half of the name is the question to the letter");
   assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), ["Hilden"], "a common word and a town are no peak");
+  const first = async (near) => (await ask("Tennbachalm", new Map(), near)).rows[0].kind;
+  assert.deepEqual([await first({ lat: 47.35, lon: 12.0 }), await first({ lat: 47.35, lon: 13.0 }), await first(NEAR)], ["isolated_dwelling", "hut", "hut"], "an alp near by before the hut of its name far away; from home the known one leads");
 });
 
 test("the whole world: by the local name and the one in Latin letters, beside a common word; a small place far away without a mistake, near by with one", async () => {
@@ -244,15 +265,7 @@ test("of several numbers one is the house, the others are the street's", () => {
 test("a hamlet and a lake are found by name from far away", async () => {
   assert.deepEqual((await ask("Kleinweiler")).rows.map((r) => [r.name, r.kind]), [["Kleinweiler", "hamlet"]]);
   assert.equal((await ask("Eibsee")).rows[0].kind, "lake");
-});
-
-test("an alp near by stands before the hut of the same name far away; from home the known one leads", async () => {
-  const first = async (near) => (await ask("Tennbachalm", new Map(), near)).rows[0].kind;
-  assert.deepEqual([await first({ lat: 47.35, lon: 12.0 }), await first({ lat: 47.35, lon: 13.0 }), await first(NEAR)], ["isolated_dwelling", "hut", "hut"]);
-});
-
-test("a lake that is called just so stands before the lift of its name, also by one of its two names", async () => {
-  for (const q of ["Lac Violet", "Lago Bruno"]) assert.deepEqual((await ask(q)).rows.slice(0, 2).map((r) => r.kind), ["lake", "lift"], q);
+  for (const q of ["Lac Violet", "Lago Bruno"]) assert.deepEqual((await ask(q)).rows.slice(0, 2).map((r) => r.kind), ["lake", "lift"], `${q}: the lake before the lift of its name, also by one of its two names`);
   assert.equal((await ask("Ouray")).rows[0].kind, "place", "never before the town");
   assert.equal((await ask("Kuhnock", new Map(), { lat: 47.0, lon: 11.05 })).rows[0].name, "Kuhnock", "the whole name before one of two");
   assert.equal((await ask("Vedretta Lilla")).rows.length, 1, "the pieces of one glacier are one row");
