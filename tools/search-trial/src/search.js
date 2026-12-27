@@ -33,6 +33,7 @@ const KNOWN_ISLAND = 25; // its name is written in about eight languages
 const LEADS = new Map([["lake", 1.5], ["region", 1.5], ["country", 1.5], ["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
 const TWO_SCRIPTS = /(?<=[^\p{Script=Latin}\P{L}]) +(?=\p{Script=Latin})|(?<=\p{Script=Latin}) +(?=[^\p{Script=Latin}\P{L}])/u; // "鳳凰山 Lantau Peak"
 // where to eat, sleep and shop: many have the same name, the near one is meant, not the one that is called so to the letter
+const ALM = new Set("hut bivouac isolated_dwelling farm locality hamlet restaurant cafe bar hotel guest_house".split(" "));
 const NEAR_ONES = new Set("restaurant cafe bar fast_food bakery shop bike_shop hotel guest_house hostel charging parking".split(" "));
 const STOPS = new Set(["bus", "tram"]);
 const LONG_KINDS = KIND_WORDS.filter((w) => w.length > 6 && !alsoTown(w));
@@ -517,10 +518,22 @@ async function find(text, near, reader, strict = false, land = null) {
   }
 }
 
+/** An alp near by stands before the inn of the same name much further away. */
+function nearOnes(rows, near) {
+  const away = (r) => km(near.lat, near.lon, r.lat, r.lon), called = (r) => tokens(r.names.name(r.i)).join(" ");
+  const some = rows.slice(0, 2 * ROWS).filter((r) => r.exact && ALM.has(r.names.kindOf(r.i)));
+  for (const r of some) {
+    if (away(r) > AROUND_KM) continue;
+    const before = some.find((o) => rows.indexOf(o) < rows.indexOf(r) && away(o) > away(r) + 30 && called(o) === called(r));
+    if (before) rows.splice(rows.indexOf(before), 0, ...rows.splice(rows.indexOf(r), 1));
+  }
+}
+
 /** Exact matches alone; without one the approximate ones; a far more important town always stays (README.md "Which rows"). */
 async function finish(rows, number, reader, near) {
   if (rows.some((r) => !r.part)) rows = rows.filter((r) => !r.part);
   rows.sort((a, b) => b.value - a.value);
+  nearOnes(rows, near);
   const exact = rows.filter((r) => r.exact);
   let shown = rows;
   if (exact.length) {

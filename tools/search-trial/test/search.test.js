@@ -56,6 +56,8 @@ peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
 peak\tn31\t鳳凰山 Lantau Peak\t\t22.249\t113.92\t934\t0
 peak\tn32\t鳳凰山\tFenghuangshan\t23.40\t120.60\t1500\t0
+isolated_dwelling\tw70\tTennbachalm\t\t47.40\t12.00\t\t0
+hut\tw71\tTennbachalm\t\t47.40\t13.00\t1500\t2
 locality\tn33\tPosta Romania\t\t45.0\t24.0\t\t0
 peak\tn34\tSanto Antão\t\t41.0\t-8.0\t900\t0
 island\tr61\tSanto Antão\t\t17.07\t-25.17\t40\t2
@@ -237,6 +239,11 @@ test("of several numbers one is the house, the others are the street's", () => {
 test("a hamlet and a lake are found by name from far away", async () => {
   assert.deepEqual((await ask("Kleinweiler")).rows.map((r) => [r.name, r.kind]), [["Kleinweiler", "hamlet"]]);
   assert.equal((await ask("Eibsee")).rows[0].kind, "lake");
+});
+
+test("an alp near by stands before the hut of the same name far away; from home the known one leads", async () => {
+  const first = async (near) => (await ask("Tennbachalm", new Map(), near)).rows[0].kind;
+  assert.deepEqual([await first({ lat: 47.35, lon: 12.0 }), await first({ lat: 47.35, lon: 13.0 }), await first(NEAR)], ["isolated_dwelling", "hut", "hut"]);
 });
 
 test("a lake that is called just so stands before the lift of its name, also by one of its two names", async () => {
