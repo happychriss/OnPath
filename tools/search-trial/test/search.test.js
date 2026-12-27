@@ -51,6 +51,8 @@ write_names(out + "/towns.bin.gz", [
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
 peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
+peak\tn31\t鳳凰山 Lantau Peak\t\t22.249\t113.92\t934\t0
+peak\tn32\t鳳凰山\tFenghuangshan\t23.40\t120.60\t1500\t0
 isolated_dwelling\tw20\tKohleralm\t\t47.75\t12.80\t\t0
 locality\tw21\tKohleralm\t\t47.7502\t12.8004\t\t0
 locality\tw22\tStiegel-Alm\t\t47.73\t12.21\t\t0
@@ -155,6 +157,7 @@ test("a hut or peak is found without a town, written together, apart or with a m
   const rothorn = async (lat, lon) => (await ask("Rothorn", new Map(), { lat, lon })).rows[0].lat;
   assert.equal((await ask("Rothorn", new Map(), { lat: 46.8, lon: 8.3 })).rows[0].kind, "peak", "also a viewpoint");
   assert.deepEqual([await rothorn(46.8, 8.3), await rothorn(47.1, 10.1)], [46.7, 47.2]);
+  assert.equal((await ask("鳳凰山", new Map(), { lat: 22.4, lon: 114.1 })).rows[0].name, "鳳凰山 Lantau Peak", "one half of the name is the question to the letter");
   assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), ["Hilden"], "a common word and a town are no peak");
 });
 

@@ -27,9 +27,10 @@ const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel", "ai
 export const KIND = new Set([...KIND_WORDS, ...WAY]); // words that need not match
 const AND = new Set("und and e et y".split(" "));
 const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island".split(" "));
-// where to eat, sleep and shop: many have the same name, the near one is meant, not the one that is called so to the letter
 // what is called just so, to the letter, leads; a summit before the lift and the viewpoint of its name. Not stations and hamlets: a town may have the name
 const LEADS = new Map([["peak", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
+const TWO_SCRIPTS = /(?<=[^\p{Script=Latin}\P{L}]) +(?=\p{Script=Latin})|(?<=\p{Script=Latin}) +(?=[^\p{Script=Latin}\P{L}])/u; // "鳳凰山 Lantau Peak"
+// where to eat, sleep and shop: many have the same name, the near one is meant, not the one that is called so to the letter
 const NEAR_ONES = new Set("restaurant cafe bar fast_food bakery shop bike_shop hotel guest_house hostel charging parking".split(" "));
 const STOPS = new Set(["bus", "tram"]);
 const LONG_KINDS = KIND_WORDS.filter((w) => w.length > 6 && !alsoTown(w));
@@ -362,7 +363,7 @@ async function find(text, near, reader, strict = false) {
   const tail = words.reduce((m, w, b) => (b < from ? m : m | 1 << b), 0) & full, isTail = (h) => from > 0 && tail > 0 && !h.typos && !h.begun && (h.mask & tail) === tail;
   // the stops of Switzerland are written the other way round: "Bergün/Bravuogn, posta"
   const front = from > 0 ? full & ~tail : 0;
-  const asked = tokens(text).join(" "), same = (name) => name.split(" / ").some((n) => tokens(n).join(" ") === asked); // to the letter: "Brandstadl I", "Kalthäusern, Dorf"
+  const asked = tokens(text).join(" "), same = (name) => [...name.split(" / "), ...name.split(TWO_SCRIPTS)].some((n) => tokens(n).join(" ") === asked); // to the letter: "Brandstadl I", "Kalthäusern, Dorf"
   const rare = words.map((w, b) => (dull[b] || !(full & 1 << b) ? Infinity : common.get(w) ?? 0)), leastOf = (some) => some.reduce((m, v, b) => (v < (some[m] ?? Infinity) ? b : m), -1);
   const least = new Set([leastOf(rare), leastOf(rare.map((v, b) => (b < from ? Infinity : v)))]);
   words.forEach((w, b) => { if (!least.has(b) && common.has(w)) dull[b] = true; });
@@ -440,8 +441,8 @@ async function find(text, near, reader, strict = false) {
       const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
       // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
       const other = byOtherName(peaks.name(i), h, words);
-      const own = peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
-      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (LEADS.has(kind) && same(peaks.name(i)) ? LEADS.get(kind) * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
+      const letter = LEADS.has(kind) && same(peaks.name(i)), own = letter ? 0 : peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
+      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (letter ? LEADS.get(kind) * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
     }
 
     const areas = async (cells) => {
