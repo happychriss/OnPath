@@ -21,7 +21,7 @@ const store = {
     return { size: length, body: new Blob([b]).stream() };
   },
 };
-const FOUND_KM = { village: 3, town: 5, station: 1, address: 0.15, restaurant: 0.2, sight: 1, hotel: 0.5, known: 5, lift: 1, bus: 0.5, ferry: 0.5, hut: 1, bivouac: 1, alp: 1, viewpoint: 1, spring: 1, cave: 1, park: 10, valley: 10 }, WRONG_KM = 10, STREET_KM = 1;
+const FOUND_KM = { village: 3, town: 5, station: 1, address: 0.15, restaurant: 0.2, sight: 1, hotel: 0.5, known: 5, island: 60, namesake: 8, "namesake peak": 3, "namesake street": 1.5, lift: 1, bus: 0.5, ferry: 0.5, hut: 1, bivouac: 1, alp: 1, viewpoint: 1, spring: 1, cave: 1, park: 10, valley: 10 }, WRONG_KM = 10, STREET_KM = 1;
 // these are found only when the row is one: the inn "Sessellift" beside the lift is not
 const STOPS = ["train", "lift", "bus", "tram", "ferry"], IS = { station: ["train"], lift: STOPS, bus: STOPS, ferry: STOPS };
 const memory = new Map(), counts = new Map(), cost = { waits: [], reads: [], kB: [], ms: [] };

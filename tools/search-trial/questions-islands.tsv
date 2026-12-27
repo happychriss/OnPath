@@ -1,0 +1,82 @@
+island, country	dev	Santo Antao Kap Verden	17.0700	-25.1700	17.3400	-25.1700
+island	dev	Santo Antao	17.0700	-25.1700	17.3400	-25.1700
+island, country	dev	Fogo Kapverden	14.9300	-24.3800	15.2000	-24.3800
+island	dev	Fogo	14.9300	-24.3800	15.2000	-24.3800
+island, country	dev	Madeira Portugal	32.7500	-17.0000	33.0200	-17.0000
+island	dev	Madeira	32.7500	-17.0000	33.0200	-17.0000
+island, country	dev	São Miguel Portugal	37.7800	-25.5000	38.0500	-25.5000
+island	dev	São Miguel	37.7800	-25.5000	38.0500	-25.5000
+island, country	dev	La Gomera Spanien	28.1200	-17.2300	28.3900	-17.2300
+island	dev	La Gomera	28.1200	-17.2300	28.3900	-17.2300
+island, country	dev	Teneriffa Spanien	28.2700	-16.6000	28.5400	-16.6000
+island	dev	Teneriffa	28.2700	-16.6000	28.5400	-16.6000
+island, country	dev	Mallorca Spanien	39.6000	3.0000	39.8700	3.0000
+island	dev	Mallorca	39.6000	3.0000	39.8700	3.0000
+island, country	dev	Korsika Frankreich	42.1500	9.1000	42.4200	9.1000
+island	dev	Korsika	42.1500	9.1000	42.4200	9.1000
+island, country	dev	Sardinien Italien	40.1000	9.0500	40.3700	9.0500
+island	dev	Sardinien	40.1000	9.0500	40.3700	9.0500
+island, country	dev	Elba Italien	42.7700	10.2500	43.0400	10.2500
+island	dev	Elba	42.7700	10.2500	43.0400	10.2500
+island, country	dev	Stromboli Italien	38.7900	15.2100	39.0600	15.2100
+island	dev	Stromboli	38.7900	15.2100	39.0600	15.2100
+island, country	dev	Kreta Griechenland	35.2500	24.9000	35.5200	24.9000
+island	dev	Kreta	35.2500	24.9000	35.5200	24.9000
+island, country	dev	Naxos Griechenland	37.0500	25.5000	37.3200	25.5000
+island	dev	Naxos	37.0500	25.5000	37.3200	25.5000
+island, country	dev	Samos Griechenland	37.7500	26.8300	38.0200	26.8300
+island	dev	Samos	37.7500	26.8300	38.0200	26.8300
+island, country	dev	Gozo Malta	36.0500	14.2500	36.3200	14.2500
+island	dev	Gozo	36.0500	14.2500	36.3200	14.2500
+island, country	dev	Krk Kroatien	45.0800	14.6000	45.3500	14.6000
+island	dev	Krk	45.0800	14.6000	45.3500	14.6000
+island, country	dev	Bornholm Dänemark	55.1300	14.9200	55.4000	14.9200
+island	dev	Bornholm	55.1300	14.9200	55.4000	14.9200
+island, country	dev	Gotland Schweden	57.5000	18.5500	57.7700	18.5500
+island	dev	Gotland	57.5000	18.5500	57.7700	18.5500
+island, country	dev	Öland Schweden	56.7500	16.6500	57.0200	16.6500
+island	dev	Öland	56.7500	16.6500	57.0200	16.6500
+island, country	dev	Senja Norwegen	69.3000	17.3000	69.5700	17.3000
+island	dev	Senja	69.3000	17.3000	69.5700	17.3000
+island, country	dev	Isle of Skye Scotland	57.3000	-6.2000	57.5700	-6.2000
+island	dev	Isle of Skye	57.3000	-6.2000	57.5700	-6.2000
+island, country	dev	Isle of Arran Schottland	55.5800	-5.2300	55.8500	-5.2300
+island	dev	Isle of Arran	55.5800	-5.2300	55.8500	-5.2300
+island, country	dev	Rügen Deutschland	54.4300	13.4300	54.7000	13.4300
+island	dev	Rügen	54.4300	13.4300	54.7000	13.4300
+island, country	dev	Saaremaa Estland	58.4000	22.5000	58.6700	22.5000
+island	dev	Saaremaa	58.4000	22.5000	58.6700	22.5000
+island, country	dev	Réunion Frankreich	-21.1200	55.5300	-20.8500	55.5300
+island	dev	Réunion	-21.1200	55.5300	-20.8500	55.5300
+island, country	dev	Sansibar Tansania	-6.1000	39.3500	-5.8300	39.3500
+island	dev	Sansibar	-6.1000	39.3500	-5.8300	39.3500
+island, country	dev	Sokotra Jemen	12.5000	53.9000	12.7700	53.9000
+island	dev	Sokotra	12.5000	53.9000	12.7700	53.9000
+island, country	dev	Bali Indonesien	-8.4000	115.1500	-8.1300	115.1500
+island	dev	Bali	-8.4000	115.1500	-8.1300	115.1500
+island, country	dev	Lombok Indonesien	-8.6000	116.3000	-8.3300	116.3000
+island	dev	Lombok	-8.6000	116.3000	-8.3300	116.3000
+island, country	dev	Jeju Südkorea	33.3800	126.5500	33.6500	126.5500
+island	dev	Jeju	33.3800	126.5500	33.6500	126.5500
+island, country	dev	Yakushima Japan	30.3400	130.5200	30.6100	130.5200
+island	dev	Yakushima	30.3400	130.5200	30.6100	130.5200
+island, country	dev	Hokkaido Japan	43.4000	142.8000	43.6700	142.8000
+island	dev	Hokkaido	43.4000	142.8000	43.6700	142.8000
+island, country	dev	Lantau Island Hongkong	22.2700	113.9500	22.5400	113.9500
+island	dev	Lantau Island	22.2700	113.9500	22.5400	113.9500
+island, country	dev	Tasmania Australia	-42.0000	146.6000	-41.7300	146.6000
+island	dev	Tasmania	-42.0000	146.6000	-41.7300	146.6000
+island, country	dev	Stewart Island Neuseeland	-47.0000	167.8400	-46.7300	167.8400
+island	dev	Stewart Island	-47.0000	167.8400	-46.7300	167.8400
+island, country	dev	Kauai USA	22.0500	-159.5300	22.3200	-159.5300
+island	dev	Kauai	22.0500	-159.5300	22.3200	-159.5300
+island, country	dev	Maui USA	20.8000	-156.3300	21.0700	-156.3300
+island	dev	Maui	20.8000	-156.3300	21.0700	-156.3300
+island, country	dev	Vancouver Island Kanada	49.6500	-125.6000	49.9200	-125.6000
+island	dev	Vancouver Island	49.6500	-125.6000	49.9200	-125.6000
+island, country	dev	Isabela Ecuador	-0.8000	-91.1000	-0.5300	-91.1000
+island	dev	Isabela	-0.8000	-91.1000	-0.5300	-91.1000
+island, country	dev	Chiloé Chile	-42.6000	-73.9500	-42.3300	-73.9500
+island	dev	Chiloé	-42.6000	-73.9500	-42.3300	-73.9500
+island, country	dev	Osterinsel Chile	-27.1200	-109.3600	-26.8500	-109.3600
+island	dev	Osterinsel	-27.1200	-109.3600	-26.8500	-109.3600
