@@ -50,6 +50,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
     private var routingSeen = false
     /** Sizes of the areas waited for as said so far (the phone, the download, the server). */
     private val seen = HashMap<CellId, Long>()
+    /** The last [LoadSum] this window said. */
+    private var wholeSeen: LoadAmount? = null
     /** Download rate (bytes / s), measured over the whole wait. */
     private var rateAt = -1L
     private var rateBytes = 0L
@@ -90,6 +92,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         val gapFrom = lastMs.takeIf { it >= 0 && now - it > OneBar.MAX_GAP_MS }
         if (gapFrom != null) { rateAt = -1L; joinAt = -1L; speedAt = -1L }
         lastMs = now
+        if (whole != null) wholeSeen = whole
         if (routing != null) { routingSeen = true; routingBytes = maxOf(routingBytes, routing.totalBytes) }
         fun st(c: CellId): CellState = CellCards.areaState(states[c], c in sizes)
         fun ready(s: CellState) = s is CellState.Ready || held && s == CellState.Downloaded
@@ -99,7 +102,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
             // the end: the last picture at 100 % (the window does not linger at 97–99 %), and as much is here
             focus.forEach { c -> (MapLoads.knownBytes(states[c], sizes[c]) ?: known(c))?.let { seen[c] = it } }
             val bytes = focus.sumOf { seen[it] ?: 0L }
-            return last?.copy(amount = whole ?: (LoadAmount(bytes, bytes, focus.count { it !in seen }) + besideSum.next(beside)), kind = MapLoadUi.Kind.FINISHING, percent = bar.next(1.0, 1.0, null, now, finished = true),
+            // the whole sum ends with the load: the last picture keeps what it said, never the route's own part of it
+            return last?.copy(amount = whole ?: wholeSeen?.let { it.copy(got = it.known) } ?: (LoadAmount(bytes, bytes, focus.count { it !in seen }) + besideSum.next(beside)), kind = MapLoadUi.Kind.FINISHING, percent = bar.next(1.0, 1.0, null, now, finished = true),
                 secondsLeft = null, late = false, at = null)
         }
         val map = focus.isNotEmpty()

@@ -186,8 +186,13 @@ class OneMapSizeTest {
             before = says
         }
         assertTrue("a time was said", before < Int.MAX_VALUE)
-        data.cancelLoadModal()
+        // all there: the last picture still says the whole load (Pixel 7: „505 von 505 MB“, then „242 von 242 MB“)
+        val whole1 = data.background.amount()!!.known
         state(t.areas) { CellState.Ready("v") }
+        routing.cancel()
+        assertNull(data.background.amount())
+        data.mapLoadUi(cells.states.value, (need + 1) * 1_000L)?.amount!!.let { assertEquals(whole1 to whole1, it.got to it.known) }
+        data.cancelLoadModal()
 
         // a trip: its first day opened, the other days load behind the window
         val trip = Trip(20.0)
