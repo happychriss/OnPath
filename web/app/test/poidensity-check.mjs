@@ -64,4 +64,5 @@ for (const file of process.argv.slice(2)) {
   const limited = fc.features.filter((f) => f.properties?.kind in D.KINDS).length;
   console.log(`${file}: ${fc.features.length} POIs, ${limited} restaurants / cafés / bars / snack bars / shops, ${n} drawn only from z17 – ${Math.round(performance.now() - t0)} ms`);
 }
-process.exit(bad ? 1 : 0);
+await import('./poispread-check.mjs'); // the signs moved apart, after the density limit
+if (bad) process.exitCode = 1;

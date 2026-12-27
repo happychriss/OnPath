@@ -11,6 +11,25 @@ import java.io.File
  * taken from the previous generation, and what that costs in the join's progress (split out of CellStore).
  */
 internal class PoiTilesJoin(private val dataDir: File) {
+    /** The rewrite ended because something more urgent came ([CellStore.apply]'s stop): the map is as before. */
+    class Stopped : CellStore.StoreException("stopped for something more urgent")
+
+    /**
+     * True when the previous generation's tiles are copied: they are of this [PoiTiles.VERSION], or an area comes or goes and they
+     * are good enough to draw meanwhile ([KEEP_FROM]) – after an app update nobody waits for a new area until the signs of all the
+     * others are written again (about a second each); that happens on its own later ([CellStore.needsPoiTiles]).
+     */
+    private fun copies(cur: Generation?, keptIds: Set<CellId>, add: List<Download>): Boolean {
+        if (cur == null || !File(cur.dir, PoiTiles.FILE).isFile) return false
+        val changes = add.isNotEmpty() || keptIds.size < cur.cells.size
+        return cur.poiTilesVersion >= if (changes) KEEP_FROM else PoiTiles.VERSION
+    }
+
+    /** [PoiTiles.VERSION] of the generation [poiTiles] writes: the older one while it holds copied older tiles. */
+    fun versionAfter(cur: Generation?, keptIds: Set<CellId>, add: List<Download>): Int =
+        if (cur != null && copies(cur, keptIds, add) && (keptIds.isNotEmpty() || add.any { d -> d.reuse?.names?.contains(POIS) == true }))
+            minOf(cur.poiTilesVersion, PoiTiles.VERSION) else PoiTiles.VERSION
+
     /**
      * Writes [tmp]/pois.pmtiles. Inputs like the tile layers: the region package's POIs outside every cell, the kept
      * cells' tiles of the previous generation (its GeoJSON when it has no tiles yet), each added cell's GeoJSON.
@@ -34,8 +53,8 @@ internal class PoiTilesJoin(private val dataDir: File) {
             if (POIS in region) encode(File(dataDir, POIS)) { lat, lon -> CellId.at(lat, lon)?.let { it !in allIds } ?: false }
                 ?.let { inputs += PmTiles.Input(it) { _, _, _ -> true }; owners += null }
             val prev = cur?.dir?.takeIf { keptIds.isNotEmpty() }
-            // tiles of an older PoiTiles.VERSION are encoded again from the previous generation's GeoJSON
-            val prevTiles = prev?.let { File(it, PoiTiles.FILE) }?.takeIf { it.isFile && (cur?.poiTilesVersion ?: 0) >= PoiTiles.VERSION }
+            // tiles too old to keep ([copies]) are encoded again from the previous generation's GeoJSON
+            val prevTiles = prev?.let { File(it, PoiTiles.FILE) }?.takeIf { copies(cur, keptIds, add) }
             if (prevTiles != null) {
                 inputs += PmTiles.Input(prevTiles) { z, x, y -> CellId.ofTile(z, x, y)?.let { it in keptIds } ?: false }; owners += null
             } else prev?.let { File(it, POIS) }?.takeIf { it.isFile }?.let { f ->
@@ -47,7 +66,7 @@ internal class PoiTilesJoin(private val dataDir: File) {
                 val own = File(d.dir, POIS).takeIf { it.isFile }
                 // POIs left to the installed version: its tiles of the previous generation, as for a kept cell
                 val prevOf = if (own == null && d.reuse != null && POIS in d.reuse.names) cur?.dir else null
-                val tiles = prevOf?.let { File(it, PoiTiles.FILE) }?.takeIf { it.isFile && (cur?.poiTilesVersion ?: 0) >= PoiTiles.VERSION }
+                val tiles = prevOf?.let { File(it, PoiTiles.FILE) }?.takeIf { copies(cur, keptIds, add) }
                 if (tiles != null) { inputs += PmTiles.Input(tiles) { z, x, y -> c.ownsTile(z, x, y) }; owners += c }
                 else (own ?: prevOf?.let { File(it, POIS) }?.takeIf { it.isFile })?.let { f ->
                     encode(f) { lat, lon -> CellId.at(lat, lon) == c }
@@ -72,7 +91,7 @@ internal class PoiTilesJoin(private val dataDir: File) {
      * counts [POI_COST] per byte, tiles copied from the previous generation once. Mirrors [poiTiles]' choice of inputs.
      */
     fun poiTilesWork(cur: Generation?, region: Map<String, String>, keptIds: Set<CellId>, add: List<Download>): Long {
-        val tilesOk = (cur?.poiTilesVersion ?: 0) >= PoiTiles.VERSION
+        val tilesOk = copies(cur, keptIds, add)
         val prev = cur?.dir?.takeIf { keptIds.isNotEmpty() }
         var w = if (POIS in region) File(dataDir, POIS).length() * POI_COST else 0L
         prev?.let { d -> w += File(d, PoiTiles.FILE).takeIf { it.isFile && tilesOk }?.length() ?: (File(d, POIS).length() * POI_COST) }
@@ -82,5 +101,10 @@ internal class PoiTilesJoin(private val dataDir: File) {
                 (File(cur.dir, PoiTiles.FILE).takeIf { it.isFile && tilesOk }?.length() ?: (File(cur.dir, POIS).length() * POI_COST)) else 0L
         }
         return w
+    }
+
+    private companion object {
+        /** Oldest [PoiTiles.VERSION] whose tiles this app's style still draws right: 3 = every kind from z13. */
+        const val KEEP_FROM = 3
     }
 }

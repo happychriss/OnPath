@@ -50,6 +50,37 @@ class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
         assertNotNull("the details sheet shows the name", findFresh(By.text(POI_NAME), 5_000))
         assertNull("a tap sets no point", read { vm -> vm.plan.points.firstOrNull() })
         shot("details")
+        if (format == 2) signsSideBySideAreBothDrawnAndHit()
+    }
+
+    /**
+     * A lift and an inn 30 m apart with nothing around (cells/PoiSpread, Chriss 2026-12-27): at z 14 both signs are drawn, the
+     * inn's beside the lift's, and a tap on the moved sign means the inn. Only map cells carry the shift (format 2).
+     */
+    private fun signsSideBySideAreBothDrawnAndHit() {
+        device.pressBack()
+        waitFor("the details closed") { read { it.selectedPoi } == null }
+        val lift = drawnPoiSymbol("poi-lift", PAIR_LAT, PAIR_LON, ICON_LAYER, zoom = 14.2)
+        val dp = android.content.res.Resources.getSystem().displayMetrics.density
+        var inn: Pair<Float, Float>? = null
+        onMap { m ->
+            val f = m.queryRenderedFeatures(android.graphics.RectF(0f, 0f, m.width, m.height), ICON_LAYER).firstOrNull { it.getStringProperty("id") == "poi-inn" }
+            if (f != null) {
+                val (dx, _) = com.onpath.app.cells.PoiSpread.onScreen(m.cameraPosition.zoom) { f.getNumberProperty(it)?.toInt() }
+                val apart = m.projection.toScreenLocation(org.maplibre.android.geometry.LatLng(PAIR_LAT, PAIR_LON + PAIR_APART)).x - m.projection.toScreenLocation(org.maplibre.android.geometry.LatLng(PAIR_LAT, PAIR_LON)).x
+                inn = (lift.first + apart + dx.toFloat() * dp) to lift.second
+            }
+        }
+        shot("side-by-side")
+        assertNotNull("the inn beside the lift is drawn too", inn)
+        assertTrue("one sign's width between them", inn!!.first - lift.first >= 20 * dp)
+        assertTrue("the map draws the inn's sign where the app looks for it", drawnAround(inn!!, ICON_LAYER, "poi-inn"))
+        press(inn!!.first, inn!!.second, 60)
+        waitFor("the inn's details after a tap on its moved sign") { read { it.selectedPoi?.id } == "poi-inn" }
+        device.pressBack()
+        waitFor("the inn's details closed") { read { it.selectedPoi } == null }
+        press(lift.first, lift.second, 60)
+        waitFor("the lift's details") { read { it.selectedPoi?.id } == "poi-lift" }
     }
 
     /**
@@ -467,8 +498,14 @@ class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
         const val ICON_LAYER = "poi-tier1"
         /** From z 17: the restaurant's symbol with its name in one symbol (owner 2026-11-17). */
         const val NAMED_LAYER = "poi-tier1-named"
+        /** A lift and an inn 30 m east of it, 2 km from the POI. */
+        const val PAIR_LAT = 46.6520
+        const val PAIR_LON = 11.1655
+        const val PAIR_APART = 0.0004
         val POIS = """{"type":"FeatureCollection","features":[
-            {"type":"Feature","geometry":{"type":"Point","coordinates":[$POI_LON,$POI_LAT]},"properties":{"kind":"restaurant","name":"$POI_NAME","id":"$POI_ID"}}
+            {"type":"Feature","geometry":{"type":"Point","coordinates":[$POI_LON,$POI_LAT]},"properties":{"kind":"restaurant","name":"$POI_NAME","id":"$POI_ID"}},
+            {"type":"Feature","geometry":{"type":"Point","coordinates":[$PAIR_LON,$PAIR_LAT]},"properties":{"kind":"lift","name":"Seilbahn","id":"poi-lift"}},
+            {"type":"Feature","geometry":{"type":"Point","coordinates":[${PAIR_LON + PAIR_APART},$PAIR_LAT]},"properties":{"kind":"restaurant","name":"Gasthof","id":"poi-inn"}}
         ]}"""
     }
 }
