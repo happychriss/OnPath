@@ -121,7 +121,8 @@ class QueryMeaning(val tokens: List<String>) {
         if (other) return Fit(text, 0, missing > 0)
         return when {
             named == 2 && kind in SearchRanking.EXACT_NAME_LEADS -> Fit(text + NAMED_SO, 3, false)
-            named > 0 || exact && n > 1 -> Fit(text + NAME_BEGINS, 2, missing > 0)
+            named > 0 -> Fit(text + NAME_GOES_ON, 2, missing > 0)
+            exact && n > 1 -> Fit(text + NAME_BEGINS, 2, missing > 0)
             else -> Fit(text, if (sure) 2 else 1, missing > 0)
         }
     }
@@ -144,6 +145,8 @@ class QueryMeaning(val tokens: List<String>) {
         const val SO_CALLED = 0.2
         const val NAMED_SO = 0.35
         const val NAME_BEGINS = 0.15
+        /** The text begins the name just as it stands: it is still being typed („Albergo Cri“). */
+        const val NAME_GOES_ON = 0.25
         const val RIGHT_KIND = 0.25
         const val PLAIN = 0.15
 
