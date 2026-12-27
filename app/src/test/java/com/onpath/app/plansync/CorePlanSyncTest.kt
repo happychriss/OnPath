@@ -1,6 +1,7 @@
 package com.onpath.app.plansync
 
 import com.onpath.app.data.TourKind
+import com.onpath.app.domain.routes.RouteSort
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Activity
@@ -82,6 +83,48 @@ class CorePlanSyncTest {
         phoneSync(); browserSync()
         val again = phoneSync().outcome as SyncRound.Outcome.Done
         assertEquals(0, again.pushed)
+    }
+
+    /**
+     * Field bug Chriss 2026-12-27: tours saved in the browser before pairing (the last one from a GPX file) stood upside down
+     * in the phone's „Neueste zuerst“ – the newest at the very bottom. They are moved into the phone's folder newest first
+     * (the web's syncTake), so the phone took them in in that order and dated each by its arrival. And the way back: a
+     * phone's tours, all sent in one pass, stand in the browser in the phone's order. One arriving never moves the others.
+     */
+    @Test fun aFirstPairingKeepsTheOrderOfMyRoutesOnBothSides() = com.onpath.app.testkit.JdbcTours().use { db ->
+        val pass = PlanSyncPass(files, JdbcTourStore(db) { clock }, { server.box(it) }, { k -> rnd.nextBytes(k) }, { clock }, "Pixel 8",
+            { if (it == SyncItem.TRACK) "Track" else "Route" }, AesGcm)
+        fun phonePass() { clock += 1000; assertEquals(0, pass.run { false }!!.failed); clock += 1000 }
+        fun onPhone() = RouteSort.sort(db.listTours(), RouteSort.DEFAULT).map { it.name }
+        fun inBrowser() = (browser.plans() + browser.tracks()).sortedByDescending { it.updatedAt }.map { it.title }
+
+        // the phone's own tours, saved days apart, before it was ever paired
+        val day = 86_400_000L
+        val wps = listOf(a, b, c).map { GpxWaypoint(it.lat, it.lon, null) }
+        for ((i, name) in listOf("Phone 1", "Phone 2", "Phone 3", "Phone 4").withIndex())
+            db.insertTour(TourKind.PLANNED, name, Activity.HIKE.name, 2, waypoints = wps, createdMs = clock - (9 - 2 * i) * day)
+        // the browser's, saved in between, without a phone; the last one made from a GPX file just now
+        val alone = SyncLedger.empty()
+        for ((i, name) in listOf("Browser 1", "Browser 2", "Browser 3").withIndex())
+            alone.save(id(20 + i), PlanCode.encode(SharedPlan(listOf(a, b), Activity.HIKE, 2)), name, clock - (8 - 2 * i) * day, web)
+        alone.saveTrack(id(30), TrackCode.fit(SyncTrack(listOf(listOf(TrackPt(a.lat, a.lon, 600.0), TrackPt(b.lat, b.lon, 700.0))), Activity.HIKE, 2))!!,
+            "GPX track", clock - day / 2, web)
+        alone.save(id(31), PlanCode.encode(SharedPlan(listOf(a, c), Activity.HIKE, 2)), "From GPX", clock, web)
+        for (it in alone.plans() + alone.tracks()) browser.take(it)
+
+        browserSync(); phonePass(); browserSync()
+        val newestFirst = listOf("From GPX", "GPX track", "Phone 4", "Browser 3", "Phone 3", "Browser 2", "Phone 2", "Browser 1", "Phone 1")
+        assertEquals("the phone", newestFirst, onPhone())
+        assertEquals("the browser", newestFirst, inBrowser())
+        // a tour edited in the browser keeps its date on the phone, as before (name and date stay)
+        browser.save(id(20), PlanCode.encode(SharedPlan(listOf(a, b, c), Activity.HIKE, 2)), "Browser 1", clock, web)
+        browserSync(); phonePass()
+        assertEquals("an edit moves nothing on the phone", newestFirst, onPhone())
+        // a browser whose clock runs ahead: never dated in the future, so a tour saved here afterwards is the newest
+        browser.save(id(32), PlanCode.encode(SharedPlan(listOf(b, c), Activity.HIKE, 2)), "Clock ahead", clock + day, web)
+        browserSync(); phonePass()
+        db.insertTour(TourKind.PLANNED, "Saved here", Activity.HIKE.name, 2, waypoints = wps, createdMs = clock)
+        assertEquals(listOf("Saved here", "Clock ahead") + newestFirst, onPhone())
     }
 
     /**
@@ -519,9 +562,9 @@ class CorePlanSyncTest {
             override fun segments(id: Long) = error("tour data read during a tour")
             override fun deletedForGood() = store.deletedForGood()
             override fun count() = store.count() // the one thing allowed: how many, no tour read
-            override fun addPlan(name: String, plan: PlanContent, uuid: String?) = error("tour written during a tour")
+            override fun addPlan(name: String, plan: PlanContent, createdMs: Long, uuid: String?) = error("tour written during a tour")
             override fun replacePlan(t: com.onpath.app.data.Tour, plan: PlanContent) = error("tour written during a tour")
-            override fun addTrack(name: String, track: TrackContent, uuid: String?) = error("tour written during a tour")
+            override fun addTrack(name: String, track: TrackContent, createdMs: Long, uuid: String?) = error("tour written during a tour")
             override fun replaceTrack(t: com.onpath.app.data.Tour, track: TrackContent) = error("tour written during a tour")
             override fun rename(t: com.onpath.app.data.Tour, name: String) = error("tour written during a tour")
             override fun setFavourite(t: com.onpath.app.data.Tour, favourite: Boolean) = error("tour written during a tour")

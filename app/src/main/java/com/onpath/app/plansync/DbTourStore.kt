@@ -35,11 +35,11 @@ class DbTourStore(
     /** The id a tour that was lost here comes back under; a new one when a row has it already. */
     private fun idFor(uuid: String?): String = uuid?.takeIf { it !in db.allUuids() } ?: TourDb.newUuid()
 
-    override fun addPlan(name: String, plan: PlanContent, uuid: String?): Tour {
+    override fun addPlan(name: String, plan: PlanContent, createdMs: Long, uuid: String?): Tour {
         val n = numbers(plan)
         val id = db.insertTour(TourKind.PLANNED, name, plan.activity.name, plan.sac, n[0], n[1], n[2], n[3],
             lineOf(plan), plan.stops, pinned = plan.pinned, days = plan.multiDay, anchors = plan.anchors, trails = plan.trails,
-            uuid = idFor(uuid))
+            uuid = idFor(uuid), createdMs = createdMs)
         Backups.tourChanged(context, id)
         return db.getTour(id) ?: error("planned route $id not found after saving")
     }
@@ -60,9 +60,10 @@ class DbTourStore(
     /** Distance, ascent, descent, time: the planner's day numbers summed when every day has them, else the points' length only. */
     private fun numbers(plan: PlanContent): DoubleArray = plan.numbers
 
-    override fun addTrack(name: String, track: TrackContent, uuid: String?): Tour {
+    override fun addTrack(name: String, track: TrackContent, createdMs: Long, uuid: String?): Tour {
         val (dist, up, down, dur) = stats(track)
-        val id = db.insertTour(TourKind.IMPORTED, name, track.activity.name, track.sac, dist, up, down, dur, track.segments, track.waypoints, uuid = idFor(uuid))
+        val id = db.insertTour(TourKind.IMPORTED, name, track.activity.name, track.sac, dist, up, down, dur, track.segments, track.waypoints,
+            uuid = idFor(uuid), createdMs = createdMs)
         Backups.tourChanged(context, id)
         return db.getTour(id) ?: error("imported track $id not found after saving")
     }

@@ -33,11 +33,12 @@ interface TourStore {
     fun deletedForGood(): Set<String>
     /**
      * A new planned route from another device; returns the new tour (its line is routed later – [SyncPassResult.toRoute]).
+     * [createdMs] = the tour's date, what My routes sorts by: its last change on the other side, never the moment it arrived.
      * [uuid] = the id of the tour that was lost here (a restored backup then never adds it twice); null = a new one.
      */
-    fun addPlan(name: String, plan: PlanContent, uuid: String? = null): Tour
+    fun addPlan(name: String, plan: PlanContent, createdMs: Long, uuid: String? = null): Tour
     fun replacePlan(t: Tour, plan: PlanContent): Boolean
-    fun addTrack(name: String, track: TrackContent, uuid: String? = null): Tour
+    fun addTrack(name: String, track: TrackContent, createdMs: Long, uuid: String? = null): Tour
     fun replaceTrack(t: Tour, track: TrackContent): Boolean
     fun rename(t: Tour, name: String)
     /** Starred or not (owner, item field 9). */
@@ -211,7 +212,8 @@ class PlanSyncPass(
                 when {
                     id == null -> if (live) {
                         val nid = SyncFormat.newId(random(SyncFormat.ID_BYTES))
-                        if (save(ledger, nid, t, now, device)) links.link(nid, t.uuid)
+                        // its own date, not this pass: the browser sorts by it, and a first pairing sends them all at once
+                        if (save(ledger, nid, t, minOf(t.createdMs, now), device)) links.link(nid, t.uuid)
                     }
                     item == null -> if (live) save(ledger, id, t, now, device)
                     !live -> if (!item.deleted) ledger.delete(id, now, device)
@@ -297,8 +299,11 @@ class PlanSyncPass(
                     tour == null || RouteItems.kindOf(tour) != item.kind -> {
                         // lost on this phone (its id is still linked): back under its id and without the "New" tag – the user knows it
                         val back = if (tour == null) links.tourOf(id)?.takeIf { it !in store.deletedForGood() } else null
-                        val t = if (item.kind == SyncItem.PLAN) RouteItems.planContent(item)?.let { store.addPlan(name, it, back) }
-                            else RouteItems.trackContent(item)?.let { store.addTrack(name, it, back) }
+                        // dated as the browser's list has it – many come in one pass, in any order (a first pairing: newest first);
+                        // a clock that runs ahead there never dates it in the future here
+                        val at = minOf(item.updatedAt, now)
+                        val t = if (item.kind == SyncItem.PLAN) RouteItems.planContent(item)?.let { store.addPlan(name, it, at, back) }
+                            else RouteItems.trackContent(item)?.let { store.addTrack(name, it, at, back) }
                         if (t == null) unreadable++
                         else {
                             if (item.favourite == true) store.setFavourite(t, true)
@@ -321,8 +326,8 @@ class PlanSyncPass(
                         val remotePlan = base == null || (item.kind == SyncItem.PLAN && item.plan != base.second)
                         if ((localTitle || localPlan) && (remoteTitle || remotePlan)) { // both changed the route: as SyncMerge does per item
                             val copyName = SyncMerge.shownTitle((item.title ?: name).take(SyncFormat.MAX_TITLE - SyncMerge.COPY.length) + SyncMerge.COPY, copyLabel) ?: name
-                            val copy = if (item.kind == SyncItem.PLAN) RouteItems.planContent(item)?.let { store.addPlan(copyName, it) }
-                                else RouteItems.trackContent(item)?.let { store.addTrack(copyName, it) }
+                            val copy = if (item.kind == SyncItem.PLAN) RouteItems.planContent(item)?.let { store.addPlan(copyName, it, now) }
+                                else RouteItems.trackContent(item)?.let { store.addTrack(copyName, it, now) }
                             if (copy == null) unreadable++
                             else {
                                 files.marks.arrived(copy.uuid)
