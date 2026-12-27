@@ -6,6 +6,11 @@ import androidx.test.uiautomator.By
 import com.onpath.app.data.Geo
 import com.onpath.app.data.TourDb
 import com.onpath.app.domain.AppMode
+import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.JunctionCue
+import com.onpath.strings.Res
+import com.onpath.strings.Txt
+import com.onpath.strings.nav_far_record
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -66,6 +71,8 @@ class CoreIndoorStartE2ETest : E2EBase() {
 
     private fun hadGps(): Boolean { var g = true; scenario.onActivity { g = vm(it).recState.value?.hadGpsFix ?: true }; return g }
 
+    private fun followToken(): Long? { var t: Long? = null; scenario.onActivity { t = vm(it).recState.value?.nav?.session?.token }; return t }
+
     @Test fun indoorStartShowsTheWifiPositionRecordsOnlyGps() {
         scenario.onActivity { vm(it).tourSession.startNavigation(force = true) }
         waitUntil("Navigate (recording started)", 20_000) { var m: AppMode? = null; scenario.onActivity { m = vm(it).tourSession.mode }; m == AppMode.NAVIGATE }
@@ -77,13 +84,34 @@ class CoreIndoorStartE2ETest : E2EBase() {
         val db = TourDb.get(InstrumentationRegistry.getInstrumentation().targetContext)
         assertTrue("no track point from Wi-Fi fixes", db.loadSegments(tourId).sumOf { it.size } == 0)
 
+        // a route that starts ~650 km away with a roundabout 100 m after its start (Chriss 2026-12-27, Pixel 8: the hint
+        // went on and off; the turn card said the far roundabout): the hint stays, no turn before the route
+        val far = (0..20).map { GeoPoint(52.5 + it * 0.0002, 13.4, turn = JunctionCue.ROUNDABOUT.takeIf { _ -> it == 5 }, exit = if (it == 5) 3 else 0) }
+        scenario.onActivity { vm(it).tourFollow.setFollow("far", far, isTrack = false, stops = listOf(far.first(), far.last())) }
+        val hint = By.text(Txt.s(Res.string.nav_far_record))
+        assertTrue("„Route beginnt … entfernt“ on the Wi-Fi position – ${state()}", findFresh(hint, 15_000) != null)
+        soft("no turn card before the route") { goneFresh(By.descContains(JunctionCue.ROUNDABOUT.text(3)), 2_000) }
+        shot("far-start-wifi")
+
         outside = true
         waitUntil("first GPS fix in the tour", 30_000) { hadGps() }
+        soft("the hint stays with the first GPS fix") { (0 until 12).all { pause(300, "stays on: the hint"); device.hasObject(hint) } }
+        shot("far-start-gps")
         assertTrue("the approximate line goes with the first GPS fix", goneFresh(By.text(APPROX), 15_000))
         pause(5_000, "time for GPS fixes to be recorded")
         val pts = db.loadSegments(tourId).flatten()
         assertTrue("GPS points recorded: ${pts.size}", pts.isNotEmpty())
         val nearWifi = pts.count { Geo.distance(it.lat, it.lon, inLat, inLon) < 60 }
         assertTrue("no point at the Wi-Fi position ($nearWifi)", nearWifi == 0)
+
+        // Chriss' phone 12:09: GPS there and lost again, the phone lies still; the route read again must not take the hint away
+        outside = false
+        waitUntil("GPS lost", 40_000) { var l = false; scenario.onActivity { l = vm(it).recState.value?.gpsLost == true }; l }
+        val token = followToken()
+        scenario.onActivity { vm(it).tourFollow.setFollow("far", far, isTrack = false, stops = listOf(far.first(), far.last())) }
+        waitUntil("the route read again", 10_000) { followToken() != token }
+        soft("the hint stays when the route is read again without GPS") { (0 until 12).all { pause(300, "stays on: the hint"); device.hasObject(hint) } }
+        shot("far-start-gps-lost")
+        assertSeen()
     }
 }

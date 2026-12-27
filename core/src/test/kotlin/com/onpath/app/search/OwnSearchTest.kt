@@ -46,7 +46,7 @@ class OwnSearchTest {
             assertEquals(listOf("Rose"), ask())
             assertFalse("a full match: Photon is not asked", photonAsked())
             assertEquals("one request", 1, asked.size)
-            assertTrue("only the rough position goes out: $asked", asked[0].contains("lat=${OwnSearchProvider.coarse(46.684213)}&lon=${OwnSearchProvider.coarse(11.144987)}"))
+            assertTrue("only the rough position goes out: $asked", asked[0].contains("lat=${OwnSearchProvider.coarseLat(46.684213)}&lon=${OwnSearchProvider.coarseLon(46.684213, 11.144987)}"))
 
             // where the service does not say that it knows the place Photon is asked as well (owner on Sal, Cape Verde), also with a full match
             asked.clear()

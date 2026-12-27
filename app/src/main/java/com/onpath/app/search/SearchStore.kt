@@ -10,7 +10,7 @@ import com.onpath.app.routing.GeoPoint
  * Only OSM / Photon data is stored – never anything from Google, except a place the user shared into OnPath
  * themselves (owner: "zuletzt habe ich es ja gesucht"): it goes to "Recent" with its share sign.
  */
-class SearchStore(context: Context) : OnlineNote {
+class SearchStore(context: Context) {
     private val sp = context.getSharedPreferences("onpath-search", 0)
     private val places = context.getSharedPreferences(PLACES_PREFS, 0)
 
@@ -23,9 +23,6 @@ class SearchStore(context: Context) : OnlineNote {
         val list = SearchLines.addRecent(recent(), p)
         sp.edit().putString("recent", list.joinToString("\n") { SearchLines.encodeRecent(it) }).apply()
     }
-
-    override fun read(): Boolean = sp.getBoolean("online_note_read", false)
-    override fun setRead() { sp.edit().putBoolean("online_note_read", true).apply() }
 
     fun clearRecent() { sp.edit().remove("recent").apply() }
 
@@ -96,12 +93,6 @@ class SearchStore(context: Context) : OnlineNote {
         fun encode(p: Place): String = SearchLines.encode(p)
         fun decode(l: String): Place? = SearchLines.decode(l)
     }
-}
-
-/** Whether the user has read what the online search sends (search_online_note, shown once, only when a position goes out). */
-interface OnlineNote {
-    fun read(): Boolean
-    fun setRead()
 }
 
 /**

@@ -886,6 +886,7 @@ class PartialRebuild(unittest.TestCase):
             m = c.write_manifest(10, 543, 361, d, "2026-10-19", "t", "cells/f2/10/543/361/v8", 2, "v8",
                                  layers=["overlays"], base=base)
             self.assertNotIn("wayclass", m)  # rebuilt overlays: the build's own hash (none given here)
+            self.assertEqual(m["license"]["url"], "https://opendatacommons.org/licenses/odbl/1-0/")  # ODbL 4.2
             self.assertEqual(len(m["files"]), len(LAYER_FILES))
             self.assertTrue(all(f["url"].startswith("cells/f2/10/543/361/v8/") for f in m["files"]))
             os.remove(os.path.join(d, "overlays.pmtiles"))

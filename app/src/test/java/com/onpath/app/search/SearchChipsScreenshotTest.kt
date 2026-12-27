@@ -26,11 +26,7 @@ abstract class SearchChipsScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = fontScale, screenWidth = widthPx, screenHeight = 1400), showSystemUi = false)
 
-    /** The chips, and the note before the first online search (its own picture) – never cut either. */
     @Test fun chips() {
-        paparazzi.snapshot("note") {
-            OnPathTheme { SearchScreen(SearchUi(onlineNote = true), SearchActions(), autoFocus = false) }
-        }
         paparazzi.snapshot {
           OnPathTheme {
             SearchScreen(SearchUi(query = "", category = SearchKinds.Category.FOOD, hits = listOf(

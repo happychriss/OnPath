@@ -418,6 +418,7 @@ class MapViewFlowTest {
         again.map.onCompass(mapTurned = false); again.map.followMe = false // the map was moved: turned, not following
         again.map.onCompass(mapTurned = true)
         assertEquals("not following: the map is turned north", 1, again.map.northTick); assertEquals(1, again.map.recentreTick)
+        assertTrue(again.map.takeNorth()); assertFalse("a new map style does not turn it again", again.map.takeNorth())
         assertFalse(again.map.followMe); assertFalse(again.map.headingUp)
     }
 

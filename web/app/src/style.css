@@ -529,7 +529,7 @@ dialog.pair .check b { letter-spacing: .08em; }
 .mapnote { pointer-events: none; background: var(--card); color: var(--fg); border-radius: var(--r-card); box-shadow: 0 2px 8px var(--shadow);
   padding: 10px 12px; font-size: 14px; }
 .mapnote.info .title { color: var(--muted); }
-.mapnote.error { border-left: 4px solid var(--error); } .mapnote.error .warn { color: var(--error); }
+.mapnote.error .warn { color: var(--error); }
 .mapnote .head { display: flex; align-items: flex-start; gap: 8px; }
 .mapnote .title { flex: 1; min-width: 0; }
 .mapnote .line { font-size: 12px; color: var(--muted); margin: 2px 0 0 22px; }
@@ -579,10 +579,13 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwnote { padding-bottom: 10px; font-size: 14px; line-height: 1.45; }
 .waitwin .wwhint { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .waitwin .wwscroll:has(.wwask:not([hidden])) + .wwhint { margin-top: 0; }
-.waitwin .wwcancel { flex: none; width: 100%; min-height: 48px; margin-top: 12px; padding: 0 12px; border: 0; border-radius: 24px; background: var(--paper-deep); color: var(--fg);
+/* „Abbrechen“ left, „OK“ right, 43 : 57 (the app's FloatCard); one button takes the whole width */
+.waitwin .wwbtns { flex: none; display: flex; gap: 8px; margin-top: 12px; } .waitwin .wwbtns[hidden] { display: none; }
+.waitwin .wwcancel, .waitwin .wwstop { flex: 57 1 0; min-width: 0; min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: var(--paper-deep); color: var(--fg);
   font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.waitwin .wwstop { flex-grow: 43; } .waitwin .wwstop[hidden] { display: none; }
 .waitwin .wwcancel.go { background: var(--go); color: #fff; font-weight: 600; }
-.waitwin .wwcancel:hover { filter: brightness(.96); } .waitwin .wwcancel.go:hover { filter: brightness(1.1); }
+.waitwin .wwcancel:hover, .waitwin .wwstop:hover { filter: brightness(.96); } .waitwin .wwcancel.go:hover { filter: brightness(1.1); }
 @media (max-width: 700px) {
   .waitwin { left: var(--float); right: var(--float); top: auto; bottom: var(--float-b); translate: none; width: auto; } /* the plan window's edges: nothing jumps */
   body.floatover #sheet { opacity: 0; } /* only covered: it keeps its points, its scroll and its open row */
@@ -755,17 +758,16 @@ dialog.phone .phonemore .textbtn { padding-left: 0; }
 .nowebgl p { font-size: 16px; line-height: 1.5; margin: 0; }
 
 /* ---- the one message box (msgcard.ts = the app's MessageCard, docs/design/ui-style.md): white card, 16 px corners,
-   4 px left edge in the kind's colour (FRAGE blue, HINWEIS grey, attention amber, error red), one at a time ---- */
+   no coloured edge, ⚠ amber = attention, red = error, one at a time ---- */
 #msgcards { position: fixed; z-index: 15; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 24px)); }
 #msgcards.at { transform: translate(-50%, -50%); width: min(380px, calc(100vw - 24px)); } /* centred on a point (the map's middle) */
 .msgcard.busy .msgtitle { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .msgspin { flex: none; width: 18px; height: 18px; border: 2.5px solid var(--line); border-top-color: var(--plan); border-radius: 50%; animation: spin 1s linear infinite; box-sizing: border-box; }
 .msgcard { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 12px 12px 16px; background: var(--card);
-  border-radius: var(--r-card); border-left: 4px solid #6B6F6A; box-shadow: 0 6px 18px var(--shadow); box-sizing: border-box; }
-.msgcard.frage { border-left-color: #1565C0; }
+  border-radius: var(--r-card); box-shadow: 0 6px 18px var(--shadow); box-sizing: border-box; }
 body:has(#waitwin) .msgcard[data-id="linkmaps"] { display: none; } /* one window at a time: it comes back when the wait is over */
-.msgcard.hinweis-warn { border-left-color: var(--warn); } .msgcard.hinweis-warn .msgwarn { color: var(--warn); }
-.msgcard.hinweis-error { border-left-color: var(--error); } .msgcard.hinweis-error .msgwarn { color: var(--error); }
+.msgcard.hinweis-warn .msgwarn { color: var(--warn); }
+.msgcard.hinweis-error .msgwarn { color: var(--error); }
 .msgtext { flex: 1 1 220px; min-width: 0; }
 .msgtitle { font-size: 16px; font-weight: 700; color: #243C31; }
 .msgdetail { font-size: 14px; color: #4A4F4A; margin-top: 2px; }
@@ -775,7 +777,6 @@ body:has(#waitwin) .msgcard[data-id="linkmaps"] { display: none; } /* one window
   font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
 .msgcard:not(.one) .msgbtn { flex: 43 1 auto; } .msgcard:not(.one) .msgbtn.primary { flex-grow: 57; }
 .msgbtn.primary { background: var(--green); color: #fff; font-weight: 600; }
-.msgbtn.primary.edit { background: var(--plan); color: #fff; } /* waiting for a plan = planning (ButtonTone.EDIT) */
 .msgbtn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
 /* the Phone window (owner 2026-12-06): the small red "Unpair" set apart under a thin line, away from Sync now; it opens
@@ -854,8 +855,12 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border: 1px sol
 .profdot { width: 14px; height: 14px; border: 4px solid; border-radius: 50%; background: #fff; box-sizing: content-box;
   pointer-events: none; box-shadow: 0 0 2px rgba(0,0,0,.25); }
 .profdot[hidden] { display: none; }
-.profcursor { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--fg); pointer-events: none; }
-.proflabel { position: absolute; top: 0; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.92); box-shadow: 0 1px 4px var(--shadow);
+/* the plan's points on the profile's line (the app's stop signs: 16 px with a white ring, Chriss 2026-12-27) */
+.profmark { position: absolute; z-index: 1; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid #fff; border-radius: 50%; display: grid; place-items: center;
+  transform: translate(-50%, -50%); color: #fff; font: 700 9px/1 system-ui, sans-serif; pointer-events: none; }
+.profmark svg { width: 9px; height: 9px; fill: #fff; }
+.profcursor { position: absolute; z-index: 2; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--fg); pointer-events: none; }
+.proflabel { position: absolute; z-index: 2; top: 0; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.92); box-shadow: 0 1px 4px var(--shadow);
   font-size: 12px; white-space: nowrap; pointer-events: none; color: #555A55; }
 .profhead { display: flex; align-items: center; justify-content: space-between; min-height: 18px; font-size: 11px; margin-bottom: 4px; }
 /* „⤢ Großes Profil“ (owner 2026-11-06: the ⤢ alone was not seen) – outlined plan blue, top right of the small profile */

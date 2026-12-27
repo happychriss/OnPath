@@ -194,7 +194,7 @@ class StartBoxTest {
     @Test fun wiring() {
         val ui = "src/main/java/com/onpath/app/ui"
         assertTrue(File("$ui/RouteDialogs.kt").readText().contains("StartBoxHost(vm)"))
-        assertTrue(File("$ui/MapScreen.kt").readText().contains("PlanTop.routeAsk(vm.mapData.routeAsk, vm.tourSession.startBox != null, com.onpath.app.ui.progress.PlanWait.chipSilent, vm.mapData.background.open)?.let { routeAskMessage(it.bytes"))
+        assertTrue(File("$ui/PlanQuestion.kt").readText().contains("PlanTop.routeAsk(vm.mapData.routeAsk, vm.tourSession.startBox != null, com.onpath.app.ui.progress.PlanWait.chipSilent, vm.mapData.background.open)?.let { routeAskMessage(it.bytes"))
         val flow = File("$ui/MapDataFlow.kt").readText()
         assertTrue("a build that cannot load maps never asks", flow.contains("if (!cells.downloadsAvailable) done(false)"))
         assertTrue("the answer survives a restart", flow.contains("answers = com.onpath.app.cells.StoredRouteAnswers("))
@@ -227,7 +227,7 @@ open class StartBoxScreenshotTest {
                 Column(Modifier.background(Color(0xFFE8EEDC)).fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     for (b in listOf(StartBox(false, true), StartBox(true, true), StartBox(false, false)))
                         startCard(b, {}, {}).let { FloatCard(it.ui, it.buttons) }
-                    MessageCard(routeAskMessage(420L * 1_048_576, {}, {}))
+                    PlanQuestionCard(routeAskMessage(420L * 1_048_576, {}, {}))
                 }
             }
         }

@@ -255,7 +255,7 @@ class MainActivity : ComponentActivity() {
                     val detailsRoute = vm.route?.takeIf { vm.planEdit.routeDetailsOpen }
                     if (detailsRoute != null) BackHandler { vm.planEdit.routeDetailsOpen = false }
                     PageFadeOf(detailsRoute) { r ->
-                        com.onpath.app.ui.RouteDetailsScreen(r, vm.planRoute.activity, onBack = { vm.planEdit.routeDetailsOpen = false })
+                        com.onpath.app.ui.RouteDetailsScreen(r, vm.planRoute.activity, onBack = { vm.planEdit.routeDetailsOpen = false }, points = vm.planPointRows())
                     }
                     if (vm.settingsSlice.showSettings) BackHandler { vm.settingsSlice.settingsBack() }
                     PageFade(vm.settingsSlice.showSettings) { com.onpath.app.ui.LiveShareLayer(vm) {

@@ -38,7 +38,7 @@ import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.Point
 
 /** Owns the app's own sources/layers on top of the base style and the position puck. */
-class MapController(private val context: Context, val map: MapLibreMap, val style: Style) {
+class MapController(private val context: Context, val map: MapLibreMap, val style: Style, before: MapController? = null) {
 
     companion object {
         /** MapLibre's metres per dp → metres per screen pixel ([metersPerPixel]); a broken density counts as 1. */
@@ -143,7 +143,9 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     private var locationReady = false
     private var markerImages = 0
     /** Compass + GPS bearing for the walking-direction orientation; the sensor runs only while MapLibre listens. */
-    private val heading = HeadingEngine(context)
+    private val heading: HeadingEngine = before?.heading ?: HeadingEngine(context)
+    /** How the map followed under the style [before]: [setCamera] goes on just so, nothing turns, zooms or slides. */
+    private var goesOn = before?.wantedCameraMode ?: CameraMode.NONE
     private var onTrackingDismissed: (() -> Unit)? = null
     /** Camera mode we asked for while following (to notice when a gesture changed it). */
     private var wantedCameraMode = CameraMode.NONE
@@ -184,7 +186,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
 
     /** The user moved the map: stop following; the reason goes to Diagnostics. */
     private fun dismissed(why: String) {
-        val cb = onTrackingDismissed ?: return
+        val cb = onTrackingDismissed?.takeIf { live() } ?: return // not live: a new style's controller sets the location layer up afresh, no finger
         MapEvents.followingStopped(why)
         cb()
     }
@@ -327,10 +329,10 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     /** Position dot look; [grey] = the "where I face" image grey (compass unsure, map/CompassTrust). */
     private fun puckOptions(grey: Boolean): LocationComponentOptions = LocationComponentOptions.builder(context)
         .accuracyAlpha(PositionDot.accuracyAlpha(navigate = navigateMode))
+        .padding(map.padding) // as it is; its default 0 pulled the low dot to the middle with each look (a new style, the arrow grey)
         .enableStaleState(true)
         .staleStateTimeout(30_000)
-        // HeadingEngine turns smoothly at display rate itself
-        .compassAnimationEnabled(false)
+        .compassAnimationEnabled(false) // HeadingEngine turns smoothly at display rate itself
         // pinch zoom while following must not end direction-up (owner): zoom around the
         // dot and a higher move threshold for two fingers – only a real pan or a turn ends following
         .trackingGesturesManagement(true)
@@ -371,20 +373,20 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             }
             // the app's own "where I face" arrow sits on the dot; keep its screen position with every camera move
             map.addOnCameraMoveListener { if (facing.visible) placeFacing() }
-            // No frame cap on the position dot (owner: while you look at the app it must run smooth;
-            // power is saved with the screen off / in the pocket, where nothing is drawn).
+            // No frame cap on the position dot (owner: it must run smooth; power is saved with the screen off).
             lc.isLocationComponentEnabled = true
             // Both modes: small blue dot (accuracy circle only in Navigate) and a small direction triangle at its edge
             // (owner; not the big white GPS-mode navigation puck). The direction comes from
             // HeadingEngine (compass standing, GPS bearing while moving).
             lc.renderMode = PUCK_MODE
-            lc.cameraMode = CameraMode.NONE
+            // MapLibre keeps following over a new style; ended here, it would start again with a move
+            if (goesOn == CameraMode.NONE || lc.cameraMode != goesOn) { lc.cameraMode = CameraMode.NONE; goesOn = CameraMode.NONE }
             lc.addOnCameraTrackingChangedListener(object : org.maplibre.android.location.OnCameraTrackingChangedListener {
                 // MapLibre ends tracking only for gestures (pan, fling, two-finger turn) – that is "the user moved the map"
                 override fun onCameraTrackingDismissed() { dismissed("map gesture (pan / fling / turn)") }
                 override fun onCameraTrackingChanged(currentMode: Int) {
                     // Only noted: a mode change alone is never taken as a gesture.
-                    if (wantedCameraMode != CameraMode.NONE && currentMode != wantedCameraMode && onTrackingDismissed != null)
+                    if (live() && wantedCameraMode != CameraMode.NONE && currentMode != wantedCameraMode && onTrackingDismissed != null)
                         MapEvents.cameraModeChanged(currentMode, wantedCameraMode)
                 }
             })
@@ -467,7 +469,8 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                 facing.visible = false
                 wantedCameraMode = mode
                 // Navigate's start zoom (AppMode.navStartZoom: on entering Navigate and on locate there); else only zoom in when far out
-                val zoom = startZoom ?: if (map.cameraPosition.zoom < 13) 15.0 else null
+                val same = goesOn == mode && startZoom == null; goesOn = CameraMode.NONE
+                val zoom = startZoom ?: if (map.cameraPosition.zoom < 13 && !same) 15.0 else null
                 zoomed = true
                 // a north-up animation from Plan must not run on into the walking-direction camera
                 if (mode == CameraMode.TRACKING_COMPASS) map.cancelTransitions()
@@ -479,8 +482,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                     override fun onLocationCameraTransitionCanceled(cameraMode: Int) { followMoves.pad(top); showFacing(headingUp); followMoves.ensureStartZoom(startZoom) }
                 })
                 if (!headingUp) heading.mapToCompass = false // only now, see below
-                // the camera takes the walking direction at once, after the transition and a north-up animation
-                // that may still run (Plan → Navigate); it must not wait for the next change of direction
+                // the walking direction at once, after the transition and a north-up animation that may still run
                 if (mode == CameraMode.TRACKING_COMPASS) {
                     reemitJob?.let { mainHandler.removeCallbacks(it) }
                     val r = Runnable { try { heading.reemit() } catch (e: Exception) { Problems.warn("map", "Heading not re-sent", e) } }
@@ -488,11 +490,9 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                     mainHandler.postDelayed(r, 800L)
                     heading.reemit()
                 }
-                // no pad(top) here: the transition has just started, MapLibre would ignore the call and log
-                // "paddingWhileTracking … ignored because the camera mode is transitioning". The listener above
-                // pads when it ends – MapLibre calls it also when there is nothing to animate (same mode, no fix).
+                // no pad(top) here: MapLibre ignores it during the transition; the listener above is called in every case
             } else {
-                facing.visible = false; wantedCameraMode = CameraMode.NONE
+                facing.visible = false; wantedCameraMode = CameraMode.NONE; goesOn = CameraMode.NONE
                 if (lc.cameraMode != CameraMode.NONE) lc.cameraMode = CameraMode.NONE
                 heading.mapToCompass = false // after the camera let go: a camera still turning with the compass jumps to the view direction
                 lc.renderMode = PUCK_MODE

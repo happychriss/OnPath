@@ -5,6 +5,7 @@ import com.onpath.app.cells.CellJob
 import com.onpath.app.cells.CellTriggers
 import com.onpath.app.cells.MapCells
 import com.onpath.app.cells.cancelPlace
+import com.onpath.app.cells.cancelPlan
 import com.onpath.app.data.RoutingDataLoader
 import com.onpath.app.data.RoutingTiles
 import com.onpath.app.debug.Problems
@@ -25,6 +26,17 @@ internal class PlaceLoad(private val cells: () -> MapCells, private val routing:
 
     /** The window went by „OK“ or because all is there: what still loads is no longer its own. */
     fun kept() { if (!open) return; open = false; areas = emptySet(); routing().placeKept() }
+
+    /** All of [waited] is this window's own: a place looked at, nothing of a plan. */
+    fun only(waited: Set<CellId>) = open && areas.containsAll(waited)
+
+    /** „Abbrechen“ at a new map of a plan: its maps stop (the [waited] ones first of all); its ways load on, so the route still comes. */
+    fun stopPlan(waited: Set<CellId>, triggers: CellTriggers): Set<CellId> {
+        val gone = cells().cancelPlan(waited + areas)
+        triggers.stopped(gone); here = null; kept()
+        Problems.trace("cells", "New map stopped by the user: ${gone.size} region(s) of the plan")
+        return gone
+    }
 
     /** „Abbrechen“ at the place. */
     fun stop() {

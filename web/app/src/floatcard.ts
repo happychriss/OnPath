@@ -23,6 +23,8 @@ export interface FloatUi {
   hint?: string;
   /** Its one button; 'out' = the way out (grey), 'go' = on (green); null = none (its last moment). */
   button: { label: string; tone: 'go' | 'out' } | null;
+  /** The way out beside „OK“ (a new map: „Abbrechen“ stops it). */
+  stop?: string;
 }
 
 const MS = 250;
@@ -94,7 +96,7 @@ export class FloatCard {
   private veil: HTMLElement | null = null;
   private q = <T extends HTMLElement = HTMLElement>(s: string) => this.el.querySelector<T>(s)!;
 
-  constructor(id: string, onButton: () => void) {
+  constructor(id: string, onButton: () => void, onStop: () => void = () => {}) {
     const el = this.el = document.createElement('div');
     el.id = id;
     el.className = 'waitwin';
@@ -105,8 +107,9 @@ export class FloatCard {
       + '<div class="wwbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>'
       + '<div class="wwsize"></div><div class="wwline"></div>'
       + '<button type="button" class="wwask" aria-expanded="false" hidden><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button>'
-      + '<div class="wwnote" hidden></div></div><div class="wwhint"></div><button type="button" class="wwcancel"></button></div>';
+      + '<div class="wwnote" hidden></div></div><div class="wwhint"></div><div class="wwbtns"><button type="button" class="wwstop" hidden></button><button type="button" class="wwcancel"></button></div></div>';
     this.q('.wwcancel').onclick = onButton;
+    this.q('.wwstop').onclick = onStop;
     this.q('.wwask').onclick = () => {
       const open = this.q('.wwask').getAttribute('aria-expanded') !== 'true';
       this.q('.wwask').setAttribute('aria-expanded', String(open));
@@ -126,8 +129,10 @@ export class FloatCard {
     if (!u.question) { this.q('.wwnote').hidden = true; this.q('.wwask').setAttribute('aria-expanded', 'false'); }
     this.bar(u.bar);
     const b = this.q<HTMLButtonElement>('.wwcancel');
-    b.hidden = !u.button;
+    b.hidden = !u.button; this.q('.wwbtns').hidden = !u.button;
     if (u.button) { b.textContent = u.button.label; b.classList.toggle('go', u.button.tone === 'go'); }
+    this.q('.wwstop').hidden = !u.stop;
+    text('.wwstop', u.stop);
     this.el.classList.toggle('paused', !!u.bar?.paused);
   }
 

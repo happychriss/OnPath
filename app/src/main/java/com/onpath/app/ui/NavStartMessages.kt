@@ -12,8 +12,9 @@ import com.onpath.strings.*
 // notifications question – split out of NavigateScreen.kt.
 
 /**
- * Never on the route yet and away from it (owner): "Route starts 31 km away" · "south-west (direct) ·
- * recording" · Just record / Guide me (FRAGE). Calm: no vibration, no sound; stays until answered or the route is
+ * Never on the route yet and away from it (owner): "Guide you to the start?" · "south-west (direct)" ·
+ * Just record / Guide me (FRAGE), too far: "Too far to guide you there" – how far it is stands in the card above, not twice
+ * (Chriss 2026-12-27; the lock screen has [NavText.title]). Calm: no vibration, no sound; stays until answered or the route is
  * reached. No "the search can take long" line (owner). After "Guide me" the same box stays while the way
  * there is computed – only "Guide me" spins, no waiting sentence (owner); "Cancel" in place of "Just record"
  * stops the search and asks the same question again.
@@ -22,8 +23,8 @@ internal fun farStartMessage(p: NavPrompt.FarStart, onLead: () -> Unit, onJustRe
     val buttons = if (p.searching) listOf(MessageButton(Txt.s(Res.string.common_cancel), onCancel),
             MessageButton(NavText.LEAD) {}.apply { busy = true })
         else listOfNotNull(MessageButton(NavText.JUST_RECORD, onJustRecord), MessageButton(NavText.LEAD, onLead).takeUnless { p.tooFar })
-    return Message(MessageKind.FRAGE, NavText.title(p), NavText.state(p.copy(searching = false)), buttons, icon = Icons.Outlined.Flag,
-        navigate = true)
+    return Message(MessageKind.FRAGE, Txt.s(if (p.tooFar) Res.string.nav_far_too_far else Res.string.nav_far_ask),
+        if (p.tooFar) null else Txt.s(Res.string.nav_far_direction, NavText.compass(p.bearingDeg)), buttons, icon = Icons.Outlined.Flag, navigate = true)
 }
 
 /**

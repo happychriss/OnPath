@@ -10,7 +10,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -19,8 +18,8 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Field case 2026-12-09 (Chriss, „Perth“ on the Pixel): Photon did not answer (6 s timeout), the search showed only the
- * map's places. A SUBMITTED search (the keyboard's search key) asks the stand-in (Nominatim) – when it does not and what goes
- * out before the first note is read: here; that it does, once, and both down: [SearchBestFirstTest], [TownFirstSearchTest].
+ * map's places. A SUBMITTED search (the keyboard's search key) asks the stand-in (Nominatim) – when it does not:
+ * here; that it does, once, and both down: [SearchBestFirstTest], [TownFirstSearchTest].
  */
 class SearchFallbackTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -29,7 +28,7 @@ class SearchFallbackTest {
         source = Place.Source.ONLINE, cc = "AU", town = "Perth")
 
     /** A service that does not answer in time. */
-    private class Down(override val sendsPosition: Boolean = false) : SearchProvider {
+    private class Down : SearchProvider {
         val asked = AtomicInteger()
         override val attribution = "down"
         override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
@@ -79,60 +78,5 @@ class SearchFallbackTest {
         Thread.sleep(SearchState.DEBOUNCE_MS + 200)
         assertEquals(0, nominatim.asked.get())
         assertFalse(short.ui.onlineDown)
-    }
-
-    /**
-     * Someone opens the search for the first time (Chriss): a note says what the online search sends. Before its
-     * OK nothing goes out – not while typing, not by the search key, not for a shared place – while the phone's own search
-     * answers. OK searches the typed text online; the note never comes back, also not after a restart. Without OnPath's own
-     * search no position goes out (Chriss): no note, the text goes online at once.
-     */
-    @Test fun nothingGoesOnlineBeforeTheFirstNoteIsRead() = withScope { scope ->
-        val prefs = HashMap<String, android.content.SharedPreferences>()
-        fun store() = SearchStore(object : android.content.ContextWrapper(null) {
-            override fun getSharedPreferences(name: String, mode: Int) = prefs.getOrPut(name) { com.onpath.app.data.MapPrefs() }
-        })
-        val nominatim = Answers(listOf(perth))
-        val photonAlone = com.onpath.app.search.OnlineServices.main("test"); val withOwn = com.onpath.app.search.OnlineServices.main("test", "http://127.0.0.1:9/own/")
-        assertEquals("only the own search gets a position", listOf(false, true), listOf(photonAlone.sendsPosition, withOwn.sendsPosition))
-        val photon = Down(sendsPosition = withOwn.sendsPosition); val alone = Down(sendsPosition = photonAlone.sendsPosition)
-        val towns = com.onpath.app.search.TownList.EMPTY
-        fun start(online: SearchProvider = photon): SearchSession {
-            val data = tmp.newFolder(); val st = store()
-            java.io.File(data, "pois.geojson").writeText("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"id":"n1","kind":"restaurant","name":"Perth Stube"},"geometry":{"type":"Point","coordinates":[6.94,51.17]}}]}""")
-            return SearchSession(scope, data, tmp.newFolder(), st, online, areaPlan = { AreaPlan.of(data) },
-                openIndex = com.onpath.app.search.JdbcSearchDb.opener, fallback = nominatim, towns = { towns }, onlineNote = st,
-                context = { SearchContext(51.17, 6.94, null) })
-        }
-        val textOnly = start(alone)
-        textOnly.onOpen()
-        assertFalse("no position goes out: no note", textOnly.ui.onlineNote)
-        textOnly.onQuery("Perth")
-        waitFor("online without an OK") { alone.asked.get() > 0 }
-
-        val s = start()
-        s.onOpen()
-        assertTrue(s.ui.onlineNote)
-        s.onQuery("Perth")
-        s.submit()
-        waitFor("the phone's own hit") { s.ui.results.any { it.place.name == "Perth Stube" } }
-        val shared = kotlinx.coroutines.runBlocking { s.findShared("Olive", "Mittelstraße 25, 40721 Hilden", null) }
-        assertEquals("a shared place leads to the search", com.onpath.app.search.SharedPlaceLookup.Result.Unsure("Olive Hilden"), shared)
-        Thread.sleep(SearchState.DEBOUNCE_MS + 200) // stays off: nothing asked
-        assertEquals("asked before OK", 0, photon.asked.get() + nominatim.asked.get())
-        assertFalse("no spinner, no „online does not answer“", s.ui.searching || s.ui.onlineDown)
-
-        s.onlineNoteOk()
-        assertFalse(s.ui.onlineNote)
-        waitFor("the typed text goes online") { s.ui.onlineState == OnlineState.FAILED }
-        s.submit()
-        waitFor("the stand-in may be asked") { s.ui.onlineState == OnlineState.DONE }
-        assertEquals("Photon with its one second try, the stand-in once", listOf(2, 1), listOf(photon.asked.get(), nominatim.asked.get()))
-
-        val later = start()
-        later.onOpen()
-        assertFalse("once only", later.ui.onlineNote)
-        later.onQuery("Perth")
-        waitFor("online at once") { photon.asked.get() == 3 }
     }
 }

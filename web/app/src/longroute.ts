@@ -172,3 +172,19 @@ function question(a: Ask): Promise<boolean> {
   });
 }
 
+/**
+ * The plan run reached its time limit: „Die Route ist lang, die Berechnung dauert. Weiter warten?“ on the floating card like
+ * every question – on a phone from below, on a computer in the middle (the app's PlanQuestion, captain 2026-12-27). It stays
+ * until it is answered (Escape or a click outside changes nothing). Returns what takes it away unanswered.
+ */
+export function slowQuestion(onAnswer: (wait: boolean) => void): () => void {
+  const d = document.createElement('dialog');
+  d.className = 'share longroute slowplan';
+  document.body.append(d);
+  floatDialog(d, `<h2>${esc(t('plan_slow_title'))}</h2><p>${esc(t('plan_slow_text'))}</p>
+      <div class="floatrow"><button id="slowCancel" class="out">${esc(t('common_cancel'))}</button><button class="plan" id="slowWait">${esc(t('plan_slow_wait'))}</button></div>`);
+  d.querySelector<HTMLButtonElement>('#slowCancel')!.onclick = () => { d.close(); onAnswer(false); };
+  d.querySelector<HTMLButtonElement>('#slowWait')!.onclick = () => { d.close(); onAnswer(true); };
+  d.addEventListener('cancel', (e) => e.preventDefault());
+  return () => d.close();
+}

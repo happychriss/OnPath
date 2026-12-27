@@ -132,7 +132,7 @@ class MapDataFlow(
             if (loading.isNotEmpty() && cells.downloadsAvailable) { cellJob = com.onpath.app.cells.CellJob(loading, null, com.onpath.app.cells.CellWhy.PLANNED); background.hide(loading) }
         }
         scope.launch { tracker.location.filterNotNull().collect { cellsForFix(it) } }
-        // a tour runs (Navigate): newer map versions wait – the map never switches under the user's feet
+        // a tour runs (Navigate): newer map versions wait; an area that was missing is joined at once
         scope.launch { androidx.compose.runtime.snapshotFlow { mode }.collect { cells.holdUpdates = it == AppMode.NAVIGATE } }
     }
 
@@ -364,7 +364,7 @@ class MapDataFlow(
         val here = first || job?.why == com.onpath.app.cells.CellWhy.HERE
         val many = key == "modal" && multiDayModal; val route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size
         val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, if (ownFirst.waiting) 0L else MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status, around), whole = if (route && !many) background.amount() else null) }
-            ?.copy(here = here, firstMap = first && why && !host.startWaits, stoppable = key == "modal" && !many && MapLoadWait.stoppable(job, waypoints.isNotEmpty(), recState.value != null || host.startWaits), asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = route).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
+            ?.let { ui0 -> ui0.copy(here = here, firstMap = first && why && !host.startWaits, stoppable = key == "modal" && MapLoadWait.stoppable(job, ui0.newMap, waypoints.isNotEmpty(), recState.value != null || host.startWaits), asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = route) }.also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
         if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false; ownFirst.done(); placeLoad.kept() } // everything waited for is there
         return readyHold.next(ui, now, cells.generation.value)
     }
@@ -586,8 +586,8 @@ class MapDataFlow(
     /** Card → OK / Not now / ×: the card goes; cells still loading go on (Settings → Offline maps shows them). */
     fun closeCellCard() { if (cellJob == null) firstStartHidden = true; cellJob = null; mobileDeclined = false }
 
-    /** „Abbrechen“ (owner 2026-12-25): the [first] map really stops, its routing data and after a restart too; a place's only what its window alone asked for. */
-    fun stopMap(first: Boolean) { if (first) stopFirstMap() else { safeCells("cancel") { placeLoad.stop() }; closeCellCard() }; hideLoadModal() }
+    /** „Abbrechen“ (owner 2026-12-25): the [first] map really stops, its routing data and after a restart too; a place's only what its window alone asked for; a plan's new map with all of the plan's maps ([PlaceLoad.stopPlan]). */
+    fun stopMap(first: Boolean) { if (first) stopFirstMap() else { safeCells("cancel") { val waited = loadModalFor + background.areas; if (placeLoad.only(loadModalFor)) placeLoad.stop() else { hereDeclined += placeLoad.stopPlan(waited, cellTriggers); background.clear() } }; closeCellCard() }; hideLoadModal() }
     private fun stopFirstMap() { firstMapWhy.stop(); placeLoad.here = null; if (waypoints.isEmpty()) safeRouting("cancel") { routingData.cancel() }; cancelCellLoading() }
     /** Overlay → Cancel: stop loading the areas of this job (installed ones stay; setting a point there asks again). */
     fun cancelCellLoading() {

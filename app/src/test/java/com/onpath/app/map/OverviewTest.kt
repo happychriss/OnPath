@@ -132,6 +132,14 @@ class OverviewTest {
         assertEquals(8.0, layer(out, "rail").getDouble("minzoom"), 0.0)
         assertEquals(7.0, layer(out, "hillshade-nw").getDouble("minzoom"), 0.0)
         assertEquals(7.0, layer(out, "place-city").getDouble("minzoom"), 0.0) // below z7 the overview names the cities
+        // F-MAP-15: what starts with the packages (z7) or the cells (z10) comes in over half a zoom level, names stay whole
+        fun curve(id: String, key: String) = layer(out, id).getJSONObject("paint").getJSONArray(key).toString()
+        assertEquals("""["interpolate",["linear"],["zoom"],7,0,7.5,1]""", curve("water", "fill-opacity"))
+        assertEquals("""["interpolate",["linear"],["zoom"],7,0,7.5,1]""", curve("region-relief", "raster-opacity"))
+        assertEquals("""["interpolate",["linear"],["zoom"],7,0,7.5,0.5]""", curve("hillshade-nw", "hillshade-exaggeration"))
+        assertEquals("""["interpolate",["linear"],["zoom"],10,0,10.5,1]""", curve("detail-cover", "fill-opacity"))
+        assertFalse("the overview below stays", layer(out, "water~under").optJSONObject("paint")?.has("fill-opacity") == true)
+        assertFalse(layer(out, "place-city").optJSONObject("paint")?.has("text-opacity") == true)
         // overview labels: unchanged below z7, from z7 only outside the packages
         assertEquals(7.0, layer(out, "place-city~overview").getDouble("maxzoom"), 0.0)
         val o = layer(out, "place-city~overview~outside")

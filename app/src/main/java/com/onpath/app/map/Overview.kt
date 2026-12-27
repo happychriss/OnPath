@@ -2,6 +2,7 @@ package com.onpath.app.map
 
 import android.content.Context
 import com.onpath.app.debug.Problems
+import com.onpath.app.domain.FlightLook
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -61,6 +62,8 @@ object Overview {
     /** Overview land cover (Natural Earth ice …) over the opaque relief tiles. */
     private const val LANDCOVER_OPACITY = 0.6
     private const val DEFAULT_BACKGROUND = "#f6f4ec"
+    /** Zoom levels over which the detailed map comes in from where it starts ([comesIn]). */
+    const val FADE_IN = 0.5
 
     /** Detailed source → overview source and its URL. */
     val SOURCES = mapOf(
@@ -131,12 +134,14 @@ object Overview {
                     out.put(l); underAt = out.length(); continue
                 }
                 val source = l.optString("source")
-                if (withPackages && source == REGION_SHADE_SOURCE) { regionShade.put(l); continue }
+                if (withPackages && source == REGION_SHADE_SOURCE) { regionShade.put(comesIn(l, PACKAGE_ZOOM)); continue }
                 val min = l.optDouble("minzoom", 0.0)
                 val max = l.optDouble("maxzoom", 24.0)
                 val isRelief = raster && source == "terrain" && l.optString("type") == "hillshade"
+                val start = maxOf(min, detailFrom)
+                val soft = if (source in FlightLook.DETAIL_SOURCES && (start == detailFrom || start == SPLIT_ZOOM)) start else null
                 val ov = active[source]
-                if ((ov == null && !isRelief) || min >= SPLIT_ZOOM) { out.put(l); continue }
+                if ((ov == null && !isRelief) || min >= SPLIT_ZOOM) { soft?.let { comesIn(l, it) }; out.put(l); continue }
                 val copy: JSONObject? = when {
                     l.optString("source-layer") in SKIPPED_SOURCE_LAYERS -> null
                     isRelief -> {
@@ -184,12 +189,13 @@ object Overview {
                     }
                 }
                 // a detailed layer that ends below the split is drawn only by its copy (with packages: below z7)
-                if (max > detailFrom) { l.put("minzoom", maxOf(min, detailFrom)); out.put(l) }
+                if (max > detailFrom) { l.put("minzoom", start); soft?.let { comesIn(l, it) }; out.put(l) }
             }
             val coverLayer = if ((under.length() > 0 || relief != null) && cover.isNotEmpty()) {
                 sources.put(COVER, JSONObject().put("type", "geojson").put("data", coverGeoJson(cover)))
                 JSONObject().put("id", COVER).put("type", "fill").put("source", COVER).put("minzoom", SPLIT_ZOOM)
                     .put("paint", JSONObject().put("fill-color", background).put("fill-antialias", false))
+                    .also { comesIn(it, SPLIT_ZOOM) }
             } else null
             val all = JSONArray()
             fun putUnder() {
@@ -210,6 +216,40 @@ object Overview {
             Problems.warn("map", "Overview map not added to the style, low zooms only from downloaded data", e)
             styleJson
         }
+    }
+
+    /**
+     * [l] is not there at once when a zoom reaches the detailed map: nothing at zoom [from], as the style has it [FADE_IN]
+     * later (F-MAP-15). By the zoom, not by a clock: the finger leads it, no picture is taken and no layer is touched while
+     * the map moves. Names and symbols stay as they are, MapLibre fades them itself.
+     */
+    private fun comesIn(l: JSONObject, from: Double): JSONObject {
+        val key = when (val type = l.optString("type")) {
+            "fill", "line", "raster" -> "$type-opacity"
+            "hillshade" -> "hillshade-exaggeration" // it has no opacity
+            else -> return l
+        }
+        val paint = l.optJSONObject("paint") ?: JSONObject().also { l.put("paint", it) }
+        val own = paint.opt(key) ?: if (key == "hillshade-exaggeration") 0.5 else 1.0
+        val full = from + FADE_IN
+        val curve = JSONArray().put("interpolate").put(JSONArray().put("linear")).put(JSONArray().put("zoom")).put(from).put(0)
+        if (own is JSONArray && own.toString().contains("[\"zoom\"]")) {
+            val at = numberAt(own, full) ?: return l
+            curve.put(full).put(at)
+            for (i in 3 until own.length() - 1 step 2) if (own.getDouble(i) > full) curve.put(own.get(i)).put(own.get(i + 1))
+        } else curve.put(full).put(own)
+        paint.put(key, curve)
+        return l
+    }
+
+    /** The value of a zoom curve of plain numbers at [zoom], read as straight lines; null = another expression. */
+    private fun numberAt(curve: JSONArray, zoom: Double): Double? {
+        if (curve.optString(0) != "interpolate" || curve.optJSONArray(2)?.optString(0) != "zoom") return null
+        val stops = (3 until curve.length() - 1 step 2).map { curve.optDouble(it) to curve.optDouble(it + 1) }
+        if (stops.isEmpty() || stops.any { it.first.isNaN() || it.second.isNaN() }) return null
+        val (z1, v1) = stops.firstOrNull { it.first >= zoom } ?: return stops.last().second
+        val (z0, v0) = stops.lastOrNull { it.first < zoom } ?: return v1
+        return v0 + (v1 - v0) * (zoom - z0) / (z1 - z0)
     }
 
     /** [west, south, east, north] boxes as one GeoJSON MultiPolygon (the `within` filter's geometry). */

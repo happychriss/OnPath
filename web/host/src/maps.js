@@ -103,7 +103,8 @@ export async function handleMaps(request, env, fetchImpl = fetch, now = Date.now
   if (request.method !== want) return json({ error: "method not allowed" }, 405, { allow: want });
   if (!env.MAP_KEY) return json({ error: "not available", code: "no-key" }, 503);
   const ip = request.headers.get("cf-connecting-ip") ?? "?";
-  for (const [limit, key] of [[env.MAPS_RATE, ip], [env.MAPS_RATE_ALL, "all"]]) {
+  const hashed = await ipHash(env, ip, new Date(now).toISOString().slice(0, 10)); // never the plain address, as in every counter
+  for (const [limit, key] of [[env.MAPS_RATE, hashed], [env.MAPS_RATE_ALL, "all"]]) {
     if (limit && !(await limit.limit({ key })).success) return json({ error: "too many requests" }, 429, { "retry-after": "60" });
   }
 

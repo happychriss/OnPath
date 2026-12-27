@@ -15,11 +15,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { EngineClient, encPoints as enc, decPoints as dec } from './engine/client';
-import type { Activity, PlanResult, SharedPlan, Hit } from './engine/types';
+import type { Activity, PlanResult, PointRow, SharedPlan, Hit } from './engine/types';
 import { shareDialog } from './share';
 import { RouteProfile, Terrain3D } from './terrainview';
 import { FlyOver } from './flyover';
-import { STEEP_COLOURS } from './profile';
+import { STEEP_COLOURS, type ProfileMark } from './profile';
 import { PACKED, usePacked, packedGlyphs } from './packed';
 import { Cells } from './cells';
 import { PIN_CHIP_HALF_W, placeItems, setupSearch, type PinRows, type PlaceCard, type PlaceRole } from './search';
@@ -38,7 +38,7 @@ import { keepPlan, binPlan, afterSaved, renameRecentIf, renameBinnedIf, startUp 
 import { fitsFirstRoute, flightMs, settleMs, slice, slicesReady } from './slices';
 import { MapContentPanel } from './mapcontent';
 import { sortable } from './sortable';
-import { longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseTooLong, type Before, type Head } from './longroute';
+import { slowQuestion, longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseTooLong, type Before, type Head } from './longroute';
 import { post, dismiss, onShown } from './msgcard';
 import { OneWait } from './onewait';
 import { setupGpxImport } from './gpximport';
@@ -793,7 +793,7 @@ const overlay = new LoadOverlay(faces, TEST_BOX_MS, (on) => {
   document.body.dataset.loadover = on ? '1' : '';
   notices.cover(on);
   waits.set('load', on);
-}, () => { areas?.handOver(); });
+}, () => { areas?.handOver(); }, () => { areas?.stop(); });
 // the window is due (its delay runs) while two other waits want to show: it comes at once and carries them
 waits.loadDue = () => overlay.due;
 waits.loadNow = () => overlay.showNow();
@@ -1087,7 +1087,7 @@ const stopColor = (i: number, count: number) => (i === 0 ? COLORS.start : i === 
 /** Markers + the Points list (the app's PlanPoints rows: names, leg distances, a round trip shown once with ↺). */
 async function drawPoints() {
   // no points: nothing to ask the engine (it may still be busy with a plan that was just cleared)
-  const r = state.points.length ? await engine.rows(state.points, namesText()) : { roundTrip: false, rows: [] };
+  const r = state.points.length ? await engine.rows(state.points, namesText()) : { roundTrip: false, rows: [] as PointRow[] };
   // which points move together on a drag (the app's PlanPoints.movesWith): a round trip's start and end, also behind stops
   const moves: number[][] = state.points.length ? JSON.parse(await engine.call('planMovesWith', enc(state.points))) : [];
   state.roundTrip = r.roundTrip;
@@ -1147,6 +1147,20 @@ async function drawPoints() {
     });
     markers.push(m);
   });
+  // the same points on the elevation profile (the app's profileMarks): stops first, start and goal on top; a night of a tour
+  // is its moon / bed in the pill's colour; a round trip ends at the goal's flag. No line yet: the profile keeps its points
+  const onLine = r.rows.filter((row) => row.atM != null);
+  if (onLine.length) {
+    const of = (row: PointRow): ProfileMark => {
+      const night = multiDay?.nightOf(row.i) ?? null;
+      return { m: row.atM!, sign: night ? icon(night === 'HOTEL' ? 'bed' : 'moon', 11) : stopSign(row.i, n, false),
+        colour: night ? night === 'HOTEL' ? 'var(--go)' : 'var(--plan)' : stopColor(row.i, n) };
+    };
+    const rank = (row: PointRow) => (row.i === 0 ? 1 : row.i === last ? 2 : 0);
+    const marks = [...onLine].sort((a, b) => rank(a) - rank(b)).map(of);
+    if (r.roundTrip) marks.push({ m: routeProfile.routeLine.cum.at(-1) ?? 0, sign: FLAG, colour: COLORS.end });
+    routeProfile.marks(marks);
+  }
   // the row texts come from the app's PlanPoints.roleText / legText (shared, web review M15) – the page only renders them
   $('points').innerHTML = r.rows.map((row) => {
     const color = row.loop ? COLORS.end : stopColor(row.i, n);
@@ -2266,7 +2280,7 @@ async function changed() {
   // the dropped run's late answer is ignored from now on (planRun), not only once the next run starts: it must never end
   // the newer run in the engine (review 2026-11-20)
   state.latest++;
-  const before = editBefore; editBefore = null; dismiss('slowplan'); // a new edit answers the time-limit question
+  const before = editBefore; editBefore = null; dropSlow(); // a new edit answers the time-limit question
   placeCard.planChanged(); // the pin card's "+ Zur Route" / "Hierhin" follows the plan
   await drawPoints();
   if (stale()) return;
@@ -2326,33 +2340,38 @@ function routeHead(head: Head, rounds = 1): { gen: number; rounds: number } {
  * it stays until answered; the points and the last line stay. Weiter warten = the run again with one more period (the
  * routed pieces come from the engine's cache), Abbrechen = like Cancel of the wait (PlanStatus.onCancel).
  */
+let slowGone: (() => void) | null = null;
+/** The question goes unanswered: a new edit or a new run answers it. */
+const dropSlow = () => { slowGone?.(); slowGone = null; };
 function askSlowPlan(rounds: number) {
-  post({ id: 'slowplan', kind: 'frage', tone: 'edit', title: t('plan_slow_title'), detail: t('plan_slow_text'), at: mapMiddle, buttons: [
-    { label: t('common_cancel'), act: () => {
-      dismiss('slowplan'); problem('routing', `slow plan: cancel after ${rounds} period(s)`);
-      engine.call('runSlowAnswer', false).catch((e) => problem('routing', 'the slow plan\'s answer not told to the engine', e));
-      setNotRouted(t('plan_not_routed_stopped'), t('plan_calculate')); cancelLongRoute();
-    } },
-    { label: t('plan_slow_wait'), act: async () => {
-      dismiss('slowplan'); problem('routing', `slow plan: keep waiting after ${rounds} period(s)`);
-      // the app's answerSlowPlan (RouteRun.SlowAnswer): the run again with one more period – the head knows how many
-      const run = changeRun; // an edit meanwhile starts its own run: this one is not routed then
-      try { await engine.call('runSlowAnswer', true); } catch (e) { problem('routing', 'the slow plan\'s answer not told to the engine', e); }
-      const head = await runHead(engine, state.points, state.activity, state.sac, !!state.tour, sharedPlan().pinned, namesText());
-      // never fewer periods than this answer asked for: an engine that missed the time limit (no end told, a run of an
-      // earlier chain) would give one period again – „Weiter warten?“ at the same limit for ever (review 2026-11-20)
-      const rr = routeHead(head, rounds + 1);
-      if (run === changeRun) planRun({ ...rr, rounds: Math.max(rr.rounds, rounds + 1) });
-    } },
-  ] });
+  dropSlow();
+  slowGone = slowQuestion((wait) => { slowGone = null; void slowAnswer(wait, rounds); });
 }
+async function slowAnswer(wait: boolean, rounds: number) {
+  if (!wait) {
+    problem('routing', `slow plan: cancel after ${rounds} period(s)`);
+    engine.call('runSlowAnswer', false).catch((e) => problem('routing', 'the slow plan\'s answer not told to the engine', e));
+    setNotRouted(t('plan_not_routed_stopped'), t('plan_calculate')); cancelLongRoute();
+    return;
+  }
+  problem('routing', `slow plan: keep waiting after ${rounds} period(s)`);
+  // the app's answerSlowPlan (RouteRun.SlowAnswer): the run again with one more period – the head knows how many
+  const run = changeRun; // an edit meanwhile starts its own run: this one is not routed then
+  try { await engine.call('runSlowAnswer', true); } catch (e) { problem('routing', 'the slow plan\'s answer not told to the engine', e); }
+  const head = await runHead(engine, state.points, state.activity, state.sac, !!state.tour, sharedPlan().pinned, namesText());
+  // never fewer periods than this answer asked for: an engine that missed the time limit (no end told, a run of an
+  // earlier chain) would give one period again – „Weiter warten?“ at the same limit for ever (review 2026-11-20)
+  const rr = routeHead(head, rounds + 1);
+  if (run === changeRun) planRun({ ...rr, rounds: Math.max(rr.rounds, rounds + 1) });
+}
+(window as unknown as { __askSlowPlan: typeof askSlowPlan }).__askSlowPlan = askSlowPlan; // for the browser tests
 
 /**
  * One plan run of the current points: the run [gen] of the engine's RouteRun (-1 = none) with [rounds] time-limit periods
  * (1, more after "Weiter warten"); its end is told back (runEnd: Idle again, or "Weiter warten?" open).
  */
 async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
-  dismiss('slowplan');
+  dropSlow();
   // a plan needs two points (the engine's Planner requires them): fewer is no route, never a request
   if (state.points.length < 2) {
     problem('plan', `plan run for ${state.points.length} point(s) – nothing to plan`);

@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
@@ -32,8 +30,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -49,13 +45,13 @@ import com.onpath.strings.*
  * ([MessageCard]); ANZEIGE (a state, nothing to do) is never a box but a line / card in place.
  */
 enum class MessageKind {
-    /** A decision: blue edge, title (+ detail), two verb buttons (three only for "re-plan via the stop?"); until answered. */
+    /** A decision: title (+ detail), two verb buttons (three only for "re-plan via the stop?"); until answered. Plan's own are no box: [PlanQuestion]. */
     FRAGE,
-    /** Must know: grey edge, ONE button (OK or the one way out); never goes by itself. */
+    /** Must know: ONE button (OK or the one way out); never goes by itself. */
     HINWEIS,
-    /** Must know, attention: amber edge + amber ⚠. */
+    /** Must know, attention: amber ⚠. */
     HINWEIS_WARN,
-    /** Must know, something failed: red edge + red ⚠ – what failed + one way out. */
+    /** Must know, something failed: red ⚠ – what failed + one way out. */
     HINWEIS_ERROR,
 }
 
@@ -119,8 +115,8 @@ object Messages {
     }
 }
 
-/** The edge (and ⚠) colour of a kind: one colour = one meaning. */
-fun MessageKind.edge(): Color = when (this) {
+/** The colour of a box's sign (⚠, a question's icon): one colour = one meaning. No coloured edge any more (Chriss 2026-12-27). */
+fun MessageKind.sign(): Color = when (this) {
     MessageKind.FRAGE -> OnPathColors.InfoBlue
     MessageKind.HINWEIS -> OnPathColors.Grey
     MessageKind.HINWEIS_WARN -> OnPathColors.Warn
@@ -154,21 +150,20 @@ fun BoxScope.MessageSlot(message: Message?, topDp: Int, modifier: Modifier = Mod
 }
 
 /**
- * The one message box (style B, owner): white card, 16 dp corners, elevation 6, a 4 dp left edge in the
- * kind's colour, ⚠ for attention / error, title 16 sp bold + at most one 14 sp detail. One button sits beside the text
+ * The one message box (style B, owner): white card, 16 dp corners, elevation 6, ⚠ in the kind's colour for
+ * attention / error, title 16 sp bold + at most one 14 sp detail. One button sits beside the text
  * (own row at a large font); two get the floating card's row (way out grey, primary coloured, 43 : 57), last = primary.
- * [scrollText]: where the height is limited the text scrolls and the buttons stay in sight (needs a bounded height).
  */
 @Composable
-fun MessageCard(message: Message, modifier: Modifier = Modifier, scrollText: Boolean = false) {
-    // Navigate's questions have a green edge (owner: "in der Navigation sind alle Meldungen grün")
-    val edge = if (message.navigate && message.kind == MessageKind.FRAGE) OnPathColors.NavQuestionEdge else message.kind.edge()
+fun MessageCard(message: Message, modifier: Modifier = Modifier) {
+    // green in Navigate (owner: "in der Navigation sind alle Meldungen grün")
+    val sign = if (message.navigate && message.kind == MessageKind.FRAGE) OnPathColors.NavQuestionSign else message.kind.sign()
     val large = LocalDensity.current.fontScale > LARGE_FONT
     val beside = message.buttons.size == 1 && !large && !message.navigate
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper, contentColor = OnPathColors.Ink, modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Card)) {
-        Box(Modifier.drawBehind { drawRect(edge, size = Size(EDGE_DP.dp.toPx(), size.height)) }) {
-            Column(Modifier.padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = if (beside) 12.dp else 10.dp)) {
-                Row(if (scrollText) Modifier.weight(1f, fill = false) else Modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box {
+            Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = if (beside) 12.dp else 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     val tap = message.onTap
                     Row(Modifier.weight(1f)
                         .then(if (tap == null) Modifier
@@ -179,11 +174,10 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier, scrollText: Boo
                         val icon = if (warn) Icons.Outlined.Warning else message.icon
                         if (icon != null) {
                             Icon(icon, if (message.kind == MessageKind.HINWEIS_ERROR) str(Res.string.plan_error) else null,
-                                tint = edge, modifier = Modifier.size(24.dp))
+                                tint = sign, modifier = Modifier.size(24.dp))
                             Spacer(Modifier.width(12.dp))
                         }
-                        Column(Modifier.weight(1f).padding(end = 8.dp)
-                            .then(if (scrollText) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
+                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(message.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                                 color = OnPathColors.Ink)
                             message.detail?.let {
@@ -204,7 +198,6 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier, scrollText: Boo
 
 /** Above this font scale (like the setup guide) a single button gets its own row and Navigate buttons stack. */
 private const val LARGE_FONT = 1.3f
-private const val EDGE_DP = 4
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

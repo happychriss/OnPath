@@ -18,7 +18,7 @@ class TripMapsTest {
     @Test fun aDayCountsOnlyWhenAllItsAreasAreInTheMap() {
         val loading = mapOf(c[3] to CellState.Downloading(1, 10), c[4] to CellState.Requested, c[5] to CellState.Requested)
         assertEquals("Day 1 to 2: maps loaded", ui(setOf(c[0], c[1], c[2]), loading)!!.text)
-        assertEquals("half of day 2", "Day 1: maps loaded", ui(setOf(c[0], c[1]), loading + (c[2] to CellState.Downloaded))!!.text)
+        assertEquals("half of day 2", "Day 1: maps loaded", ui(setOf(c[0], c[1]), loading + (c[2] to CellState.Installing))!!.text)
         assertNull("every day there: the normal label", ui(c.toSet()))
         assertNull("no trip", TripMaps.of(emptyList(), emptyMap()) { true })
     }

@@ -3,6 +3,7 @@ package com.onpath.app.flows
 import com.onpath.app.cells.CellApi
 import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellJob
+import com.onpath.app.cells.CellReason
 import com.onpath.app.cells.CellState
 import com.onpath.app.cells.CellStore
 import com.onpath.app.cells.CellTriggers
@@ -12,6 +13,7 @@ import com.onpath.app.cells.NetworkKind
 import com.onpath.app.cells.NetworkStatus
 import com.onpath.app.cells.label
 import com.onpath.app.debug.Problems
+import com.onpath.app.domain.OfflineReady
 import com.onpath.app.testkit.FlakyLink
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.ui.CellCardUi
@@ -237,6 +239,31 @@ class MapsOnlyOnWifiFlowTest {
         var last = w.next(OneWait.In(map = null), now + 100)
         repeat(40) { now += 500; last = w.next(OneWait.In(map = null), now) }
         assertEquals(OneWait.Sign.NONE, last.sign)
+
+        // the tour starts; the map beside the route comes while it runs: it is joined, and no sign goes on turning – neither
+        // „Umgebung lädt …“ nor, in its place, the route's own „Offline: lädt …“ (Chriss 2026-12-27: it stood until the tour's end)
+        val beside = areas[1]
+        val line = listOf(home.center, home.center.copy(lat = home.center.lat + 0.01))
+        fun route() = OfflineReady.of(line, listOf(home, beside).associateWith { OfflineReady.cell(mc.state(it), onPhone(mc, it)) }, emptyList(), { true }, emptySet())!!
+        fun label() = route().let { r -> MapBackground.label(r.state, sign(mc, listOf(home, beside)), trip = false, notice = false, loads = r.loads) }
+        doorman.held[beside.id] = "hour" to null
+        doorman.publish(beside, "v1")
+        mc.holdUpdates = true
+        mc.request(listOf(beside), CellReason.NEAR)
+        waitFor("the map beside the route loads") { label()?.turning == true }
+        assertEquals(OfflineReady.Loads.MARGIN, route().loads)
+        doorman.held.clear()
+        waitFor("no sign turns any more, the tour still runs") { label()?.turning != true && route().state != OfflineReady.State.LOADING }
+        assertTrue("in the map during the tour", onPhone(mc, beside))
+        assertEquals(OfflineReady.State.READY, route().state)
+        // a newer version waits for the tour's end: it does not load, so nothing says so
+        doorman.publish(beside, "v2")
+        mc.request(listOf(beside), CellReason.REFRESH, ownPoint = false)
+        waitFor("the newer version is on the phone") { mc.state(beside) == CellState.Downloaded }
+        assertEquals(OfflineReady.State.READY, route().state)
+        assertTrue("${label()}", label()?.turning != true)
+        mc.holdUpdates = false
+        waitFor("joined after the tour") { mc.state(beside) == CellState.Ready("v2") }
         assertTrue(problems.said("cells", Problems.Level.WARN).toString(), problems.none("cells"))
     }
 

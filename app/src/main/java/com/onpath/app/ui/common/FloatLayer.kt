@@ -88,6 +88,8 @@ object Floats {
 
     /** Nothing else on screen answers now. */
     val blocks: Boolean by derivedStateOf { drawn?.blocks == true }
+    /** A question is up. */
+    val asks: Boolean by derivedStateOf { drawn?.asks == true }
     /** On what lies behind the cards: while one [blocks], TalkBack reads and taps nothing there either. */
     fun Modifier.quietBehind(): Modifier = if (blocks) clearAndSetSemantics {} else this
     /** The card under it is hidden: from the moment the paper over it is opaque. */

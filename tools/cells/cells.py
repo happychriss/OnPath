@@ -83,6 +83,10 @@ PACKAGE_SCHEMA = 1
 PACKAGE_MIN_APP = "0.11.3"  # apps up to 0.11.3 never ask for a package (their cell ids are z10 only)
 MIN_APP = "0.8.0"  # the first app that downloads cells; it reads format 1 and 2
 ATTRIBUTION = ["© OpenStreetMap contributors", "© OpenMapTiles", "Terrain: Mapzen / AWS Open Data"]
+# the licence of the files made from OpenStreetMap (terrain, contours and hill shade are not); names = DATA-LICENSE.md
+LICENSE = {"name": "ODbL-1.0", "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+           "applies_to": "files derived from OpenStreetMap (not terrain, contours, hillshade)",
+           "details": "https://github.com/happychriss/OnPath/blob/main/DATA-LICENSE.md"}
 
 
 # ------------------------------------------------------------------------------------------- cell math
@@ -440,7 +444,7 @@ def write_manifest(z, x, y, d, osm_date, git_rev, url_prefix, fmt=FORMAT, versio
          "osm_date": osm_date, "version": version, "schema": PACKAGE_SCHEMA if pkg else CELL_SCHEMA,
          "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
          "pipeline": f"git:{git_rev}", "min_app": PACKAGE_MIN_APP if pkg else MIN_APP, "files": files,
-         "total_size": sum(f["size"] for f in files), "attribution": ATTRIBUTION}
+         "total_size": sum(f["size"] for f in files), "attribution": ATTRIBUTION, "license": LICENSE}
     if pkg:
         m["kind"] = "package"
         m["zooms"] = [PACKAGE_Z, PACKAGE_MAXZOOM]

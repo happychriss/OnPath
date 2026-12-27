@@ -80,9 +80,10 @@ private val MAX_WIDTH = 600.dp
 private val EDGE = 20.dp
 
 /**
- * The very first screen (Chriss, his picture and words): the photo, what OnPath does in five rows, the light
- * green box with what it never asks for. Everything scrolls; „Los geht’s“ stays at the bottom at any font size. The photo
- * is the owner's own (© Christian Neuhaus) and gets the height the words leave over.
+ * The very first screen (Chriss, his picture and words): the photo, what OnPath does in five rows, then
+ * what it never asks for. The words stand as one block in the middle between the photo and „Los geht’s“ (Chriss
+ * 2026-12-27); where they do not fit they start under the photo and everything scrolls, the button stays at the bottom
+ * at any font size. The photo is the owner's own (© Christian Neuhaus) and gets the height the words leave over.
  */
 @Composable
 fun WelcomePage(onGo: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(OnPathColors.Paper)) {
@@ -93,22 +94,28 @@ fun WelcomePage(onGo: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().ba
     val overPhoto by remember(photoPx) { derivedStateOf { scroll.value < photoPx } }
     LightStatusIcons(overPhoto)
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(photo)) {
-                Image(painterResource(R.drawable.welcome_path), null, Modifier.fillMaxSize(), BiasAlignment(0f, 0.4f), ContentScale.Crop)
-                Wave(Modifier.align(Alignment.BottomCenter))
-            }
-            Column(Modifier.widthIn(max = MAX_WIDTH).padding(horizontal = EDGE)) {
-                Head()
-                benefits.forEachIndexed { i, b ->
-                    if (i > 0) HorizontalDivider(color = OnPathColors.Line)
-                    BenefitRow(b)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val room = (maxHeight - photo).coerceAtLeast(0.dp)
+            Column(Modifier.fillMaxWidth().verticalScroll(scroll)) {
+                Box(Modifier.fillMaxWidth().height(photo)) {
+                    Image(painterResource(R.drawable.welcome_path), null, Modifier.fillMaxSize(), BiasAlignment(0f, 0.4f), ContentScale.Crop)
+                    Wave(Modifier.align(Alignment.BottomCenter))
                 }
-                Promises()
+                Box(Modifier.fillMaxWidth().heightIn(min = room), contentAlignment = Alignment.Center) { Words() }
             }
         }
         GoButton(onGo)
     }
+}
+
+@Composable
+private fun Words() = Column(Modifier.widthIn(max = MAX_WIDTH).padding(horizontal = EDGE)) {
+    Head()
+    benefits.forEachIndexed { i, b ->
+        if (i > 0) HorizontalDivider(color = OnPathColors.Line)
+        BenefitRow(b)
+    }
+    Promises()
 }
 
 @Composable
@@ -137,16 +144,14 @@ private fun BenefitRow(b: Benefit) = Row(Modifier.fillMaxWidth().padding(vertica
     }
 }
 
-/** The light green box: what OnPath never asks for, and the line that stays in mind. */
+/** The line that stays in mind, and under it, quiet, what OnPath never asks for. No box (Chriss 2026-12-27). */
 @Composable
-private fun Promises() = Column(Modifier.padding(top = 6.dp, bottom = 4.dp).fillMaxWidth()
-    .background(OnPathColors.GreenBox, OnPathShapes.Card).padding(horizontal = 16.dp, vertical = 10.dp),
-    horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(str(Res.string.welcome_free), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-        color = OnPathColors.Ink, textAlign = TextAlign.Center)
-    Text(str(Res.string.welcome_no_account), style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted, textAlign = TextAlign.Center)
-    Text(str(Res.string.welcome_yours), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
-        color = OnPathColors.Green, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+private fun Promises() = Column(Modifier.padding(top = 24.dp, bottom = 8.dp).fillMaxWidth(),
+    Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
+    Text(str(Res.string.welcome_yours), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+        color = OnPathColors.Green, textAlign = TextAlign.Center)
+    Text(str(Res.string.welcome_free), style = MaterialTheme.typography.bodyLarge, color = OnPathColors.InkMuted, textAlign = TextAlign.Center)
+    Text(str(Res.string.welcome_no_account), style = MaterialTheme.typography.bodyLarge, color = OnPathColors.InkMuted, textAlign = TextAlign.Center)
 }
 
 @Composable

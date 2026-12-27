@@ -95,7 +95,8 @@ function comeIn(map: maplibregl.Map, look: Look, change: () => void) {
     pic.style.opacity = '0';
     timer = window.setTimeout(end, look.fadeMs + 50);
   };
-  // the page moves the map (room for the place's menu, nearer once the map is there): the picture goes along; a zoom fades it
+  // the page moves the map (room for the place's menu, nearer once the map is there): the picture goes along; it fades only when the map has come to rest
+  // below it (idle) – faded while the page still zoomed, it was gone before the detailed map was there
   let from = map.project(at);
   let zoom = map.getZoom(), turn = map.getBearing();
   let fading = false;
@@ -103,7 +104,7 @@ function comeIn(map: maplibregl.Map, look: Look, change: () => void) {
     const p = map.project(at), dz = map.getZoom() - zoom;
     pic.style.transformOrigin = `${from.x}px ${from.y}px`;
     pic.style.transform = `translate(${p.x - from.x}px, ${p.y - from.y}px) rotate(${turn - map.getBearing()}deg) scale(${2 ** dz})`;
-    if (Math.abs(dz) > 0.01 && !fading) fade();
+    if (!fading) { clearTimeout(timer); timer = window.setTimeout(fade, look.waitMs); }
   };
   // the picture can only be read while the map draws
   const draw = () => {

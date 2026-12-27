@@ -12,7 +12,7 @@ import { esc } from './html';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { PlanResult } from './engine/types';
-import { mountProfile, lineOf, pointAt, steepRuns, routedBetween, PROFILE_LINE, STEEP_COLOURS, type Line, type Profile, type ProfileView } from './profile';
+import { mountProfile, lineOf, pointAt, steepRuns, routedBetween, PROFILE_LINE, STEEP_COLOURS, type Line, type Profile, type ProfileMark, type ProfileView } from './profile';
 import { t } from './i18n';
 import { problem } from './diag';
 import { prefGet, prefSet } from './prefs';
@@ -104,6 +104,7 @@ export class RouteProfile {
     const p = plan?.profile ?? null;
     if (p === this.profile && plan) return;
     this.profile = p;
+    this.points = []; // the old plan's points are not this one's: [marks] brings the new ones
     this.line = plan && p ? lineOf(plan.legs) : { pts: [], cum: [] };
     this.lineListeners.forEach((f) => f());
     this.cursor(null);
@@ -136,13 +137,15 @@ export class RouteProfile {
       for (let i = 0; i < p.dist.length; i++) if (p.dist[i] >= r[0] - 1 && p.dist[i] <= r[1] + 1) idx.push(i);
       if (idx.length >= 2) {
         from = p.dist[idx[0]];
-        shown = { dist: idx.map((i) => p.dist[i] - from), ele: idx.map((i) => p.ele[i]), steep: idx.map((i) => p.steep[i] ?? 0) };
+        shown = { dist: idx.map((i) => p.dist[i] - from), ele: idx.map((i) => p.ele[i]), steep: idx.map((i) => p.steep[i] ?? 0), fill: p.fill && idx.map((i) => p.fill![i] ?? 0) };
       }
     }
     if (shown === p) this.sheetHost.removeAttribute('data-day'); else this.sheetHost.dataset.day = '1';
     const view = mountProfile(this.sheetHost, shown, (m) => this.cursor(m == null ? null : m + from, 'small'), undefined, big);
     // a day's own profile: the route's metres in, its own out; no shade (the whole profile is the day)
-    this.small = shown === p ? view : { show: (m) => view.show(m == null ? null : m - from), range: () => {} };
+    this.small = shown === p ? view : { show: (m) => view.show(m == null ? null : m - from), range: () => {},
+      marks: (l) => view.marks(l.map((k) => ({ ...k, m: k.m - from }))) };
+    this.small.marks(this.points);
     this.sheetHost.querySelector<HTMLButtonElement>('#profileBig')!.onclick = () => {
       if (!this.open) this.setHidden(false);
       this.setOpen(!this.open, false, true);
@@ -152,6 +155,10 @@ export class RouteProfile {
     plot.addEventListener('click', () => { if (!this.open) { this.setHidden(false); this.setOpen(true); } });
     this.bigButton();
   }
+
+  /** The plan's points on the route's line, for both profiles (main.ts drawPoints: with the markers on the map). */
+  marks(list: ProfileMark[]) { this.points = list; this.small?.marks(list); this.big?.marks(list); }
+  private points: ProfileMark[] = [];
 
   /** Only the range [r] metres in the sheet's small profile (an open day), or the whole route again (null). */
   dayProfile(r: [number, number] | null) {
@@ -210,6 +217,7 @@ export class RouteProfile {
       (r) => this.markSoon(r));
     this.panel.querySelector<HTMLElement>('.bpplot .profplot')!.title = t('web_profile_range_hint');
     this.big.range(this.marked);
+    this.big.marks(this.points);
     this.steepLine();
   }
 

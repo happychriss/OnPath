@@ -88,6 +88,20 @@ class CellTriggersTest {
         val again = t.pointSet(nearEdge, CellWhy.SEARCHED)!!
         assertEquals(first.cells, again.cells)
         assertEquals(meran, again.own)
+        // at a new map with a plan (Chriss 2026-12-27): the next small change of the route does not bring the stopped areas back;
+        // a point set there, „Laden“ at the route and the start of a tour do
+        val line = listOf(GeoPoint(46.67, 11.16), GeoPoint(46.68, 11.20))
+        fun stopped(): Pair<FakeCells, CellTriggers> {
+            val f = FakeCells(); val t = CellTriggers(f)
+            assertNotNull(t.routeComputed(line))
+            t.stopped(f.queued.keys.toList()); f.queued.clear(); f.requests.clear()
+            assertNull("the route computed again", t.routeComputed(line + GeoPoint(46.69, 11.21)))
+            assertTrue(f.requests.isEmpty())
+            return f to t
+        }
+        stopped().let { (f, t) -> assertNotNull("a point there", t.pointSet(middle)); assertTrue(meran in f.queued) }
+        stopped().let { (f, t) -> t.sayYes(line, null); assertNotNull("„Laden“", t.routeComputed(line)); assertTrue(meran in f.queued) }
+        stopped().let { (f, t) -> assertTrue("the tour starts", t.tourStarted(line).isNotEmpty()); assertTrue(meran in f.queued) }
     }
 
     @Test fun t1PointWithDetailedMapAsksNothing() {

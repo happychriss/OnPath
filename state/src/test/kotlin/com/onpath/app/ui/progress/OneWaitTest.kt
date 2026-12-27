@@ -219,7 +219,7 @@ class OneWaitTest {
         val w = OneWait()
         w.next(OneWait.In(map = building, day = 1), 0)
         val s = w.next(OneWait.In(map = building, day = 1), 1_000).window!!
-        assertEquals("Detailkarten für diese Gegend", s.title)
+        assertEquals("Neue Karte für diese Gegend", s.title)
         assertEquals("one text, no number in it (Fassung C)", MapLoadUi.BUILD_NEW_TEXT, s.note)
         assertEquals("the countdown at the bar's right end", "Etwa 10 Min.", s.barLabel)
         assertNull(s.line)
@@ -234,7 +234,7 @@ class OneWaitTest {
         // a plain route that needs maps (no other days): the new build window – its title, the one text, no rows, no line
         val one = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, null, regions = 1, asked = true, route = true, building = true)
         val p = OneWait().also { it.next(OneWait.In(map = one), 0) }.next(OneWait.In(map = one), 1_000).window!!
-        assertEquals("Detailkarten für diese Gegend", p.title)
+        assertEquals("Neue Karte für diese Gegend", p.title)
         assertEquals(MapLoadUi.BUILD_NEW_TEXT, p.note)
         assertEquals(emptyList<WaitStep>(), p.steps)
         assertEquals(null, p.line)
@@ -289,11 +289,10 @@ class OneWaitTest {
     }
 
     /**
-     * „Karte laden“ fills by the megabytes that are here, never by the time that passes (captain: a bar moved by time
-     * is a guess); the insert into the map store (12–27 s on the S10) measures nothing: the calm bar runs, the time left
-     * counts on, and „Karte laden“ gets its tick only when everything is joined.
+     * „Karte laden“ is the maps' one bar over building, loading and joining (Chriss 2026-12-27): it goes on through the insert into
+     * the map store (12–27 s on the S10), and „Karte laden“ gets its tick only when everything is joined.
      */
-    @Test fun theMapPieceFollowsTheMegabytesNeverTheTime() {
+    @Test fun theMapPieceIsTheMapsOneBar() {
         val w = OneWait()
         var now = 0L
         fun at(t: Long, percent: Int, got: Long, m: MapLoadUi = mapLoading): WaitWindowUi? {
@@ -302,14 +301,14 @@ class OneWaitTest {
             return win
         }
         val asked = at(4_000, 20, 0)!!
-        assertEquals("two pieces, the first runs, nothing measured", Triple(2, 0, -1f), Triple(asked.pieces, asked.piecesDone, asked.pieceFill))
-        assertEquals("40 of 100: 40 % of the first piece", 0.2f, at(5_000, 30, 40)!!.pieceFill, 1e-4f)
-        assertEquals("ten seconds without a byte: it stands", 0.2f, at(15_000, 55, 40)!!.pieceFill, 1e-4f)
-        assertEquals(0.4f, at(16_000, 60, 80)!!.pieceFill, 1e-4f)
+        assertEquals("two pieces, building fills the first", Triple(2, 0, 0.1f), Triple(asked.pieces, asked.piecesDone, asked.pieceFill))
+        assertEquals(0.15f, at(5_000, 30, 40)!!.pieceFill, 1e-4f)
+        assertEquals(0.3f, at(16_000, 60, 80)!!.pieceFill, 1e-4f)
+        assertEquals("never back", 0.3f, at(16_500, 50, 80)!!.pieceFill, 1e-4f)
         for (s in 0..27) {
             val win = at(17_000L + s * 1_000L, 60 + s, 100, mapJoining)!!
             assertEquals("second $s of the insert: no tick at „Karte laden“", WaitStepState.NOW, win.steps[0].state)
-            assertEquals("second $s: all bytes are here, the calm bar", 0 to -1f, win.piecesDone to win.pieceFill)
+            assertEquals("second $s: the bar goes on", (60 + s) / 200f, win.pieceFill, 1e-4f)
             assertEquals("the time left at the bar's right end", com.onpath.app.domain.TimeLeft.barLabel(30), win.barLabel)
         }
         val joined = w.next(OneWait.In(map = null, route = route(), day = 1), 45_000).window!!
@@ -363,7 +362,7 @@ class OneWaitTest {
         w.next(OneWait.In(map = built), 0)
         val s = w.next(OneWait.In(map = built), 1_000)
         assertEquals(OneWait.Content.MAP, s.content)
-        assertEquals("Detailkarten für diese Gegend", s.window!!.title)
+        assertEquals("Neue Karte für diese Gegend", s.window!!.title)
         assertEquals(MapLoadUi.BUILD_NEW_TEXT, s.window!!.note)
         // the app folds that text behind the question of the first map (owner); every other window stays as it is
         val folded = FirstMapWhy.folded(s.window!!)

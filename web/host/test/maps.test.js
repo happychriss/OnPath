@@ -93,7 +93,8 @@ test("a key the doorman refuses → not available (key-refused), never the doorm
 
 test("rate limits per IP and for all browsers; the doorman's 429 and Retry-After pass", async () => {
   const d = fakeDoorman();
-  const env = { MAP_KEY: KEY, DOORMAN: d.binding, MAPS_RATE: limiter(2), MAPS_RATE_ALL: limiter(3) };
+  const perIp = limiter(2), keys = [];
+  const env = { MAP_KEY: KEY, DOORMAN: d.binding, MAPS_RATE: { limit: (o) => { keys.push(o.key); return perIp.limit(o); } }, MAPS_RATE_ALL: limiter(3) };
   assert.equal((await handle(post({ cells: ["10-1-1"] }, "a"), env)).status, 200);
   assert.equal((await handle(post({ cells: ["10-1-1"] }, "a"), env)).status, 200);
   const third = await handle(post({ cells: ["10-1-1"] }, "a"), env);
@@ -101,6 +102,8 @@ test("rate limits per IP and for all browsers; the doorman's 429 and Retry-After
   assert.equal(third.headers.get("retry-after"), "60");
   assert.equal((await handle(post({ cells: ["10-1-1"] }, "b"), env)).status, 200); // another IP: its own limit
   assert.equal((await handle(post({ cells: ["10-1-1"] }, "c"), env)).status, 429); // all together: 3 per minute
+  assert.ok(keys.length === 5 && keys.every((k) => /^[0-9a-f]{32}$/.test(k)), String(keys)); // the limiter never gets the plain IP
+  assert.deepEqual([keys[0] === keys[1], keys[0] === keys[3]], [true, false]);
   const busy = fakeDoorman(() => Response.json({ error: "The map server is busy" }, { status: 429, headers: { "retry-after": "600" } }));
   const r = await handle(post({ cells: ["10-1-1"] }), { MAP_KEY: KEY, DOORMAN: busy.binding });
   assert.equal(r.status, 429);

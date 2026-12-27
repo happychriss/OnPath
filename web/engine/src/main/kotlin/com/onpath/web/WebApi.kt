@@ -787,7 +787,7 @@ object Engine {
 
     /**
      * The elevation profile JSON of the app's [ProfileData] (points with elevation, distance along the whole line) with
-     * its gradient classes ([ProfileData.steepness]): `{"dist":[…],"ele":[…],"up":[…],"steep":[…]}` (up = [ProfileData.climbAlong]), or `null` = not enough
+     * its gradient classes ([ProfileData.steepness]): `{"dist":[…],"ele":[…],"up":[…],"steep":[…],"fill":[…]}` (fill = the area's colour, [ProfileData.fillSteps]; up = [ProfileData.climbAlong]), or `null` = not enough
      * elevation (the app's "No elevation data").
      */
     internal fun StringBuilder.profileJson(d: com.onpath.app.routing.ProfileData?) {
@@ -795,7 +795,8 @@ object Engine {
         append("{\"dist\":").append(d.dist.joinToString(",", "[", "]") { num(it, 1) })
         append(",\"ele\":").append(d.ele.joinToString(",", "[", "]") { num(it, 1) })
         append(",\"up\":").append(d.climbAlong().joinToString(",", "[", "]") { num(it, 1) })
-        append(",\"steep\":").append(d.steepness().joinToString(",", "[", "]") { it.ordinal.toString() }).append('}')
+        append(",\"steep\":").append(d.steepness().joinToString(",", "[", "]") { it.ordinal.toString() })
+        append(",\"fill\":").append(d.fillSteps().joinToString(",", "[", "]") { it.ordinal.toString() }).append('}')
     }
 
     internal fun StringBuilder.pointsJson(pts: List<GeoPoint>) {
@@ -850,7 +851,7 @@ object Engine {
         return PlanPoints.rows(w, line) { n[it] }.joinToString(",", "[", "]") { r ->
             val noLeg = (if (r.loop) w.lastIndex else r.planIndex) in straightTo
             "{\"i\":" + r.planIndex + ",\"role\":" + str(r.role.name) + ",\"name\":" + str(r.name) +
-                ",\"legM\":" + (r.legM?.takeUnless { noLeg }?.let { num(it, 0) } ?: "null") + ",\"approx\":" + r.approx + ",\"loop\":" + r.loop +
+                ",\"legM\":" + (r.legM?.takeUnless { noLeg }?.let { num(it, 0) } ?: "null") + ",\"atM\":" + (r.atM?.let { num(it, 0) } ?: "null") + ",\"approx\":" + r.approx + ",\"loop\":" + r.loop +
                 // the row texts (the app's PointsSection, shared since 1d35cc5b – web review M15): the page only renders them
                 ",\"roleText\":" + (PlanPoints.roleText(r)?.let { str(it) } ?: "null") +
                 ",\"legText\":" + (PlanPoints.legText(r)?.takeUnless { noLeg }?.let { str(it) } ?: "null") + "}"

@@ -334,7 +334,8 @@ bbox touches).
 
 The app ships one small **world overview** so a place without downloaded data is never blank at low zoom
 (`docs/design/map-cells.md`). `tools/build_overview.sh [OUT_DIR]` builds two files into `OUT_DIR/overview/` (plus
-`OUT_DIR/SHA256SUMS`), without any OSM download:
+`OUT_DIR/SHA256SUMS` and `OUT_DIR/SOURCES.txt`: the state and checksum of the water polygons and Natural Earth), without
+any OSM extract – the coast is OpenStreetMap data all the same (water polygons, ODbL):
 
 | File | What | Built by |
 | --- | --- | --- |
@@ -385,7 +386,7 @@ background. PMTiles assets are stored uncompressed (`noCompress`): MapLibre's `A
 reads byte ranges with `AAsset_seek64`, which would otherwise inflate from the start for every tile.
 
 **Release builds** (`.github/workflows/release.yml`, step "Overview map"): the files live in a versioned folder in R2
-(`overview/<date>/`: `base.pmtiles`, `hillshade.pmtiles`, `SHA256SUMS`, uploaded by hand); the repository variable
+(`overview/<date>/`: `base.pmtiles`, `hillshade.pmtiles`, `SHA256SUMS`, `SOURCES.txt`, uploaded by hand); the repository variable
 `ONPATH_OVERVIEW_URL` (folder URL ending in `/`) points at it. The workflow downloads the three files, checks the
 hashes and sets `ONPATH_OVERVIEW_ASSETS`; without the variable the APK has no overview (warning in the run). A new
 overview = a new folder + a new variable value; old APKs are unaffected.

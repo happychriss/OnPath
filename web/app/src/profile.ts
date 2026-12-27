@@ -46,6 +46,21 @@ export function columnIndices(dist: number[], ele: number[], total: number, colu
 
 let gradIds = 0;
 
+/** A plan point on the profile: metres from its start, the map's sign and colour. */
+export interface ProfileMark { m: number; sign: string; colour: string }
+
+/** The height of the line at [m] metres as a share of the drawing from its top – the same scale as [drawing]. */
+function shareAt(p: Profile, m: number, H: number): number {
+  const { dist: d, ele } = p;
+  const lo = Math.min(...ele), hi = Math.max(...ele), range = Math.max(hi - lo, 20);
+  let i = 0;
+  while (i < d.length - 2 && d[i + 1] < m) i++;
+  const f = d[i + 1] > d[i] ? Math.min(1, Math.max(0, (m - d[i]) / (d[i + 1] - d[i]))) : 0;
+  const e = ele[i] + f * (ele[i + 1] - ele[i]);
+  return (H - ((e - lo + range * 0.08) / (hi - lo + range * 0.16)) * (H - TOP)) / H;
+}
+const TOP = 3;
+
 /**
  * The drawing, as the app's ElevationProfile: with [gradient] the area in the four steepness steps under a dark green
  * line, else the area in [colour] fading to nothing under a line in [colour].
@@ -55,7 +70,7 @@ function drawing(p: Profile, W: number, H: number, colour: string, gradient: boo
   const total = d[d.length - 1] || 1;
   const lo = Math.min(...ele), hi = Math.max(...ele);
   const range = Math.max(hi - lo, 20), minE = lo - range * 0.08, maxE = hi + range * 0.08;
-  const top = 3, bottom = H;
+  const top = TOP, bottom = H;
   const x = (m: number) => (m / total) * W, y = (e: number) => bottom - ((e - minE) / (maxE - minE)) * (bottom - top);
   const f = (v: number) => v.toFixed(1);
   const keep = columnIndices(d, ele, total, Math.max(1, Math.round(W)));
@@ -69,7 +84,7 @@ function drawing(p: Profile, W: number, H: number, colour: string, gradient: boo
       + `<path class="pfarea" d="${line} L${f(W)},${bottom} L0,${bottom} Z" fill="url(#${id})"/>${stroke(colour, 2)}`;
   }
   const areas = STEEP_COLOURS.map(() => '');
-  for (const r of fillRuns(keep, steep)) {
+  for (const r of fillRuns(keep, p.fill ?? steep)) {
     areas[Math.min(r.cls, areas.length - 1)] += `M${f(x(d[keep[r.from]]))},${bottom} L${keep.slice(r.from, r.to + 1).map(pt).join(' L')} L${f(x(d[keep[r.to]]))},${bottom} Z`;
   }
   // a hair of the same colour round each stretch: two steps meet without a light seam
@@ -127,6 +142,8 @@ export interface ProfileView {
   show(m: number | null): void;
   /** Shade the marked range [from, to] metres (or none). */
   range(r: [number, number] | null): void;
+  /** The plan's points on the line, small, as on the map (the app's profileMarks – Chriss 2026-12-27). */
+  marks(list: ProfileMark[]): void;
 }
 
 /**
@@ -135,7 +152,7 @@ export interface ProfileView {
  */
 export function mountProfile(host: HTMLElement, p: Profile, onCursor: (m: number | null) => void, size: { W: number; H: number } = { W: 300, H: 90 }, extra = '',
   onRange?: (r: [number, number] | null) => void): ProfileView {
-  if (p.dist.length < 2) { host.innerHTML = ''; return { show: () => {}, range: () => {} }; }
+  if (p.dist.length < 2) { host.innerHTML = ''; return { show: () => {}, range: () => {}, marks: () => {} }; }
   host.innerHTML = profileSvg(p, size.W, size.H, extra, '<div class="profrange" hidden></div><div class="profcursor" hidden></div><div class="proflabel" hidden></div>');
   const plot = host.querySelector<HTMLElement>('.profplot')!;
   const svg = plot.querySelector<SVGSVGElement>(':scope > svg')!;
@@ -205,7 +222,19 @@ export function mountProfile(host: HTMLElement, p: Profile, onCursor: (m: number
   svg.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !press) off(); });
   svg.addEventListener('pointerup', (e) => { end(e); if (e.pointerType !== 'mouse') off(); });
   svg.addEventListener('pointercancel', () => { if (press) { clearTimeout(press.timer); press = null; marking = false; svg.classList.remove('marking'); } off(); });
-  return { show: draw, range: paint };
+    const marks = (list: ProfileMark[]) => {
+    plot.querySelectorAll('.profmark').forEach((n) => n.remove());
+    for (const k of list) {
+      if (k.m < 0 || k.m > total + 1) continue;
+      const n = document.createElement('span');
+      n.className = 'profmark'; n.innerHTML = k.sign; n.setAttribute('aria-hidden', 'true');
+      n.style.background = k.colour;
+      n.style.left = `${(Math.min(1, k.m / total) * 100).toFixed(2)}%`;
+      n.style.top = `${(shareAt(p, k.m, size.H) * 100).toFixed(2)}%`;
+      line.before(n); // under the cursor and its label
+    }
+  };
+  return { show: draw, range: paint, marks };
 }
 
 /** Route vertices [lat, lon] with their distance along the whole line (the app's Geo.cumulative, haversine). */

@@ -16,3 +16,15 @@ fun MapCells.cancelPlace(areas: Set<CellId>, here: (CellId) -> Boolean): Set<Cel
     cancel(areas - stay)
     return stay
 }
+
+/**
+ * „Abbrechen“ at a new map while a plan is there (Chriss 2026-12-27): [areas] and everything still open of the plan's corridor and
+ * the open trip's days stop – never a map that is on the phone, nor what a browser tour needs. Returns the stopped areas; the plan
+ * stays, its route says „Offline: unvollständig“ with „Laden“.
+ */
+fun MapCells.cancelPlan(areas: Set<CellId>): Set<CellId> {
+    val all = areas + planCorridor.orEmpty() + tourCells
+    val stop = all.filterTo(HashSet()) { it !in browser.keep && state(it) !is CellState.Ready }
+    cancel(stop)
+    return stop
+}
