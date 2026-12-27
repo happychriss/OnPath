@@ -44,7 +44,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Next
 - [donald] **app: remove dead code of the cellular / long-route questions** (captain 2026-12-27): „Mobilfunk: Nur WLAN / Laden“ and „Route ist lang“ are no longer asked (askSlow = false, AppViewModel.kt:428) – prove it in the code first, then remove.
-- [donald] **„unter N MB“ more exact** (captain 2026-12-27): read the routing data's index before the question (~200 bytes per 5° file) instead of 20 MB per piece – Kazakhstan counted 80 MB, really 0.2 MB.
+- [donald] **„unter N MB“ more exact** (captain 2026-12-27), branch `fix/map-size-exact`: the server is asked for the sizes before the question (built areas, packages, routing index); only an area not built yet keeps the largest measured. Next idea, not built: the routing index tells a thin area – of 4754 built areas the 2037 whose routing part is under 4 MB were at most 16.5 MB, so „unter 20 MB“ instead of 60 there; the wait window and the sign must then say the same.
 - [donald] **locate button cuts a long distance** (captain 2026-12-27): „4133 km“ is cut off (picture pixel7-frage-neue-version.png).
 - [cloud] **own search, next index: alms, alps, bivouacs** (captain 2026-12-27, after release 0.18.25): huts trail Photon 61 % (named alm buildings, meadows, signposts, amenity=shelter, „Alpe“ = „Alm“); check whether the 12 hits lost to the 40-read cap (6 villages, 3 peaks) come back. Rule stays: no row −2, sum not lower.
 - [donald] **turn cue at a small jog: sign says „Links“, arrow nearly straight** (Pixel 7 2026-12-27, Lazagsteig, test-118796cf5): at a small offset in the way the text and the map arrow disagree; one rule for both (JogRule).

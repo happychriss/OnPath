@@ -244,8 +244,14 @@ class RoutingDataAutoTest {
         lateinit var l: RoutingDataLoader
         l = RoutingDataLoader(dir, Net(), { false }, launch = { it() }, store = store,
             download = { _, _, _, _ -> sizes += l.status!!.totalBytes; throw IllegalStateException("stop here") })
-        l.ensure(listOf(meran, "E10_N45.rd5:E10_N46"))
+        val both = listOf(meran, "E10_N45.rd5:E10_N46")
         val idx = com.onpath.app.routing.Rd5Parts.readIndex(server.file)!!
+        // a question before the load (captain 2026-12-27: „unter 165 MB“, 80 of it for 0.2 MB of routing data): the most it can be, then what the index says
+        assertEquals(com.onpath.app.ui.LoadAmount(0, unknownRest = 2 * RoutingTiles.MAX_BYTES), l.amount(both))
+        l.askSizes(both)
+        assertEquals(com.onpath.app.ui.LoadAmount(idx.size(6) + idx.size(1)), l.amount(both))
+        assertTrue("nothing loads for a question", sizes.isEmpty() && l.status == null)
+        l.ensure(both)
         assertEquals(listOf(idx.size(6) + idx.size(1)), sizes)
     }
 

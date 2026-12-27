@@ -229,7 +229,7 @@ fun MapScreen(
                 val m = if (k == null) null else withContext(Dispatchers.IO) { vm.mapData.overviewOnly(k[0], k[1], k[2], k[3]) }
                 viewMissing = m.orEmpty()
                 vm.mapData.viewWithoutDetail = m != null // a route computed while the view has no detailed map is waited for (modal)
-                value = m != null && OverviewHintRule.near(k!![4], stopped); viewAmount = if (m == null) null else withContext(Dispatchers.IO) { vm.mapData.areaAmount(OverviewHintRule.target(k, m)) }
+                value = m != null && OverviewHintRule.near(k!![4], stopped); viewAmount = null; if (value) viewAmount = vm.mapData.areaAmount(OverviewHintRule.target(k, m!!))
             }
         }
         val viewComing = rememberDerived(vm.cells.states, vm.cells.installed) { s, _ -> OverviewHintRule.coming(viewMissing, s) }.value || vm.mapData.hereChecking || vm.planRun.routing // a route brings its maps
