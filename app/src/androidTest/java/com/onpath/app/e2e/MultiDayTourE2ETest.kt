@@ -140,7 +140,7 @@ class MultiDayTourE2ETest : E2EBase() {
         val plan = com.onpath.app.plansync.RouteItems.planContent(com.onpath.app.sync.SyncItem("i", 1L, "web", kind = com.onpath.app.sync.SyncItem.PLAN,
             title = "E2E Browser", plan = code, overview = com.onpath.app.sync.PlanOverview.makeDays(code,
                 listOf(listOf(way(pts[0], pts[1]) + way(pts[1], pts[2]).drop(1)), listOf(way(pts[2], pts[3]) + way(pts[3], pts[4]).drop(1))))))!!
-        val t = DbTourStore(ctx, db) { com.onpath.app.time.Factors.ONE }.addPlan("E2E Browser", plan)
+        val t = DbTourStore(ctx, db) { com.onpath.app.time.Factors.ONE }.addPlan("E2E Browser", plan, System.currentTimeMillis())
         try {
             val stops = plan.stops.map { GeoPoint(it.lat, it.lon) }
             val leg = way(stops[0], stops[1], 300.0)
