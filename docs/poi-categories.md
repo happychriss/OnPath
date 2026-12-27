@@ -14,13 +14,13 @@ Named POIs win over unnamed ones of the same kind. Place and peak labels always 
 | --- | --- | --- | --- | --- |
 | `hut` | hut | Mountain hut / Schutzhütte | 1 | on |
 | `bivouac` | hut | Bivouac / Biwak | 1 | on |
+| `lift` | transport | Cable car / lift station | 1 | on |
 | `shelter` | hut | Shelter / Unterstand | 1 | on |
 | `restaurant` | food | Restaurant / Gasthaus | 1 | on |
 | `cafe` | food | Café | 1 | on |
 | `viewpoint` | sight | Viewpoint / Aussichtspunkt | 1 | on |
 | `spring` | water | Spring / Quelle | 1 | on |
 | `waterfall` | water | Waterfall / Wasserfall | 1 | on |
-| `lift` | transport | Cable car / lift station | 1 | on |
 | `castle` | sight | Castle / Burg | 1 | on |
 | `water` | water | Drinking water / Trinkwasser | 2 | on |
 | `bar` | food | Bar / Kneipe | 2 | on |
@@ -86,6 +86,8 @@ bivouac 21, cave 15.
   `poi-default`/`poi-default-small`. The app may reuse them, e.g. in the settings list, by reading the PNG
   regions from the JSON – or draw its own coloured circles with the `PoiGroup` colour.
 - Regenerate: `pip install cairosvg pillow && python3 tools/make_sprite.py` (then `python3 tools/make_style.py`).
+- Lists (search, favourites, place card, POI details; the planner's search and map content) draw the same pictograms from paths:
+  `python3 tools/make_kind_signs.py` writes `core/…/poi/KindSigns.kt` from `KINDS` + `tools/icons/`; run it with the sprite (`KindSignsTest`).
 - Icons: Maki + Temaki (CC0); see `assets/sprites/LICENSE-icons.txt`.
 
 ## Data change

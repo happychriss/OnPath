@@ -14,7 +14,6 @@ import com.android.resources.Density
 import com.onpath.app.domain.PlaceAddMenu
 import com.onpath.app.poi.Poi
 import com.onpath.app.poi.PoiDetails
-import com.onpath.app.poi.PoiSymbol
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -38,8 +37,6 @@ abstract class HoldHintShots(dpi: Int, font: Float, private val locale: Locale =
     @Before fun german() = Locale.setDefault(locale)
     @After fun back() = Locale.setDefault(before)
 
-    /** The glyph, not the sprite (loaded late, flaky in pictures). */
-    private val glyph = PoiSymbol(null, true)
     private val curry = Poi("n1", "fast_food", "Curry 73", 51.16, 6.94, openingHours = "Mo-Sa 11:00-21:00")
 
     /** (a) a tap at 40 % of the width, 40 % down; and one at the right edge (the pill stays inside the map). */
@@ -52,7 +49,7 @@ abstract class HoldHintShots(dpi: Int, font: Float, private val locale: Locale =
 
     private fun info(empty: Boolean, blocked: String? = null, menu: PlaceAddMenu.Menu? = null) = paparazzi.snapshot { OnPathTheme {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-            PoiDetails(curry, onClose = {}, symbol = glyph, actions = {
+            PoiDetails(curry, onClose = {}, actions = {
                 PoiMenu(curry, onAdd = {}, onGoogle = {}, emptyPlan = empty, fromMeBlocked = blocked, menu = menu,
                     favourite = false, onRoundTrip = if (empty) ({}) else null, rowsOnly = true, tintFirst = true)
             })

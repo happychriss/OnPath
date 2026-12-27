@@ -80,6 +80,8 @@ class OverviewMaker(
                 continue
             }
             try {
+                // an overview opened meanwhile at another size (page dots, a list of one): this one fits none, the next pass draws it at that size
+                if (pics.size(done = t.kind == TourKind.RECORDED) != Triple(w, h, pad)) { again = true; continue }
                 if (store(pics, t.uuid, key, shot)) {
                     checked[t.uuid] = sig
                     Problems.trace("routes", "Overview picture made in the background in ${System.currentTimeMillis() - t0} ms")
@@ -87,7 +89,8 @@ class OverviewMaker(
             } finally { shot.bitmap.recycle() }
             delay(pauseMs) // low priority: the app's own work goes first
         }
-        tidy(tours, wanted)
+        // the list as it is now: a tour saved during this pass is not a deleted one, the picture its overview just stored stays
+        latest.ifEmpty { tours }.let { tidy(it, OverviewRules.wanted(it)) } // never on an empty list: it would take every picture away
     }
 
     private fun tidy(tours: List<Tour>, wanted: List<Tour>) {
@@ -96,8 +99,9 @@ class OverviewMaker(
     }
 
     companion object {
-        /** Encodes [shot] and stores it for [key]; false = not stored (reported). Does not recycle the bitmap. */
-        fun store(pics: OverviewPictures, uuid: String, key: String, shot: RouteSnapshot.Shot): Boolean {
+        /** Encodes [shot] and stores it for [key] – kept as it is when the opened overview or the background stored the same one meanwhile; false = not stored (reported). Does not recycle the bitmap. */
+        @Synchronized fun store(pics: OverviewPictures, uuid: String, key: String, shot: RouteSnapshot.Shot): Boolean {
+            if (pics.meta(uuid)?.key == key) return true
             val bytes = try { ThumbMaker.encode(shot.bitmap) } catch (e: Exception) {
                 Problems.info("routes", "Overview picture not encoded – drawn again next time", e); return false
             }

@@ -57,6 +57,8 @@ class MapBackgroundState(
         counted.background(cells.states.value, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, routing = false)
     }
     fun clear() { areas = emptySet(); own = emptySet(); counted.ask(areas); open = false; routingAsked = false; routing = false }
+    /** „Abbrechen“ stopped [gone]: the others load on behind the sign. */
+    fun stopped(gone: Set<CellId>) { areas = areas - gone; if (areas.isEmpty()) clear() else { own = own - gone; counted.ask(areas); open = false } }
     /** The sign tapped in [where] (Plan / Navigate): the window opens. */
     fun tapped(where: String) { Problems.trace("cells", "Map sign tapped in $where: the loading window opens"); open = true }
     /** Plan ⇄ Navigate: a window tapped open in the other mode never pops up here (owner, Samsung). */

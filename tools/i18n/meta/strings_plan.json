@@ -1469,5 +1469,26 @@
     "priority": 1,
     "confidence": "unsicher",
     "max": 22
+  },
+  "plan_wait_maps": {
+    "area": "Route hints",
+    "context": "The other button of that box while the maps load: it closes, they load on, and Plan says when all are here (Chriss 2026-12-27, German exact; English a proposal)",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "max": 22
+  },
+  "plan_back_to_plan": {
+    "area": "Route hints",
+    "context": "The same button when nothing loads, e.g. without a network (Chriss 2026-12-27, German exact; English a proposal)",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "max": 22
+  },
+  "plan_maps_complete": {
+    "area": "Route hints",
+    "context": "Title of the window in Plan after „Auf Karten warten“: all maps of the route are here; buttons „Später“ and „Los geht’s“ (Chriss 2026-12-27, German exact; English a proposal)",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "max": 30
   }
 }

@@ -190,16 +190,19 @@ name = "SEGMENTS_RATE"
 namespace_id = "7325"
 simple = { limit = 300, period = 60 }
 
+# OnPath's own search (tools/search-trial, "Search production"): bound, so that its limit per device sees the visitor's address,
+# not the planner's. The service must exist before this ships: Cloudflare refuses a planner bound to a missing one.
+[[env.production.services]]
+binding = "SEARCH"
+service = "onpath-search-production"
+
 [[env.production.ratelimits]]
 name = "SEARCH_RATE"
 namespace_id = "7327"
 simple = { limit = 120, period = 60 }
 
 [env.production.vars]
-# OnPath's own search in production, the host name alone (set up only with the owner's word; until it answers the page says
-# that the online search is not answering). The app's address: PRODUCTION_URL in app search/OwnSearch.kt.
-# The service counts requests per device: it must be bound here as the service SEARCH (as DOORMAN above) once it exists, or
-# it sees every visitor of the planner as one device.
+# OnPath's own search in production; the app's address: PRODUCTION_URL in app search/OwnSearch.kt
 SEARCH_HOST = "search.onpath.earth"
 # "off" until the launch day (owner 2026-12-05) – "on" is the one switch for search engines (see env.test)
 INDEXING = "off"

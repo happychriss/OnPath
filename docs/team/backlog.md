@@ -43,7 +43,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [donald] **turn cue where a paved footway simply bends** (Chriss 2026-12-27, after the release): no cue at a clear right turn, the router knows no junction there; rule and counts → [detail](items/2026-12-27-turn-cue-at-a-footway-bend.md)
 - [donald] **app: remove dead code of the cellular / long-route questions** (captain 2026-12-27): „Mobilfunk: Nur WLAN / Laden“ and „Route ist lang“ are no longer asked (askSlow = false, AppViewModel.kt:428) – prove it in the code first, then remove.
 - [donald] **„unter N MB“ more exact** (captain 2026-12-27): read the routing data's index before the question (~200 bytes per 5° file) instead of 20 MB per piece – Kazakhstan counted 80 MB, really 0.2 MB.
 - [donald] **locate button cuts a long distance** (captain 2026-12-27): „4133 km“ is cut off (picture pixel7-frage-neue-version.png).
@@ -232,7 +231,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - flow 4 enters the same name twice („Suite München–Venedig“) – test only.
 - **opening a tour sets the user's own T level** → [detail](items/2026-12-24-opening-a-tour-sets-the-user-s-own-t-lev.md)
 - **NewcomerE2ETest red on slow CI emulators** → [detail](items/2026-12-24-newcomere2etest-red-on-slow-ci-emulators.md)
-- **OverviewSwipeE2ETest :79 again** → [detail](items/2026-12-24-overviewswipee2etest-79-again.md)
 - **E2E: „skipped“ shows as green** (emulator/first-map skipped on 17./19./22./23.12.) – show skipped as skipped.
 - **Product ideas for later releases** (features, wishes, tester ideas) live in `docs/ideas.md`; this list keeps technical and clean-up work only.
 - [ ] **[donald] A net for…** → [detail](items/2026-12-15-a-net-for-appsyncedroutinghost-tourchang.md)

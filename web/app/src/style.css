@@ -115,6 +115,7 @@ body[data-loadover="1"] #waitwin *, body[data-loadover="1"] #waitwin *::before, 
 .hit { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; border: none; background: none; padding: 8px 4px; border-radius: 10px; }
 .hit:hover { background: var(--surface2); }
 .glyph { flex: none; width: 36px; height: 36px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.glyph svg { width: 68%; height: 68%; } /* the pictogram's share of its disc, as on the map (the app's KindSign) */
 .pad { padding: 8px 4px; }
 /* the empty search's kept places (owner 2026-11-15, the app's SearchScreen compact sketch): ⌂ Zuhause, ★ FAVORITEN,
    ZULETZT GESUCHT – one-line rows ≥ 48 px: the sign 24, the name 16 medium, the grey part 14 beside it (cut first) */

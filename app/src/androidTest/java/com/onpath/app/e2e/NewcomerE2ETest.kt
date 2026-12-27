@@ -27,6 +27,7 @@ import com.onpath.strings.maps_first_offline
 import com.onpath.strings.maps_first_why_offline
 import com.onpath.strings.maps_first_ask_why
 import com.onpath.strings.maps_offline_text
+import com.onpath.strings.maps_btn_load
 import com.onpath.strings.maps_overview_load
 import com.onpath.strings.maps_sign_offline
 import com.onpath.strings.maps_to_background
@@ -212,8 +213,8 @@ class NewcomerE2ETest : E2EBase() {
         clickText(Txt.s(Res.string.common_cancel))
         assertTrue("„Abbrechen“ closes the first map's sheet", goneFresh(question, 15_000))
         val own = CellId.at(meran) ?: error("no map area at Meran")
-        val pill = By.textStartsWith(Txt.s(Res.string.maps_overview_load))
-        assertNotNull("after „Abbrechen“: „Detailkarte laden“ offers the map – ${state()}", findFresh(pill, 20_000))
+        val offer = By.text(Txt.s(Res.string.maps_overview_load))
+        assertNotNull("after „Abbrechen“: „Karte hier laden?“ offers the map – ${state()}", findFresh(offer, 20_000))
         n.pic("first-map-stopped")
 
         // the second start with a network: neither the sheet nor the map comes by itself, the offer stays
@@ -221,16 +222,17 @@ class NewcomerE2ETest : E2EBase() {
         n.network(true)
         hands.startActivity()
         n.closeGuide()
-        assertNotNull("second start: „Detailkarte laden“ still offers the map – ${state()}", findFresh(pill, 30_000))
+        assertNotNull("second start: „Karte hier laden?“ still offers the map – ${state()}", findFresh(offer, 30_000))
         pause(15_000, "proving nothing loads by itself after „Abbrechen“")
         if (findFresh(question, 1_000) != null) { n.pic("first-map-sheet-again"); fail("the first map's sheet came again at the second start – ${state()}") }
         assertTrue("after „Abbrechen“ the map loads by itself: ${n.ownState(own).label()}", n.ownState(own) == CellState.None)
         n.network(false)
 
         // the offer taken without a network: the window says it waits for it, „OK“ closes it
-        (findFresh(pill, 10_000) ?: error("the pill is gone – ${state()}")).click()
+        assertNotNull("the offer is gone – ${state()}", findFresh(offer, 10_000))
+        clickText(Txt.s(Res.string.maps_btn_load))
         val goOn = By.text(Txt.s(Res.string.maps_to_background))
-        if (findFresh(goOn, 60_000) == null) { n.pic("no-window-offline"); fail("„Detailkarte laden“ offline: no window – ${state()}") }
+        if (findFresh(goOn, 60_000) == null) { n.pic("no-window-offline"); fail("„Karte hier laden?“ offline: no window – ${state()}") }
         clickText(Txt.s(Res.string.maps_to_background))
         assertTrue("„OK“ closes the window", goneFresh(goOn, 15_000))
 

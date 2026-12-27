@@ -358,17 +358,10 @@
   },
   "maps_overview_load": {
     "area": "Map (Plan)",
-    "context": "Button at the top of the map, zoomed in where only the overview exists, when the size is not known: loads the detailed map for the map centre",
+    "context": "Question of the small box at the top of the map, zoomed in where only the overview exists; beside it how much it is (maps_bytes / maps_bytes_under), under it „Nicht jetzt“ (common_not_now) and „Laden“ (maps_btn_load): loads the map for the map centre",
     "priority": 1,
     "confidence": "sicher",
     "max": 25
-  },
-  "maps_overview_load_size": {
-    "area": "Map (Plan)",
-    "context": "The same button with the size, one line: loads the detailed map for the map centre. %1$s = how much it is („14 MB“, „unter 60 MB“; maps_bytes / maps_bytes_under)",
-    "priority": 1,
-    "confidence": "sicher",
-    "max": 34
   },
   "maps_update_loading": {
     "area": "Background downloads",

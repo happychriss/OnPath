@@ -321,18 +321,86 @@ class FlowBadDayE2ETest : SuiteFlow() {
     private fun gpsGoneBusBattery() {
         val tourId = runningTour()
         if (!walker.running) { val m = memo(); walker.at(GeoPoint(m.getProperty("lat").toDouble(), m.getProperty("lon").toDouble())); walker.start() }
+        // only the GPS gap (SUITE_GPS=gone, Chriss 2026-12-27: „Nur GPS-Verlust“): no bus, no battery
+        if (runnerArg("cfg_flow3.gps_only") == "yes") { gpsGone(tourId); remember(); return }
         // the battery runs down from here on, unplugged, as on a real day: the app's rule needs ≥ 30 min of tour and ≥ 3 %
         val drain = BatteryDrain(cfg("flow3.battery_start_pct").toInt(), cfgSeconds("flow3.battery_step_s") * 1000, cfg("flow3.battery_steps").toInt())
         try { gpsGoneBus(tourId); batteryLow(drain) } finally { drain.stop(); sh("dumpsys battery reset") }
     }
 
-    private fun gpsGoneBus(tourId: Long) {
-        // GPS gone: no fix for a while
+    private fun runnerArg(key: String): String? = InstrumentationRegistry.getArguments().getString(key)
+
+    /**
+     * GPS gone while walking on, longer than the app bridges (PointFilter.BRIDGE_MAX_MS), then back: the same tour goes on,
+     * the stored track keeps every point from before, goes on after it in a new piece – no line across the gap (R-07).
+     */
+    private fun gpsGone(tourId: Long) {
+        val since = android.os.SystemClock.elapsedRealtime()
         walker.silent = true
+        val before = db.loadSegments(tourId).flatten()
+        val lastBefore = before.last()
+        // walking on without a fix: the first one after the gap is far from the last one before it
+        walker.walk(ahead(GAP_WALK_M), WALK_STEP_M)
         val noGps = Txt.s(Res.string.nav_no_gps)
+        // the phone lies on the desk (the Pixel): the app's rule (NoGpsShow, owner) – lying still, a lost GPS says nothing
+        if (runnerArg("cfg_flow3.phone_still") == "yes") {
+            waitUntil("GPS lost, the phone lying still", cfgSeconds("flow3.gps_gone_s") * 1000, { "gpsStill ${RecordingService.state.value?.gpsStill} – ${state()}" }) {
+                RecordingService.state.value?.let { it.gpsLost && it.gpsStill } == true
+            }
+            pause(com.onpath.app.navigation.VoiceGuide.GPS_LOST_MS + 5_000, "past the short gap the warning would come on a moving phone")
+            if (findFresh(By.text(noGps), 300) != null) { shot("no-gps-while-still"); throw AssertionError("„$noGps“ shown although the phone lies still") }
+            if (RecordingService.state.value?.gpsLost != true) throw AssertionError("GPS not lost any more although no fix came – ${state()}")
+            Log.i(TAG, "flow3 GPS gone on a phone lying still: no warning, as the app's rule says")
+            shot("6-no-gps-still")
+        } else {
+            noGpsWarned(noGps)
+            shot("6-no-gps")
+        }
+        val gapMs = com.onpath.app.recording.PointFilter.BRIDGE_MAX_MS + 30_000
+        waitUntil("the gap longer than the app bridges", gapMs + 30_000) { walker.done() && android.os.SystemClock.elapsedRealtime() - since > gapMs }
+        if (db.loadSegments(tourId).sumOf { it.size } != before.size) throw AssertionError("points stored although no fix came")
+        walker.silent = false
+        waitUntil("GPS back", 60_000) { RecordingService.state.value?.gpsLost == false }
+        if (RecordingService.state.value?.tourId != tourId) throw AssertionError("GPS back: the recording is not the same tour")
+        walker.walk(ahead(GAP_WALK_M / 2), WALK_STEP_M)
+        waitUntil("walked on after the gap", walker.limitMs(), { "walker at ${walker.pos} – ${state()}" }) { walker.done() }
+        memo { it["gapLastMs"] = lastBefore.timeMs.toString(); it["gapPoints"] = before.size.toString(); it["gapSum"] = before.hashCode().toString() }
+        trackAcrossTheGap(tourId, "while recording")
+    }
+
+    /** The route's next [m] metres from where the walker stands. */
+    private fun ahead(m: Double): List<GeoPoint> = nav()!!.line.let { l ->
+        val c = Geo.cumulative(l); val a = c[l.indices.minByOrNull { Geo.distance(l[it], walker.pos) } ?: 0]
+        l.filterIndexed { i, _ -> c[i] > a && c[i] <= a + m }
+    }
+
+    /** The stored track ([at]) around the lost GPS of [gpsGone]: all points before it as they were, points after it, two pieces. */
+    private fun trackAcrossTheGap(tourId: Long, at: String) {
+        val m = memo(); val lastMs = m.getProperty("gapLastMs")?.toLong() ?: return
+        val pieces = db.loadSegments(tourId); val all = pieces.flatten()
+        val n = m.getProperty("gapPoints").toInt()
+        if (all.size < n || all.take(n).hashCode().toString() != m.getProperty("gapSum")) throw AssertionError("$at: the track before the lost GPS changed ($n points then, ${all.size} in all now)")
+        val after = all.drop(n)
+        if (after.size < 5) throw AssertionError("$at: only ${after.size} points after the GPS came back")
+        val jump = Geo.distance(all[n - 1].lat, all[n - 1].lon, after[0].lat, after[0].lon)
+        val whole = pieces.firstOrNull { p -> p.any { (it.timeMs ?: 0) <= lastMs } && p.any { (it.timeMs ?: 0) > lastMs } }
+        Log.i(TAG, "flow3 track across the lost GPS, $at: ${pieces.map { it.size }} points per piece, $n before, ${after.size} after, gap ${(after[0].timeMs!! - lastMs) / 1000} s and ${jump.toInt()} m, joined ${whole != null}")
+        if (whole != null) throw AssertionError("$at: one piece runs across the lost GPS – a straight line of ${jump.toInt()} m")
+        if (jump < GAP_WALK_M / 3) throw AssertionError("$at: the gap is only ${jump.toInt()} m wide – the check says nothing")
+        for (p in pieces) for ((a, b) in p.zipWithNext()) Geo.distance(a.lat, a.lon, b.lat, b.lon).let {
+            if (it > GAP_WALK_M / 3) throw AssertionError("$at: a straight line of ${it.toInt()} m inside a piece")
+        }
+    }
+
+    private fun noGpsWarned(noGps: String) =
         waitUntil("„$noGps“ while no fix comes", cfgSeconds("flow3.gps_gone_s") * 1000, { shot("no-gps-not-shown"); state() }) {
             RecordingService.state.value?.gpsLost == true && (findFresh(By.text(noGps), 300) != null || findFresh(By.desc(Pattern.compile(".*" + Pattern.quote(noGps) + ".*")), 300) != null)
         }
+
+    private fun gpsGoneBus(tourId: Long) {
+        // GPS gone: no fix for a while
+        walker.silent = true
+        noGpsWarned(Txt.s(Res.string.nav_no_gps))
         shot("6-no-gps")
         screenStaysOn("„No GPS“")
         walker.silent = false
@@ -428,10 +496,11 @@ class FlowBadDayE2ETest : SuiteFlow() {
         pause(com.onpath.app.domain.tour.EndSheetGuard.GUARD_MS, "the box ignores a press in its first half second")
         clickText(Txt.s(Res.string.nav_end_tour))
         // the bus ride offered as a summary (C12) – only after the GPS/bus step, which runs on request (SUITE_GPS=1, Chriss 2026-12-11)
-        if (androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("cfg_flow3.bus_ridden") == "no") {
+        if (runnerArg("cfg_flow3.bus_ridden") == "no") {
             waitUntil("the tour saved", 30_000) { RecordingService.state.value == null && db.getTour(tourId)?.state == "done" }
             findFresh(By.text(Txt.s(Res.string.routes_track_saved)), 10_000) ?: throw AssertionError("„${Txt.s(Res.string.routes_track_saved)}“ not shown – ${seenTexts()}")
             shot("11-saved")
+            if (runnerArg("cfg_flow3.gps_only") == "yes") trackAcrossTheGap(tourId, "saved")
             walker.stopAll()
             pause(3_000, "the end of the tour settles in the database")
             memo { it["savedTour"] = tourId.toString(); it["savedUuid"] = db.getTour(tourId)!!.uuid }
@@ -824,6 +893,8 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val PROVIDERS = listOf("gps", "network")
         /** A walker: 1.5 m per half second (10.8 km/h – quick, but below the 12 km/h of a ride, RideDetector). */
         const val WALK_STEP_M = 1.5
+        /** Walked while the GPS is gone (m). */
+        const val GAP_WALK_M = 300.0
         /** The bus: 6 m per half second (43 km/h). */
         const val BUS_STEP_M = 6.0
     }
