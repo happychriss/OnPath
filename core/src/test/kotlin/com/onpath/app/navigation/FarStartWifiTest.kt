@@ -36,7 +36,10 @@ class FarStartWifiTest {
         assertNull(hint.shown(1, s.copy(session = s.session!!.copy(reached = true)), null, null))
         assertNull("stays gone", hint.shown(1, s, null, null))
         hint.shown(1, s, at, wifi(80)); assertNull(hint.shown(1, s, pt(-20_000.0, 0.0), null))
-        hint.shown(1, s, at, wifi(80)); assertNull(hint.shown(1, s.copy(session = s.session!!.copy(token = 99)), null, null))
+        // the same tour's route read again (a new token, Chriss' phone 12:09: GPS lost, lying still): it stands; one that starts here: gone
+        fun again(x: Double) = s.copy(session = NavSession.start(NavKind.PLAN, "t", Activity.HIKE, 2, line(x to 0.0, x + 2_700.0 to 0.0), emptyList()).copy(token = 99))
+        hint.shown(1, s, at, wifi(80)); assertEquals(first, hint.shown(1, again(0.0), null, null))
+        assertNull(hint.shown(1, again(-476_000.0), null, null))
         hint.shown(1, s, at, wifi(80)); hint.shown(null, null, null, null); assertNull(hint.shown(2, s, null, null))
     }
 
