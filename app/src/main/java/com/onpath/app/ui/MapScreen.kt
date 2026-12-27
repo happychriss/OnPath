@@ -651,11 +651,11 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
     LaunchedEffect(c, routeAhead, nav?.shownAlongM, location) { c.setRouteHeading(routeAhead) }
     // turn round: the U-turn sign where the way back starts
     LaunchedEffect(c, nav?.uTurnAt) { c.setUTurn(nav?.uTurnAt) }
-    LaunchedEffect(c, (nav?.prompt as? com.onpath.app.navigation.NavPrompt.Question)?.id) {
-        c.setNavProposal((nav?.prompt as? com.onpath.app.navigation.NavPrompt.Question)?.line)
-    }
-    LaunchedEffect(c, nav?.toRoute?.target, nav?.prompt?.javaClass, location) {
-        val guide = nav?.toRoute?.takeIf { nav.prompt != null && nav.prompt !is com.onpath.app.navigation.NavPrompt.Question }
+    val asked = com.onpath.app.navigation.OffRouteSteps.onMap(nav?.prompt, vm.tourSession.mode == AppMode.NAVIGATE, rec?.paused == true)
+    val proposal = asked as? com.onpath.app.navigation.NavPrompt.Question
+    LaunchedEffect(c, proposal?.id) { c.setNavProposal(proposal?.line) }
+    LaunchedEffect(c, nav?.toRoute?.target, asked?.javaClass, location) {
+        val guide = nav?.toRoute?.takeIf { asked != null && proposal == null }
         c.setNavGuide(location?.let { com.onpath.app.routing.GeoPoint(it.latitude, it.longitude) }, guide?.target)
     }
     // no service after a reboot: the interrupted tour's track behind its question (Continue · Delete · Save)

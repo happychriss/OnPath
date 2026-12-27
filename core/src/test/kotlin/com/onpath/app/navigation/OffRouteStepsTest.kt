@@ -31,6 +31,9 @@ class OffRouteStepsTest {
         assertTrue(OffRouteSteps.card(q))
         assertTrue(OffRouteSteps.question(q))
         assertFalse(OffRouteSteps.cardState(q))
+        // its dashed line goes with it: not while stopped, not in Plan; back with the box after „Weiter“ (Chriss 2026-12-27)
+        assertEquals(listOf(q, null, null, null), listOf(true to false, true to true, false to false, false to true)
+            .map { (navigating, paused) -> OffRouteSteps.onMap(q, navigating, paused) })
     }
 
     @Test fun noWayOrKeptOnlyTheCardWithItsState() {

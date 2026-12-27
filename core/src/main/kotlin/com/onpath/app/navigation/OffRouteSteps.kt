@@ -20,4 +20,10 @@ object OffRouteSteps {
 
     /** The card's small state line ("Kein Rückweg gefunden", "Du folgst der ursprünglichen Route") – only when no box says it. */
     fun cardState(p: NavPrompt?): Boolean = card(p) && !question(p)
+
+    /**
+     * What the map may draw for [p] – the dashed new route, the red guide to the route: only while Navigate shows its box or
+     * card, never in Plan or while stopped („Pause heißt Ruhe“). Both come back together when [p] still holds.
+     */
+    fun onMap(p: NavPrompt?, navigating: Boolean, paused: Boolean): NavPrompt? = p?.takeIf { navigating && !paused }
 }
