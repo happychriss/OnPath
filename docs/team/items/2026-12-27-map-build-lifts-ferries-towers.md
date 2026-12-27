@@ -50,7 +50,8 @@ drawn, the search finds a landing by its name and calls it „Ferry“. No error
 2. **Test with a few areas** (one with via ferratas, one with a ferry): app 0.18.24, the new app, the planner of today.
 3. **Online, package by package:** `tools/dev/upload_maps_to_production.py ~/onpath-cells-work/pois-all/store --update-places
    --journal … --cells <package>/cells.txt` (dry run first). An area rebuilt on the server meanwhile is left alone. Back:
-   `--rollback <journal>`, all or single areas; the old version's folder stays.
+   `--rollback <journal>`, all or single areas; the old version's folder stays. First on TEST: the same with `--target test`,
+   the TEST credentials and a journal of its own – only areas that are there („OnPath Test“ reads that server).
 
 ## The map job on the production server needs this code before 2026-12-31 (prepared, NOT done – Chriss' own word)
 
@@ -63,4 +64,8 @@ by the server's job. With today's job the new places are gone from it. From that
   everything on `main` under `tools/cloud/`, `tools/cells/`, `tools/*.py` since then, not only the places.
 - **Before:** the same commit runs on TEST (automatic on `main`); there one area is refreshed and its `pois.geojson` has the new kinds.
 - **Check after:** `/v1/health`; one stale area asked for on production: built, `pipeline` = the new commit, new kinds in it.
-- **Way back:** the same workflow on the commit of the last production deploy; areas built meanwhile stay readable for every app.
+- **Way back:** the environment „production“ takes only `main`, so an older commit cannot be deployed directly. Within 30 days
+  „Re-run all jobs“ of the last production run (12-12, run 49027678701, possible until about 2027-01-11); later a revert on
+  `main` and a new run. Both need Chriss' approval on GitHub again. Areas built meanwhile stay readable for every app.
+- **Read 2026-12-27 against d6a2f3860:** what changes is `extract_pois.py` and the licence entry in the manifest; the places-only mode is
+  off without its environment variables. Worker, database and schema numbers: comments only, so no area is rebuilt because of it.

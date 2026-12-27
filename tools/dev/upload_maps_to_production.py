@@ -21,6 +21,11 @@ rebuilt meanwhile is listed as "changed" and left alone. The kept files are copi
 old version's folder is never touched (the doorman's cleanup keeps the current and the previous version), so a rollback
 only points current.json back – and only where it still shows the version of the journal.
 
+    … --target test …                                                # the same two on the TEST bucket, tried there first
+
+--target test (only with --update-places / --rollback) needs the TEST credentials (R2_BUCKET=onpath-maps-test in them) and
+no confirm flag; without it the target is production and --write needs the flag. Each target has its own journal.
+
 Credentials (environment or --env-file, never printed): R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
 R2_JURISDICTION (default eu) – a token with Object Read & Write on onpath-maps-production only. Standard library only.
 """
@@ -35,7 +40,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cloud"))
 import r2  # noqa: E402
-from copy_maps_to_production import CONFIRM_FLAG, ROOT, TARGET_BUCKET, VERSION_RE, load_env_file  # noqa: E402
+from copy_maps_to_production import CONFIRM_FLAG, ROOT, SOURCE_BUCKET, TARGET_BUCKET, VERSION_RE, load_env_file  # noqa: E402
 
 IMMUTABLE = "public, max-age=31536000, immutable"
 
@@ -225,6 +230,14 @@ def run(dst, root, write, log=print, workers=8):
     return 1 if errors else 0
 
 
+def target_bucket(target, env):
+    """The bucket of [target]; raises when the credentials are not for it. TEST credentials must name their bucket."""
+    bucket = {"production": TARGET_BUCKET, "test": SOURCE_BUCKET}[target]
+    if env.get("R2_BUCKET", TARGET_BUCKET) != bucket:
+        raise ValueError(f"these credentials are for {env.get('R2_BUCKET', TARGET_BUCKET)}, not {bucket}")
+    return bucket
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("dir", nargs="?")
@@ -232,12 +245,15 @@ def main():
     p.add_argument("--journal", help="--update-places: one JSON line per published area is added here")
     p.add_argument("--rollback", metavar="JOURNAL")
     p.add_argument("--cells", help="only the areas (10-x-y) of this file")
+    p.add_argument("--target", choices=["test", "production"], default="production")
     p.add_argument("--env-file")
     p.add_argument("--write", action="store_true")
     p.add_argument(CONFIRM_FLAG, dest="confirmed", action="store_true")
     a = p.parse_args()
-    if a.write and not a.confirmed:
+    if a.write and not a.confirmed and a.target == "production":
         p.error(f"--write needs {CONFIRM_FLAG}")
+    if a.target == "test" and (a.confirmed or not (a.update_places or a.rollback)):
+        p.error(f"--target test: only with --update-places or --rollback, and never with {CONFIRM_FLAG}")
     if bool(a.dir) == bool(a.rollback):
         p.error("DIR or --rollback JOURNAL")
     if a.update_places and a.write and not a.journal:
@@ -247,9 +263,12 @@ def main():
     env = dict(os.environ)
     if a.env_file:
         load_env_file(a.env_file, env)
-    if env.get("R2_BUCKET", TARGET_BUCKET) != TARGET_BUCKET:
-        p.error(f"these credentials are for {env['R2_BUCKET']}, not {TARGET_BUCKET}")
-    dst = r2.R2Store(r2.endpoint_from_env(env), TARGET_BUCKET, env["R2_ACCESS_KEY_ID"], env["R2_SECRET_ACCESS_KEY"])
+    try:
+        bucket = target_bucket(a.target, env)
+    except ValueError as e:
+        p.error(str(e))
+    print(f"target: {bucket}")
+    dst = r2.R2Store(r2.endpoint_from_env(env), bucket, env["R2_ACCESS_KEY_ID"], env["R2_SECRET_ACCESS_KEY"])
     only = {ln.strip() for ln in open(a.cells) if ln.strip()} if a.cells else None
     if a.rollback:
         lines = {}

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -139,6 +140,20 @@ class UpdatePlacesTest(unittest.TestCase):
     def test_only_the_published_manifest_here_is_not_built_yet(self):
         os.remove(os.path.join(self.src, self.P, "v2/pois.geojson"))
         self.assertEqual("unbuilt", self.update())
+
+    def test_the_target_is_the_one_the_credentials_name(self):
+        self.assertEqual(up.target_bucket("production", {}), "onpath-maps-production")
+        self.assertEqual(up.target_bucket("test", {"R2_BUCKET": "onpath-maps-test"}), "onpath-maps-test")
+        for target, env in [("production", {"R2_BUCKET": "onpath-maps-test"}), ("test", {}), ("test", {"R2_BUCKET": "onpath-maps-production"})]:
+            with self.assertRaises(ValueError):
+                up.target_bucket(target, env)
+
+    def test_writing_to_production_still_needs_the_flag_and_test_refuses_it(self):
+        tool = up.__file__
+        for args in (["d", "--update-places", "--journal", "j", "--write"], ["d", "--target", "test"],
+                     ["d", "--target", "test", "--update-places", "--journal", "j", "--write", up.CONFIRM_FLAG]):
+            r = subprocess.run([sys.executable, tool, *args], capture_output=True, text=True, env={"PATH": os.environ["PATH"]})
+            self.assertEqual(r.returncode, 2, r.stderr)
 
 
 if __name__ == "__main__":
