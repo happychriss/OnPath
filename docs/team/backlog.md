@@ -30,6 +30,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **a hook over to the path beside it is one turn** (captain 2026-12-27, core feature), branch `fix/turn-cue-spur`: core JogRule.kt + JogRuleTest; no merge before the captain's go.
 - [donald] **a lost map frame is drawn again** (captain 2026-12-26, std::bad_alloc), branch `fix/lost-map-frame` (on top of test/newcomer-on-a-real-phone): LostFrames.kt (new), MapHost, E2EBase, FirstMapDownloadE2ETest, NewcomerSteps, NewcomerE2ETest – since 2026-12-26
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **search note only with the own search** (captain 2026-12-26, after train 16): branch `fix/search-note-own-only`: SearchSession, OnlineSearch, OwnSearch, strings_search; at a large font the note's text scrolls and OK stays in sight (MessageCard scrollText, SearchScreen). Parity: app only (reason 1, the note is for the own search, which only the app has; font scale is Android) – since 2026-12-26
