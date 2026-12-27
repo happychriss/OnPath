@@ -90,7 +90,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.draw.rotate
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
-import com.onpath.app.routing.TurnDetector
 import com.onpath.app.routing.TurnKind
 import com.onpath.app.domain.tour.MinuteClock
 import com.onpath.app.domain.tour.NextStop
@@ -975,21 +974,22 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         }
     }
     // a provisional position far from the line: "not on route" (calm), never a "to go" from the line's nearest point
-    val provOff = prov != null && remaining != null && !com.onpath.app.navigation.Provisional.onRoute(remaining.offM, prov)
+    val provOff = prov != null && remaining != null && !com.onpath.app.navigation.Provisional.onRoute(remaining.offM, prov,
+        com.onpath.app.navigation.OffRouteDetector.offRouteFor(vm.settingsSlice.settings.offRouteM.toDouble(), hike))
+    // the card's turn, roundabout, "straight on" and next stop: only on the route (Chriss 2026-12-27: a roundabout „in 100 m“, 9313 km away)
+    val turnFrom = remaining?.takeIf { !provOff && turnShown(it.offM, rec?.offRouteAlert == true) }
     // the arrival is checked in the recording service (also with the phone in the pocket) – RecState.arrived
-    val next = remember(turns, remaining, rec?.offRouteAlert, provOff) {
-        if (provOff) null else nextTurnHint(turns, total, remaining?.distanceM, remaining?.offM, rec?.offRouteAlert == true)
+    val next = remember(turns, turnFrom) {
+        nextTurnHint(turns, total, turnFrom?.distanceM, turnFrom?.offM, offRouteAlert = false)
     }
     // a roundabout from the router's instructions wins over the drawn arrow when it comes first
     val cues = remember { com.onpath.app.navigation.JunctionCues() }
-    val roundabout = remember(line, remaining, nav?.version, rec?.offRouteAlert) {
-        if (line == null || remaining == null || rec?.offRouteAlert == true) null
-        else cues.roundabout(line, nav?.version ?: 0, (total - remaining.distanceM).coerceAtLeast(0.0))
-    }?.let { it.exit to it.distanceM }
-    val roundaboutAngle = remember(line, remaining, nav?.version) {
-        if (line == null || remaining == null) null
-        else cues.roundabout(line, nav?.version ?: 0, (total - remaining.distanceM).coerceAtLeast(0.0))?.angle
+    val ahead = remember(line, turnFrom, nav?.version) {
+        if (line == null || turnFrom == null) null
+        else cues.roundabout(line, nav?.version ?: 0, (total - turnFrom.distanceM).coerceAtLeast(0.0))
     }
+    val roundabout = ahead?.let { it.exit to it.distanceM }
+    val roundaboutAngle = ahead?.angle
     // the map shows the arrow on the route – not while the card says "Roundabout" (it would say left / right there)
     val shownTurn = next?.first?.takeIf { turnHint(next.first.kind to next.second, roundabout)?.roundabout == null }
     LaunchedEffect(line, shownTurn) { vm.navTurn = shownTurn?.let { t -> line?.let { com.onpath.app.map.TurnArrow.of(it, t) } } }
@@ -1006,8 +1006,10 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
     val notOnRoute = if (prov != null) line != null && (remaining == null || provOff)
         else nav != null && (remaining == null || tt?.state == com.onpath.app.time.EstimateState.NOT_ON_ROUTE)
     // never on the route yet: the card counts from the START like the far-start box (its number while it shows)
+    val known = here.takeIf { location != null && com.onpath.app.navigation.Provisional.known(location.hasAccuracy(), location.accuracy) }
+    val prompt = vm.tourFollow.farHint.shown(rec?.tourId, rec?.nav, known, prov)
     val startM = nav?.session?.takeIf { !it.reached }?.let { s ->
-        (nav.prompt as? com.onpath.app.navigation.NavPrompt.FarStart)?.distanceM
+        (prompt as? com.onpath.app.navigation.NavPrompt.FarStart)?.distanceM
             ?: s.original.firstOrNull()?.let { st -> here?.let { com.onpath.app.data.Geo.distance(it, st) } }
     }
     val ui = NavUi(
@@ -1037,7 +1039,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         quietGps = rec?.gpsQuiet == true,
         stillGps = rec?.gpsStill == true,
         offRoute = rec?.nav?.let { n ->
-            (n.prompt ?: com.onpath.app.navigation.FarLead.onProvisional(n, here, prov))?.let { p -> OffRouteUi(p, n.toRoute, n.toRoute?.let { (it.bearingDeg - mapBearing()).toFloat() }) }
+            prompt?.let { p -> OffRouteUi(p, n.toRoute, n.toRoute?.let { (it.bearingDeg - mapBearing()).toFloat() }) }
         },
         // a new route that starts behind: "Umdrehen" first (owner: after a re-route one saw nothing and did
         // not know where to go) – until the Navigator clears the U sign (walked the new way)
@@ -1050,7 +1052,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
                 }
             }
             // no turn near: the card stays, "↑ Geradeaus" to the next turn / the goal – nothing jumps (owner)
-            ?: remaining?.takeIf { !provOff && rec?.offRouteAlert != true && (it.offM ?: 0.0) <= TURN_HIDE_OFF_M }?.let { r ->
+            ?: turnFrom?.let { r ->
                 val along = (total - r.distanceM).coerceAtLeast(0.0)
                 val to = turns.firstOrNull { it.distanceFromStart > along + 5.0 }?.distanceFromStart ?: total
                 TurnHint(TurnKind.SLIGHT_RIGHT, (to - along).coerceAtLeast(0.0), straight = true)
@@ -1094,7 +1096,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         // until the tour's first GPS fix (provisional Wi-Fi / fused position, amber line) always the full map
         attention = SmartScreen.needsUser(paused = rec?.paused == true, gpsLost = rec?.gpsLost == true && rec.gpsStill != true,
             hadGpsFix = rec?.hadGpsFix == true, provisional = prov != null, offRouteAlert = rec?.offRouteAlert == true,
-            prompt = nav?.prompt != null, notOnRoute = notOnRoute, noFix = location == null, notFollowing = !vm.map.followMe,
+            prompt = prompt != null, notOnRoute = notOnRoute, noFix = location == null, notFollowing = !vm.map.followMe,
             dialog = vm.restBlocked()),
         target = restTarget, fix = location)
     val rest = restWanted && restTarget != null
@@ -1149,28 +1151,6 @@ internal fun paceNote(f: com.onpath.app.time.Factors): String? {
 
 /** A learned time factor this far from 1 is "clearly different" (paceNote). */
 internal const val PACE_CLEAR = 0.15
-
-/** Off the line by more than this: no turn hint (the off-route chip / warning takes over). */
-internal const val TURN_HIDE_OFF_M = 40.0
-
-/** The hint shown: the next roundabout when it comes before the next drawn turn (+ [ROUNDABOUT_SLACK_M]), else the turn. */
-internal fun turnHint(turn: Pair<TurnKind, Double>?, roundabout: Pair<Int, Double>?): TurnHint? = when {
-    roundabout != null && (turn == null || roundabout.second <= turn.second + ROUNDABOUT_SLACK_M) ->
-        TurnHint(turn?.first ?: TurnKind.RIGHT, roundabout.second, roundabout = roundabout.first)
-    turn != null -> TurnHint(turn.first, turn.second)
-    else -> null
-}
-
-/** A roundabout this little after the drawn turn is the same place (its entry bend). */
-internal const val ROUNDABOUT_SLACK_M = 40.0
-
-/** The next turn ahead and its distance, or null (no line, no fix, off route, or > 500 m away). */
-internal fun nextTurnHint(
-    turns: List<com.onpath.app.routing.Turn>, totalM: Double, remainingM: Double?, offM: Double?, offRouteAlert: Boolean,
-): Pair<com.onpath.app.routing.Turn, Double>? {
-    if (turns.isEmpty() || remainingM == null || offRouteAlert || (offM ?: 0.0) > TURN_HIDE_OFF_M) return null
-    return TurnDetector.nextTurn(turns, (totalM - remainingM).coerceAtLeast(0.0))
-}
 
 /**
  * Shows [content] for a non-null [value] with a short expand + fade (≈220 ms, ease-out) and lets it leave the same
