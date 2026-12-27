@@ -316,8 +316,7 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
 
     /**
      * During the tour: every map area under the followed route is on the phone – joined ([CellState.Ready] / installed) or
-     * downloaded and waiting for the tour's end ([CellState.Downloaded]: the app joins maps loaded during a tour only after
-     * it, so [routeMapsMissing] stays true until then). Null = done, else the areas still loading with their state.
+     * its newer version downloaded and waiting for the tour's end ([CellState.Downloaded]). Null = done, else the areas still loading with their state.
      */
     fun routeMapsStillLoading(): String? {
         val line = rec()?.nav?.line ?: read { it.route?.points } ?: return "no route"
