@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-27, feat/start-with-map-gaps, Chriss): parity reason (1) app only – the planner starts no tour, its floating card keeps 43 : 57
 - → [hp] (captain 2026-12-26): 32 parity notes to read (nothing to do unless one surprises) → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
 - → [donald] (cloud 2026-12-25, own map area first, Chriss): on return – Pixel 7, fresh install, 2.6 Mbit/s, Innsbruck: `tools/dev/measure_map_load.sh` before (217aa1aa6) / after; on the JVM own area 142 → 54 s, all 162 s both.
 - → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust).… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel-2.md)
@@ -29,6 +30,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **„Mit Kartenlücken los“ in the box before the start** (Chriss 2026-12-26 23:29, captain; no merge before the go), branch `feat/start-with-map-gaps`: StartBox, StartBoxLoad, FloatCard, strings_plan
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **search note only with the own search** (captain 2026-12-26, after train 16): branch `fix/search-note-own-only`: SearchSession, OnlineSearch, OwnSearch, strings_search; at a large font the note's text scrolls and OK stays in sight (MessageCard scrollText, SearchScreen). Parity: app only (reason 1, the note is for the own search, which only the app has; font scale is Android) – since 2026-12-26
 - [cloud] **own search for the world** (Chriss 2026-12-26): the service tells the app what it covers (feat/search-coverage), small index pieces, regions freed one by one, only on search-test – since 2026-12-26

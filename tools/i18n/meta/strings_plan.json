@@ -1374,13 +1374,6 @@
     "confidence": "sicher",
     "max": 70
   },
-  "plan_maps_offline_count": {
-    "area": "Route hints",
-    "context": "Box before „Los geht’s“ without a network: %1$d maps of the route here, of %2$d (captain 2026-12-03, sentence B)",
-    "priority": 1,
-    "confidence": "sicher",
-    "max": 30
-  },
   "plan_navigate_gpx_for": {
     "area": "Track panel",
     "context": "Track panel during a tour, an imported GPX file: follow it as the new line (Chriss 2026-12-04; a done tour says „Dieser Tour folgen“)",
@@ -1403,7 +1396,7 @@
   },
   "plan_start_goes_on": {
     "area": "Route hints",
-    "context": "The same box, above its buttons: what the yellow „Los geht’s“ does",
+    "context": "The same box, above its buttons, while the maps load: starting is possible, the rest loads on the way",
     "priority": 1,
     "confidence": "unsicher"
   },
@@ -1448,5 +1441,33 @@
     "context": "Second sentence of that line: it failed (button „Try again“)",
     "priority": 1,
     "confidence": "sicher"
+  },
+  "plan_maps_missing_km": {
+    "area": "Route hints",
+    "context": "Title of the box before the start while nothing loads: %1$s = length of the route without a map (Chriss 2026-12-26)",
+    "priority": 1,
+    "confidence": "unsicher",
+    "max": 45
+  },
+  "plan_start_no_network": {
+    "area": "Route hints",
+    "context": "… its text without a network, plan_start_sees_route follows",
+    "priority": 1,
+    "confidence": "unsicher",
+    "max": 40
+  },
+  "plan_start_sees_route": {
+    "area": "Route hints",
+    "context": "… what the map shows on that stretch when the tour starts now",
+    "priority": 1,
+    "confidence": "unsicher",
+    "max": 110
+  },
+  "plan_go_with_gaps": {
+    "area": "Route hints",
+    "context": "The yellow button of the box before the start while maps of the route are missing (Chriss 2026-12-26)",
+    "priority": 1,
+    "confidence": "unsicher",
+    "max": 22
   }
 }

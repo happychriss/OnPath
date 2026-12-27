@@ -44,6 +44,9 @@ object OfflineReady {
                       val marginMissing: Boolean = false, val loads: Loads? = null,
                       val why: Why? = null, val missingBytes: Long = 0)
 
+    /** Less of the line without a map is not said in metres. */
+    const val SHOWN_M = 50.0
+
     /** The map areas the line itself runs through. */
     fun areasAt(line: List<GeoPoint>): Set<CellId> = CellId.alongLine(line, 0.0).toSet()
 
@@ -129,7 +132,7 @@ object OfflineReady {
         State.LOADING -> if (r.loadingBytes > 0) Txt.s(Res.string.plan_offline_loading_mb, mb(r.loadingBytes))
             else Txt.s(Res.string.plan_offline_loading)
         State.MISSING -> listOfNotNull(
-            if (r.missingMapM >= 50) Format.distance(r.missingMapM).let { km -> if (r.missingBytes > 0) Txt.s(Res.string.plan_offline_missing_map_mb, km, mb(r.missingBytes))
+            if (r.missingMapM >= SHOWN_M) Format.distance(r.missingMapM).let { km -> if (r.missingBytes > 0) Txt.s(Res.string.plan_offline_missing_map_mb, km, mb(r.missingBytes))
                 else Txt.s(Res.string.plan_offline_missing_map, km) }
             else if (r.marginMissing) Txt.s(Res.string.plan_maps_not_all)
             else Txt.s(Res.string.plan_offline_missing_ways),
