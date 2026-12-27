@@ -1,5 +1,8 @@
 package com.onpath.app.ui
 
+import com.onpath.app.ui.common.FloatTone
+import com.onpath.app.ui.common.FloatDialog
+import com.onpath.app.ui.common.FloatButton
 import com.onpath.strings.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -8,11 +11,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,9 +46,8 @@ internal fun TripMapsLabel(ui: TripMaps.Ui, onMobile: () -> Unit, onTap: () -> U
         }
         Text(ui.text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = ink)
     }
-    if (ask) AlertDialog(onDismissRequest = { ask = false }, text = { DialogText(str(Res.string.maps_wifi_text)) },
-        confirmButton = { TextButton(onClick = { ask = false; onMobile() }) { Text(str(Res.string.maps_load_on_mobile)) } },
-        dismissButton = { TextButton(onClick = { ask = false }) { Text(str(Res.string.common_cancel)) } })
+    if (ask) FloatDialog("", listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT) { ask = false },
+        FloatButton(str(Res.string.maps_load_on_mobile), FloatTone.PLAN) { ask = false; onMobile() }), onDismiss = { ask = false }, texts = listOf(str(Res.string.maps_wifi_text)))
 }
 
 /** What [TripMapsLabel] shows now; null = the route's own label. Blocking (file checks): off the main thread. */

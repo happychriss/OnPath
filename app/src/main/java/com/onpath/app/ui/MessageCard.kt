@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Warning
@@ -30,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -158,7 +156,7 @@ fun BoxScope.MessageSlot(message: Message?, topDp: Int, modifier: Modifier = Mod
 /**
  * The one message box (style B, owner): white card, 16 dp corners, elevation 6, a 4 dp left edge in the
  * kind's colour, ⚠ for attention / error, title 16 sp bold + at most one 14 sp detail. One button sits beside the text
- * (own row at a large font); two or more get their own row, right-aligned, last = primary (filled green).
+ * (own row at a large font); two get the floating card's row (way out grey, primary coloured, 43 : 57), last = primary.
  * [scrollText]: where the height is limited the text scrolls and the buttons stay in sight (needs a bounded height).
  */
 @Composable
@@ -225,6 +223,9 @@ private fun MessageButtonRow(buttons: List<MessageButton>, navigate: Boolean, la
                 MessageButtonView(buttons[i], main = i == main, heightDp = NAVIGATE_BUTTON_DP, tone = tone, modifier = Modifier.fillMaxWidth())
             }
         }
+        buttons.size == 2 -> com.onpath.app.ui.common.ButtonRow {
+            buttons.forEachIndexed { i, b -> MessageButtonView(b, main = i == main, heightDp = MESSAGE_BUTTON_DP, tone = tone) }
+        }
         else -> FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             buttons.forEachIndexed { i, b -> MessageButtonView(b, main = i == main, heightDp = MESSAGE_BUTTON_DP, tone = tone) }
@@ -234,15 +235,14 @@ private fun MessageButtonRow(buttons: List<MessageButton>, navigate: Boolean, la
 
 /**
  * Primary = filled in the box's [tone] (green: on to the navigation or neither, blue: plan), white text; the others
- * = text buttons, blue in a plan box, else green. Label 16 sp.
+ * = grey, the way out (one row of buttons for every window, ui-style.md rule 20). Label 16 sp.
  */
 @Composable
 private fun MessageButtonView(b: MessageButton, main: Boolean, heightDp: Int, tone: ButtonTone, modifier: Modifier = Modifier) {
     // colour rule 1 (owner): neutral is the app's green too; a plan box keeps its blue
     val fill = when (tone) { ButtonTone.GO -> OnPathColors.ActionGo; ButtonTone.EDIT -> OnPathColors.ActionEdit; ButtonTone.NEUTRAL -> OnPathColors.Green; ButtonTone.WARN -> OnPathColors.WarnGo }
-    val ink = if (tone == ButtonTone.EDIT || tone == ButtonTone.WARN) OnPathColors.ActionEdit else OnPathColors.Green
     val size = modifier.heightIn(min = heightDp.dp).widthIn(min = 64.dp)
-    val shape = OnPathShapes.Card
+    val shape = OnPathShapes.Pill
     val content: @Composable () -> Unit = {
         if (b.busy && com.onpath.app.ui.progress.WaitMotion.othersMove()) {
             androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OnPathColors.InkMuted)
@@ -256,6 +256,6 @@ private fun MessageButtonView(b: MessageButton, main: Boolean, heightDp: Int, to
     if (main) Button(onClick = b.onClick, modifier = size, shape = shape, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         enabled = !b.busy,
         colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = if (tone == ButtonTone.WARN) OnPathColors.OnWarnContainer else OnPathColors.CardWhite)) { content() }
-    else TextButton(onClick = b.onClick, modifier = size, shape = shape, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        colors = ButtonDefaults.textButtonColors(contentColor = ink)) { content() }
+    else Button(onClick = b.onClick, modifier = size, shape = shape, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        enabled = !b.busy, colors = ButtonDefaults.buttonColors(containerColor = OnPathColors.PaperDeep, contentColor = OnPathColors.Ink)) { content() }
 }

@@ -1513,11 +1513,17 @@ class ScreenshotTest {
         Frame { PlanPanel(planUi().copy(savedName = "Route Meran – Hirzer"), PlanCallbacks()) }
     }
 
+    /** A question where FloatLayer puts it, standing still: its veil, the paper 12 dp from the edges. */
+    @Composable
+    private fun OnFloat(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.2f)), Alignment.BottomCenter) {
+        androidx.compose.material3.Surface(shape = OnPathShapes.Thumb, color = OnPathColors.Paper, modifier = Modifier.padding(OnPathShapes.THUMB_EDGE_DP.dp).fillMaxWidth()) { content() }
+    }
+
     /** Save (owner 2026-10-31: always asks): the name dialog over the sheet, the proposal selected – Cancel / Save. */
     fun planSaveDialog() = paparazzi.snapshot {
         OnPathTheme {
             Frame { PlanPanel(planUi().copy(unsaved = true), PlanCallbacks()) }
-            SaveNameDialog(SaveAsk.Kind.NEW, "Vellau → Leiteralm", {}, {})
+            OnFloat { SaveNameCard(SaveAsk.Kind.NEW, "Vellau → Leiteralm", {}, {}) }
         }
     }
 
@@ -1526,7 +1532,7 @@ class ScreenshotTest {
         previewLines(tourList) // the rows behind the dialog the same in every test order
         OnPathTheme {
             RoutesScreen(tourList, {}, {}, {}, {}, {})
-            SaveNameDialog(SaveAsk.Kind.COPY, "Route Meran – Hirzer (2)", {}, {})
+            OnFloat { SaveNameCard(SaveAsk.Kind.COPY, "Route Meran – Hirzer (2)", {}, {}) }
         }
     }
 

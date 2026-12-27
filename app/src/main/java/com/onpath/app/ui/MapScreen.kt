@@ -41,8 +41,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -312,7 +310,7 @@ fun MapScreen(
     // Navigate → ⚙ opens Settings "on the way" (owner) – MainActivity draws it like Plan's Settings
     vm.selectedPoi?.let { poi ->
         // the place info: read-only in Navigate / a shown track; in Plan the hold menu's rows (placeInfoActions, owner)
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { vm.selectedPoi = null }) {
+        com.onpath.app.ui.common.FloatSheet({ vm.selectedPoi = null }) {
             com.onpath.app.poi.PoiDetails(poi = poi, onClose = { vm.selectedPoi = null }, actions = placeInfoActions(vm, poi, gps))
         }
     }
@@ -445,14 +443,16 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     val syncNote = vm.syncNote
     val upd = vm.updates.update as? AppViewModel.UpdateState.Available
     val mapBox = notice?.let { mapNoticeMessage(it, cellCb) }
+    // one window at a time: what can wait comes when the wait window or the question below is gone
+    val covered = com.onpath.app.ui.common.Floats.blocks
     val message = if (vm.searchFlow.searchOpen) null else Messages.pick(listOf(
         // stay until answered: the plan run reached its time limit (owner)
         vm.planRun.slowPlanAsk?.let { slowPlanMessage(onAnswer = vm.planRun::answerSlowPlan) },
         // Pair with browser (My routes, Settings), the first time (owner): the one step, then the camera
         mapBox?.takeIf { it.kind == MessageKind.FRAGE },
         // opening the app asks for the map of here, it never loads by itself, e.g. in a car (owner)
-        here?.let { hereAskMessage(it.amount, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, PlanTop.routeAsk(vm.mapData.routeAsk, vm.tourSession.startBox != null, com.onpath.app.ui.progress.PlanWait.chipSilent, vm.mapData.background.open)?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
-        upd?.release?.version?.takeIf { rec == null && it != vm.updates.updateDismissed }?.let { v ->
+        here?.takeIf { !covered }?.let { hereAskMessage(it.amount, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, PlanTop.routeAsk(vm.mapData.routeAsk, vm.tourSession.startBox != null, com.onpath.app.ui.progress.PlanWait.chipSilent, vm.mapData.background.open)?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
+        upd?.release?.version?.takeIf { !covered && rec == null && it != vm.updates.updateDismissed }?.let { v ->
             updateMessage(v, onInstall = LocalContext.current.let { c -> { vm.updates.install(from = c) } }, onLater = { vm.updates.updateDismissed = v }, size = upd.release.apkSize)
         },
         vm.notices.errorCard?.let { errorMessage(it) { vm.notices.errorCard = null } },
@@ -554,7 +554,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
     )
     if (vm.planRoute.spotsOpen) {
         // the spots of the amber line: tap one → the map shows it
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = vm.planRoute::closeSpots) {
+        com.onpath.app.ui.common.FloatSheet(vm.planRoute::closeSpots) {
             RouteSpotsList(vm.planRoute.routeSpots, vm.planRoute.sac, onShow = vm::showSpot)
         }
     }

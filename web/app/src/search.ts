@@ -446,7 +446,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   /** The rows in the app's order (PinMenuItems), then placed: [decided] keeps the place of a menu that is open already. */
   const showMenu = (h: Hit, rows: PinRows, decided: PinMenuDecision | null) => {
     // the pin goes, the plan and the map stay as they are (the app's cancelFoundPlace, Chriss)
-    const cancel: MenuItem = { icon: 'close', label: t('common_cancel'), act: removePin };
+    const cancel: MenuItem = { key: 'REMOVE_PIN', icon: 'close', label: t('common_cancel'), act: removePin };
     // an add takes the place: its pin goes (the app: the mark stays until the place is added)
     const adds = (m: MenuItem): MenuItem => ({ ...m, act: (b) => { removePin(); m.act(b); } });
     const items = placeItems(rows, cancel, adds);

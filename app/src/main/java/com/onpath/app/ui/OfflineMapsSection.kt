@@ -1,5 +1,8 @@
 package com.onpath.app.ui
 
+import com.onpath.app.ui.common.FloatTone
+import com.onpath.app.ui.common.FloatDialog
+import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.cells.CellId
 import com.onpath.app.data.Format
 import com.onpath.app.ui.progress.BesideCount
@@ -12,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -209,37 +211,17 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
         }
     }
     ui.cleanup?.let { c ->
-        AlertDialog(onDismissRequest = cb.onCleanUpCancel,
-            title = { Text(c.title) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(c.keepsLine)
-                    if (c.remove.isNotEmpty()) Text(str(Res.string.maps_cleanup_removed_note), style = small, color = variant)
-                    else Text(str(Res.string.maps_cleanup_all_in_use), style = small, color = variant)
-                }
-            },
-            confirmButton = {
-                if (c.remove.isNotEmpty()) TextButton(onClick = cb.onCleanUpConfirm, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(str(Res.string.common_remove), color = OnPathColors.Bad, fontWeight = FontWeight.SemiBold)
-                } else TextButton(onClick = cb.onCleanUpCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_ok)) }
-            },
-            dismissButton = {
-                if (c.remove.isNotEmpty()) TextButton(onClick = cb.onCleanUpCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) }
-            })
+        FloatDialog(c.title, if (c.remove.isNotEmpty()) listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = cb.onCleanUpCancel),
+            FloatButton(str(Res.string.common_remove), FloatTone.DELETE, onClick = cb.onCleanUpConfirm))
+            else listOf(FloatButton(str(Res.string.common_ok), FloatTone.GO, onClick = cb.onCleanUpCancel)), cb.onCleanUpCancel,
+            texts = listOf(c.keepsLine, str(if (c.remove.isNotEmpty()) Res.string.maps_cleanup_removed_note else Res.string.maps_cleanup_all_in_use)))
     }
     if (askClearAll && ui.clearAllBlocked == null) {
         val total = ui.areas.sumOf { it.bytes }
-        AlertDialog(onDismissRequest = { askClearAll = false },
-            title = { Text(str(Res.string.maps_clear_all_title)) },
-            text = {
-                Text(plural(Res.plurals.maps_clear_all_text, ui.areas.size, ui.areas.size, mbText(total)))
-            },
-            confirmButton = {
-                TextButton(onClick = { askClearAll = false; cb.onClearAll() }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(str(Res.string.common_clear_all), color = OnPathColors.Bad, fontWeight = FontWeight.SemiBold)
-                }
-            },
-            dismissButton = { TextButton(onClick = { askClearAll = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) } })
+        // all maps at once: the middle, a red button
+        FloatDialog(str(Res.string.maps_clear_all_title), listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT) { askClearAll = false },
+            FloatButton(str(Res.string.common_clear_all), FloatTone.DELETE) { askClearAll = false; cb.onClearAll() }), onDismiss = { askClearAll = false },
+            texts = listOf(plural(Res.plurals.maps_clear_all_text, ui.areas.size, ui.areas.size, mbText(total))), middle = true)
     }
 }
 

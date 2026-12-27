@@ -37,7 +37,7 @@ const measureFn = ([sel, img]) => {
   const d = document.querySelector(sel);
   if (!d) return null;
   const W = window.innerWidth, H = window.innerHeight, r = d.getBoundingClientRect();
-  const out = { l: r.left, r: W - r.right, t: r.top, b: H - r.bottom, w: r.width, h: r.height, W, H };
+  const out = { l: r.left, r: W - r.right, t: r.top, b: H - r.bottom, w: r.width, h: r.height, W, H, float: d.matches('dialog.float') };
   if (img) {
     const i = d.querySelector(img);
     if (i) {
@@ -60,7 +60,9 @@ const r1 = (v) => Math.round(v * 10) / 10;
 function judge(tag, m, img) {
   if (!m) { check(false, `${tag}: the dialog is open`); return; }
   const tall = m.h >= m.H - 1;
-  check(Math.abs(m.l - m.r) <= TOL && Math.abs(m.t - m.b) <= TOL && m.l >= 0 && (tall || m.t >= 0),
+  // the floating card (floatcard.ts): at phone width from below, 12 px from the edges
+  if (m.float && m.W <= 700) check(Math.abs(m.l - 12) <= TOL && Math.abs(m.r - 12) <= TOL && Math.abs(m.b - 12) <= TOL && m.t >= 0, `${tag}: floats 12 px from the edges at the bottom (left ${r1(m.l)} / right ${r1(m.r)} / bottom ${r1(m.b)})`);
+  else check(Math.abs(m.l - m.r) <= TOL && Math.abs(m.t - m.b) <= TOL && m.l >= 0 && (tall || m.t >= 0),
     `${tag}: in the middle of the window (left ${r1(m.l)} / right ${r1(m.r)}, top ${r1(m.t)} / bottom ${r1(m.b)}, ${r1(m.w)}×${r1(m.h)} in ${m.W}×${m.H})`);
   if (img) {
     check(!!m.img && m.img.w > 0 && Math.abs(m.img.l - m.img.r) <= TOL, `${tag}: the picture (${img}) in the middle of the dialog (${m.img ? `left ${r1(m.img.l)} / right ${r1(m.img.r)}` : 'missing'})`);

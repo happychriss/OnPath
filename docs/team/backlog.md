@@ -42,9 +42,9 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [donald] **floating window part 2** (Chriss 2026-12-26): the 48 small adjustments from the concept, branch feat/floating-window-2. All windows done in app and planner, plan and navigation cards lower; waits for Chriss' look at the pictures, then the captain's read. No merge before.
 - [captain] **before the next release: Play's prominent disclosure for the search position**: the note before the first search is gone (Chriss 2026-12-27); the only words before sending are maps_first_why_sent, behind a fold. Check Play's User Data policy (prominent disclosure) and the Data safety form (search text, ~3 × 3 km); if the sentence must be visible without a fold, ask Chriss with a picture.
 - [cloud] **own search: other spellings of places**: Wikidata names (CC0; GeoNames CC BY 4.0 does not fit ODbL without extra permission), gain at most 14 %; measured with an independent question list. Table /mnt/project-files/architektur-bei-bedarf/welt-tabelle-regionen.md.
-- [cloud] **floating window part 2**: the 48 small adjustments from the concept, after part 1.
 - [donald] **map labels stage 2, with the next due rebuild** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails, POI, route names and addresses keep the local name (extract_overlays, extract_pois, package_routes, extract_addresses prefer German today), plus the local name in the world overview.
 - [app] **after „OK“ no sign while only routing data load** (cloud 2026-12-26, older than the OK button): a place without a planned route whose routing data still load shows nothing after „OK“ in the wait window; the sign top right should say it (MapBackground).
 - [app] **after „OK“ no sign while a tour's route still computes** (cloud 2026-12-26, older than the OK button): the maps are there, the route computes, after „OK“ nothing shows the computing; the sign top right should say it.

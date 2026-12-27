@@ -29,7 +29,7 @@ async function saveAndRead(pts, days, title) {
     .map((r) => r.textContent.replace(/\s+/g, ' ').trim()));
   await p.click('#toSave');
   // a name box may ask first: take the title as it is
-  await p.waitForSelector('dialog[open] button.primary', { timeout: 3_000 }).then(() => p.click('dialog[open] button.primary')).catch(() => {});
+  await p.waitForSelector('dialog[open] #saveOk', { timeout: 3_000 }).then(() => p.click('dialog[open] #saveOk')).catch(() => {});
   await p.waitForFunction(() => /Saved|Gespeichert/.test(document.getElementById('toState')?.textContent ?? ''), null, { timeout: 20_000 }).catch(() => {});
   await p.waitForTimeout(1500);
   const savedState = await p.evaluate(() => document.getElementById('menuSavePlan')?.dataset.state);
