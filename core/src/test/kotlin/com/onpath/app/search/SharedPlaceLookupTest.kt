@@ -131,7 +131,7 @@ class SharedPlaceLookupTest {
         assertEquals(51.1688, p.lat!!, 1e-6); assertEquals(6.9372, p.lon!!, 1e-6)
     }
 
-    // ---- the phone's address service (Android Geocoder, faked) – last, after offline + Photon (owner 2026-10-31, A-020) ----
+    // ---- the phone's address service (Android Geocoder, faked) – last, after offline + online (owner 2026-10-31, A-020) ----
 
     /** What a Geocoder answers for "Mittelstraße 25, 40721 Hilden" (through the real mapping). */
     private val geoHilden = PlaceGeocoder.place(GeocodedAddress(51.16884, 6.93718, feature = "25", street = "Mittelstraße",
@@ -140,7 +140,7 @@ class SharedPlaceLookupTest {
         postcode = "40213", town = "Düsseldorf", line = "Mittelstraße 25, 40213 Düsseldorf, Deutschland"), 0)!!
 
     @Test fun onlyThePhonesAddressServiceFindsIt() {
-        // offline index and Photon know nothing (or only Düsseldorf's Olive): the Geocoder's hit in Hilden is taken
+        // offline index and the online search know nothing (or only Düsseldorf's Olive): the Geocoder's hit in Hilden is taken
         val p = sharedFromLink()
         val f = Fake(offline = mapOf("Olive" to listOf(oliveDus)), towns = mapOf("Hilden" to hilden),
             geocoder = mapOf("Mittelstraße 25, 40721 Hilden" to listOf(geoHilden)))

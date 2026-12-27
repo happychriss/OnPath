@@ -365,7 +365,7 @@ object SearchRanking {
     /**
      * Online results (already deduplicated against the offline ones and in the provider's order) on the offline
      * score scale, so both can be mixed into one list: the same text match over name, other names, town, address and
-     * country (Photon also matches words we cannot see: then a part, tier 1), kind boost, distance, the provider's order as a small
+     * country (the service may match words we cannot see: then a part, tier 1), kind boost, distance, the provider's order as a small
      * tie-break, [QUERY_TOWN_BONUS] for a town named in the query, minus [ONLINE_PENALTY].
      */
     fun onlineHits(places: List<Place>, q: SearchQuery, queryTowns: Set<String> = emptySet(),
@@ -388,13 +388,13 @@ object SearchRanking {
     }
 
     /**
-     * OnPath's own search ([OwnSearchFirst]) has weighed town, distance and house number already: its rows keep their order
+     * OnPath's own search ([OwnSearchProvider]) has weighed town, distance and house number already: its rows keep their order
      * among each other – a row ranks at least as high as the ones behind it, on the shared scale. Also one that is only near the
      * text before one that fits it: „Meraan“ is Meran, not the village in Tunisia with that name.
      */
     private fun inOwnOrder(hits: List<SearchHit>): List<SearchHit> {
         val out = hits.toMutableList()
-        var next: SearchHit? = null // the own row behind; Photon's rows between them count for themselves
+        var next: SearchHit? = null // the own row behind
         for (i in out.indices.reversed()) if (out[i].place.exact != null) {
             next?.let { n -> if (ORDER.compare(out[i], n) >= 0) out[i] = out[i].copy(part = n.part, tier = n.tier, score = n.score + 0.001) }
             next = out[i]
@@ -489,8 +489,14 @@ object SearchRanking {
         val words = SearchText.tokens(query)
         val at = list.indexOfFirst { it.place.kind == "place" && it.place.sub == "municipality" && it.place.isNamed(words.joinToString(" ")) }
         if (at < 0) return list
-        val parks = list.drop(at).filter { it.place.kind == "park" && PhotonProvider.named(it.place, words) }
+        val parks = list.drop(at).filter { it.place.kind == "park" && named(it.place, words) }
         return if (parks.isEmpty()) list else list.take(at) + parks + list.drop(at).filter { it !in parks }
+    }
+
+    /** Every one of [words] begins a word of [p]'s names. */
+    private fun named(p: Place, words: List<String>): Boolean {
+        val nameWords = p.names.flatMap { SearchText.tokens(it) }
+        return words.isNotEmpty() && words.all { w -> nameWords.any { it.startsWith(w) } }
     }
 
     /**

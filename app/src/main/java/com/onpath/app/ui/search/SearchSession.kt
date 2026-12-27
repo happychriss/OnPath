@@ -66,11 +66,6 @@ class SearchSession(
      * then the index is not built: the folder looks empty, and a build would drop every area from the index file.
      */
     private val storageReady: () -> Boolean = { true },
-    /**
-     * The stand-in when [online] does not answer (Nominatim, owner): asked only for a submitted search
-     * ([submit]), never while typing.
-     */
-    private val fallback: SearchProvider? = null,
     /** The world's towns; read once, off the main thread. */
     private val towns: () -> TownList = { TownList.EMPTY },
     /** The phone has a network; without one no row waits for the online answer. */
@@ -119,11 +114,6 @@ class SearchSession(
     private var onlineJob: Job? = null
     private var partJob: Job? = null
 
-    // the submitted search and the one whose online answer failed (by run generation), under [submitLock]: whichever
-    // comes second (the search key, the failure) asks the [fallback]
-    private val submitLock = Any()
-    private var submittedGen = -1
-    private var failedGen = -1
     @Volatile private var lastRun: Search? = null
 
     /**
@@ -285,23 +275,23 @@ class SearchSession(
         lastRun = s
         if (!s.useOnline) { onlineOff(); return }
         partJob = scope.launch { wait(PART_WAIT_MS); offlineJob?.join(); releaseHeld(s) }
+        askOnline(s, DEBOUNCE_MS)
+    }
+
+    /** The online search for [s], after [waitMs] without a newer keystroke. */
+    private fun askOnline(s: Search, waitMs: Long) {
         onlineJob = scope.launch {
-            delay(DEBOUNCE_MS)
+            delay(waitMs)
             if (!onlineLoading(s)) return@launch
             val asked = System.nanoTime()
             var res = ask(s, online!!, "Online search failed (offline or server unreachable)")
-            // failed at once (a refused or broken connection): once more after a moment, by itself – a submitted search asks the stand-in
-            if (res == null && System.nanoTime() - asked < QUICK_FAIL_MS * 1_000_000 && !submitted(s) && withContext(Dispatchers.IO) { networkUp() }) {
+            // failed at once (a refused or broken connection): once more after a moment, by itself
+            if (res == null && System.nanoTime() - asked < QUICK_FAIL_MS * 1_000_000 && withContext(Dispatchers.IO) { networkUp() }) {
                 delay(RETRY_MS)
-                if (current(s) && !submitted(s)) res = ask(s, online, "Online search failed again", again = true)
+                if (current(s)) res = ask(s, online, "Online search failed again")
             }
             if (!current(s)) return@launch
             offlineJob?.join()
-            if (res == null) releaseHeld(s)
-            if (res == null && fallback != null) {
-                val now = synchronized(submitLock) { failedGen = s.gen; submittedGen == s.gen }
-                if (now) { onlineDone(s, ask(s, fallback, "Stand-in online search failed too").takeIf { current(s) }); return@launch }
-            }
             onlineDone(s, res)
         }
     }
@@ -309,38 +299,26 @@ class SearchSession(
     /** A text put in at once ([SearchState.pasted]): searched and submitted. */
     fun onPaste(q: String) { onQuery(q); submit() }
 
-    private fun submitted(s: Search) = synchronized(submitLock) { submittedGen == s.gen }
-
     /**
-     * The keyboard's search key (owner), the row „Weiter online suchen“ ([SearchUi.onlineDown]) or a pasted text: the list is
-     * ranked afresh once ([rankAfresh]), and when the online search did not answer this text (or does not), the
-     * stand-in ([fallback], Nominatim) is asked once – never while typing (its policy: one request a second).
+     * The keyboard's search key (owner) or a pasted text: the list is ranked afresh once ([rankAfresh]), and an online search
+     * that did not answer this text is asked again.
      */
     fun submit() {
         val s = lastRun ?: return
         if (!current(s)) return
         rankAfresh(s)
-        if (fallback == null || !s.useOnline) return
-        val failed = synchronized(submitLock) { submittedGen = s.gen; failedGen == s.gen }
-        // still asking (or answered): the online job asks the stand-in if it fails; the stand-in already on its way: once is enough
-        if (!failed || ui.onlineState == OnlineState.LOADING) return
-        onlineJob = scope.launch {
-            if (!onlineLoading(s)) return@launch
-            val res = ask(s, fallback, "Stand-in online search failed too")
-            if (current(s)) onlineDone(s, res)
-        }
+        if (ui.onlineState == OnlineState.FAILED && onlineLoading(s)) askOnline(s, 0)
     }
 
-    /** One online provider for [s], ranked; null when it failed (logged as [what]). [again]: its main request alone. */
-    private suspend fun ask(s: Search, provider: SearchProvider, what: String, again: Boolean = false): OnlineAnswer? = withContext(Dispatchers.IO) {
+    /** The online [provider] for [s], ranked; null when it failed (logged as [what]). */
+    private suspend fun ask(s: Search, provider: SearchProvider, what: String): OnlineAnswer? = withContext(Dispatchers.IO) {
         // A town named in the query ("via Roma 3 Bolzano") centres the search there; the user's country
         // (from the nearest offline town) ranks first.
         val addr = ensureAddresses()
         val named = addr.townsNamed(SearchText.tokens(s.text))
         val (bLat, bLon) = searchCentre(s, named)
         try {
-            val r = if (again) provider.searchAgain(s.text, bLat, bLon) else provider.search(s.text, bLat, bLon)
-            onlineAnswer(s, r, bLat, bLon, addr.countryNear(s.ctx.refLat, s.ctx.refLon), named)
+            onlineAnswer(s, provider.search(s.text, bLat, bLon), bLat, bLon, addr.countryNear(s.ctx.refLat, s.ctx.refLon), named)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Problems.info("search", what, e); null
         }

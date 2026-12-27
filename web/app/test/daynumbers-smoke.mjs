@@ -15,7 +15,7 @@ const metres = (a, b) => { const k = Math.PI / 180, x = (b[1] - a[1]) * k * Math
 /** Opens [pts] as a [days]-day bike trip, saves it with the page's Save and returns what the phone would read. */
 async function saveAndRead(pts, days, title) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-GB' });
-  await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"type":"FeatureCollection","features":[]}' }));
+  await ctx.route('**/search/v1/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"type":"FeatureCollection","features":[]}' }));
   const p = await ctx.newPage();
   await p.goto(url + 'index.html?lang=en');
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });

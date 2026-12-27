@@ -61,8 +61,8 @@ val PRIVACY_ACTIONS: List<PrivacyAction> get() = listOfNotNull(
     // suggestions (SuggestFetch). data/RoutingDataLoader → SegmentDownloader / Rd5PartStore: rd5 tiles from our server
     // (web/host/src/segments.js); plansync/SyncRouting: a HEAD check for newer tiles when a synced plan opens
     PrivacyAction(Txt.s(Res.string.settings_privacy_act_maps), Txt.s(Res.string.settings_privacy_act_maps_sum)),
-    // search/OnlineSearch → photon.komoot.io, the text and the language only; a submitted search when Photon is silent → NominatimProvider (nominatim.openstreetmap.org), the same;
-    // „OnPath Test“ alone asks OnPath's own search first (search/OwnSearch): the text must name it before a release does
+    // search/OwnSearch → OnPath's own search alone: the text, the language and the rough position (cells of at least 3 × 3 km). The
+    // wording still names Photon and OpenStreetMap's search: the owner words it before the next release
     PrivacyAction(Txt.s(Res.string.settings_privacy_act_search), Txt.s(Res.string.settings_privacy_act_search_sum)),
     // plansync/HttpMailbox (only when paired): PlanSync.start / changed, SyncPoll; the camera only reads the pairing QR code
     PrivacyAction(Txt.s(Res.string.settings_privacy_act_sync), Txt.s(Res.string.settings_privacy_act_sync_sum)),

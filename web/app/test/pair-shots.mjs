@@ -87,13 +87,13 @@ async function planPage(ctx, step) {
 for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   // the film picture (marketing/video-aufnahmen-uebergabe.md §2): 2560 × 1440, the profile step, no dialog
   const big = await browser.newContext({ viewport: { width: 2560, height: 1440 }, locale });
-  await big.route('https://photon.komoot.io/**', (r) => r.abort());
+  await big.route('**/search/v1/**', (r) => r.abort());
   const film = await planPage(big, 'points');
   await film.screenshot({ path: path.join(out, `web-plan-vellau-leiteralm-${lang}.png`) });
   await big.close();
 
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale });
-  await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
+  await ctx.route('**/search/v1/**', (r) => r.abort());
   // web-plan (= the home page's web-wandern): the route, time, profile and Points
   const pp = await planPage(ctx, 'points');
   await pp.screenshot({ path: path.join(out, `web-plan-${lang}.png`) });
@@ -110,7 +110,7 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   await pp.screenshot({ path: path.join(out, `web-handy-${lang}.png`) });
   await pp.close();
 
-  await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
+  await ctx.route('**/search/v1/**', (r) => r.abort());
   const page = await ctx.newPage();
   const shot = async (n) => { await page.waitForTimeout(400); await page.screenshot({ path: path.join(out, `web-w${n}-${lang}.png`) }); };
   await gotoLink(page, url + 'index.html' + page0 + '#p=' + PLAN);

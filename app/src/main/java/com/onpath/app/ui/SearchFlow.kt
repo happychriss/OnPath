@@ -175,7 +175,7 @@ class SearchFlow(
             // Cold start: the start mode (Plan / Navigate) is decided after a database check – switch after that.
             if (!startModeKnown) androidx.compose.runtime.snapshotFlow { startModeKnown }.first { it }
             if (mode != AppMode.PLAN) enter(AppMode.PLAN)
-            // coordinate in the link → offline index / Photon → the phone's Geocoder → "Place not clear":
+            // coordinate in the link → offline index / OnPath's own search → the phone's Geocoder → "Place not clear":
             // search/SharedPlaceResolve + SharedPlaceLookup (unit-tested). The Google page is never loaded (A-020).
             val http = ShortLinkResolver.http(
                 UserAgent.of(BuildConfig.VERSION_NAME))

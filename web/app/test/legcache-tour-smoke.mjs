@@ -18,7 +18,7 @@ const watch = (page) => {
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|status of 404|\[Problems\] (INFO|WARN|TRACE)/.test(m.text())) errors.push(m.text()); });
 };
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE' });
-await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"type":"FeatureCollection","features":[]}' }));
+await ctx.route('**/search/v1/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"type":"FeatureCollection","features":[]}' }));
 const settled = (page) => page.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .big'), null, { timeout: 180_000 });
 /** The last plan's leg numbers once the page routed it (a fresh plan request after [before]). */
 async function legsAfter(page, before) {

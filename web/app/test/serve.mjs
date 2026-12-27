@@ -25,6 +25,8 @@ export function serve({ dist, segments, mapDir = null, dataDir = null, extra = {
     if (sync && req.url.startsWith('/sync/')) { forward(sync, req, res); return; }
     if (maps && req.url.startsWith('/maps/')) { forward(maps, req, res); return; }
     if (live && req.url.startsWith('/live/v1/')) { forward(live, req, res); return; } // the live box (live-smoke.mjs)
+    // the online search (web/host/src/search.js): nothing found, unless a test answers it itself (ctx.route)
+    if (req.url.startsWith('/search/v1/')) { res.writeHead(200, { 'Content-Type': 'application/json' }).end('{"type":"FeatureCollection","features":[]}'); return; }
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     // plan links under /p/ go to the page (web/host/src/index.js, owner 2026-11-28)
     if (url === '/p' || url.startsWith('/p/')) { res.writeHead(302, { Location: '/' + (new URL(req.url, 'http://x').search) }).end(); return; }

@@ -293,7 +293,7 @@ export class EngineClient {
     return r.ok && r.text ? JSON.parse(r.text) : [];
   }
 
-  /** Offline + online hits for the last query, given Photon's answer (the app's merge). */
+  /** Offline + online hits for the last query, given the online answer (the app's merge). */
   private townsAsk: Promise<boolean> | null = null;
   /**
    * The world's towns (the app's TownList, ~1.2 MB): fetched with the first search, never with the page. Resolves with true
@@ -306,47 +306,20 @@ export class EngineClient {
   }
 
   /**
-   * The online search (the app's PhotonProvider.search): the shared code's requests fetched here, each with the app's 6 s,
-   * then read, merged and ranked in the engine (OnlineServices). The normal or the places-only answer is enough.
-   * null = the service did not answer. [again]: once more after it failed at once – the normal request alone (the app's
-   * searchAgain). Photon gets no position: nearness is ranked in the engine, by the last [search]. [submitted] is asked when the answer is there: true = the list is ranked afresh once with it.
+   * The online search: OnPath's own, through the page's own host (search/v1/places, web/host/src/search.js), with the shared
+   * code's request – the rough position only – and the app's 6 s; read, merged and ranked in the engine. null = no answer.
+   * [submitted] is asked when the answer is there: true = the list is ranked afresh once with it.
    */
-  async searchOnlineFetch(text: string, category = '', submitted = () => false, again = false): Promise<Hit[] | null> {
-    const urls = (JSON.parse(await this.call('photonUrls', text)) as string[]).slice(0, again ? 1 : undefined);
-    const failed: string[] = [];
-    const bodies = await Promise.all(urls.map((u, i) => fetch(u, { signal: AbortSignal.timeout(ONLINE_TIMEOUT_MS) })
-      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .catch((e) => { failed.push(`${['normal', 'places', 'parks'][i]}: ${e instanceof Error ? e.message : e}`); return ''; })));
-    if (failed.length) problem('search', `Online search: ${failed.length} of ${urls.length} requests failed; shown without them`, new Error(failed.join(' · ')));
+  async searchOnlineFetch(text: string, category = '', submitted = () => false): Promise<Hit[] | null> {
+    const query = await this.call('onlineQuery', text);
+    let answer = '';
+    try {
+      const r = await fetch(new URL(`search/v1/places?${query}`, document.baseURI), { signal: AbortSignal.timeout(ONLINE_TIMEOUT_MS) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      answer = await r.text();
+    } catch (e) { problem('search', 'Online search: no answer; shown without it', e); }
     if (submitted()) await this.call('searchSubmitted', text, category);
-    return this.searchOnline(text, bodies[0], category, bodies[1], bodies[2]);
-  }
-
-  /**
-   * The stand-in for a SUBMITTED search when Photon did not answer (Chriss 2026-12-09; the app's NominatimProvider): the
-   * shared code's request, kept on Nominatim's policy – one request a second ([nominatimNext]), answers kept 10 minutes;
-   * no position goes out; the browser sends the page's origin as Referer. null = no answer.
-   */
-  async searchNominatimFetch(text: string, category = ''): Promise<Hit[] | null> {
-    const url = await this.call('nominatimUrl', text);
-    let body = nominatimKept.get(url);
-    if (!body || Date.now() - body.at > NOMINATIM_KEEP_MS) {
-      const now = Date.now(), at = Math.max(now, nominatimNext);
-      nominatimNext = at + NOMINATIM_GAP_MS;
-      if (at > now) await new Promise((ok) => setTimeout(ok, at - now));
-      const r = await fetch(url, { headers: { Accept: 'application/json' }, referrerPolicy: 'strict-origin-when-cross-origin' });
-      if (!r.ok) return null;
-      body = { at: Date.now(), text: await r.text() };
-      nominatimKept.set(url, body);
-      if (nominatimKept.size > NOMINATIM_KEEP_MAX) nominatimKept.delete(nominatimKept.keys().next().value!);
-    }
-    await this.call('searchSubmitted', text, category); // asked for a submitted search only: its list is ranked afresh once
-    const out = await this.call('searchNominatim', text, body.text, category);
-    return out ? JSON.parse(out) : null;
-  }
-
-  async searchOnline(text: string, photon: string, category = '', places = '', parks = ''): Promise<Hit[] | null> {
-    const r = await this.ask({ type: 'searchOnline', text, photon, category, places, parks });
+    const r = await this.ask({ type: 'searchOnline', text, answer, category });
     return r.ok && r.text ? JSON.parse(r.text) : null;
   }
 
@@ -420,7 +393,3 @@ export const decPoints = (text: string): [number, number][] =>
 /** The online search gives up after this long (the app's OnlineSearch timeoutMs): the spinner always stops (owner). */
 export const ONLINE_TIMEOUT_MS = 6000;
 
-/** Nominatim's policy in the page (the app's NominatimGate): one request a second, answers kept a while. */
-const NOMINATIM_GAP_MS = 1000, NOMINATIM_KEEP_MS = 10 * 60_000, NOMINATIM_KEEP_MAX = 30;
-let nominatimNext = 0;
-const nominatimKept = new Map<string, { at: number; text: string }>();

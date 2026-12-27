@@ -138,7 +138,7 @@ class SearchSpinnerRulesTest {
         assertFalse(d.ui.searching)
         assertEquals(1, d.ui.results.size)
         assertNull("map rows stay, no „nothing found“", d.ui.nothingFound)
-        assertTrue("under them: „Die Online-Suche antwortet gerade nicht …“ (Photon down 2026-12-09, the rows alone hid it)",
+        assertTrue("under them: „Die Online-Suche antwortet gerade nicht …“ (the online search down 2026-12-09, the rows alone hid it)",
             d.ui.onlineDown)
     }
 

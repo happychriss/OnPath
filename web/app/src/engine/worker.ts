@@ -38,9 +38,7 @@ interface WasmEngine {
   searchHasArea(key: string): boolean;
   searchTowns(data: Int8Array): void;
   search(text: string, lat: number, lon: number, route: string, category: string): string;
-  searchOnline(text: string, photonJson: string, category: string, placesJson: string, parksJson: string): string;
-  nominatimUrl(text: string): string;
-  searchNominatim(text: string, json: string, category: string): string;
+  searchOnline(text: string, answer: string, category: string): string;
   searchCategories(): string;
   searchReset(): void;
   keptState(home: string, favourites: string, code: string): string;
@@ -104,10 +102,8 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   'routeName', 'poiKinds', 'poiFilter',
   // the most points a plan code holds (PlanCode.MAX_POINTS): over it the page saves, shares and keeps nothing
   'planMaxPoints',
-  // the online search's requests (the app's PhotonProvider.requests – the page sends exactly these)
-  'photonUrls',
-  // the stand-in when Photon does not answer a submitted search (the app's NominatimProvider, Chriss 2026-12-09)
-  'nominatimUrl', 'searchNominatim', 'searchSubmitted',
+  // the online search's request (the app's OwnSearchProvider.query – the page sends exactly this)
+  'onlineQuery', 'searchSubmitted',
   // the app's map look per activity (map/ActivityLayers.kt): layer visibility + hiking band filter
   'activityLayers',
   // the app's pace setting (WebPace.kt): set the two levels, the drop-down's pace section, the last plan's time again
@@ -629,7 +625,7 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       return;
     }
     if (req.type === 'search') { reply({ id: req.id, ok: true, text: e.search(req.text, req.lat, req.lon, req.route, req.category ?? '') }); return; }
-    if (req.type === 'searchOnline') { reply({ id: req.id, ok: true, text: e.searchOnline(req.text, req.photon, req.category ?? '', req.places ?? '', req.parks ?? '') }); return; }
+    if (req.type === 'searchOnline') { reply({ id: req.id, ok: true, text: e.searchOnline(req.text, req.answer, req.category ?? '') }); return; }
     if (req.type === 'call') {
       if (!CALLS.has(req.fn)) throw new Error(`unknown engine call ${req.fn}`);
       const fn = (e as unknown as Record<string, (...a: unknown[]) => unknown>)[req.fn];

@@ -106,7 +106,7 @@ data class SearchActions(
     val onAllFavourites: () -> Unit = {},
     /** A favourite row's ★: true = keep it again, false = no longer a favourite (the row stays, [favouritesGroup]). */
     val onFavourite: (Place, Boolean) -> Unit = { _, _ -> },
-    /** The keyboard's search key: the search is submitted (the online stand-in may be asked, owner). */
+    /** The keyboard's search key: the search is submitted ([SearchSession.submit]). */
     val onSubmit: () -> Unit = {},
 )
 
@@ -141,13 +141,6 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
                     if (ui.indexing) item { Preparing() }
                     if (!ui.active) recentSection(ui, actions) else resultSections(ui, actions)
                 }
-            }
-            // the online search did not answer, the list has a full match: its row stands fixed under the list, seen without
-            // scrolling (captain 2026-12-24); the list gets shorter at its lower end, so no hit moves and the last one can
-            // still be scrolled to. Without a full match it leads the list ([resultSections]).
-            if (ui.active && ui.onlineDown && !ui.askOnlineFirst) {
-                HorizontalDivider(color = OnPathColors.Line)
-                SearchAgainRow(actions.onSubmit)
             }
             // one fixed row above the keyboard, whatever the hits (owner): „Google Maps ↗“ with the query
             HorizontalDivider(color = OnPathColors.Line)
@@ -366,7 +359,6 @@ internal fun CompactRow(h: SearchHit, name: String, line: String, onPick: (Place
 
 private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
     val results = ui.results
-    if (ui.askOnlineFirst) item { SearchAgainRow(actions.onSubmit) }
     item { Spacer(Modifier.height(4.dp)) }
     // no item keys: two sources may carry the same id, and a duplicate key would crash the list
     itemsIndexed(results) { i, h ->
@@ -389,20 +381,6 @@ private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
             Text(str(Res.string.search_online_attribution), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
         }
-    }
-}
-
-/** „Weiter online suchen“, fixed under the list or its first row ([SearchUi.askOnlineFirst]) while the online search is not answering: asks the stand-in, only on this tap. */
-@Composable
-private fun SearchAgainRow(onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Outlined.Search, contentDescription = null, tint = OnPathColors.Green)
-        Spacer(Modifier.width(16.dp))
-        Text(str(Res.string.search_online_again), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
-            color = OnPathColors.Green)
     }
 }
 

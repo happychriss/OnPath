@@ -16,7 +16,7 @@ release's notes) and the git history – this file keeps only the current state 
 - Android app, Kotlin + Compose + MapLibre, fully offline: map cells and routing data load per area from the map
   server (`docs/design/map-cells.md`, `docs/design/map-hosting.md`), offline BRouter routing, recording as a
   foreground service, Plan ⇄ Navigate (`docs/requirements.md` §7), voice guidance (`docs/design/voice-guidance.md`), place
-  search (offline index + Photon), GPX in / out, plan sync with the browser planner (`docs/design/web-sync.md`),
+  search (offline index + OnPath's own online search), GPX in / out, plan sync with the browser planner (`docs/design/web-sync.md`),
   backups, in-app updates, UI in English and German (`docs/i18n.md`).
 - Browser planner plan.onpath.earth (`web/`, `docs/design/web-planner.md`) compiles the app's shared Kotlin – same
   routes, same plan sheet numbers.
@@ -40,7 +40,7 @@ How we work together: `docs/team/owner-preferences.md`.
 | Voice | Android text-to-speech, offline voices, only where we vibrate (`docs/design/voice-guidance.md`) |
 | Komoot GPX | Imports correctly; `<trk><type>` preselects the activity, export writes it |
 | Offline corridor | Map areas and routing data follow the plan (corridor 10 km hike / 20 km bike – `OfflineCorridor`, at most 30 areas) |
-| Search | Offline OSM index + Photon, stand-in Nominatim: both get only the text and the language, never a position; nearness is ranked on the device (owner 2026-12-26). OnPath's own search gets the rough position (cells of at least 3 × 3 km on every latitude; the first start says it, no note in the search – owner 2026-12-27). No Google Places. How well a hit fits decides its place, never its source or when it came; places picked once are found again offline (owner 2026-12-25) |
+| Search | Offline OSM index + OnPath's own online search, alone everywhere: no search goes to another service (owner 2026-12-27; on the TEST address only so far, production needs his word). It gets the rough position (cells of at least 3 × 3 km on every latitude; the first start says it, no note in the search – owner 2026-12-27). No Google Places. How well a hit fits decides its place, never its source or when it came; places picked once are found again offline (owner 2026-12-25) |
 | Google | Never store or draw Google content; link out only (exception: a place the user shared from Google Maps into OnPath – shown with the pin, and kept in "Recent" with a share sign, owner 2026-11-02) |
 | Place shared from Google Maps | The map flies there, shows the found-place pin with its name chip ("Name ›", preview line to the route) and opens its menu by itself, once per share; a search hit gets the same pin + chip, its menu opens with a tap on the chip (owner 2026-11-02) |
 | Footways without a bicycle tag | Bike / Gravel keep avoiding them; the amber "… m pushing" note is enough (owner 2026-10-30) |

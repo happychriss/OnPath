@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
  * search, SharedPlaceResolveTest). Owner (A-020), in this order:
  *  1. a coordinate in the shared text or link (`?q=lat,lon`, `@lat,lon`, `!3d…!4d…`) – also in the link a short link
  *     (maps.app.goo.gl) redirects to: only the redirects are followed, the Google Maps page is never loaded;
- *  2. the name + address (from the share text or the resolved link): our offline index, then Photon;
+ *  2. the name + address (from the share text or the resolved link): our offline index, then OnPath's own search;
  *  3. then the phone's own address service (Android `Geocoder`, [PlaceGeocoder]);
  *  4. every hit of 2 and 3 must lie in the shared town / postcode ([SharedPlaceLookup]);
  *  5. else [SharedOutcome.Unsure]: the "Place not clear" box with the search prefilled.

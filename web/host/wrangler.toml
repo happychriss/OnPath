@@ -10,7 +10,7 @@ preview_urls = false
 [assets]
 directory = "../app/dist"
 binding = "ASSETS"
-run_worker_first = ["/p", "/p/*", "/data/*", "/segments/*", "/sync/*", "/live/v1/*", "/maps/*", "/.well-known/*", "/version.json", "/overview/*", "/near"]
+run_worker_first = ["/p", "/p/*", "/data/*", "/segments/*", "/sync/*", "/live/v1/*", "/maps/*", "/search/v1/*", "/.well-known/*", "/version.json", "/overview/*", "/near"]
 
 # no plain IPs anywhere (owner, doorman 2e851ef): the per-IP limits use a daily salted hash, and no invocation logs
 [observability.logs]
@@ -89,7 +89,15 @@ name = "SEGMENTS_RATE"
 namespace_id = "7305"
 simple = { limit = 300, period = 60 }
 
+# The online place search (src/search.js): 120 requests per minute per IP (typing asks after each pause)
+[[env.test.ratelimits]]
+name = "SEARCH_RATE"
+namespace_id = "7307"
+simple = { limit = 120, period = 60 }
+
 [env.test.vars]
+# OnPath's own search (tools/search-trial). Production has none yet: its address needs the owner's word
+SEARCH_HOST = "search-test.free-your-pictures.org"
 # Search engines: "off" = X-Robots-Tag noindex on every answer + the page's meta robots (until launch);
 # "on" at launch (the one switch: the header goes and the host removes the meta tag).
 INDEXING = "off"
@@ -136,7 +144,7 @@ database_name = "onpath-sync-production"
 database_id = "__SYNC_D1_ID_PRODUCTION__"
 migrations_dir = "migrations"
 
-# Rate-limit namespace ids are per account and must not be shared with test (7301–7306) or the doorman (7311/7312):
+# Rate-limit namespace ids are per account and must not be shared with test (7301–7307) or the doorman (7311/7312):
 # production uses 7321–7326, in the same order as test.
 [[env.production.ratelimits]]
 name = "SYNC_RATE"

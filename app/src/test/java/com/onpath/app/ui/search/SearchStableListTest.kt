@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Field bug 0.13.2 (owner): typing "olive hilde…" showed the restaurant for a very short moment, then the list jumped to
- * a different one. The online answer (Photon) finds "Restaurant Olive" in Hilden; offline only loose matches ("Oliver
+ * a different one. The online answer finds "Restaurant Olive" in Hilden; offline only loose matches ("Oliver
  * Schilder", "Olivenhain Wilde": a typo / a word inside a word) – the offline POI "Restaurant Olive" has no town words.
  *
  * Rule: for the same text, rows on screen never move or vanish – later answers (online, a re-indexed map) only add
@@ -40,18 +40,15 @@ class SearchStableListTest {
         File(dir, OfflineIndex.POIS).setLastModified(System.currentTimeMillis() + names.size * 10_000L)
     }
 
-    /** Photon as seen for "olive h…" near Hilden: the restaurant first (a little slow, like the network). */
-    private val photon = object : SearchProvider {
-        override val attribution = "test"
-        override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
-            Thread.sleep(80)
-            return listOf(
-                Place("o:N101", "Restaurant Olive", "restaurant", 51.1655, 6.9395, address = "Mittelstraße 1, 40721 Hilden",
-                    source = Place.Source.ONLINE, cc = "DE", town = "Hilden"),
-                Place("o:N102", "Hopmanns Olive", "restaurant", 51.20, 6.98, address = "Ziegeleiweg 2, 40699 Erkrath",
-                    source = Place.Source.ONLINE, cc = "DE", town = "Erkrath"),
-            )
-        }
+    /** The online search as seen for "olive h…" near Hilden: the restaurant first (a little slow, like the network). */
+    private val online = SearchProvider { _, _, _ ->
+        Thread.sleep(80)
+        listOf(
+            Place("o:N101", "Restaurant Olive", "restaurant", 51.1655, 6.9395, address = "Mittelstraße 1, 40721 Hilden",
+                source = Place.Source.ONLINE, cc = "DE", town = "Hilden"),
+            Place("o:N102", "Hopmanns Olive", "restaurant", 51.20, 6.98, address = "Ziegeleiweg 2, 40699 Erkrath",
+                source = Place.Source.ONLINE, cc = "DE", town = "Erkrath"),
+        )
     }
 
     private fun waitFor(what: String, ms: Long = 10_000, cond: () -> Boolean) {
@@ -90,7 +87,7 @@ class SearchStableListTest {
         SearchSession(scope, data, files, SearchStore(object : android.content.ContextWrapper(null) {
             // no Android in a JVM test: recents are not used here
             override fun getSharedPreferences(name: String?, mode: Int): android.content.SharedPreferences? = null
-        }), photon, areaPlan = plan, openIndex = com.onpath.app.search.JdbcSearchDb.opener,
+        }), online, areaPlan = plan, openIndex = com.onpath.app.search.JdbcSearchDb.opener,
             context = { SearchContext(hilden.first, hilden.second, null) })
 
     private fun onlineDone(s: SearchSession, text: String) {
@@ -111,10 +108,7 @@ class SearchStableListTest {
         fun open(answer: () -> List<Place>, net: Boolean, clock: CountDownLatch) = SearchSession(CoroutineScope(scope.coroutineContext + main.asCoroutineDispatcher()), data,
             tmp.newFolder(), SearchStore(object : android.content.ContextWrapper(null) {
                 override fun getSharedPreferences(name: String?, mode: Int): android.content.SharedPreferences? = null
-            }), object : SearchProvider {
-                override val attribution = "test"
-                override fun search(query: String, lat: Double, lon: Double, limit: Int) = answer()
-            }, openAddresses = { com.onpath.app.search.JdbcAddressDb(it) }, areaPlan = { AreaPlan.of(data) }, openIndex = com.onpath.app.search.JdbcSearchDb.opener,
+            }), { _, _, _ -> answer() }, openAddresses = { com.onpath.app.search.JdbcAddressDb(it) }, areaPlan = { AreaPlan.of(data) }, openIndex = com.onpath.app.search.JdbcSearchDb.opener,
             networkUp = { net }, wait = { ms -> assertEquals(SearchState.PART_WAIT_MS, ms); kotlinx.coroutines.runInterruptible(Dispatchers.IO) { clock.await() } },
             context = { SearchContext(46.67, 11.16, null) })
         val restaurant = listOf(Place("o:N101", "Restaurant Laurin", "restaurant", 51.1655, 6.9395, address = "Mittelstraße 1, 40721 Hilden", source = Place.Source.ONLINE, cc = "DE", town = "Hilden"))

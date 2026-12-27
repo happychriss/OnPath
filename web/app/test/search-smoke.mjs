@@ -1,9 +1,9 @@
 // Search with the app's code: offline hits from the map cell in view (POIs, base-map places and peaks, trail names),
 // a pick opens the found place's pin with its hold menu (the app's 6714ad6f – above the pin, else a card at the bottom) and
 // adding a found place as a named, pinned stop.
-// Online (Photon) only when ONLINE=1 (CI has network; the result is checked loosely).
-// First the story of 2026-12-23 (Chriss, „Meran“ from Hilden): Photon refuses, the town still comes first – from the town
-// list, then from the stand-in (its recorded answers) on „Search online again“ or Enter. No request leaves the machine.
+// First the story of 2026-12-23 (Chriss, „Meran“ from Hilden): the online search is down, the town still comes first – from the
+// town list; Enter asks the online search again. Every search asks only the page's own host (owner 2026-12-27). No request
+// leaves the machine.
 // SHOTS=<dir> keeps its pictures.
 // Usage: node test/search-smoke.mjs [segmentsDir] [mapStoreDir] [screenshot.png]
 import fs from 'node:fs';
@@ -16,98 +16,86 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = segmentsDir(process.argv[2]);
 const dataDir = cellStoreDir(process.argv[3]);
 const shot = process.argv[4] ?? path.join(here, '../../engine/build/search.png');
-const proxy = process.env.ONLINE === '1' && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined;
-const { server, url, browser, check, fails, errors } = await start({ segments, dataDir, launchOptions: { proxy } });
+const { server, url, browser, check, fails, errors } = await start({ segments, dataDir });
 {
-  // the airport of Sal (Chriss), as the stand-in answers it
-  const airport = JSON.stringify([{ osm_type: 'way', osm_id: 400064318, category: 'aeroway', type: 'aerodrome', addresstype: 'aeroway', lat: '16.7414', lon: '-22.9494', name: 'Aeroporto Internacional Amílcar Cabral',
-    address: { road: 'Rua 5 de Março', town: 'Espargos', postcode: '4110', country: 'Cabo Verde', country_code: 'cv' }, namedetails: { name: 'Aeroporto Internacional Amílcar Cabral' } }]);
-  const recorded = (q) => q.startsWith('Aeroporto') ? airport : fs.readFileSync(path.join(here, `../../../app/src/test/resources/nominatim/${q.toLowerCase()}-hilden.json`), 'utf8');
+  const place = (name, lon, lat, more) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { exact: true, name, ...more } });
+  const town = (name, lon, lat) => place(name, lon, lat, { osm_key: 'place', osm_value: 'town', type: 'city', countrycode: 'IT', country: 'Italien' });
+  const title = 'Aeroporto Internacional Amílcar Cabral'; // the airport of Sal (Chriss)
+  const answers = { Meran: town('Meran', 11.16463, 46.67135), Merano: town('Meran', 11.16463, 46.67135), Bozen: town('Bozen', 11.35474, 46.49848),
+    Aeroporto: place(title, -22.9494, 16.7414, { osm_key: 'aeroway', osm_value: 'aerodrome', city: 'Espargos', countrycode: 'CV', country: 'Kap Verde' }) };
   const down = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE', deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
-  const asked = { nominatim: 0, towns: 0 };
-  down.on('request', (r) => { if (r.url().includes('/search/towns.bin')) asked.towns++; });
-  let slow = 0; // ms until Photon's failure
-  await down.route('https://photon.komoot.io/**', async (r) => { if (slow) await new Promise((ok) => setTimeout(ok, slow)); await r.abort('connectionrefused').catch(() => {}); });
-  await down.route('https://nominatim.openstreetmap.org/**', (r) => { asked.nominatim++;
-    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: recorded(new URL(r.request().url()).searchParams.get('q')) }); });
+  const asked = { online: [], towns: 0, foreign: [] };
+  down.on('request', (r) => {
+    if (r.url().includes('/search/towns.bin')) asked.towns++;
+    if (/^https?:/.test(r.url()) && !r.url().startsWith(url)) asked.foreign.push(r.url());
+  });
+  let up = false; // does the online search answer?
+  await down.route('**/search/v1/**', (r) => {
+    const to = new URL(r.request().url()), q = to.searchParams.get('q');
+    asked.online.push(to);
+    if (!up) return r.abort('connectionrefused');
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [answers[q.split(' ')[0]]].filter(Boolean) }) });
+  });
   const p = await down.newPage();
   await p.goto(url + 'index.html?at=6.93,51.16,12.5', { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   check(asked.towns === 0, 'the page starts without the town list');
+  const DOWN = await p.evaluate(() => window.__t('search_online_down'));
+  const isDown = () => p.waitForFunction((t) => document.getElementById('results').textContent.includes(t), DOWN, { timeout: 20_000 });
   const rows = () => p.evaluate(() => [...document.querySelectorAll('#results .hit')].map((h) => h.innerText.replace(/\s+/g, ' ')));
-  const picture = async (n) => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `planner-search-${n}.png`), clip: { x: 0, y: 0, width: 640, height: Math.min(520, p.viewportSize().height) } }); };
-  // the stand-in names every town in the page's language: „Merano“ is answered as „Meran“
-  for (const [query, shown, way] of [['Meran', 'Meran', 'click'], ['Merano', 'Meran', 'Enter'], ['Bozen', 'Bozen', 'click']]) {
-    const before = asked.nominatim;
+  const picture = async (n) => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `planner-search-${n}.png`), clip: { x: 0, y: 0, width: 640, height: 520 } }); };
+  // our search names a town in the page's language: „Merano“ is answered as „Meran“
+  for (const [query, shown] of [['Meran', 'Meran'], ['Merano', 'Meran'], ['Bozen', 'Bozen']]) {
+    up = false;
     await p.fill('#q', ''); await p.fill('#q', query);
-    await p.waitForSelector('.searchagain', { timeout: 20_000 });
+    await isDown();
     const list = await rows();
-    check(list[0]?.startsWith(`● ${shown} `) && /Italien/.test(list[0]) && !/online/.test(list[0]), `Photon down, ${query}: the town first, from the town list („${list[0]}“)`);
-    check(asked.nominatim === before, `${query}: typing never asks the stand-in`);
+    check(list[0]?.startsWith(`● ${shown} `) && /Italien/.test(list[0]) && !/online/.test(list[0]), `the online search down, ${query}: the town first, from the town list („${list[0]}“)`);
     await picture(`${query}-1-down`);
-    if (way === 'click') await p.click('.searchagain'); else await p.press('#q', 'Enter');
-    await p.waitForFunction(() => /online/.test(document.querySelector('#results .hit')?.textContent ?? ''), null, { timeout: 20_000 }).catch(() => {});
+    up = true;
+    await p.press('#q', 'Enter');
+    await p.waitForFunction((t) => !document.getElementById('results').textContent.includes(t), DOWN, { timeout: 20_000 }).catch(() => {});
     const after = await rows();
-    check(after[0]?.startsWith(`● ${shown} `) && /online/.test(after[0]) && after.filter((r) => r.startsWith(`● ${shown} `)).length === 1,
-      `${query}, ${way}: the stand-in's town first and once (${JSON.stringify(after.slice(0, 4))})`);
-    check(asked.nominatim === before + 1 && !(await p.$('.searchagain')), `${query}: one request, the row „search online again“ gone`);
+    check(after[0]?.startsWith(`● ${shown} `) && after.filter((r) => r.startsWith(`● ${shown} `)).length === 1 && !(await p.textContent('#results')).includes(DOWN),
+      `${query}, Enter: asked again, the town first and once, the line gone (${JSON.stringify(after.slice(0, 4))})`);
     await picture(`${query}-2-answered`);
   }
-  // more hits than fit: the row comes fixed at the list's lower edge, seen without scrolling; no hit moves; the last hit scrolls free of it
-  {
-    slow = 2000;
-    await p.setViewportSize({ width: 1280, height: 480 }); // a low window: the list is longer than its box, whatever the map adds
-    await p.fill('#q', ''); await p.fill('#q', 'Neustadt');
-    await p.waitForFunction(() => /Neustadt/.test(document.querySelector('#results .hit')?.textContent ?? ''), null, { timeout: 20_000 });
-    await p.evaluate(() => { document.getElementById('results').scrollTop = 40; });
-    const look = () => p.evaluate(() => {
-      const box = document.getElementById('results'), r = (e) => e?.getBoundingClientRect(), row = r(box.querySelector('.searchagain')), hits = [...box.querySelectorAll('.hit')].map(r);
-      return { top: box.scrollTop, more: box.scrollHeight - box.clientHeight, hits: hits.map((h) => Math.round(h.top)), last: hits.at(-1)?.bottom, row: row && { top: row.top, bottom: row.bottom }, end: r(box).bottom };
-    });
-    const before = await look();
-    check(!before.row, 'Neustadt: Photon still asked, no row yet');
-    await p.waitForSelector('.searchagain', { timeout: 20_000 });
-    const after = await look();
-    check(after.more > 40 && Math.abs(after.row.bottom - after.end) <= 1, `a long list: the row at its lower edge without scrolling (${JSON.stringify(after)})`);
-    check(JSON.stringify(after.hits) === JSON.stringify(before.hits), `the row's coming moves no hit (${before.hits} → ${after.hits})`);
-    await picture('Neustadt-row');
-    await p.evaluate(() => { document.getElementById('results').scrollTop = 9999; });
-    const end = await look();
-    check(end.last <= end.row.top && Math.abs(end.row.bottom - end.end) <= 1, `scrolled to the end: the last hit stands free above the row (${JSON.stringify(end)})`);
-    slow = 0; await p.setViewportSize({ width: 1280, height: 800 });
-  }
   check(asked.towns === 1, `the town list fetched once (${asked.towns})`);
-  // a pasted address is a submitted search: the stand-in answers without a click, every word (the country too) fits; once
-  // picked, the place is found while typing, without any service – and not after „Löschen“ (Chriss)
+  // a pasted address: every word (the country too) fits; once picked, the place is found while typing, without any
+  // service – and not after „Löschen“ (Chriss)
   {
-    const before = asked.nominatim, title = 'Aeroporto Internacional Amílcar Cabral', FOUND = '#results .hit:not(.compact)';
-    await p.dispatchEvent('#q', 'paste'); await p.fill('#q', `${title}, Espargos 4110, Kap Verde`);
+    const FOUND = '#results .hit:not(.compact)';
+    await p.dispatchEvent('#q', 'paste'); await p.fill('#q', `${title}, Espargos, Kap Verde`);
     await p.waitForSelector(`${FOUND}:has-text("${title}")`, { timeout: 20_000 }).catch(() => {});
-    check((await rows())[0]?.includes(title) && asked.nominatim === before + 1 && !(await p.$('.searchagain')), `pasted: found with one request, no click (${(await rows())[0]})`);
+    check((await rows())[0]?.includes(title), `pasted: found (${(await rows())[0]})`);
     await p.click(FOUND);
     await p.waitForFunction(() => /Aeroporto/.test(localStorage.getItem('onpath.searchRecent') ?? ''), null, { timeout: 20_000 });
+    up = false;
     await p.reload({ waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
     await p.fill('#q', 'amilc');
     await p.waitForSelector(FOUND, { timeout: 20_000 }).catch(() => {});
     const again = await rows();
-    check(again[0]?.includes(title) && !/online/.test(again[0]) && asked.nominatim === before + 1, `picked once: found again while typing (${again[0]})`);
+    check(again[0]?.includes(title) && !/online/.test(again[0]), `picked once: found again while typing (${again[0]})`);
     await picture('picked-again');
     await p.fill('#q', ''); await p.click('#results .clearrecent');
     await p.fill('#q', 'amilcar cabral'); // („amilc“ alone is one letter from the map's „Milchbar“)
-    await p.waitForSelector('.searchagain.first', { timeout: 20_000 }).catch(() => {});
-    check(await p.$('.searchagain.first') && (await rows()).length === 0, `cleared: not found any more, „search online again“ on top (${JSON.stringify(await rows())})`);
+    await isDown().catch(() => {});
+    check(!(await rows()).some((r) => r.includes(title)), `cleared: not found any more (${JSON.stringify(await rows())})`);
   }
+  // a search sends nothing to a foreign server: the page's own host alone, with the rough position
+  check(asked.online.length > 0 && !asked.foreign.length, `every search asks only the page's own host (${asked.online.length} requests; foreign: ${JSON.stringify(asked.foreign)})`);
+  check(asked.online.every((u) => /^-?\d+\.\d\d$/.test(u.searchParams.get('lat')) && /^-?\d+\.\d\d$/.test(u.searchParams.get('lon'))), `only the rough position goes out (${asked.online[0]?.search})`);
   await down.close();
 }
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true });
-// offline: Photon answers only „München“ – its real answer of 2026-11-19 (the city, stations, pubs, hospitals,
-// streets: fixtures/photon-muenchen.json), a little late, so the chip „Orte“ is clicked while it is on its way
-const MUC = fs.readFileSync(path.join(here, 'fixtures/photon-muenchen.json'), 'utf8');
-if (process.env.ONLINE !== '1') await ctx.route('https://photon.komoot.io/**', async (r) => {
+// the online search answers only „München“ – a real answer of 2026-11-19 (the city, stations, pubs, hospitals,
+// streets: fixtures/search-muenchen.json), a little late, so the chip „Orte“ is clicked while it is on its way
+const MUC = fs.readFileSync(path.join(here, 'fixtures/search-muenchen.json'), 'utf8');
+await ctx.route('**/search/v1/**', async (r) => {
   if (!/q=M%C3%BCnchen&/.test(r.request().url())) return r.abort();
   await new Promise((ok) => setTimeout(ok, 800));
-  await r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }, body: MUC }).catch(() => {});
+  await r.fulfill({ status: 200, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: MUC }).catch(() => {});
 });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -153,12 +141,12 @@ check(hits.length > 0, 'trail names (Waalweg)');
 // the chips filter like the app's (SearchKinds.Category): „Orte“ = places, streets, addresses only – clicked while the
 // online answer for the text without the chip is on its way, and with the full list on screen (owner's bug 2026-11-19:
 // „München“ + „Orte“ still showed everything); unpicked → every kind again
-if (process.env.ONLINE !== '1') {
+{
   const kinds = () => page.$$eval('#results .hit', (b) => b.map((x) => x.dataset.kind));
   await page.fill('#q', '');
-  const asked = page.waitForRequest((r) => r.url().startsWith('https://photon.komoot.io/'), { timeout: 30_000 });
+  const asked = page.waitForRequest((r) => r.url().includes('/search/v1/'), { timeout: 30_000 });
   await page.fill('#q', 'München');
-  await asked; // Photon asked for the text without the chip, its answer still on the way
+  await asked; // the online search asked for the text without the chip, its answer still on the way
   await page.waitForTimeout(100);
   const places = async (when) => {
     await page.click('#results .searchchips .chip[data-cat="PLACES"]');
@@ -195,7 +183,7 @@ if (process.env.ONLINE !== '1') {
   console.log('slow engine, „Places“ unpicked, 100 ms later →', now);
   check(!now.on && now.shown.length === now.all && now.shown.includes('train'), `a slow engine: unpicked, every row shows again at once (${now.shown.join(', ')})`);
   await page.evaluate(() => { window.__searchDelay = 0; });
-  await page.waitForTimeout(6000); // the delayed answer (3 s), then Photon (350 ms + 0.8 s)
+  await page.waitForTimeout(6000); // the delayed answer (3 s), then the online search (350 ms + 0.8 s)
   const answered = await page.evaluate(() => ({ busy: document.querySelector('#results').getAttribute('aria-busy') === 'true',
     kinds: [...document.querySelectorAll('#results .hit')].map((r) => r.dataset.kind), hidden: [...document.querySelectorAll('#results .hit')].filter((r) => r.offsetParent === null).length }));
   console.log('slow engine answered →', answered);
@@ -480,12 +468,5 @@ if (await page.evaluate(() => fetch('/data/cells/f2/10/531/342/current.json').th
   check(!/Detailed maps:/.test(note), `the region view is no detailed map: no line says it is loaded ("${note.slice(0, 80)}")`);
 }
 
-if (process.env.ONLINE === '1') {
-  hits = await searchFor('Innsbruck');
-  await page.waitForTimeout(2500);
-  hits = await titles();
-  console.log('online Innsbruck →', hits.slice(0, 5));
-  check(hits.some((h) => /Innsbruck/.test(h)), 'online result (Photon) mixed in');
-}
 
 await finish({ browser, server, fails, errors, ignore: /ERR_FAILED|net::|CORS policy/ });

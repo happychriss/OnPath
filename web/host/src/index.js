@@ -8,6 +8,7 @@
 //                     mailbox token guards it (no login – the phone app has none)
 //   /maps/v1/cells/… map areas on demand: request + status passed to the doorman with the app key added here
 //                     (src/maps.js, web-planner.md) – the browser never holds the key
+//   /search/v1/places  the online place search, passed to OnPath's own search (src/search.js)
 //   /.well-known/assetlinks.json  Android App Links: plan links (#p=) and pairing links (#pair=) open OnPath (A-016)
 //   everything else   the built page (web/app/dist, static assets)
 // Before the login goes (A-011, web-planner.md): per-IP limits for /data/ (DATA_RATE) and /segments/
@@ -17,6 +18,7 @@ import { serveFile } from "../../../tools/cloud/worker/src/api.js";
 import { handleSync, purgeIdle } from "./sync.js";
 import { handleMaps, purgeQuota, ipHash } from "./maps.js";
 import { handleLive, purgeLive } from "./live.js";
+import { handleSearch } from "./search.js";
 import { handleSegments, keepWanted } from "./segments.js";
 
 // Android App Links (A-016): the apps' signing certificates (public – not secrets). The test key
@@ -32,7 +34,7 @@ export const ASSET_LINKS = JSON.stringify([
   app("com.onpath.app.test", [TEST_KEY]),
 ]);
 
-/** The simple security headers on every answer of the worker (/data, /sync, /live/v1, /maps, /segments, version.json).
+/** The simple security headers on every answer of the worker (/data, /sync, /live/v1, /maps, /search/v1, /segments, version.json).
  *  The pages and static files get them – plus the Content-Security-Policy – from web/app/public/_headers (assets bypass
  *  the worker); host.test.js keeps the two lists equal. */
 export const SECURITY_HEADERS = {
@@ -85,6 +87,7 @@ async function route(request, env, fetchImpl) {
   if (p.startsWith("/sync/")) return handleSync(request, env);
   if (p.startsWith("/live/v1/")) return handleLive(request, env); // the live tracking box (src/live.js); /live/ itself is a page
   if (p.startsWith("/maps/")) return handleMaps(request, env, fetchImpl);
+  if (p.startsWith("/search/v1/")) return handleSearch(request, env, fetchImpl); // /search/towns.bin is a file of the page
   if (p.startsWith("/data/")) return serveFile({ BUCKET: env.MAPS }, request, decodeURIComponent(p.slice(6)));
   if (p.startsWith("/segments/")) return handleSegments(request, env, fetchImpl);
   if (p === "/near") return near(request);

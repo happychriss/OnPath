@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-27, feat/own-search-only, owner): parity reason (4) changed the same – the planner asks only OnPath's own search, through its own host (`web/host/src/search.js`, SEARCH_HOST only in env.test); Photon, Nominatim and the row „Search online again“ are gone on both sides; Enter asks again. Production planner: no online search until it has an address (owner's word).
 - → [hp] (donald 2026-12-27, fix/one-location-sentence, Chriss): parity reason (4) changed the same – OwnSearch.kt (cells ≥ 3 × 3 km) and SearchState (no note) are shared code; the planner never showed the note and does not ask the own search yet, the sentence is on the phone's first map sheet only. Nothing to do.
 - → [hp] (captain 2026-12-26): 32 parity notes to read (nothing to do unless one surprises) → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
 - → [donald] (cloud 2026-12-25, own map area first, Chriss): on return – Pixel 7, fresh install, 2.6 Mbit/s, Innsbruck: `tools/dev/measure_map_load.sh` before (217aa1aa6) / after; on the JVM own area 142 → 54 s, all 162 s both.
@@ -30,6 +31,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **own search alone, Photon and Nominatim out** (owner 2026-12-27, captain; NO merge before the new measurement holds the 80 % limit), branch `feat/own-search-only` (holds fix/one-location-sentence): core/app search, SearchState, WebSearch, search.ts, web/host/src/search.js, smokes – since 2026-12-27
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [donald] **one sentence for maps and search at the first start, no note in the search** (Chriss 2026-12-27, captain; no merge before the captain's go), branch `fix/one-location-sentence`: OwnSearch.kt (cells ≥ 3 × 3 km), SearchState, SearchSession, SearchScreen, SearchStore, MessageCard, strings_maps/_search – since 2026-12-27
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
@@ -204,7 +206,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Later
 - [app] **Left over from the tidy: class 1 (`Rd5PartStore.bytesToLoad`, similar blocks in PlanSyncPass and TourDb)** – only with its own plan and the sync E2E tests (captain 2026-12-27) → [detail](items/2026-12-27-tidy-leftovers.md)
-- [web] The planner asks OnPath's own search first too, once it stays in the app (trial in „OnPath Test“, `OnlineServices.main`).
 - [app] `UpdateTrailTest` cannot be repeated in one process → [detail](items/2026-12-25-updatetrailtest-cannot-be-repeated-in-on.md)
 - [app] **First route's fit pulls the map off a place…** → [detail](items/2026-12-25-first-route-s-fit-pulls-the-map-off-a-pl.md)
 - „Nur Übersichtskarte“ can still show briefly → [detail](items/2026-12-25-nur-ubersichtskarte-can-still-show-brief.md)
@@ -244,6 +245,5 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Plan sheet "a third lower"** – reached only ~23 % (d2885035); more needs touch targets smaller than 48 dp, owner
   said no (2026-10-31).
 - **(optional) Gradle shared remote build cache** (e.g. a GCS bucket) for donald + CI + cloud sessions.
-- **(low prio) Online place search depends on…** → [detail](items/2026-10-30-low-prio-online-place-search-depends-on.md)
 - Tune the difficulty thresholds (Easy / Moderate / Difficult) with real tours.
 - **Planner: a click on the route while the days are…** → [detail](items/2026-12-24-planner-a-click-on-the-route-while-the-d.md)

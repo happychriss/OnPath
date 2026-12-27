@@ -8,14 +8,13 @@ import com.onpath.app.net.Http
 import com.onpath.app.net.HttpDriver
 import com.onpath.app.net.HttpRequest
 import com.onpath.app.net.HttpResponse
+import com.onpath.app.search.OwnSearch
 import com.onpath.app.search.SearchHit
 import com.onpath.app.search.SearchKinds
-import com.onpath.app.ui.search.OnlineState
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.common_cancel
 import com.onpath.strings.plan_hint_first_point_question
-import com.onpath.strings.search_online_again
 import com.onpath.strings.search_online_down
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -25,13 +24,12 @@ import java.net.URLDecoder
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * The place search as on the evening it failed (Chriss): Photon refuses the connection. „Meran“ and „Bozen“ must
- * stand on top at once (the town list in the app), and still after a tap on „Weiter online suchen“ (the stand-in's answer).
- * Then Photon is back: „Restaurant Olive Hilden“ typed in Meran finds the restaurant.
+ * The place search as on the evening it failed (Chriss): the online search refuses the connection. „Meran“ and „Bozen“ must
+ * stand on top at once (the town list in the app), with the line that it does not answer under the hits.
+ * Then it is back: „Restaurant Olive Hilden“ typed in Meran finds the restaurant.
  *
- * No request leaves the phone: [LocalAnswers] takes the place of [Http.driver] for the step. Meran and Bozen are Nominatim's
- * recorded answers (the same files as app/src/test/resources/nominatim), Olive's is REBUILT in Photon's format (see the
- * file's `_note`). Real taps and the real search page; the view model is only read, to wait and check.
+ * No request leaves the phone: [LocalAnswers] takes the place of [Http.driver] for the step. Olive's answer is REBUILT in our
+ * search's format (see the file's `_note`). Real taps and the real search page; the view model is only read, to wait and check.
  */
 class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
 
@@ -43,9 +41,9 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
         Http.driver = net
         try {
             open()
-            townWithTheServiceDown(net, "Meran", 46.6713536, 11.1646348)
-            townWithTheServiceDown(net, "Bozen", 46.4984781, 11.3547399)
-            net.photonUp = true
+            townWithTheServiceDown("Meran", 46.6713536, 11.1646348)
+            townWithTheServiceDown("Bozen", 46.4984781, 11.3547399)
+            net.up = true
             restaurant("Restaurant Olive Hilden", "Restaurant Olive", 51.1655, 6.9395)
             h.clickText(Txt.s(Res.string.common_cancel))
             h.waitUntil("the search closed") { !h.read { it.searchOpen } }
@@ -53,8 +51,7 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
             Http.driver = real
         }
         assertEquals("the plan is untouched by the search", before, h.waypointCount())
-        assertEquals("requests to a service without a local answer", emptyList<String>(), net.unknown.toList())
-        assertEquals("the stand-in is asked only on the tap, once per town", listOf("Meran", "Bozen"), net.standInAsked.toList())
+        assertEquals("requests to a foreign server", emptyList<String>(), net.unknown.toList())
         Log.i("ONPATH_STEP", "townsAndRestaurantOnTop ok")
     }
 
@@ -66,24 +63,11 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
         h.waitUntil("the search page", onTimeout = { h.state() }) { h.read { it.searchOpen } }
     }
 
-    private fun townWithTheServiceDown(net: LocalAnswers, name: String, lat: Double, lon: Double) {
+    private fun townWithTheServiceDown(name: String, lat: Double, lon: Double) {
         type(name)
         onTop("„$name“ on top while the service is down", name, lat, lon, TOWN_M) { it.place.sub in SearchKinds.SETTLEMENTS }
         h.shot("search-$name-1-down")
-        // the row stands fixed under the list: seen without scrolling, also with a loaded map's long list
-        assertNotNull("„search online again“ without scrolling", h.findFresh(By.text(Txt.s(Res.string.search_online_again)), 5_000))
-        // the line is the list's last entry: the end of the list can be reached, the row stays
-        scrollTo(Txt.s(Res.string.search_online_down), down = true)
-        assertNotNull("the row stays while scrolling", h.findFresh(By.text(Txt.s(Res.string.search_online_again)), 2_000))
-        h.shot("search-$name-1b-row")
-        h.clickText(Txt.s(Res.string.search_online_again))
-        h.waitUntil("the stand-in's answer for „$name“", 20_000, onTimeout = { seen() }) {
-            // the town of the loaded map stays the one row: the answer adds nothing to see, only the line and the row go
-            h.read { vm -> vm.search.ui.onlineState == OnlineState.DONE } && net.standInAsked.lastOrNull() == name
-        }
-        scrollTo(h.read { it.search.ui.results.first() }.place.title(), down = false)
-        onTop("„$name“ on top after the stand-in answered", name, lat, lon, TOWN_M) { it.place.sub in SearchKinds.SETTLEMENTS }
-        h.shot("search-$name-2-answered")
+        scrollTo(Txt.s(Res.string.search_online_down))
     }
 
     private fun restaurant(query: String, name: String, lat: Double, lon: Double) {
@@ -101,15 +85,14 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
         h.waitUntil("the search for „$text“ ended", 30_000, onTimeout = { seen() }) { h.read { vm -> vm.search.ui.let { it.query == text && !it.searching } } }
     }
 
-    /** Short swipes over the hits until [text] stands on the screen ([down]) / until the list no longer moves up. */
-    private fun scrollTo(text: String, down: Boolean) {
+    /** Short swipes over the hits until [text] stands on the screen. */
+    private fun scrollTo(text: String) {
         val w = h.device.displayWidth; val y = h.device.displayHeight
-        val (from, to) = if (down) (y * 0.50).toInt() to (y * 0.26).toInt() else (y * 0.26).toInt() to (y * 0.50).toInt()
         repeat(MAX_SWIPES) {
-            if (down && h.findFresh(By.text(text), 300) != null) return
-            h.device.swipe(w / 2, from, w / 2, to, 12)
+            if (h.findFresh(By.text(text), 300) != null) return
+            h.device.swipe(w / 2, (y * 0.50).toInt(), w / 2, (y * 0.26).toInt(), 12)
         }
-        if (down) assertNotNull("„$text“ under the hits", h.findFresh(By.text(text), 2_000))
+        assertNotNull("„$text“ under the hits", h.findFresh(By.text(text), 2_000))
     }
 
     /** The first row is [name] within [withinM] of the place, of the right kind – and the person sees it. */
@@ -126,24 +109,19 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
         vm.search.ui.let { u -> "„${u.query}“, online ${u.onlineState}: " + u.results.take(4).joinToString { "${it.place.title()} (${it.place.sub ?: it.place.kind}, ${it.place.lat}, ${it.place.lon})" } }
     }
 
-    /** The two services, answered on the phone: Photon refuses until [photonUp], the stand-in has its recorded answers. */
+    /** OnPath's own search, answered on the phone: it refuses until [up]. */
     private class LocalAnswers : HttpDriver {
-        @Volatile var photonUp = false
-        /** What the stand-in was asked for, and every request nobody answers here (it fails, it never goes out). */
-        val standInAsked = CopyOnWriteArrayList<String>()
+        @Volatile var up = false
+        /** Every request to another server (it fails, it never goes out). */
         val unknown = CopyOnWriteArrayList<String>()
 
         override fun request(req: HttpRequest): HttpResponse {
             val q = Regex("[?&]q=([^&]*)").find(req.url)?.let { URLDecoder.decode(it.groupValues[1], "UTF-8") }.orEmpty()
+            if (OwnSearch.url()?.let { req.url.startsWith(it) } != true) { unknown += req.url; throw IOException("test: no local answer for ${req.url}") }
             return when {
-                // OnPath's own search („OnPath Test“ asks it first) is down too: Photon's turn by itself
-                com.onpath.app.search.OwnSearch.url()?.let { it in req.url } == true -> throw IOException("test: connection refused")
-                "photon.komoot.io" in req.url && !photonUp -> throw IOException("test: connection refused")
-                // the normal request finds the restaurant; „places only“ and „parks only“ find nothing
-                "photon.komoot.io" in req.url && "&layer=" !in req.url && "&osm_tag=" !in req.url && q == "Restaurant Olive Hilden" -> ok("olive-hilden-rebuilt")
-                "photon.komoot.io" in req.url -> HttpResponse(200, emptyMap(), """{"type":"FeatureCollection","features":[]}""".toByteArray())
-                "nominatim.openstreetmap.org" in req.url && (q == "Meran" || q == "Bozen") -> { standInAsked += q; ok("${q.lowercase()}-hilden") }
-                else -> { unknown += req.url; throw IOException("test: no local answer for ${req.url}") }
+                !up -> throw IOException("test: connection refused")
+                q == "Restaurant Olive Hilden" -> ok("olive-hilden-rebuilt")
+                else -> HttpResponse(200, emptyMap(), """{"type":"FeatureCollection","features":[]}""".toByteArray())
             }
         }
 

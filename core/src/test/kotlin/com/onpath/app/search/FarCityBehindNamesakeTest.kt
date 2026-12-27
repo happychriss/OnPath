@@ -1,50 +1,22 @@
 package com.onpath.app.search
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 /**
  * Field bug (Chriss 2026-12-06 16:25): „die suche nach rom bringt den ort rom in deutschland, danach nicht mehr das rom in
- * italien“. Photon's answers recorded 2026-12-06 from a rough position in the middle of Germany (Kassel, 51.30 / 9.51):
- * with the places request biased like the normal one (zoom 12), the five place rows are all German („Rom“ hamlet, Romrod,
- * Rommerode …) – Rome itself is not in either answer, so no ranking can bring it back. The places request is there for far
- * cities (owner, „Berlin“ near Hilden). Since 2026-12-26 no request carries a position. Since 2026-12-23
- * (captain, with the world's towns in the app): a place within 30 km leads its namesakes, farther away the larger one does.
+ * italien“. Since 2026-12-23 (captain, with the world's towns in the app): a place within 30 km leads its namesakes, farther
+ * away the larger one does.
  */
 class FarCityBehindNamesakeTest {
-    private fun photon(name: String) = PhotonParser.parse(File("src/test/resources/photon/$name.json").readText())
-    private val kassel = 51.30 to 9.51
-
-    /** The list the user sees from Photon's two answers: merged, ranked (Germany first), mixed like the offline hits. */
-    private fun shown(query: String, main: String, places: String): List<Place> {
-        val merged = PhotonProvider.mergePlaces(query, photon(places), photon(main))
-        val ranked = OnlineRanking.rank(merged, kassel.first, kassel.second, "DE", OnlineRanking.queryTowns(query, emptyList()), query)
-        val q = SearchQuery(query, null, kassel.first, kassel.second, null)
-        return SearchRanking.mix(emptyList(), SearchRanking.onlineHits(ranked.take(10), q)).map { it.place }
-    }
-
-    @Test fun thePlacesRequestAsksForPlacesOnlyAndForEnoughOfThem() {
-        val u = PhotonProvider.placesUrlOf(PhotonProvider.BASE_URL, "Rom")
-        for (l in PhotonProvider.PLACE_LAYERS) assertTrue(u, u.contains("&layer=$l"))
-        // without a position the answer comes by importance: room for the namesake nearby behind the large ones
-        assertTrue(u, u.contains("&limit=${PhotonProvider.LIMIT}&"))
-        assertFalse(PhotonProvider.urlOf(PhotonProvider.BASE_URL, "Rom").contains("layer="))
-    }
-
-    @Test fun romFromGermanyShowsTheNearbyRomAndRome() {
-        // the old places answer (zoom 12): Rome is in neither answer – the cause, not the ranking
-        val before = photon("rom-kassel-places-before") + photon("rom-kassel")
-        assertFalse("recorded: no Italian Rom with the strong bias", before.any { it.cc == "IT" })
-        val top = shown("Rom", "rom-kassel", "rom-kassel-places").take(3)
-        assertEquals("the nearby German Rom first", "DE", top.first().cc)
-        assertTrue("Rome (Italy) among the first three: ${top.map { "${it.name} ${it.cc}" }}", top.any { it.name == "Rom" && it.cc == "IT" && it.kind == "place" })
-        // with the world's towns, on both sides of the 30 km: the list's Rome shows first, then Photon brings the German hamlet
+    @Test fun theNearNamesakeLeadsWithin30KmElseTheLargeTown() {
+        // on both sides of the 30 km: the list's Rome shows first, then the online search brings the German hamlet
         val packed = File("../app/src/main/assets/search/${TownList.FILE}").readBytes()
         val towns = TownList.read(packed)
-        val hamlet = photon("rom-kassel-places").first { it.name == "Rom" && it.cc == "DE" && it.sub == "hamlet" }
+        val hamlet = Place("o:hamlet", "Rom", "place", 50.98, 7.65, sub = "hamlet", source = Place.Source.ONLINE, cc = "DE")
+        val rome = Place("o:rome", "Rom", "place", 41.8933, 12.4829, sub = "city", source = Place.Source.ONLINE, cc = "IT")
         /** The rows for [text] searched [km] south of [at]: the map's [local] and the list, then with [online] joined. */
         fun rows(text: String, at: Place, km: Double, local: List<Place>, online: List<Place>): List<SearchHit> {
             val q = SearchQuery(text, null, at.lat - km / 111.2, at.lon, null)
@@ -52,7 +24,7 @@ class FarCityBehindNamesakeTest {
             return SearchRanking.goalsFirst(SearchRanking.keepShown(offline, SearchRanking.mix(offline, SearchRanking.onlineHits(online, q))), text)
         }
         fun List<SearchHit>.said() = map { "${it.place.name} ${it.place.cc} ${it.place.sub ?: it.place.kind} ${it.place.id} ${(it.distanceM / 1000).toInt()} km" }
-        val roms = PhotonProvider.mergePlaces("Rom", photon("rom-kassel-places"), photon("rom-kassel"))
+        val roms = listOf(hamlet, rome)
         for ((km, first) in listOf(29.0 to "DE", 31.0 to "IT")) {
             val l = rows("Rom", hamlet, km, emptyList(), roms)
             assertEquals("Rom $km km from the hamlet: ${l.said()}", first, l.first().place.cc)
@@ -80,12 +52,5 @@ class FarCityBehindNamesakeTest {
         for (cut in line..line + 400) TownList.read(gz(plain.copyOf(cut))).find("rom", "de")
         val bad = "Rom\nM\u00fc".toByteArray().dropLast(1).toByteArray() + "\n\tRom|\n\n".toByteArray()
         assertEquals("only whole lines count", towns.find("Rom", "de").map { it.place.id }, TownList.read(gz(bad + plain)).let { l -> l.find("mü", "de"); l.find("müx", "de"); l.find("Rom", "de") }.map { it.place.id })
-    }
-
-    @Test fun otherWorldCitiesWithAGermanNamesakeStayFirst() {
-        for ((q, cc) in listOf("Paris" to "FR", "London" to "GB", "Mailand" to "IT")) {
-            val top = shown(q, "${q.lowercase()}-kassel", "${q.lowercase()}-kassel-places").take(3)
-            assertTrue("$q: the city ($cc) among the first three: ${top.map { "${it.name} ${it.cc}" }}", top.any { it.name == q && it.cc == cc && it.kind == "place" })
-        }
     }
 }

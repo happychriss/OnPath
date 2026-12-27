@@ -3,7 +3,7 @@
 // points = + Points. Grab handle (the app's handle tap), chevron (Show more / Show less), a click on the summary, Arrow
 // keys; remembered after a reload; the camera fit leaves the sheet free (also the toolbar's "Show whole route" after a
 // pan / zoom away, in the small and Points step, with a GPX track); the found place's menu (app 6714ad6f), the GPX track panel and the
-// header without Send to phone / Pair phone. Needs only the rd5 (CI); Photon is a fake answer.
+// header without Send to phone / Pair phone. Needs only the rd5 (CI); the online search is a fake answer.
 // Usage: node test/sheet-smoke.mjs [segmentsDir] [screenshotDir]
 import path from 'node:path';
 import fs from 'node:fs';
@@ -18,7 +18,7 @@ const shots = path.resolve(process.argv[3] ?? path.join(here, '../../engine/buil
 fs.mkdirSync(shots, { recursive: true });
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau, "Waalweg"
 const { server, url, browser, check, fails, errors } = await start({ segments });
-const photon = { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [11.2585, 46.7006] },
+const online = { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [11.2585, 46.7006] },
   properties: { name: 'Ifinger', osm_key: 'natural', osm_value: 'peak', state: 'Trentino-Südtirol', country: 'Italien' } }] };
 // a far result (owner 2026-10-30: a Hilden address picked online was not centred, its card far from it)
 const far = { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [6.9348, 51.1675] },
@@ -65,7 +65,7 @@ async function checkFit(page, P, how = 'click') {
 
 async function open(vp, phone) {
   const ctx = await browser.newContext({ viewport: vp, isMobile: phone, hasTouch: phone });
-  await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ body: JSON.stringify(/hilden/i.test(r.request().url()) ? far : photon), contentType: 'application/json' }));
+  await ctx.route('**/search/v1/**', (r) => r.fulfill({ body: JSON.stringify(/hilden/i.test(r.request().url()) ? far : online), contentType: 'application/json' }));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); if (process.env.DEBUG && /\[(search|map)\]/.test(m.text())) console.log('  page:', m.text()); });
@@ -473,7 +473,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   for (const [w, h] of [[1920, 1080], [1440, 900], [1366, 768]]) {
     const P = `pills ${w}:`;
     const ctx = await browser.newContext({ viewport: { width: w, height: h } });
-    await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ body: JSON.stringify(photon), contentType: 'application/json' }));
+    await ctx.route('**/search/v1/**', (r) => r.fulfill({ body: JSON.stringify(online), contentType: 'application/json' }));
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto(url + 'index.html?waitMs=0');

@@ -68,7 +68,7 @@ interface SharedPlaceFinder {
 
 /**
  * Finds a shared place that came without a coordinate – by its address, else by its name IN the shared town; offline
- * index, then Photon, then the phone's address service ([SharedPlaceFinder.geocode]) – and
+ * index, then OnPath's own search, then the phone's address service ([SharedPlaceFinder.geocode]) – and
  * never jumps to a namesake elsewhere: a hit counts only when it names the shared postcode / town or lies close to
  * that town. Without any town in the share, a name counts only when all its namesakes are one place. Else [Result.Unsure]:
  * nothing is placed, the user searches ([Result.Unsure.searchText]). Pure (unit-tested, SharedPlaceLookupTest).

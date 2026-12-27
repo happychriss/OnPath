@@ -75,7 +75,7 @@ class ShortLinkResolver(
 enum class SharedPosition {
     /** A coordinate in the shared text or link (also after following a short link). */
     LINK,
-    /** Found by searching the address / name (offline index, Photon, the phone's address service). */
+    /** Found by searching the address / name (offline index, OnPath's own search, the phone's address service). */
     ADDRESS;
 
     /** The persistent note for the place card, or null. */

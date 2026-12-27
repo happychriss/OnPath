@@ -167,7 +167,7 @@ const flyStop = async (page) => { await page.click('#flyStop').catch(() => {}); 
 
 for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale });
-  await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
+  await ctx.route('**/search/v1/**', (r) => r.abort());
   await ctx.route('**/near', (r) => r.fulfill({ status: 204 })); // no first-visit question („Karten laden?“) over the pictures
 
   if (want('B01')) { // the planner opened: map of Meran, empty plan
@@ -312,7 +312,7 @@ async function multiDayShots(ctx, lang) {
   // With a plan the header's button opens the days box at once (Chriss 2026-12-10) – that is B13.
   if (want('B11')) { // a fresh browser: no plan restored from the pictures before
     const c2 = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: lang === 'de' ? 'de-DE' : 'en-GB' });
-    await c2.route('https://photon.komoot.io/**', (r) => r.abort());
+    await c2.route('**/search/v1/**', (r) => r.abort());
     await c2.route('**/near', (r) => r.fulfill({ status: 204 }));
     const e = await c2.newPage();
     await e.goto(url + `index.html?lang=${lang}`);
@@ -389,7 +389,7 @@ const filmDir = opt('--film');
 if (filmDir) { // film scene 1: plan link opens, route draws itself, 3D + Abfliegen 8–10 s (2560 × 1440)
   fs.mkdirSync(filmDir, { recursive: true });
   const ctx = await browser.newContext({ viewport: { width: 2560, height: 1440 }, locale: 'de-DE', recordVideo: { dir: filmDir, size: { width: 2560, height: 1440 } } });
-  await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
+  await ctx.route('**/search/v1/**', (r) => r.abort());
   await ctx.route('**/near', (r) => r.fulfill({ status: 204 })); // no first-visit question („Karten laden?“) over the pictures
   const page = await ctx.newPage();
   await page.goto(url + 'index.html?lang=de');

@@ -781,7 +781,7 @@ export class MultiDay {
       let mixed: Hit[] | null = null;
       try {
         mixed = await this.h.engine.searchOnlineFetch(s);
-      } catch { /* expected: offline or Photon unreachable – the offline rows stay */ }
+      } catch { /* expected: offline or the online search unreachable – the offline rows stay */ }
       if (my !== gen) return;
       const all = mixed ?? offline;
       show(all.slice(0, 8).map(rowOf), all.length ? (all.some((h) => h.online) ? t('web_search_online_credit') : '') : t('days_hotel_none'));

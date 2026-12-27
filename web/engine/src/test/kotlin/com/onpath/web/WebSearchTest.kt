@@ -14,7 +14,7 @@ import java.nio.file.Files
  */
 class WebSearchTest {
     private companion object { var indexed = false } // WebSearch is one object: its test area is indexed once
-    private val photon = """{"type":"FeatureCollection","features":[
+    private val answer = """{"type":"FeatureCollection","features":[
       {"type":"Feature","properties":{"osm_type":"R","osm_id":47284,"osm_key":"place","osm_value":"village","type":"city","name":"Algund","county":"Bozen","state":"Trentino-Südtirol","country":"Italien","postcode":"39022","countrycode":"IT"},"geometry":{"type":"Point","coordinates":[11.1230691,46.6825194]}},
       {"type":"Feature","properties":{"osm_type":"N","osm_id":7416709365,"osm_key":"railway","osm_value":"halt","type":"house","name":"Algund","street":"Bahnhofsplatz","city":"Algund","county":"Bozen","country":"Italien","postcode":"39022","countrycode":"IT"},"geometry":{"type":"Point","coordinates":[11.1318251,46.6788576]}}]}"""
 
@@ -37,7 +37,7 @@ class WebSearchTest {
         area()
         val offline = ids(WebSearch.search("algund", 46.68, 11.12, "", ""))
         assertTrue("offline rows found: $offline", offline.size >= 2)
-        val mixed = ids(WebSearch.online("algund", photon, ""))
+        val mixed = ids(WebSearch.online("algund", answer, ""))
         // the village „Algund“ online is named exactly like the query: it goes above the fuzzy rows on screen (owner
         // 2026-11-27, „Paris“ from Hilden); the rows on screen keep their order among themselves
         assertEquals("the exact village first", "o:R47284", mixed.first())
@@ -49,7 +49,7 @@ class WebSearchTest {
     @Test fun onlineRowsThatStillMatchStayWhileTyping() {
         area()
         WebSearch.search("algun", 46.68, 11.12, "", "")
-        val online = ids(WebSearch.online("algun", photon, "")).filter { it.startsWith("ph") || !it.startsWith("n") }
+        val online = ids(WebSearch.online("algun", answer, "")).filter { it.startsWith("ph") || !it.startsWith("n") }
         val next = ids(WebSearch.search("algund", 46.68, 11.12, "", ""))
         assertTrue("an online row of \"algun\" stays for \"algund\" ($online in $next)", online.any { it in next })
     }
@@ -64,15 +64,15 @@ class WebSearchTest {
     }
 
     /**
-     * Owner's bug (planner 2026-11-19): „München“, then the chip „Orte“ – the list still showed everything. Photon's
+     * Owner's bug (planner 2026-11-19): „München“, then the chip „Orte“ – the list still showed everything. The online
      * answer for the text WITHOUT the chip (asked before the click, back after it) came into the engine after the
      * chip's search and mixed its rows – the station, the restaurant – into the chip's list. The app cancels that
      * request (SearchSession.run: onlineJob.cancel()); here a late answer for another text or chip changes nothing.
      */
-    /** Photon's real answer for „München“ near Munich (2026-11-19: the city, stations, pubs, hospitals, streets). */
+    /** A real answer (in the online search's format) for „München“ near Munich (2026-11-19: the city, stations, pubs, hospitals, streets). */
     @Test fun muenchenWithPlacesShowsOnlyPlacesStreetsAddresses() {
         area()
-        val muc = File("../app/test/fixtures/photon-muenchen.json").readText()
+        val muc = File("../app/test/fixtures/search-muenchen.json").readText()
         fun kinds(json: String) = Regex("\"kind\":\"([^\"]*)\"").findAll(json).map { it.groupValues[1] }.toList()
         WebSearch.search("München", 48.14, 11.57, "", "PLACES")
         val places = kinds(WebSearch.online("München", muc, "PLACES"))
@@ -86,49 +86,17 @@ class WebSearchTest {
         assertTrue("„Orte“ after the full list: only places, streets, addresses ($after; before $all)", after.all { it in setOf("place", "street", "address") })
     }
 
-    /**
-     * Owner 2026-11-27 („warum findet der Planer keine Städte wie Berlin mehr?“, at Hilden with „Orte“): Photon's biased
-     * answer near Hilden has only „Berliner Straße“s; the places-only request (the app's PhotonProvider.search) brings the
-     * city, and it goes on top. Real answers of 2026-11-27.
-     */
-    @Test fun berlinFromHildenComesFromThePlacesRequest() {
+    /** „Meran“ (Chriss): from the town list at once, also with the online search down; then from the own search – one row. */
+    @Test fun aTownComesFromTheListAndIsOneRowWithTheOnlineAnswer() {
         area()
-        val main = File("../app/test/fixtures/photon-berlin-hilden.json").readText()
-        val places = File("../app/test/fixtures/photon-berlin-hilden-places.json").readText()
-        WebSearch.search("berlin", 51.17, 6.94, "", "PLACES")
-        val without = titles(WebSearch.online("berlin", main, "PLACES"))
-        assertTrue("the biased answer alone has no city Berlin ($without)", "Berlin" !in without)
-        WebSearch.reset()
-        WebSearch.search("berlin", 51.17, 6.94, "", "PLACES")
-        val with = titles(WebSearch.online("berlin", main, "PLACES", places))
-        assertEquals("the city Berlin on top ($with)", "Berlin", with.firstOrNull())
-    }
-
-    /** Owner 2026-11-27: „Paris“ near Hilden – the city goes above the fuzzy rows, over the hairdresser „Paris“ too. */
-    @Test fun parisFromHildenPutsTheCityAboveFuzzyRows() {
-        area()
-        val main = File("../app/test/fixtures/photon-paris-hilden.json").readText()
-        val places = File("../app/test/fixtures/photon-paris-hilden-places.json").readText()
-        WebSearch.search("paris", 51.17, 6.94, "", "")
-        val json = WebSearch.online("paris", main, "", places)
-        val rows = Regex("\\{\"id\":\"[^\"]*\",\"title\":\"([^\"]*)\"[^}]*?\"kind\":\"([^\"]*)\"").findAll(json)
-            .map { it.groupValues[1] to it.groupValues[2] }.toList()
-        val city = rows.indexOfFirst { it == ("Paris" to "place") }
-        val firstFuzzy = rows.indexOfFirst { it.first != "Paris" }
-        assertTrue("the city is there and above every fuzzy row: $rows", city == 0 && firstFuzzy != 0)
-        // the normal request failed: the places one is enough; both failed: no answer
-        WebSearch.reset()
-        WebSearch.search("paris", 51.17, 6.94, "", "")
-        assertEquals("", WebSearch.online("paris", "", "", ""))
-        assertEquals("Paris", titles(WebSearch.online("paris", "", "", places)).first())
-        // Photon down, „Meran“ (Chriss): from the town list at once, then from the stand-in – one row, OpenStreetMap's
         WebSearch.setTowns(File("../../app/src/main/assets/search/towns.bin").readBytes())
-        val meran = File("../../app/src/test/resources/nominatim/meran-hilden.json").readText()
-        val listed = WebSearch.search("Merano", 51.17, 6.94, "", "")
-        assertTrue(listed, ids(listed).first().startsWith("g:IT:"))
-        val answered = ids(WebSearch.onlineNominatim("Merano", meran))
-        assertEquals("o:R47283", answered.first())
-        assertTrue("$answered", answered.none { it.startsWith("g:IT:46.668") })
+        assertTrue(ids(WebSearch.search("Merano", 51.17, 6.94, "", "")).first().startsWith("g:IT:"))
+        assertEquals("q=Merano&limit=20&lang=en&lat=51.18&lon=6.93", WebSearch.onlineQuery("Merano"))
+        assertEquals("no answer", "", WebSearch.online("Merano", ""))
+        val answered = titles(WebSearch.online("Merano", """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[11.16463,46.67135]},
+          "properties":{"osm_key":"place","osm_value":"town","type":"city","exact":true,"name":"Meran","countrycode":"IT","country":"Italien"}}]}"""))
+        assertEquals("$answered", 1, answered.count { it == "Meran" || it == "Merano" })
+        assertTrue("$answered", answered.first() in setOf("Meran", "Merano"))
     }
 
     @Test fun aLateOnlineAnswerWithoutTheChipDoesNotFillTheChipsList() {
@@ -142,7 +110,7 @@ class WebSearchTest {
         val all = kinds(WebSearch.online("München", muc, ""))
         assertTrue("without a chip: the station and the restaurant too ($all)", "train" in all && "restaurant" in all)
         WebSearch.reset()
-        WebSearch.search("München", 48.14, 11.57, "", "")         // typed; Photon asked …
+        WebSearch.search("München", 48.14, 11.57, "", "")         // typed; the online search asked …
         WebSearch.search("München", 48.14, 11.57, "", "PLACES")   // … the chip „Orte“ clicked …
         WebSearch.online("München", muc, "")                       // … the answer for the text without the chip arrives
         val places = kinds(WebSearch.online("München", muc, "PLACES"))
@@ -150,25 +118,5 @@ class WebSearchTest {
         assertTrue("„Orte“: only places, streets, addresses ($places)", places.all { it in setOf("place", "street", "address") })
         val again = kinds(WebSearch.search("München", 48.14, 11.57, "", ""))
         assertTrue("the chip unpicked: no online row is lost for good ($again)", again.isNotEmpty())
-    }
-
-    /**
-     * The parks-only answer (captain 2026-12-11, „Yosemite“): a park in it is a row with its area for the map; missing or
-     * unreadable, the rows are those without it.
-     */
-    @Test fun theParksAnswerAddsAParkWithItsAreaAndAFailedOneChangesNothing() {
-        val park = """{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"osm_type":"R","osm_id":8000001,
-          "osm_key":"leisure","osm_value":"nature_reserve","type":"other","name":"Algunder Waalweg Reservat","country":"Italien",
-          "countrycode":"IT","extent":[11.10,46.70,11.14,46.66]},"geometry":{"type":"Point","coordinates":[11.12,46.68]}}]}"""
-        area()
-        WebSearch.search("algund", 46.68, 11.12, "", "")
-        val without = ids(WebSearch.online("algund", photon, "", "", ""))
-        area()
-        WebSearch.search("algund", 46.68, 11.12, "", "")
-        assertEquals("an unreadable parks answer changes nothing", without, ids(WebSearch.online("algund", photon, "", "", "<html>busy</html>")))
-        area()
-        WebSearch.search("algund", 46.68, 11.12, "", "")
-        val json = WebSearch.online("algund", photon, "", "", park)
-        assertTrue(json, json.contains("\"title\":\"Algunder Waalweg Reservat\"") && json.contains("\"extent\":[11.1,46.66,11.14,46.7]"))
     }
 }

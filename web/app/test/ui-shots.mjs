@@ -27,7 +27,7 @@ const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segme
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const [name, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
   const ctx = await browser.newContext({ viewport: vp, isMobile: name === 'phone', hasTouch: name === 'phone', locale });
-  await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
+  await ctx.route('**/search/v1/**', (r) => r.abort());
   const page = await ctx.newPage();
   await gotoLink(page, url + 'index.html#p=' + CODE);
   await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });

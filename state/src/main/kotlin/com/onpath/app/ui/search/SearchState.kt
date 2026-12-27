@@ -101,12 +101,9 @@ data class SearchUi(
     /**
      * The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet
      * gerade nicht – gezeigt werden Städte und Orte aus deinen Karten.“ (search_online_down) under the list, with rows or without
-     * (captain: Photon was down and the list silently held only the map's rows). The planner shows the same.
+     * (captain: the online search was down and the list silently held only the map's rows). The planner shows the same.
      */
     val onlineDown: Boolean get() = active && !searching && !indexing && onlineState == OnlineState.FAILED
-
-    /** „Weiter online suchen“ stands above the rows: the online search is down and no row fits every typed word. */
-    val askOnlineFirst: Boolean get() = onlineDown && results.all { it.part }
 
     /** The row's ★ is filled: [p] was not tapped off in this open search. */
     fun starred(p: Place): Boolean = unstarred.none { SavedPlaces.same(it, p) }
@@ -168,7 +165,7 @@ abstract class SearchState(
         const val DEBOUNCE_MS = 350L
         /** How long after the keystroke a map row that fits only a part of the text waits for the online answer at most (ms). */
         const val PART_WAIT_MS = 2_000L
-        /** The online search failed at once ([QUICK_FAIL_MS] at most): its main request goes out once more after this (ms). */
+        /** The online search failed at once ([QUICK_FAIL_MS] at most): it is asked once more after this (ms). */
         const val RETRY_MS = 1_000L
         const val QUICK_FAIL_MS = 2_000L
 
@@ -314,7 +311,7 @@ abstract class SearchState(
     }
 
     /**
-     * The search was submitted (the search key, „Weiter online suchen“, a pasted text): its list is ranked afresh ONCE, by
+     * The search was submitted (the search key, a pasted text): its list is ranked afresh ONCE, by
      * [SearchRanking.ORDER] alone – now when the online answer is there already, else when it comes. Typing never does this
      * ([SearchRanking.keepShown]).
      */

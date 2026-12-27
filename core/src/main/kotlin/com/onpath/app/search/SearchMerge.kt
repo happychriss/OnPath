@@ -76,7 +76,7 @@ object SearchMerge {
     fun onlineExtras(offline: List<Place>, online: List<Place>): List<Place> =
         online.filter { o -> offline.none { oneRow(it, o) || sameStreet(it, o) } }
 
-    /** An offline street (point anywhere on it) and Photon's piece of it: same name, under 2 km apart. */
+    /** An offline street (point anywhere on it) and the online search's piece of it: same name, under 2 km apart. */
     private fun sameStreet(off: Place, on: Place): Boolean {
         if (on.kind != "street" || off.kind != "street" || Geo.distance(off.lat, off.lon, on.lat, on.lon) >= 2000.0) return false
         val n = SearchText.normalize(on.name)

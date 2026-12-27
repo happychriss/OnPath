@@ -17,7 +17,7 @@ letters, Greek and Cyrillic in Latin letters; Arabic, Hebrew, Thai and the scrip
 
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
 property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) around the asking person and kinds that the
-service knows itself (`src/coverage.js`, written by `release.py`); elsewhere the app asks another search as well. Nothing found: 200 and no features. Errors: 400 and above.
+service knows itself (`src/coverage.js`, written by `release.py`) – information only: the app and the planner ask no other search (owner 2026-12-27). Nothing found: 200 and no features. Errors: 400 and above.
 
 **Which rows.** Rows that match exactly stand alone; without one the approximate ones appear. One exception: a far more
 important town stays beside them ("Bozn" begins "Bozner", but means Bozen). And small places on another continent do not hide the similar
@@ -53,8 +53,8 @@ town. `ask_questions.mjs` counts; with `before` = an earlier run its index gets 
 
 **Released by country.** Outside Europe every country gets its own questions (`questions_world.py`). The yardstick is Photon with the same
 questions (an own Photon, never the public one): a kind is released in a country when this search has at least 85 of 100 of Photon's right
-answers in the first three rows. Elsewhere, and where the names are in letters that it cannot read yet, the app asks another search as
-well. `release.py` makes the table and `src/coverage.js` from the counts (its head says how). Without a comparison, as in "quality", it uses
+answers in the first three rows. `coverage` says so in every answer; nothing depends on it, the app and the
+planner ask no other search. `release.py` makes the table and `src/coverage.js` from the counts (its head says how). Without a comparison, as in "quality", it uses
 fixed limits: 95 of 100 places, 90 peaks, 80 addresses, 80 restaurants; that `coverage.js` lies in the index artifact and is only for looking.
 
 **Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Everything else: Geofabrik

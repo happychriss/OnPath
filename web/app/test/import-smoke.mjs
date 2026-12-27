@@ -23,13 +23,13 @@ const segments = segmentsDir(process.argv[2]);
 const fixture = (n) => path.join(here, 'fixtures', n);
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
 const { server, url, browser, check, fails, errors } = await start({ segments });
-// Photon (online search) answers with the one town asked for – no network in the test
+// The online search answers with the one town asked for – no network in the test
 const TOWNS = { Hilden: [6.9353, 51.1693], 'Buenos Aires': [-58.3816, -34.6037], 'München': [11.5755, 48.1374] };
 /** A page of its own browser storage (its tours, its drafts). */
 const newPage = async () => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
   await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('onpath.activity', 'BIKE_TOURING'); sessionStorage.setItem('seeded', '1'); } });
-  await ctx.route('https://photon.komoot.io/**', (r) => {
+  await ctx.route('**/search/v1/**', (r) => {
     const asked = new URL(r.request().url()).searchParams.get('q') ?? '';
     const name = Object.keys(TOWNS).find((n) => asked.startsWith(n)) ?? 'Hilden';
     return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [
@@ -121,7 +121,7 @@ await waitUntil(async () => await pins() === 2 && !!(await page.$('#summary .big
 check(await pins() === 2 && !!(await page.$('#summary .big')) && !(await page.$('dialog.longroute')), '↶ after Start from here: the short route is back, no question');
 
 // 1d. "Far from your route" (owner 2026-10-30: "war in Meran, suche nach Hilden, gebe als Start" – a point left in
-// Algund made Hilden's "As start" a 35 h plan). A fake Photon answer for "Hilden"; the map jumps there first.
+// Algund made Hilden's "As start" a 35 h plan). A fake online answer for "Hilden"; the map jumps there first.
 const toHilden = async () => {
   await page.evaluate(() => window.__map.jumpTo({ center: [6.93, 51.17], zoom: 12 }));
   await page.waitForTimeout(800);

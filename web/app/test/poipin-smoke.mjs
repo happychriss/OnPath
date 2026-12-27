@@ -15,7 +15,7 @@ const dataDir = cellStoreDir(process.argv[3]);
 const shot = process.argv[4] ?? path.join(here, '../../engine/build/poipin.png');
 const { server, url, browser, check, fails, errors } = await start({ segments, dataDir });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
-await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
+await ctx.route('**/search/v1/**', (r) => r.abort());
 const page = await ctx.newPage();
 watchErrors(page, errors);
 const VIEW = '11.1450,46.6880,16'; // Algund / Vellau: inns and a few huts
@@ -126,7 +126,7 @@ check(await page.evaluate(() => !window.__state.meta[1]?.pinned) && pins[1]?.pla
 // over it is no hand (a name alone does nothing). (A click on a drawn symbol opens its menu: (a).)
 // a fresh page: an empty plan (this browser's Zuletzt would bring the plan above back)
 const dctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
-await dctx.route('https://photon.komoot.io/**', (r) => r.abort());
+await dctx.route('**/search/v1/**', (r) => r.abort());
 const dp = await dctx.newPage();
 dp.on('pageerror', (e) => errors.push(String(e)));
 await dp.goto(url + 'index.html?lang=en&at=' + VIEW, { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load
@@ -188,7 +188,7 @@ await dctx.close();
 // item poi-click-on-a-slow-phone-after-a-pan). Simulated: the rendered query comes back empty and the committed
 // placement is the one of another camera.
 const ectx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
-await ectx.route('https://photon.komoot.io/**', (r) => r.abort());
+await ectx.route('**/search/v1/**', (r) => r.abort());
 const ep = await ectx.newPage();
 ep.on('pageerror', (e) => errors.push(String(e)));
 await ep.goto(url + 'index.html?lang=en&at=' + VIEW, { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load

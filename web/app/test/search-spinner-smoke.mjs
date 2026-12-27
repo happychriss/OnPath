@@ -1,7 +1,7 @@
 // The search's one waiting sign (owner 2026-12-06 09:49: „nix mit online suche, einfach nur den kreisel, für beide suchen“):
 // while the map's search or the online search runs, a spinner stands where the magnifier is – no „Searching online…“ line;
 // „nothing found“ only once both are done; the online search gives up after 6 s like the app (OnlineSearch.kt timeoutMs)
-// and the spinner stops with an end state. Photon is held here (it never answers) or answers at once.
+// and the spinner stops with an end state. The online search is held here (it never answers) or answers at once.
 // Usage: node test/search-spinner-smoke.mjs [segmentsDir] [cellStoreDir]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,12 +16,12 @@ const { server, url, browser, check, fails } = await start({ segments, dataDir, 
 // the end words as the page has them (shared strings, web/app/src/gen/texts.ts – English first): a wording change stays one place
 const texts = fs.readFileSync(path.resolve(here, '../src/gen/texts.ts'), 'utf8');
 const word = (k) => JSON.parse(new RegExp(`"${k}": ("(?:[^"\\\\]|\\\\.)*")`).exec(texts)[1]);
-const DOWN = word('search_online_down'), AGAIN = word('search_online_again');
+const DOWN = word('search_online_down');
 const ON_MAP = word('search_nothing_on_map'), ANYWHERE = word('search_nothing_anywhere');
 
-async function page(photon) {
+async function page(online) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  await ctx.route('https://photon.komoot.io/**', (r) => (photon === 'hang' ? undefined : r.fulfill({ status: 200, contentType: 'application/json', body: '{"type":"FeatureCollection","features":[]}' })));
+  await ctx.route('**/search/v1/**', (r) => (online === 'hang' ? undefined : r.fulfill({ status: 200, contentType: 'application/json', body: '{"type":"FeatureCollection","features":[]}' })));
   const p = await ctx.newPage();
   await p.goto(url + 'index.html');
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
@@ -34,7 +34,7 @@ const state = (p) => p.evaluate(() => ({
   text: document.getElementById('results')?.innerText.replace(/\s+/g, ' ').trim() ?? '',
 }));
 
-// 1. Photon never answers: the spinner while it runs, no „Searching online…“ line, no „nothing found“ yet; after 6 s an end
+// 1. The online search never answers: the spinner while it runs, no „Searching online…“ line, no „nothing found“ yet; after 6 s an end
 {
   const { p, ctx } = await page('hang');
   await p.click('#q'); await p.fill('#q', 'xqzwvy'); await p.dispatchEvent('#q', 'input');
@@ -48,11 +48,11 @@ const state = (p) => p.evaluate(() => ({
   console.log(`   (the spinner stopped ${Date.now() - t0} ms after the first look)`);
   const after = await state(p);
   check(!after.spinning && after.magnifier, `6 s without an answer: the spinner stops, the magnifier is back (${JSON.stringify({ spinning: after.spinning, magnifier: after.magnifier })})`);
-  // no hit: the row „search online again“ leads the list, then the map's own „nothing found“ and the line that the online search is not answering
-  check(after.text.endsWith(`${AGAIN} ${ON_MAP} ${DOWN}`), `6 s without an answer, nothing on the map: the row on top, „nothing found“ of the map, the line („${after.text.slice(-190)}“)`);
+  // no hit: the map's own „nothing found“ and the line that the online search is not answering
+  check(after.text.endsWith(`${ON_MAP} ${DOWN}`), `6 s without an answer, nothing on the map: „nothing found“ of the map, the line („${after.text.slice(-190)}“)`);
   await ctx.close();
 }
-// 2. Photon answers at once with nothing: the spinner goes, one sentence for both searches (owner 2026-12-06 10:20)
+// 2. The online search answers at once with nothing: the spinner goes, one sentence for both searches (owner 2026-12-06 10:20)
 {
   const { p, ctx } = await page('empty');
   await p.click('#q'); await p.fill('#q', 'xqzwvy'); await p.dispatchEvent('#q', 'input');

@@ -7,7 +7,7 @@ import com.onpath.app.routing.GeoPoint
 /**
  * Small persisted search state: the last 20 picked places ("Recent", owner: 8 was too few) and the names of route points
  * that were added from a place (so stops can be listed as "Leiter Alm" instead of "Point 3").
- * Only OSM / Photon data is stored – never anything from Google, except a place the user shared into OnPath
+ * Only OSM data is stored – never anything from Google, except a place the user shared into OnPath
  * themselves (owner: "zuletzt habe ich es ja gesucht"): it goes to "Recent" with its share sign.
  */
 class SearchStore(context: Context) {

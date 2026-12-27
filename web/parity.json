@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "c9133aa692a1b8032413898b04d1e28a3f623eb2"
+      "blob": "7e445d1c19c8137dd5552e7497f31dfeeb321abe"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "d7ad46522d08a72ca017e5b5ba7397efa32a3ec5"
+      "blob": "f4824f4984fdcc5fb4c9cf257dc8dfe26477f68d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -377,7 +377,7 @@
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "beb00c4d187c1461ec69eb3c07b8c55f97f12ca8"
+      "blob": "f9e60e6cf93324f9ede24dd9cfd670687eaa0cdf"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -451,7 +451,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "c9133aa692a1b8032413898b04d1e28a3f623eb2"
+      "blob": "7e445d1c19c8137dd5552e7497f31dfeeb321abe"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -704,7 +704,7 @@
     {
       "app": "core/src/main/kotlin/com/onpath/app/search/SharedPlace.kt",
       "why": "Google Maps share (phone only)",
-      "blob": "b7130d70e6c718652a4d47541d19f022b0d4c9ad"
+      "blob": "69f41850e384d444092736d2a6e9f152c9b4839d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/routing/EngineProvider.kt",
@@ -2899,7 +2899,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "da6ba4aead3fbb28ace05c5c470ae8a4d5920061",
+      "blob": "826d19753c782596acce4c1a50b69794f2a4740a",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
@@ -2918,34 +2918,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "af08da4e072de2b429bcf821beb59aa53745e2f6",
+      "blob": "9779571c051fe6f475fb78942764bccff5861593",
       "perf": [
-        "fun search(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place>",
-        "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place> = search(query, lat, lon, limit)",
-        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
-        "val (mainUrl, placesUrl, parksUrl) = requests(query, limit, baseUrl)",
-        "override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = get(requests(query, limit, baseUrl)[0])",
-        "const val LIMIT = 20",
-        "fun requests(query: String, limit: Int = LIMIT, base: String = BASE_URL): List<String> =",
-        "listOf(urlOf(base, query, limit), placesUrlOf(base, query, limit), parksUrlOf(base, query))",
-        "* Parks only, by their OSM tags, at most [PARKS_LIMIT].",
-        "urlOf(base, query, PARKS_LIMIT) + PARK_TAGS.joinToString(\"\") { \"&osm_tag=$it\" }",
-        "const val PARKS_LIMIT = 3",
-        "* at most [PARKS_LIMIT] parks in all. Pure.",
-        "return out.filter { it.kind != \"park\" || ++n <= PARKS_LIMIT }",
-        "fun urlOf(base: String, query: String, limit: Int = LIMIT, lang: String = com.onpath.strings.Txt.language()): String =",
-        "\"$base?q=${URLEncoder.encode(query.trim(), \"UTF-8\")}&limit=$limit&lang=$lang\"",
-        "fun placesUrlOf(base: String, query: String, limit: Int = LIMIT): String =",
-        "urlOf(base, query, limit) + PLACE_LAYERS.joinToString(\"\") { \"&layer=$it\" }",
         "answer.indexOfFirst { it.id == row.id || SearchMerge.samePlace(it, row) }.let { if (it < 0) Int.MAX_VALUE else it }"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Place.kt": {
-      "blob": "52198b73c00af4e6fc9d64b715e22e72948efb06",
+      "blob": "8474dbd875f4bd0529f15a1f297543d127835052",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceGeocoder.kt": {
-      "blob": "6d7e5b854ae444e369a6ed8445ba197a522f0c2b",
+      "blob": "37843d9e4af1326ef19ee8f39263085032867c28",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceIndex.kt": {
@@ -2978,7 +2961,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/SearchMerge.kt": {
-      "blob": "b8b07db2d8e5d76698bcc475bf1bea35569a737f",
+      "blob": "07ea601f35be63361ea0a8f2993bac87ed5cff0a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SearchText.kt": {
@@ -2986,15 +2969,15 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlace.kt": {
-      "blob": "b7130d70e6c718652a4d47541d19f022b0d4c9ad",
+      "blob": "69f41850e384d444092736d2a6e9f152c9b4839d",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlaceLookup.kt": {
-      "blob": "6bfda1356438e25514dafd8ffa3b434751c93104",
+      "blob": "e6e8f0906d2a6835460d71bb8b3845032f2f70a0",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlaceResolve.kt": {
-      "blob": "34f943bf01a60eb15845f04bab7da03020fbf9d8",
+      "blob": "9d0928e050468f86fa59ee9ac8b0826edd92a1ab",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlaceText.kt": {
@@ -3973,13 +3956,13 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "c9133aa692a1b8032413898b04d1e28a3f623eb2",
+      "blob": "7e445d1c19c8137dd5552e7497f31dfeeb321abe",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",
         "const val DEBOUNCE_MS = 350L",
         "const val PART_WAIT_MS = 2_000L",
-        "/** The online search failed at once ([QUICK_FAIL_MS] at most): its main request goes out once more after this (ms). */",
+        "/** The online search failed at once ([QUICK_FAIL_MS] at most): it is asked once more after this (ms). */",
         "const val RETRY_MS = 1_000L",
         "const val QUICK_FAIL_MS = 2_000L",
         "else SearchRanking.withTowns(once, TownList.hits(towns.find(s.text), s.q), s.q.limit)",
@@ -4294,22 +4277,6 @@
         "var best = -1; var bestExtra = Double.MAX_VALUE"
       ]
     },
-    "core/src/main/kotlin/com/onpath/app/search/Nominatim.kt": {
-      "blob": "f14f5eaa31b244275f01f1f4f28465534e1936be",
-      "perf": [
-        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
-        "val u = urlOf(baseUrl, query, limit)",
-        "fun urlOf(base: String, query: String, limit: Int = PhotonProvider.LIMIT,",
-        "return \"$base?q=$q&format=jsonv2&addressdetails=1&accept-language=$lang&limit=$limit\"",
-        "* Nominatim's own pace (its policy: at most one request a second) and its short memory of answers. Pure apart from",
-        "/** Takes the next free slot; returns how long to wait for it (0 = go now). Slots are [GAP_MS] apart. */",
-        "next = at + GAP_MS",
-        "/** The answer to [url] from the last [KEEP_MS], or null. */",
-        "if (now() - at > KEEP_MS) { kept.remove(url); return null }",
-        "const val GAP_MS = 1000L",
-        "const val KEEP_MS = 10 * 60_000L"
-      ]
-    },
     "core/src/main/kotlin/com/onpath/app/navigation/StreetNames.kt": {
       "blob": "746c635ca3bf6d2f96bf2ad5c8c07b5af0ff1cc8",
       "perf": [
@@ -4392,7 +4359,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/net/UserAgent.kt": {
-      "blob": "6105a131a6647287b788391bd46e0328775f6ed2",
+      "blob": "42cacb8cc487af38d9d5643fcf0efc5219473bd0",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/live/DbLiveTrack.kt": {
@@ -4565,10 +4532,6 @@
         "val body = if (req.readBody && code in 200..299) c.inputStream.use { it.readBytes() } else ByteArray(0)"
       ]
     },
-    "core/src/main/kotlin/com/onpath/app/search/OnlineServices.kt": {
-      "blob": "a7562343693795545f6daaf19e0a6786f1cfde06",
-      "perf": []
-    },
     "core/src/main/kotlin/com/onpath/app/search/TownList.kt": {
       "blob": "9d4997ee9653d28e61c1eb93a12caa4b113d1e36",
       "perf": [
@@ -4615,19 +4578,12 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": {
-      "blob": "77d405d76c29d293c9d1dcd76e358b9fd14c1839",
+      "blob": "10df4ea7989f7a59815c1f554d6aef58be91b373",
       "perf": [
-        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
-        "val (mine, coverage) = try { own.answer(query, lat, lon, limit) } catch (e: Exception) {",
-        "val more = try { next.search(query, lat, lon, limit) } catch (e: Exception) {",
-        "override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = next.searchAgain(query, lat, lon, limit)",
         "class OwnSearchProvider(private val userAgent: String, private val baseUrl: String, private val timeoutMs: Int = TIMEOUT_MS) : SearchProvider {",
-        "fun answer(query: String, lat: Double, lon: Double, limit: Int): Answer =",
-        "PhotonProvider.fetchText(urlOf(baseUrl, query, lat, lon, limit), userAgent, timeoutMs).let { Answer(PhotonParser.parse(it), OwnSearchCoverage.parse(it)) }",
-        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> = answer(query, lat, lon, limit).places",
-        "const val TIMEOUT_MS = 2_500",
-        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): String =",
-        "PhotonProvider.urlOf(base, query, limit) + \"&lat=${coarseLat(lat)}&lon=${coarseLon(lat, lon)}\""
+        "const val TIMEOUT_MS = 6_000",
+        "const val LIMIT = 20",
+        "\"q=${URLEncoder.encode(query.trim(), \"UTF-8\")}&limit=$LIMIT&lang=$lang&lat=${coarseLat(lat)}&lon=${coarseLon(lat, lon)}\""
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PlaceCancel.kt": {
@@ -4669,12 +4625,11 @@
       "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/TrackToPlan.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/WaypointInsertion.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": "engine: PhotonProvider.requests via photonUrls, the merge via searchOnline – no copy since 670bedf74",
+      "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": "engine: the answer is read and merged via searchOnline – no copy; the request comes from onlineQuery (OwnSearch.kt)",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanDetourCheck.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRecalcState.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanSettle.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/routes/TrackToPlanState.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/search/Nominatim.kt": "engine: NominatimProvider.urlOf via nominatimUrl, NominatimParser + the merge via searchNominatim (Chriss) – the page fetches, so NominatimGate's three numbers (1 request/s, 10 min, 30 answers) are kept in client.ts too; change both",
       "core/src/main/kotlin/com/onpath/app/search/TownList.kt": "engine: searchTowns / search call the shared TownList (Chriss 2026-12-23) – the page only fetches the file, with the first search"
     },
     "web/app/src/engine/types.ts": {
@@ -4696,15 +4651,14 @@
     "web/app/src/engine/worker.ts": {
       "core/src/main/kotlin/com/onpath/app/gpx/GpxParser.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/TrackToPlan.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": "engine: PhotonProvider.requests via photonUrls, the merge via searchOnline – no copy since 670bedf74",
+      "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": "engine: OwnSearchProvider.query via onlineQuery – the page sends exactly this, no copy",
       "core/src/main/kotlin/com/onpath/app/search/SavedPlaces.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanDetourCheck.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRecalcState.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanSettle.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": "look: RouteWait (the class lives in WaitRules.kt since the move to :state; RouteWait.kt's composable is gone) – baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
       "state/src/main/kotlin/com/onpath/app/ui/routes/TrackToPlanState.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": "engine: shareQrMax = PlanLinks.QR_MAX_POINTS (a QR code only up to it)",
-      "core/src/main/kotlin/com/onpath/app/search/Nominatim.kt": "engine: nominatimUrl / searchNominatim call the shared NominatimProvider / NominatimParser (Chriss)"
+      "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": "engine: shareQrMax = PlanLinks.QR_MAX_POINTS (a QR code only up to it)"
     },
     "web/app/src/gpximport.ts": {
       "app/src/main/java/com/onpath/app/ui/RouteDialogs.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",

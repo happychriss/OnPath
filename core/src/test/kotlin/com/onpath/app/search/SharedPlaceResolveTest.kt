@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * A place shared into OnPath, end to end without a network (owner 2026-10-31, A-020): a coordinate in the link →
- * offline index / Photon → the phone's address service → "Place not clear". The Google Maps page is never loaded.
+ * offline index / online search → the phone's address service → "Place not clear". The Google Maps page is never loaded.
  */
 class SharedPlaceResolveTest {
 

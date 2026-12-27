@@ -23,7 +23,7 @@ const log = (s) => console.log(s);
 
 async function newPage(viewport, query) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale: 'de-DE' });
-  await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"type":"FeatureCollection","features":[]}' }));
+  await ctx.route('**/search/v1/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"type":"FeatureCollection","features":[]}' }));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => log('pageerror ' + e));
   await page.goto(url + 'index.html' + query);

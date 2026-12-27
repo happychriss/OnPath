@@ -19,7 +19,7 @@ const MENU = '.holdpopup.pinmenu .pointmenu, #placecard.pinmenucard .pointmenu';
 const ROWS = '.holdpopup.pinmenu .pointmenu button, #placecard.pinmenucard .pointmenu button';
 
 async function open(ctx, query = '?at=11.16,46.67,12') {
-  await ctx.route('https://photon.komoot.io/**', (r) => r.abort()); // offline hits only: the same lists every run
+  await ctx.route('**/search/v1/**', (r) => r.abort()); // offline hits only: the same lists every run
   const page = await ctx.newPage();
   watchErrors(page, errors);
   await page.goto(url + 'index.html' + query, { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load

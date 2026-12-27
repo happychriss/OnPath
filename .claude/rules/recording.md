@@ -29,7 +29,7 @@ paths:
 | --- | --- |
 | `  recording/` | `RecordingService` (foreground location service, owns navigation / re-routing; every DB write guarded, failures are loud – see `safeDb` / `failLoud`), `RecordingClient` (the app's only way to the service: one typed function per Intent action + the read-only flows; the service alone writes them; the followed route's files `nav-session.json` / `follow.json` only through `navigation/FollowStore` – `RecordingClientTest`, `FollowStoreTest`), `LocationTracker`, `PointFilter` (which fixes become points: accuracy, jumps, standing still), `DemoLocation` + `DemoPath` (Developer tools → Demo: simulated fixes along the plan into both trackers, real GPS ignored, tours "Demo · …" – `docs/core-features.md`) |
 | `  data/` | `TourDb` (SQLite WAL), `Prefs`, `DataFiles` (required data check), `Geo` helpers, `AppSettings` (Settings page model), `FollowProgress` (remaining distance while following) |
-| `  search/`, `update/`, `debug/` | Place / address search (offline index + Photon); in-app updates (`AppUpdater`); `Problems` log, health / jank logging |
+| `  search/`, `update/`, `debug/` | Place / address search (offline index + OnPath's own online search); in-app updates (`AppUpdater`); `Problems` log, health / jank logging |
 | `  setup/` | Phone setup rules (pure): `PhoneCheck` (location precise / on, notifications, vibration felt, battery, brand killers, battery saver, unused-app reset; required vs recommended; "removed by the phone"), `SetupGuide` (step flow) – UI in `ui/setup/` (`PhoneStateReader`, `SetupGuideScreen`, `PhoneSetupSection`), see `docs/design/onboarding-phone-check.md` |
 | `  backup/` | Backups: auto GPX copy to Documents/OnPath, restore, recycle bin – see `docs/core-features/C11-backup.md` |
 

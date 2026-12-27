@@ -20,7 +20,7 @@ const { server, url, browser, check, fails } = await start({ segments });
 
 async function run(lang, viewport, shotPrefix) {
   const ctx = await browser.newContext({ viewport, locale: lang === 'de' ? 'de-DE' : 'en-US' });
-  await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"type":"FeatureCollection","features":[]}' }));
+  await ctx.route('**/search/v1/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"type":"FeatureCollection","features":[]}' }));
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));

@@ -84,7 +84,7 @@ class SearchRankingTest {
         val online = SearchRanking.onlineHits(listOf(
             Place("o:1", "Meraner Straße 12", "address", 46.50, 11.35, address = "39100 Bozen", source = Place.Source.ONLINE, town = "Bozen"),
             Place("o:2", "Meran 2000", "lift", 46.68, 11.22, source = Place.Source.ONLINE),
-            Place("o:3", "Hotel Aurora", "other", 46.67, 11.16, source = Place.Source.ONLINE), // Photon matched a hidden field
+            Place("o:3", "Hotel Aurora", "other", 46.67, 11.16, source = Place.Source.ONLINE), // the service matched a hidden field
         ), q)
         val mixed = SearchRanking.mix(offline, online)
         assertEquals(offline.size + 3, mixed.size)

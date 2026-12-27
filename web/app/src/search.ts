@@ -1,5 +1,5 @@
 // Search like the app's (ui/search/SearchSession): offline on every keystroke – the app's index and ranking in the
-// engine, over the map areas in view – and online (Photon, OpenStreetMap data) after 350 ms without typing for 3+
+// engine, over the map areas in view – and online (OnPath's own search) after 350 ms without typing for 3+
 // letters, mixed in below the rows already shown. A pick sets the found place's pin and, once the map is there, opens
 // the pin's own hold menu – the very rows a hold on that spot gives (the app's SearchFlow.pickSearchResult since
 // 2026-11-13, owner "A mit Ausweich B"): above the pin, else under it, else the same rows as a card at the bottom
@@ -100,7 +100,7 @@ const SIGN: Record<string, IconName> = { PLACES: 'place', SIGHTS: 'landscape', F
 
 /** The first search waits this long for the town list; a later one comes with the next answer. */
 const TOWNS_WAIT_MS = 1500;
-/** The online search failed at once: its normal request goes out once more, by itself (the app's SearchState.RETRY_MS / QUICK_FAIL_MS). */
+/** The online search failed at once: it is asked once more, by itself (the app's SearchState.RETRY_MS / QUICK_FAIL_MS). */
 const RETRY_MS = 1000, QUICK_FAIL_MS = 2000;
 const DEBOUNCE_MS = 350; // the app's SearchState.DEBOUNCE_MS (shared; the keystroke timer needs it at once, so the page keeps the number)
 
@@ -172,25 +172,17 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   });
 
   /** [nothing]: the end words when the list stays empty (default: nothing in the map areas in view). */
-  let shownNote: string | null = null, shownNothing: string | undefined, shownAgain = false;
-  /**
-   * [again]: the row „Weiter online suchen“ (the app's SearchAgainRow): the online search did not answer. It leads the list
-   * when no row fits every typed word (SearchUi.askOnlineFirst), else it stands under the note.
-   */
-  const render = (hits: Hit[], note: string, nothing?: string, again = false) => {
-    shownNote = note; shownNothing = nothing; shownAgain = again;
+  let shownNote: string | null = null, shownNothing: string | undefined;
+  const render = (hits: Hit[], note: string, nothing?: string) => {
+    shownNote = note; shownNothing = nothing;
     results.hidden = false; results.removeAttribute('aria-busy');
-    const first = hits.every((h) => h.part);
-    const againRow = again ? `<button class="textbtn searchagain${first ? ' first' : ''}">${icon('search', 20)}${esc(t('search_online_again'))}</button>` : '';
-    results.innerHTML = chipRow() + (first ? againRow : '') + (hits.length ? hits.map((h, i) => `
+    results.innerHTML = chipRow() + (hits.length ? hits.map((h, i) => `
       <button class="hit" data-i="${i}" data-kind="${esc(h.kind)}">
         <span class="glyph" style="background:${h.color}">${esc(h.glyph)}</span>
         <span class="txt"><b>${esc(h.title)}</b><span class="muted">${esc(h.subtitle)}</span>
         ${h.address ? `<span class="muted small">${esc(addressLine(h))}</span>` : ''}</span>
       </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : nothing ?? t('search_nothing_on_map'))}</div>`) +
-      (note ? `<div class="muted small pad">${esc(note)}</div>` : '') +
-      (first ? '' : againRow);
-    results.querySelector<HTMLButtonElement>('.searchagain')?.addEventListener('click', (e) => { e.stopPropagation(); void submit(); });
+      (note ? `<div class="muted small pad">${esc(note)}</div>` : '');
     results.querySelectorAll<HTMLButtonElement>('.hit').forEach((b) => { b.onclick = () => pickRow(hits[Number(b.dataset.i)]); });
     wireChips();
   };
@@ -285,44 +277,35 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
       if (my !== gen) return;
       offline = again;
       if (failed?.my === my) failed.offline = again;
-      if (shownNote != null) render(again, shownNote, shownNothing, shownAgain);
+      if (shownNote != null) render(again, shownNote, shownNothing);
     });
     const online = text.trim().length >= 3;
     if (!online) spin(false);
     render(offline, '');
     if (!online) return;
     timer = setTimeout(async () => {
-      let mixed: Hit[] | null = null, down = false;
-      const asked = Date.now();
-      const byEnter = () => submitted === my;
-      try {
-        // the shared code's requests (PhotonProvider.requests: normal + places only – owner 2026-11-27 „Berlin“ from Hilden)
-        const answer = await Promise.race([host.engine.searchOnlineFetch(text, category, byEnter),
-          // each request has its own 6 s; one second more for reading what did come
-          new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS + 1000))]);
-        // a newer search (a chip clicked, a key typed) came meanwhile: this answer must not reach the engine's list
-        // (owner's bug 2026-11-19 – the app cancels it, SearchSession.run)
-        if (my !== gen) return;
-        mixed = answer;
-      } catch { down = true; } // expected: offline or Photon unreachable – the offline rows stay, with the line below
+      const mixed = await askOnline(my, text);
       if (my !== gen) return;
-      // Photon did not answer a submitted search (Enter): the stand-in is asked now (the app's SearchSession.run);
-      // not submitted yet: Enter asks it later ([submit])
-      down ||= mixed == null; // an error answer (HTTP 5xx) is no answer either
-      if (down && Date.now() - asked < QUICK_FAIL_MS && !byEnter()) {
-        await new Promise((ok) => setTimeout(ok, RETRY_MS));
-        if (my !== gen) return;
-        if (!byEnter()) try { mixed = await host.engine.searchOnlineFetch(text, category, byEnter, true); down = mixed == null; }
-          catch { /* expected: still unreachable – the line and „Weiter online suchen“ say it */ }
-        if (my !== gen) return;
-      }
-      if (down) failed = { my, text, offline };
-      if (down && submitted === my) { mixed = await askStandIn(my, text); if (my !== gen) return; }
-      spin(false);
-      if (mixed) answered = my;
-      end(offline, mixed);
+      if (!mixed) failed = { my, text, offline };
+      done(my, offline, mixed);
     }, DEBOUNCE_MS);
   };
+
+  /** The online search for [text], once more by itself when it failed at once (the app's SearchSession.askOnline); null = no answer. */
+  const askOnline = async (my: number, text: string): Promise<Hit[] | null> => {
+    const once = async () => {
+      try {
+        return await Promise.race([host.engine.searchOnlineFetch(text, category, () => submitted === my),
+          // the request has its own 6 s; one second more for reading what did come
+          new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS + 1000))]);
+      } catch { return null; } // expected: offline or the search unreachable – the offline rows stay, with the line below
+    };
+    const asked = Date.now(), first = await once();
+    if (first || my !== gen || Date.now() - asked >= QUICK_FAIL_MS) return first;
+    await new Promise((ok) => setTimeout(ok, RETRY_MS));
+    return my === gen ? once() : null;
+  };
+  const done = (my: number, offline: Hit[], mixed: Hit[] | null) => { spin(false); if (mixed) answered = my; end(offline, mixed); };
 
   /**
    * The end (owner 2026-12-06 10:20, captain): online answered and nothing anywhere – one sentence for both; online failed
@@ -331,47 +314,32 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
    */
   const end = (offline: Hit[], mixed: Hit[] | null) => {
     const list = mixed ?? offline;
-    render(list, mixed == null ? t('search_online_down') : list.some((h) => h.online) ? t('web_search_online_credit') : '', mixed ? t('search_nothing_anywhere') : undefined, mixed == null);
+    render(list, mixed == null ? t('search_online_down') : list.some((h) => h.online) ? t('web_search_online_credit') : '', mixed ? t('search_nothing_anywhere') : undefined);
   };
 
-  // the submitted search (Enter) and the one Photon did not answer: whichever comes second asks the stand-in once
+  /** The search submitted last (Enter or a pasted text). */
   let submitted = -1;
   /** The search whose online answer is on screen: Enter ranks that list afresh once (SearchState.rankAfresh). */
   let answered = -1;
+  /** The search the online search did not answer: Enter asks it again, one request at a time ([asking]). */
   let failed: { my: number; text: string; offline: Hit[] } | null = null;
-  /** Nominatim for [text] (Chriss 2026-12-09), with the same 6 s limit; null = no answer. */
-  const standIn = async (my: number, text: string): Promise<Hit[] | null> => {
-    try {
-      const answer = await Promise.race([host.engine.searchNominatimFetch(text, category),
-        new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS))]);
-      return my === gen ? answer : null;
-    } catch { return null; } // expected: the stand-in is down too – the line stays
-  };
-  /** [standIn] once at a time: Enter and „Weiter online suchen“ both lead here. */
-  let asking = false;
-  const askStandIn = async (my: number, text: string) => {
-    asking = true;
-    try { return await standIn(my, text); } finally { asking = false; }
-  };
-  /** Enter in the field, „Weiter online suchen“ or a pasted text: a submitted search – never while typing (Nominatim's policy). */
+  let asking = -1;
+  /** Enter in the field or a pasted text: a submitted search (the app's SearchSession.submit). */
   const submit = async () => {
     if (q.value.trim().length < 3) return;
-    submitted = gen;
-    if (answered === gen) {
-      const my = gen, list = JSON.parse(await host.engine.call('searchSubmitted', q.value, category)) as Hit[];
+    const my = submitted = gen;
+    if (answered === my) {
+      const list = JSON.parse(await host.engine.call('searchSubmitted', q.value, category)) as Hit[];
       if (my === gen) end(list, list);
       return;
     }
     const f = failed;
-    if (!f || f.my !== gen) return; // Photon still asking (or answered): the timer asks the stand-in if it fails
-    if (asking) return;
+    if (f?.my !== my || asking === my) return; // still asked: its answer is ranked afresh when it comes
+    asking = my;
     spin(true);
-    results.querySelector('.searchagain')?.remove();
-    const mixed = await askStandIn(f.my, f.text);
-    if (f.my !== gen) return;
-    spin(false);
-    if (mixed) answered = f.my;
-    end(f.offline, mixed);
+    const mixed = await askOnline(my, f.text);
+    if (asking === my) asking = -1;
+    if (my === gen) done(my, f.offline, mixed);
   };
 
   let picked = 0;
@@ -418,7 +386,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     };
     const flyTo = (center: maplibregl.LngLatLike, zoom: number, offset?: [number, number]) =>
       map.flyTo({ center, zoom, ...(offset && { offset }), padding: NO_PADDING, duration: flightMs(map, center, zoom, 700) });
-    // a park with its area (Photon's extent): the whole park in the free room (captain – who looks for a park
+    // a park with its area (its extent): the whole park in the free room (captain – who looks for a park
     // wants to see it, not a corner at zoom 14); the pin at its point stays
     const ext = h.extent;
     const cam = ext && ext.every(Number.isFinite) && ext[2] > ext[0] && ext[3] > ext[1]

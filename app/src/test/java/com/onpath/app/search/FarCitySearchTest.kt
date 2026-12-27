@@ -1,13 +1,9 @@
 package com.onpath.app.search
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * "New York" searched from South Tyrol: Photon's biased answer holds only nearby shops; the places
- * request brings the city and it must come first in the list.
- */
+/** "New York" searched from South Tyrol: the city comes first in the list, before the nearby shops of that name. */
 class FarCitySearchTest {
     private fun shop(id: String, name: String, lat: Double, lon: Double, kind: String = "restaurant") =
         Place("o:N$id", name, kind, lat, lon, source = Place.Source.ONLINE)
@@ -16,34 +12,20 @@ class FarCitySearchTest {
     private val city = Place("o:R175905", "New York", "place", 40.71, -74.01, sub = "city", source = Place.Source.ONLINE)
     private val mills = Place("o:N3", "New York Mills", "place", 46.52, -95.37, sub = "village", source = Place.Source.ONLINE)
 
-    @Test fun namedPlacesGoFirstAndTwiceIsOnce() {
-        val m = PhotonProvider.mergePlaces("New York", listOf(city, mills, shop("9", "Paris", 48.8, 2.3, "place")),
-            listOf(bistro, city.copy(id = "o:N99"), yorker))
-        assertEquals(listOf("New York", "New York Mills", "New York Bistro", "New Yorker"), m.map { it.name })
-        // one of the two requests is enough; without the normal one and without a place the service did not answer
-        assertEquals(listOf(city), PhotonProvider.merged("New York", null, listOf(city), emptyList()))
-        assertEquals(listOf(bistro), PhotonProvider.merged("New York", listOf(bistro), null, emptyList()))
-        assertEquals(null, PhotonProvider.merged("New York", null, emptyList(), emptyList()))
-    }
-
     @Test fun theCityIsFirstAfterRanking() {
-        val merged = PhotonProvider.mergePlaces("New York", listOf(city), listOf(bistro, yorker))
-        val ranked = OnlineRanking.rank(merged, 46.67, 11.16, "IT", emptySet(), "New York")
+        val answer = listOf(bistro, yorker, city)
+        val ranked = OnlineRanking.rank(answer, 46.67, 11.16, "IT", emptySet(), "New York")
         assertEquals("New York", ranked.first().name)
         val q = SearchQuery("New York", null, 46.67, 11.16, null)
         val hits = SearchRanking.mix(emptyList(), SearchRanking.onlineHits(ranked, q))
         assertEquals(city, hits.first().place)
 
-        // Owner's Pixel 2026-11-27: „Paris“ searched from Hilden showed the hairdresser „Paris“ in Düsseldorf first – the list's
-        // scoring had no exact-place bonus. Photon's real answers (normal + places request) from Hilden.
-        val paris = PhotonProvider.mergePlaces("Paris", photon("paris-hilden-places"), photon("paris-hilden"))
+        // Owner's Pixel 2026-11-27: „Paris“ searched from Hilden showed the hairdresser „Paris“ in Düsseldorf first
+        val paris = listOf(shop("4", "Paris", 51.22, 6.78, "hairdresser").copy(cc = "DE"), Place("o:R7444", "Paris", "place", 48.8535, 2.3484, sub = "city", source = Place.Source.ONLINE, cc = "FR"))
         val from = SearchQuery("Paris", null, 51.169, 6.93, null)
-        val shown = SearchRanking.mix(emptyList(), SearchRanking.onlineHits(OnlineRanking.rank(paris, 51.169, 6.93, "DE", emptySet(), "Paris").take(10), from))
-        assertEquals("Paris FR", shown.first().place.let { "${it.name} ${it.cc?.uppercase()}" })
+        val shown = SearchRanking.mix(emptyList(), SearchRanking.onlineHits(OnlineRanking.rank(paris, 51.169, 6.93, "DE", emptySet(), "Paris"), from))
+        assertEquals("FR", shown.first().place.cc)
     }
-
-    private fun photon(n: String) =
-        PhotonParser.parse(javaClass.classLoader!!.getResourceAsStream("photon/$n.json")!!.readBytes().toString(Charsets.UTF_8))
 
     @Test fun nearbyShopStillWinsWithoutAnExactPlace() {
         val ranked = OnlineRanking.rank(listOf(mills, bistro), 46.67, 11.16, "IT", emptySet(), "New York")

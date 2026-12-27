@@ -9,7 +9,7 @@ import org.jetbrains.compose.resources.StringResource
 
 /**
  * A place found by the search, or a POI tapped on the map – the shared model behind the place card.
- * Offline places are OpenStreetMap data from the region package; online ones come from Photon (also OSM).
+ * Offline places are OpenStreetMap data from the region package; online ones come from OnPath's own search (also OSM).
  * Nothing from Google is ever stored here.
  */
 data class Place(
@@ -43,7 +43,7 @@ data class Place(
     /** Shared into OnPath (Google Maps → Share → OnPath): "Recent" shows it with a share sign (owner). */
     val shared: Boolean = false,
     /**
-     * A park's area from the online search (Photon's „extent“) as [west, south, east, north]: picking it shows the whole
+     * A park's area from the online search („extent“) as [west, south, east, north]: picking it shows the whole
      * park, not a corner at zoom 14 (captain). Null for everything else.
      */
     val extent: List<Double>? = null,

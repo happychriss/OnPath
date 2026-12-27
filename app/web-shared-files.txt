@@ -10,7 +10,7 @@
 [files]
 # BRouter adapter (the engine's own routing; Context is a web stand-in)
 routing/BRouterEngine.kt
-# search (docs/design/web-planner.md): the index, ranking and Photon parsing (search/OfflineIndex.kt, OnlineSearch.kt, AddressSearch.kt, PlaceIndex.kt live in :core now)
+# search (docs/design/web-planner.md): the index, ranking and OnPath's own search parsing (search/OfflineIndex.kt, OnlineSearch.kt, AddressSearch.kt, PlaceIndex.kt live in :core now)
 # kept places (owner 2026-11-15, „Orte merken“, F-PLAN-14): search/SavedPlaces.kt lives in :core now (the core folder is compiled as a whole)
 # web UI (docs/design/web-planner.md): route name proposal (Save) – search/RouteNamer.kt lives in :core now (2026-11-20)
 # Google link-out (page parity with the phone, web-planner.md)

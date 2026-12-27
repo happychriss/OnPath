@@ -48,7 +48,7 @@ await page.evaluate(() => window.__fix(46.6780, 11.1680)); await settle();
 check(near(await centre(), [46.678, 11.168]), 'compass "north up" keeps following');
 
 // the real thing: a search pick (its camera move places the point and its menu beside the sheet) ends following
-await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection',
+await ctx.route('**/search/v1/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection',
   features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [11.2585, 46.7006] }, properties: { name: 'Ifinger', osm_key: 'natural', osm_value: 'peak' } }] }) }));
 await page.fill('#q', 'Ifinger');
 await page.waitForSelector('#results .hit', { timeout: 30_000 });

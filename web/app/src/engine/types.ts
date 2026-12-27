@@ -19,7 +19,7 @@ export type EngineRequest =
   | { id: number; type: 'searchTowns' }
   | { id: number; type: 'searchAreas'; areas: { key: string; dir: string }[] }
   | { id: number; type: 'search'; text: string; lat: number; lon: number; route: string; category: string }
-  | { id: number; type: 'searchOnline'; text: string; photon: string; category: string; places?: string; parks?: string }
+  | { id: number; type: 'searchOnline'; text: string; answer: string; category: string }
   | { id: number; type: 'placePreview'; points: string; lat: number; lon: number }
   | { id: number; type: 'prefetch'; lat: number; lon: number }
   | { id: number; type: 'call'; fn: string; args: (string | number | boolean)[] }
@@ -146,8 +146,6 @@ export interface Hit {
   subtitle: string; address: string | null; glyph: string; color: string; online: boolean;
   /** The place as the app's SearchStore line – what a kept place / „Zuletzt gesucht“ stores (keptplaces.ts). */
   code?: string;
-  /** Only some of the typed words fit (the app's SearchHit.part). */
-  part?: boolean;
   /** Shared into OnPath (the app's Place.shared): „Zuletzt gesucht“ shows the share sign. */
   shared?: boolean;
   /** A park's area [west, south, east, north] (the app's Place.extent): picking it fits the whole park. */

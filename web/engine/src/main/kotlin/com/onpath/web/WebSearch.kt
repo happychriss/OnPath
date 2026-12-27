@@ -7,11 +7,12 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.search.BaseMapPlaces
 import com.onpath.app.search.OfflineIndex
-import com.onpath.app.search.OnlineServices
+import com.onpath.app.search.OwnSearchProvider
 import com.onpath.app.search.Place
 import com.onpath.app.search.SearchHit
 import com.onpath.app.search.SearchKinds
 import com.onpath.app.search.SavedPlaces
+import com.onpath.app.search.SearchAnswerParser
 import com.onpath.app.search.SearchRanking
 import com.onpath.app.search.TownList
 import com.onpath.app.ui.search.Search
@@ -26,7 +27,7 @@ import org.teavm.jso.JSExport
  * The web planner's search (docs/design/web-planner.md) – the app's search code, run in the browser:
  * per map area the same index entries as the phone ([OfflineIndex.readPois], trail names from overlays.pmtiles,
  * peaks and places from base.pmtiles via [BaseMapPlaces]), ranked by [SearchRanking]; online results parsed by
- * [PhotonParser], re-ranked by [OnlineRanking] and mixed in as the app's SearchSession does. Not yet: offline house
+ * [SearchAnswerParser], re-ranked by [OnlineRanking] and mixed in as the app's SearchSession does. Not yet: offline house
  * numbers (the app's addresses.sqlite needs SQLite). Recents and kept places: [WebKept].
  */
 object WebSearch {
@@ -46,7 +47,7 @@ object WebSearch {
 
     /**
      * The app's [SearchState] driven by the page (web-ready, umbau 2026-11-20): the planner has no coroutines, so the
-     * page is the driver – its search() is [SearchState.begin] + the offline stage, its Photon answer the online stage
+     * page is the driver – its search() is [SearchState.begin] + the offline stage, the own search's answer the online stage
      * ([SearchState.onlineDone]); the 350 ms wait and the fetch stay the page's (SearchState.DEBOUNCE_MS). Kept places
      * and recent picks are the page's ([WebKept]); [SearchPorts] reads what the page passed with the call.
      */
@@ -173,7 +174,7 @@ object WebSearch {
     }
 
     /**
-     * The search was submitted (Enter, „Weiter online suchen“, a pasted text): its list is ranked afresh once, now or with
+     * The search was submitted (Enter, a pasted text): its list is ranked afresh once, now or with
      * the answer still to come ([SearchState.rankAfresh]). Returns the list.
      */
     fun submitted(text: String, category: String = ""): String {
@@ -182,40 +183,31 @@ object WebSearch {
     }
 
     /**
-     * Online answer for the last query: Photon's GeoJSON → places → the app's re-ranking ([SearchState.onlineAnswer]),
-     * added below the rows on screen ([SearchState.onlineDone], keepShown). Returns the list; "" = the service did not answer.
+     * The request's parameters for the last [search]: the shared code's own ([OwnSearchProvider.query]), with the rough
+     * position only. The page sends it to its own host, which passes it on (web/host/src/search.js).
      */
-    fun online(text: String, photonJson: String, category: String = "", placesJson: String = "", parksJson: String = ""): String {
+    fun onlineQuery(text: String): String {
+        val (lat, lon) = State.last?.let { State.searchCentre(it, emptyList()) } ?: (ctx.refLat to ctx.refLon)
+        return OwnSearchProvider.query(text, lat, lon)
+    }
+
+    /**
+     * Online answer for the last query: the own search's GeoJSON → places → the app's re-ranking ([SearchState.onlineAnswer]),
+     * added below the rows on screen ([SearchState.onlineDone], keepShown). [answer] "" = the service did not answer: "" too.
+     */
+    fun online(text: String, answer: String, category: String = ""): String {
         // a late answer for another text or chip (asked before a chip click, back after it – owner's bug 2026-11-19:
         // „München“ + „Orte“ still showed everything) changes nothing; the app cancels it (SearchSession.run)
         val run = State.last?.takeIf { it.query == text && it.q.category == categoryOf(category) && State.current(it) }
             ?: return json(State.ui.results)
         if (!State.onlineLoading(run)) return json(State.ui.results)
         val (lat, lon) = State.searchCentre(run, emptyList())
-        // the shared reading of the main service's answers: "" = that request failed, one of the first two is enough
-        val found = OnlineServices.mainAnswer(text, listOf(photonJson, placesJson, parksJson))
+        val found = answer.takeIf { it.isNotEmpty() }?.let { SearchAnswerParser.parse(it) }
         State.onlineDone(run, found?.let { State.onlineAnswer(run, it, lat, lon, null, emptyList()) })
-        if (found == null) return ""
-        return json(State.ui.results)
+        return if (found == null) "" else json(State.ui.results)
     }
 
-    /**
-     * The stand-in's answer (Nominatim, asked for a submitted search when Photon did not answer – the app's
-     * SearchSession.submit): read by the app's NominatimParser, then merged like [online]'s.
-     */
-    fun onlineNominatim(text: String, json: String, category: String = ""): String {
-        val run = State.last?.takeIf { it.query == text && it.q.category == categoryOf(category) && State.current(it) }
-            ?: return json(State.ui.results)
-        if (!State.onlineLoading(run)) return json(State.ui.results)
-        val (lat, lon) = State.searchCentre(run, emptyList())
-        State.onlineDone(run, State.onlineAnswer(run, OnlineServices.standInAnswer(json), lat, lon, null, emptyList()))
-        return json(State.ui.results)
-    }
-
-    private fun json(hits: List<SearchHit>): String = hits.joinToString(",", "[", "]") { h ->
-        // part: only some of the typed words fit (the page's „Weiter online suchen“ then leads the list)
-        hitJson(h.place, subtitle(h)).let { if (h.part) it.dropLast(1) + ",\"part\":true}" else it }
-    }
+    private fun json(hits: List<SearchHit>): String = hits.joinToString(",", "[", "]") { h -> hitJson(h.place, subtitle(h)) }
 
     /** One row of the list: the place's fields, the row's [subtitle] and its [WebKept] line (`code`, to keep it). */
     internal fun hitJson(p: Place, subtitle: String): String =
@@ -263,17 +255,10 @@ object WebSearch {
 @JSExport fun searchHasArea(key: String): Boolean = WebSearch.hasArea(key)
 @JSExport fun search(text: String, lat: Double, lon: Double, route: String, category: String): String =
     WebSearch.search(text, lat, lon, route, category)
-/** The online search's requests in order (the app's PhotonProvider.requests): the normal one, the places-only one, the parks-only one. */
-@JSExport fun photonUrls(text: String): String =
-    OnlineServices.mainRequests(text).joinToString(",", "[", "]") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
-@JSExport fun searchOnline(text: String, photonJson: String, category: String, placesJson: String, parksJson: String): String =
-    WebSearch.online(text, photonJson, category, placesJson, parksJson)
-/** The stand-in's request when Photon does not answer a submitted search (the app's NominatimProvider.urlOf, Chriss 2026-12-09). */
-@JSExport fun nominatimUrl(text: String): String =
-    OnlineServices.standInRequest(text)
-/** Nominatim's answer for the last query, merged and ranked like Photon's ([WebSearch.onlineNominatim]). */
-@JSExport fun searchNominatim(text: String, json: String, category: String): String = WebSearch.onlineNominatim(text, json, category)
-/** Enter, „Weiter online suchen“ or a pasted text: the list ranked afresh once ([WebSearch.submitted]). */
+/** The online search's request for the last [search]: its parameters ([WebSearch.onlineQuery]). */
+@JSExport fun onlineQuery(text: String): String = WebSearch.onlineQuery(text)
+@JSExport fun searchOnline(text: String, answer: String, category: String): String = WebSearch.online(text, answer, category)
+/** Enter or a pasted text: the list ranked afresh once ([WebSearch.submitted]). */
 @JSExport fun searchSubmitted(text: String, category: String): String = WebSearch.submitted(text, category)
 /** The six search chips (the app's SearchKinds.Category): [[name, label], …]. */
 @JSExport fun searchCategories(): String = WebSearch.categories()
