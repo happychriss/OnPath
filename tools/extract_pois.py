@@ -3,14 +3,16 @@
 
 Output: OUT_DIR/pois.geojson, one Point per POI (nodes as is; ways and multipolygons as centroid).
 Properties (only when present): id ("n123"/"w123"/"r123"), kind, name, ele, opening_hours, phone,
-website, wikipedia, cuisine; always "pr" (placement priority on the map, see priority()).
+website, wikipedia, cuisine, alt (other names for the search, see alt_names()); always "pr" (placement priority on the map, see priority()).
 
 Usage: python3 extract_pois.py input.osm.pbf OUT_DIR minlon minlat maxlon maxlat
 Tests: cd tools && python3 -m unittest -v test_extract_pois
 """
 import json
 import math
+import re
 import sys
+import unicodedata
 import zlib
 from collections import Counter, defaultdict
 
@@ -56,6 +58,8 @@ def classify(t):
         return "parking"
     if g("highway") == "bus_stop":
         return "bus"
+    if g("railway") in ("station", "halt") and g("station") == "funicular":
+        return "lift"
     if g("railway") in ("station", "halt") and g("station") not in ("subway", "funicular") and g("usage") != "tourism":
         return "train"
     if g("aerialway") == "station":
@@ -148,11 +152,37 @@ def add_priorities(feats):
     return feats
 
 
+ALT_NAMES = ("name", "name:de", "name:it", "name:fr", "name:lld", "name:rm", "alt_name", "loc_name", "short_name", "official_name")
+
+
+def words(s):
+    return re.findall(r"\w+", "".join(c for c in unicodedata.normalize("NFD", s.casefold()) if not unicodedata.combining(c)))
+
+
+def alt_names(shown, names):
+    """The other names the search finds a place by, joined by "|", or None: the second language on the signs („Seggiovia Velloi“
+    beside „Sessellift Vellau“), a lift's line. Only what says a word that [shown] and the names before do not have."""
+    known, out = set(words(shown or "")), []
+    for n in names:
+        for one in (n or "").split(";"):
+            # „Vellau - Velloi“: the part that is not shown
+            for part in re.split(r"\s+[-–/|]\s+", one.replace("|", " / ")):
+                part = clean(part, 80)
+                new = set(words(part or "")) - known
+                if part and any(len(w) > 2 for w in new):
+                    out.append(part)
+                    known |= new
+    return "|".join(out[:4]) or None
+
+
 def props(prefix, oid, kind, t):
     p = {"id": f"{prefix}{oid}", "kind": kind}
     name = clean(t.get("name:de")) or clean(t.get("name"))
     if name:
         p["name"] = name
+    alt = alt_names(name, [t.get(k) for k in ALT_NAMES])
+    if alt:
+        p["alt"] = alt
     e = ele(t.get("ele")) if t.get("ele") else None
     if e is not None:
         p["ele"] = e
@@ -177,6 +207,7 @@ class Handler(osmium.SimpleHandler):
         super().__init__()
         self.feats = []
         self.seen = set()
+        self.lines = []  # (name, [(lon, lat)…]) of the cable cars, chairlifts and funiculars with a name
 
     def add(self, prefix, oid, kind, t, lon, lat):
         if not inside(lon, lat):
@@ -195,6 +226,11 @@ class Handler(osmium.SimpleHandler):
             self.add("n", n.id, kind, n.tags, n.location.lon, n.location.lat)
 
     def way(self, w):
+        name = lift_line(w.tags)
+        if name:
+            pts = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
+            if pts:
+                self.lines.append((name, pts))
         kind = classify(w.tags)
         if not kind:
             return
@@ -228,6 +264,38 @@ class Handler(osmium.SimpleHandler):
         from shapely import wkb as swkb
         pt = swkb.loads(wkb, hex=True).representative_point()
         self.add("r", a.orig_id(), kind, a.tags, pt.x, pt.y)
+
+
+LIFT_LINES = ("cable_car", "gondola", "mixed_lift", "chair_lift")
+STATION_REACH = 60.0  # metres from a lift's station to the line that ends or stops there
+
+
+def lift_line(t):
+    """The name of a lift's line people ride on foot or by bike, else None."""
+    if t.get("aerialway") in LIFT_LINES or t.get("railway") == "funicular":
+        return clean(t.get("name:de")) or clean(t.get("name"))
+    return None
+
+
+def name_lifts(feats, lines):
+    """A station without a name gets its line's; one with a name of its own is also found by the line's („Männlichenbahn“).
+    Returns how many got a name."""
+    named = 0
+    for f in feats:
+        p = f["properties"]
+        if p["kind"] != "lift":
+            continue
+        lon, lat = f["geometry"]["coordinates"]
+        k = 111320 * math.cos(math.radians(lat))
+        near = sorted((min(math.hypot((x - lon) * k, (y - lat) * 110540) for x, y in pts), name) for name, pts in lines)
+        near = [name for d, name in near if d <= STATION_REACH]
+        if near and not p.get("name"):
+            p["name"] = near[0]
+            named += 1
+        alt = alt_names(p.get("name"), p.get("alt", "").split("|") + near)
+        if alt:
+            p["alt"] = alt
+    return named
 
 
 MERGE_KINDS = {"bus": 80.0}  # kind -> merge radius in metres (same-name stops on both sides of a road)
@@ -282,6 +350,7 @@ def main():
     minlon, minlat, maxlon, maxlat = map(float, sys.argv[3:7])
     h = Handler()
     h.apply_file(pbf, locations=True)
+    print("lifts named by their line", name_lifts(h.feats, h.lines))
     h.feats, merged = merge_duplicates(h.feats)
     add_priorities(h.feats)
     print("merged duplicates", merged)
