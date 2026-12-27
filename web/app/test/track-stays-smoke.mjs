@@ -63,6 +63,17 @@ for (const way of ['file', 'synced']) {
   }
   await planned(page);
   let s = await track(page);
+  // after an import the eye's menu opens once by itself (Chriss 2026-12-27), under the eye; not for a track from My routes
+  const opened = await page.waitForSelector('#eyeMenu #eyeTrack', { timeout: way === 'file' ? 10_000 : 2_000 }).then(() => true, () => false);
+  check(opened === (way === 'file'), `${way}: ${way === 'file' ? 'the menu opens by itself after the import' : 'no menu by itself'}`);
+  if (opened) {
+    const d = await page.evaluate(() => { const m = document.getElementById('eyeMenu').getBoundingClientRect(), e = document.getElementById('eye').getBoundingClientRect();
+      return { x: Math.abs((m.left + m.right) / 2 - (e.left + e.right) / 2), y: m.top - e.bottom }; });
+    check(d.x < 4 && d.y >= 0 && d.y < 20, `${way}: it stands under the eye (${JSON.stringify(d)})`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(1500); // stays off: only once
+    check(!(await page.$('#eyeMenu')), `${way}: closed, it does not come again`);
+  }
   check(visible(s), `${way}: after the plan from the track the track stays grey under it (${JSON.stringify(s)})`);
   await save(page, 'Track ' + way);
   s = await track(page);
@@ -89,6 +100,7 @@ for (const way of ['file', 'synced']) {
     await page.reload();
     await page.waitForFunction(() => document.body.dataset.draft === 'done', null, { timeout: 60_000 }).catch(() => {});
     await planned(page);
+    check(!(await page.$('#eyeMenu')), `${way}: a reload opens no menu`);
   };
   const menuThere = async () => {
     await page.click('#eye');
