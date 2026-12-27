@@ -164,6 +164,6 @@ Terrain: Terrarium tiles (Mapzen / AWS Terrain Tiles; SRTM, Copernicus and other
 
 ## License
 
-Apache License 2.0, see [LICENSE](LICENSE).
+Code: Apache License 2.0, see [LICENSE](LICENSE). Map data: its own licences, mostly ODbL, see [DATA-LICENSE.md](DATA-LICENSE.md).
 
 The photo on the welcome page (`app/src/main/res/drawable-nodpi/welcome_path.webp`) is © Christian Neuhaus.
