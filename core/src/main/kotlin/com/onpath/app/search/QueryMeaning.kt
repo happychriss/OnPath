@@ -137,7 +137,8 @@ class QueryMeaning(val tokens: List<String>) {
     /** Runs of words that may name a town, a peak or a pass the place is at: their bits and their text; never the whole question. */
     val towns: List<Pair<Int, String>> = if (n < 2) emptyList() else (0 until n).flatMap { from -> (from until n).mapNotNull { to ->
         val run = from..to
-        if (to - from + 1 == n || joins[from] || joins[to] || run.all { word[it] != null } || (tokens[from].length < 3 && from == to)) null
+        // a town's name may begin with a joining word („Café Les Houches“), never end with one
+        if (to - from + 1 == n || joins[from] && (from == 0 || to == from) || joins[to] || run.all { word[it] != null } || (tokens[from].length < 3 && from == to)) null
         else run.fold(0) { bits, i -> bits or (1 shl i) } to tokens.subList(from, to + 1).joinToString(" ")
     } }
 

@@ -533,9 +533,13 @@ object SearchRanking {
      * Italy before the German hamlet), the nearest never below the third row. A far hamlet goes up only behind a town of its
      * name: alone it does not push a hut or peak down. Then [parksBeforeAreas]. All other rows keep their order.
      */
-    fun goalsFirst(list: List<SearchHit>, query: String?): List<SearchHit> {
+    fun goalsFirst(shownList: List<SearchHit>, query: String?): List<SearchHit> {
         val q = SearchText.normalize(query)
-        if (q.isEmpty()) return list
+        if (q.isEmpty()) return shownList
+        // rows of another kind stood only while nothing else was found: one of the kind typed (online, later) goes before them
+        // („Gipfel Zugspitze“ from München: the peak before „Zugspitzblick“ and the stop „Zugspitzstraße“)
+        val list = if (shownList.firstOrNull()?.tier == 0 && shownList.any { it.tier > 0 })
+            shownList.filter { it.tier > 0 } + shownList.filter { it.tier == 0 } else shownList
         nearTown(list, q)?.let { t -> return listOf(t) + list.filter { it !== t } }
         val exact = list.filter { (SearchMerge.isTown(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && it.place.isNamed(q) }
         val (near, far) = exact.partition { it.distanceM <= NEAR_PLACE_M }
