@@ -27,6 +27,8 @@ const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel", "ai
 export const KIND = new Set([...KIND_WORDS, ...WAY]); // words that need not match
 const AND = new Set("und and e et y".split(" "));
 const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island".split(" "));
+// where to eat, sleep and shop: many have the same name, the near one is meant, not the one that is called so to the letter
+const NEAR_ONES = new Set("restaurant cafe bar fast_food bakery shop bike_shop hotel guest_house hostel charging parking".split(" "));
 const STOPS = new Set(["bus", "tram"]);
 const LONG_KINDS = KIND_WORDS.filter((w) => w.length > 6 && !alsoTown(w));
 const kindMeant = (w) => (w.length < 6 || KIND.has(w) ? w : LONG_KINDS.find((k) => oneMistake(w, k)) ?? w); // "Bahnhfo"
@@ -413,7 +415,7 @@ async function find(text, near, reader, strict = false) {
       // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
       const other = byOtherName(peaks.name(i), h, words);
       const own = peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
-      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (same(peaks.name(i)) ? (words.length > 1 && (right || !kinds.some(Boolean)) ? 3 : 1.5) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
+      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (!NEAR_ONES.has(kind) && same(peaks.name(i)) ? (words.length > 1 && (right || !kinds.some(Boolean)) ? 3 : 1.5) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
     }
 
     const areas = async (cells) => {
@@ -443,8 +445,8 @@ async function find(text, near, reader, strict = false) {
           const extra = unsaid(names.name(i), words), part = (best.mask & full) !== full;
           if (part && extra) continue;
           // a name that the query says completely, close by, stands before famous names that only begin like it
-          const complete = whole2 && !extra && !h.begun && !h.typos ? (km(near.lat, near.lon, lat, lon) < 10 ? 3 : 1) : 0;
-          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete + (same(names.name(i)) ? (words.length > 1 && (right || !kinds.some(Boolean)) ? 3 : 0.3) : 0), exact: !part && !alien && exact(h, best.mask) && !best.similar, begun: h.begun || best.begun, cell: c, whole: whole2, part, mask: best.mask });
+          const complete = whole2 && (!extra || NEAR_ONES.has(kind)) && !h.begun && !h.typos ? (km(near.lat, near.lon, lat, lon) < 10 ? 3 : 1) : 0;
+          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete + (!NEAR_ONES.has(kind) && same(names.name(i)) ? (words.length > 1 && (right || !kinds.some(Boolean)) ? 3 : 0.3) : 0), exact: !part && !alien && exact(h, best.mask) && !best.similar, begun: h.begun || best.begun, cell: c, whole: whole2, part, mask: best.mask });
         }
       }
       return rows;

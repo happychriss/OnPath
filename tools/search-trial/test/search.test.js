@@ -91,7 +91,7 @@ write_names(out + "/cells/543-361.bin.gz", [{**item(n, la, lo, 5, k, "Meran"), "
     ("bus", "Rennweg", 46.6712, 11.1600), ("bus", "Bahnhof Marling", 46.6562, 11.1392), ("bus", "Haltestelle Vellau", 46.6880, 11.1200), ("bus", "Bahnhofstraße", 46.6720, 11.1510),
     ("lift", "Korblift Vellau", 46.6950, 11.1180), ("lift", "Sessellift Vellau", 46.6880, 11.1210), ("lift", "Hirzer", 46.7000, 11.2000),
     ("restaurant", "Gasthof Sessellift", 46.6890, 11.1220), ("restaurant", "Pizzeria Francesco", 46.6800, 11.1700), ("restaurant", "Pizzeria Mamma", 46.6720, 11.1580), ("restaurant", "Zum Francesco", 46.6716, 11.1596),
-    ("restaurant", "Forsterbräu", 46.6718, 11.1605), ("hut", "Meranerhütte", 46.6990, 11.2100), ("bus", "Rennweg", 46.6728, 11.1605), ("cafe", "Café Alma", 46.6905, 11.1555), ("hamlet", "Dorf Tirol", 46.6900, 11.1550), ("hut", "Leiteralm", 46.6980, 11.1150), ("bivouac", "Glocknerbiwak", 46.6990, 11.1100), ("street", "Bahnhofstraße", 46.6725, 11.1520),
+    ("restaurant", "Forsterbräu", 46.6718, 11.1605), ("hut", "Meranerhütte", 46.6990, 11.2100), ("bus", "Rennweg", 46.6728, 11.1605), ("restaurant", "Olive Garten", 46.7400, 11.2400), ("restaurant", "Olive Garten Meran", 46.6714, 11.1590), ("cafe", "Café Alma", 46.6905, 11.1555), ("hamlet", "Dorf Tirol", 46.6900, 11.1550), ("hut", "Leiteralm", 46.6980, 11.1150), ("bivouac", "Glocknerbiwak", 46.6990, 11.1100), ("street", "Bahnhofstraße", 46.6725, 11.1520),
     ("castle", "Schloss Tirol", 46.6930, 11.1440), ("castle", "Landesfürstliche Burg", 46.6722, 11.1610)]])
 open(out + "/cells/543-361.houses", "wb").close()
 open(out + "/cells/531-342.houses", "wb").write(houses + far + piece + road)
@@ -241,6 +241,7 @@ test("a word for a kind says what is looked for, the other words what it is call
   assert.deepEqual((await rows("Café Tirol Dorf")).map((r) => r.name).slice(0, 1), ["Café Alma"], "none is called so: the ones in the village");
   assert.deepEqual((await rows("Kneipe")).map((r) => r.name), [], "none near by: no village of that name far away");
   assert.deepEqual((await rows("Kaffee und Kuchen")).map((r) => r.name).slice(0, 1), ["Café Alma"]);
+  assert.equal((await rows("Olive Garten"))[0].name, "Olive Garten Meran", "the near one, not the one that is called just so");
   assert.equal((await rows("Rennweg")).length, 1, "both sides of the road are one stop");
   assert.equal((await ask("Meran, Posta")).rows[0].name, "Meran, Posta", "a stop as Switzerland writes it, from far away");
   for (const q of ["Seilbahn Vellau", "Gondel Vellau", "Korblift Vellau", "Sessellift Vellau"]) assert.deepEqual((await rows(q)).slice(0, 2).map((r) => r.kind), ["lift", "lift"], q);
