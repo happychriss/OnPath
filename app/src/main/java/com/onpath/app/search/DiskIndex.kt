@@ -216,7 +216,7 @@ class DiskIndex internal constructor(
     // ------------------------------------------------------------------------------------------- ranking
 
     /** A candidate: entry [i] (or an address, i = -1). */
-    private class Cand(val i: Int, val score: Double, val tier: Int, val d: Double, val addr: SearchHit?, val via: Int = -1) {
+    private class Cand(val i: Int, var score: Double, val tier: Int, val d: Double, val addr: SearchHit?, val via: Int = -1) {
         var nearRoute = false
         val lat: Double get() = addr!!.place.lat
         val lon: Double get() = addr!!.place.lon
@@ -249,6 +249,7 @@ class DiskIndex internal constructor(
         val meant = BooleanArray(nk) { w.kinds[it] in meaning.kinds }
         val best = IntArray(nq)
         val cand = ArrayList<Cand>()
+        val calledSo = ArrayList<Cand>(); val begun = ArrayList<Cand>()
         for (i in 0 until w.n) {
             val kc = w.kindCode[i].toInt()
             if (!inCategory[kc]) continue
@@ -266,6 +267,12 @@ class DiskIndex internal constructor(
             val d = Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i])
             val (score, tier, via) = towns.score(fit(0), w.lat[i], w.lon[i], boost[kc], d) { fit(it) } ?: continue
             cand += Cand(i, score, tier, d, null, via)
+            if (!meaning.onlyKind) when (nameAsTyped(w, i, nq, match, exactId)) { 2 -> calledSo += cand.last(); 1 -> begun += cand.last() }
+        }
+        // a name as typed before the names that only begin so ([SearchRanking.asTypedFirst])
+        if (calledSo.isNotEmpty() && begun.isNotEmpty()) for (c in calledSo) {
+            val over = begun.filter { it.tier == c.tier }.maxOfOrNull { it.score } ?: continue
+            if (over >= c.score) c.score = SearchRanking.typedOver(over, c.score)
         }
         addresses.forEach { a ->
             if (kinds == null || a.place.kind in kinds) SearchRanking.addressHit(a, q).let { cand += Cand(-1, it.score, it.tier, it.distanceM, it) }
@@ -305,6 +312,20 @@ class DiskIndex internal constructor(
             var same = true
             for (t in 0 until nq - 1) if (w.tokens[s + t] != exactId[t]) { same = false; break }
             if (!same) continue
+            val last = w.tokens[s + nq - 1]
+            if (len == nq && last == exactId[nq - 1]) return 2
+            if (match[nq - 1][last] >= PREFIX) res = 1
+        }
+        return res
+    }
+
+    /** 2 = a full name is the query as typed, 1 = one only begins with it, 0 = neither (no typing mistakes, unlike [fullNameMatch]). */
+    private fun nameAsTyped(w: WordIndex, i: Int, nq: Int, match: Array<ByteArray>, exactId: IntArray): Int {
+        if (nq == 0) return 0
+        var res = 0
+        for (k in w.nameStart[i] until w.nameStart[i + 1]) {
+            val s = w.tokenStart[k]; val len = w.tokenStart[k + 1] - s
+            if (len < nq || (0 until nq - 1).any { w.tokens[s + it] != exactId[it] }) continue
             val last = w.tokens[s + nq - 1]
             if (len == nq && last == exactId[nq - 1]) return 2
             if (match[nq - 1][last] >= PREFIX) res = 1

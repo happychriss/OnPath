@@ -389,12 +389,17 @@ object SearchRanking {
                 towns.add(bits, e.place.kind, e.place.sub, whole, e.place.lat, e.place.lon, Geo.distance(q.refLat, q.refLon, e.place.lat, e.place.lon), k)
         }
         val cand = ArrayList<SearchHit>()
+        val calledSo = HashSet<SearchHit>() // a name is the text as typed
+        val begun = ArrayList<SearchHit>()  // a name only begins with it
         for (e in entries) {
             if (kinds != null && e.place.kind !in kinds) continue
             val d = Geo.distance(q.refLat, q.refLon, e.place.lat, e.place.lon)
             val (score, tier, via) = towns.score(textMatch(meaning, e), e.place.lat, e.place.lon, SearchKinds.boost(e.place.kind, e.place.sub), d) { near -> textMatch(meaning, e, near) } ?: continue
             cand += SearchHit(e.place, score, tier, d, false, via = if (via >= 0) entries[via].place.name else null)
+            if (!meaning.onlyKind && e.fullNames.any { it == meaning.full }) calledSo += cand.last()
+            else if (!meaning.onlyKind && e.fullNames.any { it.startsWith(meaning.full) }) begun += cand.last()
         }
+        asTypedFirst(cand, calledSo, begun)
         addresses.forEach { if (kinds == null || it.place.kind in kinds) cand += addressHit(it, q) }
         // Best few hundred by text, then the (more expensive) route check.
         val top = withoutOthers(cand) { it.tier }.sortedWith(compareBy<SearchHit> { it.part }.thenByDescending { it.tier }.thenByDescending { it.score }).take(400)
@@ -410,6 +415,23 @@ object SearchRanking {
         }
         return withRoute.sortedWith(ORDER).take(q.limit)
     }
+
+    /**
+     * A name as typed goes before the names that only begin so, in its tier, however far („Bozn“, a bar: before the
+     * „Bozner Eck“ near by; captain 2026-12-27). A name that only has the typed word keeps its place („Restaurant Olive“).
+     */
+    private fun asTypedFirst(cand: MutableList<SearchHit>, calledSo: Set<SearchHit>, begun: List<SearchHit>) {
+        if (calledSo.isEmpty() || begun.isEmpty()) return
+        for (i in cand.indices) {
+            val h = cand[i]
+            if (h !in calledSo) continue
+            val over = begun.filter { it.tier == h.tier && it.part == h.part }.maxOfOrNull { it.score } ?: continue
+            if (over >= h.score) cand[i] = h.copy(score = typedOver(over, h.score))
+        }
+    }
+
+    /** The score of a name as typed lifted just over [over], the best name that only begins so: among each other they keep their order. */
+    fun typedOver(over: Double, score: Double) = over + 0.001 / (1.0 + over - score)
 
     /**
      * Online results (already deduplicated against the offline ones and in the provider's order) on the offline
@@ -560,13 +582,13 @@ object SearchRanking {
 
     /**
      * The town [q] nearly names („Meraan“, „Bozn“), or null: where no row has the words as they are typed, it goes before those
-     * that only begin with them („Bozner …“), when it is large or near enough ([NEAR_TOWN]). Never while a town's name is still
+     * that only begin with them („Bozner …“), when it is large or near enough ([NEAR_TOWN], [LARGE]). Never while a town's name is still
      * being typed.
      */
     private fun nearTown(list: List<SearchHit>, q: String): SearchHit? {
         val words = q.split(' ')
         val t = list.filter { h -> SearchMerge.isTown(h.place) && h.place.names.any { SearchText.nearly(q, SearchText.normalize(it)) } }
-            .maxByOrNull { it.score }?.takeIf { it.score >= NEAR_TOWN } ?: return null
+            .maxByOrNull { it.score }?.takeIf { it.score >= NEAR_TOWN || it.place.sub in LARGE && it.distanceM <= NEAR_PLACE_M && !begun(list, q) } ?: return null
         val said = list.any { h -> SearchMerge.isTown(h.place) && h.place.names.any { SearchText.normalize(it).startsWith(q) } ||
             (h.place.names + listOfNotNull(h.place.address, h.place.town)).flatMap { SearchText.tokens(it) }.containsAll(words) }
         return t.takeIf { !said && !QueryMeaning(words).onlyKind }
@@ -574,6 +596,16 @@ object SearchRanking {
 
     /** The least score of a [nearTown]: Brixen from Meran, Berlin from everywhere; no far village. */
     const val NEAR_TOWN = 30.0
+
+    /**
+     * A city or town within [NEAR_PLACE_M] is a [nearTown] whatever its score: „Bozn“ from Meran is Bozen, 24 km – not while
+     * a word of another row is [begun].
+     */
+    private val LARGE = setOf("city", "town")
+
+    /** [q] begins a word of a row with [SearchRanking.SLIP_NAME] − 1 letters or more: still being typed („Bozne“ → „Bozner Eck“). */
+    private fun begun(list: List<SearchHit>, q: String) = q.length >= SLIP_NAME - 1 &&
+        list.any { h -> h.place.names.any { n -> SearchText.normalize(n).let { it.startsWith(q) || it.contains(" $q") } } }
 
     /** So many rows of the kind that was typed stand before a town of the same name. */
     const val KIND_ROWS = 3
