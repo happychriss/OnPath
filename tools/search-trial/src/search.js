@@ -27,7 +27,7 @@ const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd bouleva
 const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel", "airport"]); // the well-known ones, in memory
 export const KIND = new Set([...KIND_WORDS, ...WAY]); // words that need not match
 const AND = new Set("und and e et y".split(" "));
-const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island".split(" "));
+const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island region country".split(" "));
 // what is called just so, to the letter, leads; a summit before the lift and the viewpoint of its name. Not stations and hamlets: a town may have the name
 const KNOWN_ISLAND = 25; // its name is written in about eight languages
 const LEADS = new Map([["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);

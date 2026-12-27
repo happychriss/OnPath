@@ -355,6 +355,8 @@ def worth(kind, ele, known):
         return SMALL[kind] + 4 * int(known)
     if kind in GOALS:
         return GOALS[kind] + min(26, round(5 * math.log2(1 + int(ele)))) + 2 * int(known)
+    if kind in ("region", "country"):  # behind the city of that name: Luxembourg, Salzburg
+        return 9 + min(28, round(5 * math.log2(1 + int(ele)))) + 3 * int(known)
     if kind in ("island", "lake"):  # by the languages of their names
         return 9 + min(32, round(5 * math.log2(1 + int(ele)))) + 3 * int(known)
     if kind not in SIGHTS:
@@ -420,7 +422,7 @@ def build_peaks(out, files):
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
     where = lambda name, lat, lon, stop: hash((normalize(name), lat // 1000, lon // 1000, stop))  # both sides of the road, about 1 km
     stops = os.path.join(out, "stops.tsv")
-    once = {where(it["name"], it["lat"], it["lon"], False) for it in items if it["kind"] not in SMALL and it["kind"] not in ("peak", "train", "lake", "island")}
+    once = {where(it["name"], it["lat"], it["lon"], False) for it in items if it["kind"] not in SMALL and it["kind"] not in ("peak", "train", "lake", "island", "region", "country")}
     for line in open(stops, encoding="utf-8") if os.path.exists(stops) else ():
         kind, name, words, codes, lat, lon = line.rstrip("\n").split("\t")
         stop = kind in ("bus", "tram")
