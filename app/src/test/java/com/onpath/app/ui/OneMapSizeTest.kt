@@ -157,9 +157,9 @@ class OneMapSizeTest {
 
     /**
      * What stands there is what loads. Pixel 7, 2026-12-27: 505 MB came evenly, but from the half on the window said „dauert etwas
-     * länger…“ – its time counted the route's own areas only, those beside it load in between. And a trip's window counts every day that loads.
+     * länger…“ – its time counted the route's own areas only, those beside it load in between. A trip's window waits for the opened day and says that day's number (MD-11); the sign counts every day.
      */
-    @Test fun theTimeAndATripCountAllThatLoads() {
+    @Test fun theTimeCountsAllAndATripsWindowItsDay() {
         val data = AppViewModel(RuntimeEnvironment.getApplication()).also { vm = it }.mapData
         data.viewWithoutDetail = true
         val t = Trip(8.7)
@@ -204,7 +204,14 @@ class OneMapSizeTest {
         assertTrue("the trip's window", ui.multiDay)
         val whole = data.background.amount()!!
         assertTrue("all days: $whole", whole.known >= (trip.areas + trip.packages).sumOf(trip::size))
-        assertEquals(whole, ui.amount)
+        val days = trip.areas.take(6) + CellId.packagesFor(day)
+        val routingLeft = routing.status?.let { it.totalBytes + it.unsized * ROUTING } ?: 0L
+        assertTrue("the day only: ${ui.amount}, all: $whole", ui.amount!!.known in day.sumOf(trip::size)..days.sumOf(trip::size) + routingLeft)
+        assertTrue("less than all days: ${ui.amount}, $whole", ui.amount!!.known < whole.known)
+        assertEquals(MapLoadUi.MULTIDAY_TEXT, ui.window.note)
+        // the day is there, the other days not yet: the sign goes on with them
+        state(days) { CellState.Ready("v") }
+        assertTrue("the other days still load", data.background.amount()!!.let { it.got < it.known })
     }
 
     private companion object { /** The routing data of a trip, all of its parts. */ const val ROUTING = 30L * 1_048_576 }
