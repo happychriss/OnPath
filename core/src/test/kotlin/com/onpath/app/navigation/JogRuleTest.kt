@@ -115,6 +115,7 @@ class JogRuleTest {
         val l = line(Triple(0.0, 60, null), Triple(90.0, 10, JunctionCue.RIGHT), Triple(180.0, 60, JunctionCue.RIGHT),
             angles = listOf(90f, 90f))
         assertEquals(listOf(true, true), needed(l))
+        realUTurnsAreNoHook()
     }
 
     @Test fun aRoundaboutIsNeverPartOfAStep() {
@@ -140,6 +141,9 @@ class JogRuleTest {
         var t = 0L
         val said = (0..400 step 5).mapNotNull { m -> t += 1000; g.update(VoiceGuide.Input(t, l, 1, m.toDouble(), true, 5.5, true)) }
         assertEquals("only the start sentence", 1, said.size)
+        // a hook over to the path beside it (Meran 2026-12-27): card, vibration and voice name the turn it ends in
+        aHookOverToThePathBesideItIsTheTurnItEndsIn()
+        aHookFromTheOtherSideIsTheTurnItEndsInToo()
     }
 
     /**
@@ -219,7 +223,7 @@ class JogRuleTest {
      * Left 2.6 m over to the path beside it, there round to the left (BRouter: "U-turn", −179°) and off to the right of
      * where one came from: the rider simply turns right. The card and the voice said "left", then "turn around".
      */
-    @Test fun aHookOverToThePathBesideItIsTheTurnItEndsIn() {
+    private fun aHookOverToThePathBesideItIsTheTurnItEndsIn() {
         val l = listOf(46.673092 to 11.147683, 46.673184 to 11.147831, 46.673229 to 11.147904, 46.673297 to 11.148013,
             46.673425 to 11.148218, 46.673512 to 11.148361).map { GeoPoint(it.first, it.second) } + forecourt.map { GeoPoint(it.first, it.second) }
         val line = l.mapIndexed { k, p -> when (k) {
@@ -235,7 +239,7 @@ class JogRuleTest {
     }
 
     /** The same place on foot from the other side: right 2.6 m, round to the left – the rider turns left, no "hairpin". */
-    @Test fun aHookFromTheOtherSideIsTheTurnItEndsInToo() {
+    private fun aHookFromTheOtherSideIsTheTurnItEndsInToo() {
         val l = listOf(46.673611 to 11.148523, 46.673512 to 11.148361).map { GeoPoint(it.first, it.second) } + forecourt.map { GeoPoint(it.first, it.second) }
         val line = l.mapIndexed { k, p -> when (k) {
             1 -> p.copy(turn = JunctionCue.RIGHT, turnAngle = 88.6f, shape = JunctionShape(89f, 6, 6, listOf(Branch(-88f, 16), Branch(0f, 6))))
@@ -246,7 +250,7 @@ class JogRuleTest {
     }
 
     /** A real U-turn a few metres after a turn, and two lefts that make a hairpin, stay what they are. */
-    @Test fun realUTurnsAreNoHook() {
+    private fun realUTurnsAreNoHook() {
         val back = line(Triple(0.0, 60, null), Triple(270.0, 20, JunctionCue.LEFT), Triple(90.0, 60, JunctionCue.U_TURN_LEFT), angles = listOf(-90f, -180f))
         assertEquals(back, JogRule.approach(back, hike = false))
         val hairpin = line(Triple(0.0, 60, null), Triple(270.0, 4, JunctionCue.LEFT), Triple(180.0, 60, JunctionCue.LEFT), angles = listOf(-90f, -90f))
