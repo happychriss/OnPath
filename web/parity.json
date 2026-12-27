@@ -584,8 +584,17 @@
       "blob": "32ef709dcab82a98efc35793324034578349f12f"
     },
     {
+      "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundState.kt",
+      "what": "touched(): the grey „Karte geladen“ goes with the next touch of the map, never while green or loading (F-PLAN-33) = main.ts touched + areas.ts backgroundSeen (a press or the wheel on the map); the amounts and the sign's window of the phone's loads are app only (the browser keeps no maps)",
+      "web": [
+        "web/app/src/areas.ts",
+        "web/app/src/main.ts"
+      ],
+      "blob": "6d843f680c982f83bad945d43b2a95ad67b15155"
+    },
+    {
       "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
-      "what": "the background map sign's look (F-PLAN-33, captain: same situation → same words and colours): green with white ink and a turning ring while it loads, orange TripLoading with ink and no ring while it waits (network / server / failed) – a tap opens the window –, green with white ✓ for GREEN_MS, then grey; what of a route loads and how many MB is app only (the browser keeps no maps); one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule) · „Umgebung lädt“ while the neighbours of the own area load: app only · the ring is hidden while the map flies far: app only (the browser turns it apart from the map)",
+      "what": "the background map sign's look (F-PLAN-33, captain: same situation → same words and colours): green with white ink and a turning ring while it loads, orange TripLoading with ink and no ring while it waits (network / server / failed) – a tap opens the window –, green with white ✓ for GREEN_MS, then grey until the map is touched (MapBackgroundState.touched = main.ts touched: a press or the wheel on the map; a done sign takes no press itself), also under the planner's „Test“ sign; what of a route loads and how many MB is app only (the browser keeps no maps); one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule) · „Umgebung lädt“ while the neighbours of the own area load: app only · the ring is hidden while the map flies far: app only (the browser turns it apart from the map)",
       "web": [
         "web/app/src/style.css",
         "web/app/src/main.ts"
