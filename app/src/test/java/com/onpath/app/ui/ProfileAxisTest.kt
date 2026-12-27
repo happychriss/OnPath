@@ -42,6 +42,24 @@ class ProfileAxisTest {
         assertEquals(50.0, ProfileAxis.highestFrom(d, d.total), 0.5)
     }
 
+    /** The way goes on where no height is known (crash 2026-12-27): past the last height that one counts, before it nothing changes. */
+    @Test fun highestPastTheLastHeight() {
+        val d = ProfileData.of(listOf(0.0, 100.0, 500.0, 200.0, null, null).mapIndexed { i, e -> GeoPoint(47.0 + i * 0.01, 11.0, e) })!!
+        assertEquals(200.0, ProfileAxis.highestFrom(d, d.total * 0.8), 0.0)
+        assertEquals(200.0, ProfileAxis.highestFrom(d, d.total), 0.0)
+        assertEquals(500.0, ProfileAxis.highestFrom(d, d.total * 0.3), 0.5)
+    }
+
+    /** Heights only on a middle part, with the badge's corner: line and area stand where they are known, the axis is the whole way. */
+    @Test fun heightsOnlyOnAPart() = paparazzi.snapshot {
+        fun way(known: IntRange) = (0..100).map { i -> GeoPoint(47.0 + i * 0.001, 11.0, if (i in known) 600.0 + 200 * kotlin.math.sin(i / 12.0) else null) }
+        val corner = { androidx.compose.ui.unit.IntSize(180, 60) }
+        OnPathTheme { androidx.compose.material3.Surface { Column {
+            ElevationProfile(way(0..55), height = 120.dp, gradient = true, corner = corner, marks = listOf(ProfileMark(0.0, 1, goal = false, start = true), ProfileMark(Double.MAX_VALUE, 2, goal = true)))
+            ElevationProfile(way(30..70), height = 120.dp, corner = corner)
+        } } }
+    }
+
     /** A 700 m town ride: 46–47 m – one height on the axis, nothing on top of each other. */
     @Test fun flatProfile() = paparazzi.snapshot {
         val flat = (0..60).map { i -> GeoPoint(51.17 + i * 0.0001, 6.93 + i * 0.0001, 46.0 + (i % 7) / 6.0) }

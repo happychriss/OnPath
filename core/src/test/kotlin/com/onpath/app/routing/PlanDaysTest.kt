@@ -426,4 +426,19 @@ class PlanDaysTest {
         assertEquals(tour, PlanDays.nightAtPlace(tour, tour.points.lastIndex, lodging = true, name = "X").plan)
         assertEquals(cafe.plan, PlanDays.nightAtPlace(cafe.plan, 2, lodging = true, name = "X").plan)
     }
+
+    /** Heights missing at the start, in the middle, at the end of the way (crash 2026-12-27): km and time go on, the climb counts the known heights. */
+    @Test fun daysOfAWayWithAPartWithoutHeights() {
+        val full = (0..100).map { GeoPoint(46.0 + it * 0.009, 11.0, 300.0 + it * 20.0) }
+        for (gap in listOf(0..29, 40..69, 71..100)) {
+            val pts = full.mapIndexed { k, p -> if (k in gap) p.copy(ele = null) else p }
+            val line = DayLine.of(pts, Activity.BIKE_TOURING)
+            val days = PlanDays.of(SharedPlan(listOf(pts.first(), pts.last()), Activity.BIKE_TOURING, days = 3), line).days
+            assertEquals("$gap", 3, days.size)
+            assertEquals("$gap: km", line.distM.last(), days.sumOf { it.distanceM }, 1e-6)
+            assertEquals("$gap: climb", Planner.climb(pts).first, days.sumOf { it.ascentM }, 1e-6)
+            assertEquals("$gap: time", line.timeS.last(), days.sumOf { it.timeS }, 1e-6)
+            assertTrue("$gap: $days", days.all { it.timeS.isFinite() && it.timeS > 0 && it.distanceM > 0 })
+        }
+    }
 }

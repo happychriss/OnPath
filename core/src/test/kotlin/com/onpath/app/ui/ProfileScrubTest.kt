@@ -31,4 +31,17 @@ class ProfileScrubTest {
         for (i in d.ele.indices) { val u = ProfileScrub.ascentTo(d, i); assert(u >= last) { "at $i: $u < $last" }; last = u }
         assertEquals(0.0, ProfileScrub.ascentTo(d, 0), 0.0)
     }
+
+    /** Heights missing at the start, in the middle, at the end (crash 2026-12-27): only known heights count, the way keeps its length. */
+    @Test fun aPartWithoutHeights() {
+        for (gap in listOf(0..29, 40..69, 71..100)) {
+            val part = line.mapIndexed { k, p -> if (k in gap) p.copy(ele = null) else p }
+            val g = ProfileData.of(part)!!
+            assertEquals("$gap: the whole way", d.total, g.total, 1e-6)
+            assertEquals("$gap: 71 points with a height", 71, g.dist.size)
+            assertEquals("$gap", Planner.climb(part).first, ProfileScrub.ascentTo(g, g.ele.lastIndex), 0.01)
+            // 2 m up every 20 m = 10 %, also at the gap's edges
+            for (i in g.ele.indices) assert(ProfileScrub.gradeAt(g, i) in 0..20) { "$gap at $i: ${ProfileScrub.gradeAt(g, i)} %" }
+        }
+    }
 }

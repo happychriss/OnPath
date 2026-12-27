@@ -13,7 +13,7 @@ import type { MenuItem } from './menus';
 import { icon } from './icons';
 import { t, tp, locale } from './i18n';
 import { tourText, type Tour } from './tourtext';
-import { lineOf } from './profile';
+import { lineOf, wayLength } from './profile';
 import './multiday.css';
 
 type LatLon = [number, number];
@@ -633,7 +633,7 @@ export class MultiDay {
   /** Thin lines at the day ends in the sheet's and the big profile. */
   private borders() {
     const v = this.view, prof = this.h.routedPlan()?.profile;
-    const total = prof && prof.dist.length ? prof.dist[prof.dist.length - 1] : 0;
+    const total = prof && prof.dist.length ? wayLength(prof) : 0;
     for (const plot of document.querySelectorAll<HTMLElement>('#profile .profplot, #bigProfile .profplot')) {
       // a day's own profile (0 … its km) has no other days' borders
       const dayOnly = !!plot.closest('#profile[data-day]');

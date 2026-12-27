@@ -47,9 +47,13 @@ object ProfileAxis {
         return maxOf(min, bottom - (bottom - clear) / share)
     }
 
-    /** The highest point of the line from [fromM] metres to the end (between two points too). */
+    /**
+     * The highest point of the line from [fromM] metres to the end (between two points too). The way may go on past the last
+     * point with a height ([ProfileData.total] is the whole way): from there on the last height counts.
+     */
     fun highestFrom(d: ProfileData, fromM: Double): Double {
         var best = d.ele.last()
+        if (fromM >= d.dist.last()) return best
         for (i in d.dist.indices.reversed()) {
             if (d.dist[i] >= fromM) { if (d.ele[i] > best) best = d.ele[i]; continue }
             val next = d.dist[i + 1]

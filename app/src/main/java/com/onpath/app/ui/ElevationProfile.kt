@@ -269,7 +269,8 @@ internal class ProfileCache(private val data: ProfileData, private val steep: Li
         }
         val area = Path().apply {
             addPath(line)
-            lineTo(x(data.total), bottom); lineTo(left, bottom); close()
+            // under the line only: the way may begin or end without heights ([ProfileData.total])
+            lineTo(x(data.dist.last()), bottom); lineTo(x(data.dist.first()), bottom); close()
         }
         val steepFill = steep?.let { s ->
             val paths = List(STEEP_COLORS.size) { Path() }

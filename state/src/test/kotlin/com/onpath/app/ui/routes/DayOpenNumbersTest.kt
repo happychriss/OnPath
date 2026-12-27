@@ -139,6 +139,38 @@ class DayOpenNumbersTest : RoutesFlowBase() {
         assertEquals(row.ascentM, shown.ascentM, 0.0)
     }
 
+    /**
+     * Crash on the owner's phone 2026-12-27 (ArrayIndexOutOfBounds in the profile): the browser's overview line has no heights. A
+     * day whose first leg this phone routed before and whose last one is cut from that line has heights only on its first
+     * part – the profile ends there, the way goes on.
+     */
+    @Test fun aDayWithHeightsOnlyAtItsStartHasAProfileThatEndsThere() {
+        val m = overviewDays()[0].single()[20].let { GeoPoint(it.lat, it.lon) }
+        val trip = com.onpath.app.routing.SharedPlan(listOf(p0, m, p1, p2), Activity.BIKE_TOURING, 2, days = 2,
+            nights = mapOf(2 to NightMark.OVERNIGHT), dayFacts = listOf(day1, DayFacts(60_000, 300, 340, 14_000)))
+        val code = com.onpath.app.routing.PlanCode.encode(trip)
+        val p = com.onpath.app.plansync.RouteItems.planContent(com.onpath.app.sync.SyncItem("i", 1L, "web", kind = com.onpath.app.sync.SyncItem.PLAN,
+            title = "Reise", plan = code, overview = com.onpath.app.sync.PlanOverview.makeDays(code, overviewDays())))!!
+        // as the sync stores it (DbTourStore.lineOf): no heights
+        val id = db.insertTour(TourKind.PLANNED, "Reise", p.activity.name, p.sac, p.line.map { s -> s.map { TrackPoint(it.lat, it.lon) } },
+            p.stops, uuid = "reise", days = p.multiDay)
+        val app = App()
+        val pick = dayPick(app)
+        pick.open(db.getTour(id)!!); app.settle()
+        val routed = overviewDays()[0].single().take(21).mapIndexed { i, q -> q.copy(ele = 300.0 + i) }
+        val (from, to) = p.stops.map { GeoPoint(it.lat, it.lon) }
+        app.planRoute.legCacheOf(p.trails).put(from, to, Activity.BIKE_TOURING, 2,
+            com.onpath.app.routing.RouteResult(routed, com.onpath.app.data.Geo.length(routed), 20.0, 0.0, 7_000.0))
+        pick.ride(1); app.settle()
+        val (_, preview) = app.standIns.single()
+        assertEquals("one leg cut from the overview line", 1, preview.fromLine)
+        val shown = shownUntilRouted(app, preview, Activity.BIKE_TOURING)
+        assertTrue("the badge stands on the profile", shown.numbersKnown)
+        val d = com.onpath.app.routing.ProfileData.of(shown.points)!!
+        assertTrue("heights end half way: ${d.dist.last()} of ${d.total}", d.dist.last() < d.total * 0.6)
+        assertEquals("under the badge: the last height known", 320.0, com.onpath.app.ui.ProfileAxis.highestFrom(d, d.total * 0.8), 0.0)
+    }
+
     /** An ordinary saved route (no trip) is untouched: its stand-in shows the stored line's model time, as before. */
     @Test fun anOrdinarySavedRouteKeepsTheStoredLinesModelTime() {
         val app = App()

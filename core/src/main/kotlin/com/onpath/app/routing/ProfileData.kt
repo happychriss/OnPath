@@ -8,7 +8,8 @@ import com.onpath.app.data.Geo
  * WHOLE line ([Geo.cumulative] over every point, with or without elevation).
  *
  * [dist] / [ele] per kept point, [idx] = its index in the line (the cursor's map marker), [min] / [max] elevation,
- * [total] = the whole line's length.
+ * [total] = the whole line's length – LONGER than `dist.last()` where the way ends without heights (a leg cut from a synced
+ * trip's overview line, a straight leg): the drawing ends at the last height, its axis at [total].
  */
 class ProfileData(val dist: DoubleArray, val ele: DoubleArray, val idx: IntArray, val min: Double, val max: Double, val total: Double) {
     /** Gradient class per piece between two kept points ([RouteSummary.steepness], 100 m window) – the coloured line. */
