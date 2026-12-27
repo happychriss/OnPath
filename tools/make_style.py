@@ -1800,10 +1800,13 @@ def pois():
              # signs close together in quiet surroundings stand side by side (never a train station, never from z17)
              icon_only={"icon-offset": _spread_offset()})
     # Train stations: always prominent (owner request) – their own top POI layers, icon from z10, name from POI_NAME_ZOOM.
-    pair("poi-station", 10, None, POI_NAME_ZOOM, ["==", kind, "train"],
+    pair("poi-station", 10, None, POI_NAME_ZOOM,
+         # U-Bahn stations ("detail") only from z13, after the railway stations
+         ["all", ["==", kind, "train"], ["any", ["!", ["has", "detail"]], [">=", ["zoom"], 13]]],
          icon_layout={"icon-image": "poi-train",
                       "icon-size": interp(10, 0.85, 13, 0.95, 16, 1.15, base=1),
-                      "icon-allow-overlap": False, "icon-padding": 1, "symbol-sort-key": 0},
+                      "icon-allow-overlap": False, "icon-padding": 1,
+                      "symbol-sort-key": ["case", ["has", "detail"], 1, 0]},
          text_layout={"text-font": T("station.label.font"),
                       "text-variable-anchor": ["right", "left", "top", "bottom"],
                       "text-radial-offset": 1.1, "text-max-width": 9},

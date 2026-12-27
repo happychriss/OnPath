@@ -44,8 +44,8 @@ def classify(t):
         return "bar"
     if am == "fast_food":
         return "fast_food"
-    if am in ("drinking_water", "water_point") or (g("man_made") == "water_tap" and g("drinking_water") in YES) \
-            or (am == "fountain" and g("drinking_water") in YES):
+    if am in ("drinking_water", "water_point") or (g("man_made") in ("water_tap", "water_well") and g("drinking_water") in YES) \
+            or (am in ("fountain", "watering_place") and g("drinking_water") in YES):
         return "water"
     if nat == "spring":
         return "spring"
@@ -61,11 +61,13 @@ def classify(t):
         return "bus"
     if g("railway") in ("station", "halt") and g("station") == "funicular":
         return "lift"
-    if g("railway") in ("station", "halt") and g("station") not in ("subway", "funicular") and g("usage") != "tourism":
+    if g("railway") in ("station", "halt") and g("station") != "funicular" and g("usage") != "tourism":
         return "train"
     if g("aerialway") == "station":
         return "lift"
-    if am == "ferry_terminal" and g("foot") != "no" and g("access") not in ("private", "no"):
+    # a landing, or a stop that says a ferry calls there (many small piers have only that)
+    if (am == "ferry_terminal" or g("ferry") == "yes" and g("public_transport") in ("platform", "station", "stop_position")) \
+            and g("foot") != "no" and g("access") not in ("private", "no"):
         return "ferry"
     if g("waterway") == "waterfall" or nat == "waterfall":
         return "waterfall"
@@ -197,6 +199,8 @@ def props(prefix, oid, kind, t):
             if v:
                 p[key] = v
                 break
+    if kind == "train" and t.get("station") == "subway":
+        p["detail"] = 1  # a city has a hundred: drawn from z13, the railway stations from z10
     p["pr"] = importance(t)  # level only; add_priorities() makes it the final "pr"
     return p
 

@@ -46,7 +46,16 @@ class Names(unittest.TestCase):
         self.assertIsNone(ep.classify({"man_made": "tower", "tower:type": "communication"}))
         self.assertIsNone(ep.classify({"man_made": "tower", "tower:type": "observation", "access": "private"}))
 
+    def test_subway_stations_and_wells(self):
+        self.assertEqual("train", ep.classify({"railway": "station", "station": "subway"}))
+        self.assertEqual(1, ep.props("n", 1, "train", {"station": "subway"})["detail"])
+        self.assertNotIn("detail", ep.props("n", 1, "train", {"railway": "station"}))
+        self.assertEqual("water", ep.classify({"man_made": "water_well", "drinking_water": "yes"}))
+        self.assertIsNone(ep.classify({"man_made": "water_well"}))
+
     def test_ferries(self):
+        self.assertEqual("ferry", ep.classify({"public_transport": "platform", "ferry": "yes", "man_made": "pier"}))
+        self.assertIsNone(ep.classify({"highway": "footway", "ferry": "yes"}))
         self.assertEqual("ferry", ep.classify({"amenity": "ferry_terminal", "name": "Konstanz"}))
         self.assertIsNone(ep.classify({"amenity": "ferry_terminal", "foot": "no"}))  # freight
         f = lambda oid, lat, **t: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [9.18, lat]}, "properties": ep.props("n", oid, "ferry", t)}

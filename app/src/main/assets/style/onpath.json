@@ -12871,12 +12871,32 @@
    "minzoom": 10,
    "maxzoom": 17,
    "filter": [
-    "==",
+    "all",
     [
-     "get",
-     "kind"
+     "==",
+     [
+      "get",
+      "kind"
+     ],
+     "train"
     ],
-    "train"
+    [
+     "any",
+     [
+      "!",
+      [
+       "has",
+       "detail"
+      ]
+     ],
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ]
+    ]
    ],
    "layout": {
     "icon-image": "poi-train",
@@ -12898,7 +12918,15 @@
     ],
     "icon-allow-overlap": false,
     "icon-padding": 1,
-    "symbol-sort-key": 0,
+    "symbol-sort-key": [
+     "case",
+     [
+      "has",
+      "detail"
+     ],
+     1,
+     0
+    ],
     "text-field": [
      "to-string",
      [
@@ -12932,12 +12960,32 @@
    "source": "pois",
    "minzoom": 17,
    "filter": [
-    "==",
+    "all",
     [
-     "get",
-     "kind"
+     "==",
+     [
+      "get",
+      "kind"
+     ],
+     "train"
     ],
-    "train"
+    [
+     "any",
+     [
+      "!",
+      [
+       "has",
+       "detail"
+      ]
+     ],
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ]
+    ]
    ],
    "layout": {
     "icon-image": "poi-train",
@@ -12959,7 +13007,15 @@
     ],
     "icon-allow-overlap": false,
     "icon-padding": 1,
-    "symbol-sort-key": 0,
+    "symbol-sort-key": [
+     "case",
+     [
+      "has",
+      "detail"
+     ],
+     1,
+     0
+    ],
     "text-field": [
      "coalesce",
      [
