@@ -4,7 +4,7 @@
 // track. A plan is known by its code (the same route = the same numbers, also a copy or the phone's version of it), a
 // track by its id. A row without numbers gets them quietly while the list is open (plans.ts quietFill): a plan only on
 // routing data already in the page, a track from its own line; what neither gives shows no numbers.
-import { distance } from './i18n';
+import { distance, meters } from './i18n';
 import { slice } from './slices';
 import { prefJson, prefSet } from './prefs';
 
@@ -68,7 +68,7 @@ export function durationText(s: number): string | null {
  * ([PlanStats.st]); an imported track's stays as it is. Numbers without a time leave it out rather than a made-up "0 min".
  */
 export function statsText(s: PlanStats, planned = false): string {
-  const parts = [distance(s.m), `↑ ${Math.round(s.up)} m`]; // Format.distance / Format.meters
+  const parts = [distance(s.m), `↑ ${meters(s.up)}`]; // Format.distance / Format.meters
   const time = planned && Number.isFinite(s.st) && s.st! > 0 ? sliceText('formatShownDuration', s.st!)
     : Number.isFinite(s.s) && s.s! > 0 ? (planned ? sliceText('formatPlannedDuration', s.s!) : durationText(s.s!)) : null;
   if (time) parts.push(time);

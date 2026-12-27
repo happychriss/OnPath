@@ -11,7 +11,7 @@ import { encPoints as enc, type EngineClient } from './engine/client';
 import type { Activity, Hit, PlanResult } from './engine/types';
 import type { MenuItem } from './menus';
 import { icon } from './icons';
-import { t, tp, locale } from './i18n';
+import { t, tp, locale, whole } from './i18n';
 import { tourText, type Tour } from './tourtext';
 import { lineOf, wayLength } from './profile';
 import './multiday.css';
@@ -335,7 +335,7 @@ export class MultiDay {
     const chip = (id: string, text: string, cls = '') => `<button class="tochip${cls}" id="${id}">${text}</button>`;
     this.box.innerHTML = `<div class="tochips"><span class="tolabel">${esc(t('days_planning'))}</span>${chip('toDays', `${esc(v.countText)} ${icon('edit', 14)}`)}${
         lim.timeMin ? chip('toHours', esc(t('days_chip_hours', num(lim.timeMin / 60)))) : ''}${
-        lim.ascentM ? chip('toAscent', esc(t('days_chip_ascent', num(lim.ascentM)))) : ''}${
+        lim.ascentM ? chip('toAscent', esc(t('days_chip_ascent', whole(lim.ascentM)))) : ''}${
         !lim.timeMin && !lim.ascentM ? chip('toLimit', esc(t('web_days_chip_add_limit')), ' add') : ''}</div>
       ${this.gap(v) ?? (this.opened && this.selected != null && v.rows[this.selected - 1] ? this.dayHtml(v, v.rows[this.selected - 1]) : this.tableHtml(v))}`;
     const ga = this.box.querySelector<HTMLButtonElement>('#toGapAct');

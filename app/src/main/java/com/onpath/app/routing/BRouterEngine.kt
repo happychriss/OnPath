@@ -324,7 +324,7 @@ class BRouterEngine(
             // a via point at the end of a removed out-and-back spike may lie further from the route
             val limit = if (i == 0 || i == waypoints.size - 1) MAX_SNAP_M else MAX_SNAP_M + viaCorrectionM(activity)
             if (d > limit) {
-                throw RoutingException(Txt.s(Res.string.plan_err_too_far, pointName(i, waypoints.size), d.roundToInt(), activity.label))
+                throw RoutingException(Txt.s(Res.string.plan_err_too_far, pointName(i, waypoints.size), com.onpath.app.data.Format.whole(d), activity.label))
             }
         }
 
@@ -438,7 +438,7 @@ class BRouterEngine(
             }
             m.contains("position not mapped") -> {
                 val who = m.substringBefore("-position")
-                Txt.s(Res.string.plan_err_not_mapped, pointNameFromBRouter(who), MAX_SNAP_M.toInt(), activity.label)
+                Txt.s(Res.string.plan_err_not_mapped, pointNameFromBRouter(who), com.onpath.app.data.Format.whole(MAX_SNAP_M.toDouble()), activity.label)
             }
             isTimeout(m) ->
                 if (activity == Activity.HIKE) {

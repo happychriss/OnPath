@@ -19,4 +19,17 @@ class FormatTest {
         assertEquals("113 km", Format.distance(112_958.0))
         assertEquals("112 km", Format.distance(112_400.0))
     }
+
+    /** Thousands are grouped in every metre and whole km text, as the day table always did (2026-12-28: „1.128 m“ beside „5389 m“). */
+    @Test fun thousandsAreGroupedLikeTheDayTable() {
+        for (m in listOf(999.0, 1000.0, 1128.4, 5389.0, 12_345.0)) assertEquals("↑ " + Format.meters(m), com.onpath.app.routing.DayTable.up(m))
+        assertEquals("1,128 m", Format.meters(1128.4))
+        assertEquals("1,234 km", Format.distance(1_234_100.0))
+        val before = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMANY)
+            assertEquals("5.389 m", Format.meters(5389.0))
+            assertEquals("1.234 km", Format.distance(1_234_100.0))
+        } finally { java.util.Locale.setDefault(before) }
+    }
 }

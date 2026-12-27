@@ -107,5 +107,5 @@ object FromMe {
     const val HINT_ABOVE_M = 50
 
     /** The sheet's line for an approximate start of ±[m] (null = exact or ≤ [HINT_ABOVE_M], no line): „Start ungefähr (±200 m)“. */
-    fun hint(m: Int?): String? = m?.takeIf { it > HINT_ABOVE_M }?.let { Txt.s(Res.string.plan_start_approx, shownM(it)) }
+    fun hint(m: Int?): String? = m?.takeIf { it > HINT_ABOVE_M }?.let { Txt.s(Res.string.plan_start_approx, com.onpath.app.data.Format.whole(shownM(it).toDouble())) }
 }

@@ -327,7 +327,7 @@ internal fun GroupHead(text: String, action: Pair<String, () -> Unit>?) {
 /** The grey part of a compact row: kind · height · distance (Zuhause: the place's name first). */
 internal fun compactLine(h: SearchHit, withTitle: Boolean = false): String = buildList {
     if (withTitle) add(h.place.title()) else add(h.place.kindInfo.label)
-    if (!withTitle) h.place.ele?.let { add("$it m") }
+    if (!withTitle) h.place.ele?.let { add(Format.meters(it.toDouble())) }
     add(Format.distance(h.distanceM))
 }.joinToString(" · ")
 

@@ -28,7 +28,7 @@ object SearchLines {
         val said = listOfNotNull(p.name, p.second, p.municipality).map { SearchText.normalize(it) }
         val line = if (p.kind == "lift") p.alt.firstOrNull { a -> SearchText.normalize(a).let { it.isNotEmpty() && it !in said } } else null
         val via = h.via?.takeIf { v -> SearchText.normalize(v).let { n -> n.isNotEmpty() && said.none { it == n } } }
-        return listOfNotNull(p.kindLine, p.second, line, p.ele?.let { Txt.s(Res.string.search_height, it.toString()) }, p.municipality,
+        return listOfNotNull(p.kindLine, p.second, line, p.ele?.let { Txt.s(Res.string.search_height, com.onpath.app.data.Format.whole(it.toDouble())) }, p.municipality,
             via?.let { Txt.s(Res.string.search_at_place, it) }, Format.distance(h.distanceM),
             if (h.nearRoute) Txt.s(Res.string.search_near_route) else null,
             if (p.source == Place.Source.ONLINE && !h.kept) Txt.s(Res.string.search_online) else null).joinToString(" · ")

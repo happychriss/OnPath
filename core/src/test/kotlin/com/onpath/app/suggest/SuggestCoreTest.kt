@@ -141,12 +141,12 @@ class SuggestCoreTest {
             assertEquals("1,5", SuggestText.num(1.5))
             val peak = Aims.Reached("gipfel", "peak", "Eckbauer", 1237, 0.5, 0.0, 1.0, true, 0.1)
             val hut = Aims.Reached("einkehr", "hut", "Gasthof Eckbauer", 0, 0.52, 0.0, 0.8, false, 0.05)
-            assertEquals(listOf("Gipfel Eckbauer (1237 m)", "Einkehr Gasthof Eckbauer"), SuggestText.aimBits(listOf(peak, hut)))
+            assertEquals(listOf("Gipfel Eckbauer (1.237 m)", "Einkehr Gasthof Eckbauer"), SuggestText.aimBits(listOf(peak, hut)))
             assertEquals("a, b und c", SuggestText.both(listOf("a", "b", "c")))
             java.util.Locale.setDefault(java.util.Locale.US)
             assertEquals("at Elbsee", Score.am("Elbsee"))
             assertEquals("1.5", SuggestText.num(1.5))
-            assertEquals(listOf("summit Eckbauer (1237 m)", "stop at Gasthof Eckbauer"), SuggestText.aimBits(listOf(peak, hut)))
+            assertEquals(listOf("summit Eckbauer (1,237 m)", "stop at Gasthof Eckbauer"), SuggestText.aimBits(listOf(peak, hut)))
         } finally {
             java.util.Locale.setDefault(before)
         }

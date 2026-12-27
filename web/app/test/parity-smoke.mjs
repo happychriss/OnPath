@@ -321,7 +321,7 @@ check(myRow.name === 'Test loop' && myRow.live == null && myRow.where === 'In th
     return { text: sp(s?.textContent), nbsp: / /.test(s?.textContent ?? ''), dist: sp(document.querySelector('#summary .dist')?.textContent ?? ''),
       time: sp(document.querySelector('#summary .time')?.title ?? ''), below: !!r && r.top > n.bottom - 1 }; });
   // the app's facts (RouteRowActions.facts, laptop 2026-11-15): km · ↑ climb · the model time – the sheet's time, no ↓
-  check(st.text !== null && st.text === `${st.dist} · ↑ ${st.text.split(' · ')[1]?.slice(2)} · ${st.time}` && /^↑ \d+ m$/.test(st.text.split(' · ')[1] ?? '')
+  check(st.text !== null && st.text === `${st.dist} · ↑ ${st.text.split(' · ')[1]?.slice(2)} · ${st.time}` && /^↑ [\d.,]+ m$/.test(st.text.split(' · ')[1] ?? '')
     && /\d+ min$/.test(st.time) && st.nbsp && st.below,
     `My routes: length, climb and time under the name (the app's L1), "${st.text}" (sheet: ${st.dist}, ${st.time})`);
 }

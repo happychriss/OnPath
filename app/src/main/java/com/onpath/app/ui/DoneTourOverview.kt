@@ -92,7 +92,7 @@ internal object ReviewText {
 
     fun kmh(v: Double): String = "${Format.number(v, 1)} km/h"
 
-    fun perHour(m: Double): String = "${m.roundToInt()} m/h"
+    fun perHour(m: Double): String = "${Format.meters(m)}/h"
 
     /** The one plan line: "12 % schneller als geplant" / "… langsamer …" / "Genau wie geplant"; null = no comparison. */
     fun plan(pct: Int?): String? = when {
