@@ -64,40 +64,24 @@ object ProfileAxis {
 }
 
 /**
- * The profile's fill (owner, polish 8): [BASE_ALPHA] of the line's colour at the top fading to nothing, and
- * where the way is steep up to [MAX_EXTRA_ALPHA] more. The slope is taken over [WINDOW_M] around each point (so a DEM
- * bump or a short ramp does not paint a stripe) and turned into [LEVELS] fine steps from 5 % (nothing) to 15 % and more
- * (all) – neighbouring steps differ by a few per cent of colour, the fill shades along the way. Pure, unit-tested.
+ * The profile's fill (Chriss 2026-12-26, "Kräftiges Grün"): the area under the line carries the four steepness steps
+ * (< 5 %, 5–10 %, 10–15 %, > 15 %) in full colour. Pure, unit-tested; the planner's profile.ts has the same rule.
  */
 object ProfileFill {
-    const val BASE_ALPHA = 0.30f
-    const val MAX_EXTRA_ALPHA = 0.22f
-    const val LEVELS = 8
-    const val WINDOW_M = 300.0
-    private const val FROM_PCT = 5.0
-    private const val TO_PCT = 15.0
+    /** A stretch of one step [cls]: from kept point [from] to kept point [to] (positions in the kept list). */
+    data class Run(val cls: Int, val from: Int, val to: Int)
 
-    fun alpha(level: Int): Float = MAX_EXTRA_ALPHA * level / (LEVELS - 1)
-
-    /** Per point its level 0..[LEVELS]-1: the absolute slope over [WINDOW_M] centred on it, 5 % → 0, ≥ 15 % → top. */
-    fun levels(dist: DoubleArray, ele: DoubleArray): IntArray {
-        val n = minOf(dist.size, ele.size)
-        val out = IntArray(n)
-        if (n < 2) return out
-        var a = 0; var b = 0
-        for (i in 0 until n) {
-            // the window [dist[i] - W/2, dist[i] + W/2], clamped to the profile
-            while (dist[a] < dist[i] - WINDOW_M / 2 && a < i) a++
-            while (b + 1 < n && dist[b + 1] <= dist[i] + WINDOW_M / 2) b++
-            if (b < i) b = i
-            var lo = a; var hi = b
-            // at the ends the window is too short: widen it to the full width where the profile allows
-            while (dist[hi] - dist[lo] < WINDOW_M && (lo > 0 || hi < n - 1)) { if (lo > 0) lo--; if (hi < n - 1) hi++ }
-            val run = dist[hi] - dist[lo]
-            if (run <= 0) continue
-            val pct = kotlin.math.abs(ele[hi] - ele[lo]) / run * 100
-            val share = ((pct - FROM_PCT) / (TO_PCT - FROM_PCT)).coerceIn(0.0, 1.0)
-            out[i] = Math.round(share * (LEVELS - 1)).toInt()
+    /**
+     * The drawn stretches in order, without a gap: each span between two kept points takes the steepest step of the
+     * segments in it (a short steep bit stays visible on a long route), neighbours of the same step are one stretch.
+     */
+    fun runs(keep: IntArray, steep: List<Int>): List<Run> {
+        val out = ArrayList<Run>()
+        for (j in 0 until keep.size - 1) {
+            var k = 0
+            for (i in keep[j] until minOf(keep[j + 1], steep.size)) if (steep[i] > k) k = steep[i]
+            val last = out.lastOrNull()
+            if (last != null && last.cls == k) out[out.lastIndex] = last.copy(to = j + 1) else out += Run(k, j, j + 1)
         }
         return out
     }

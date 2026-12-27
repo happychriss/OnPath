@@ -33,6 +33,7 @@ import com.onpath.strings.nav_end_tour
 import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
 import com.onpath.strings.plan_bar_go
+import com.onpath.strings.plan_go_with_gaps
 import com.onpath.strings.plan_go_here
 import com.onpath.strings.routes_just_saved
 import com.onpath.strings.routes_saved_open
@@ -323,7 +324,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         assertTrue("the plan stays", read { it.plan.points.toList() } == before)
         // the case is real: the box's own „Los geht’s“ (the one beside „Abbrechen“) is where that finger was
         val cancel = findFresh(By.text(Txt.s(Res.string.common_cancel)), 5_000)!!.visibleBounds
-        val under = device.findObjects(By.text(Txt.s(Res.string.plan_bar_go))).map { it.visibleBounds }.minByOrNull { kotlin.math.abs(it.centerY() - cancel.centerY()) }!!
+        val under = device.findObjects(By.text(Txt.s(Res.string.plan_go_with_gaps))).map { it.visibleBounds }.minByOrNull { kotlin.math.abs(it.centerY() - cancel.centerY()) }!!
         assertTrue("under the finger lies the box's own „Los geht’s“, never „Abbrechen“ (finger $go, Los geht's $under, Abbrechen $cancel)",
             go.y in under.top - 60..under.bottom + 60 && go.x > cancel.right)
         android.util.Log.i("NewcomerE2E", "double tap: finger $go, Los geht's $under, Abbrechen $cancel; ${trail()}")

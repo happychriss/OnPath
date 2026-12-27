@@ -77,19 +77,19 @@ const axis = await page.locator('#bigProfile .axis span').allTextContents();
 tcheck(axis.length === 2 && /km$/.test(axis[1]), `profile axis "0 … total km" (${JSON.stringify(axis)})`);
 const steep = await page.evaluate(() => window.__map.getLayoutProperty('profile-steep', 'visibility') ?? 'none');
 tcheck(steep !== 'visible', `the route stays plan blue beside the bottom profile (${steep})`);
-// the app's profile look (variant A, owner 2026-11-12): the area in the route blue fading out (gradients only, no
-// coloured strips), steepness colours only on the thin line – one green in steps since 2026-11-26 – and in the legend
+// the app's profile look ("Kräftiges Grün", Chriss 2026-12-26): the area in four steps of green under one dark green line,
+// the same four in the legend and on the map, no red
 const colours = await page.evaluate(async () => ({
   legend: [...document.querySelectorAll('#bigProfile .bplegend i')].map((i) => getComputedStyle(i).backgroundColor),
   line: [...new Set((await window.__map.getSource('profile-steep').getData()).features.map((f) => f.properties.colour))],
   fills: [...new Set([...document.querySelectorAll('#bigProfile .profplot > svg path:not(.pfline)')].map((p) => p.getAttribute('fill')))],
   strokes: [...new Set([...document.querySelectorAll('#bigProfile .profplot > svg path.pfline')].map((p) => p.getAttribute('stroke')))],
-  stops: [...new Set([...document.querySelectorAll('#bigProfile .profplot > svg stop')].map((p) => p.getAttribute('stop-color')))] }));
-const APP = ['#8DBF9E', '#5A9C74', '#2F7A52', '#17492F']; // one green in steps (app 2026-11-26)
-tcheck(JSON.stringify(colours.legend) === JSON.stringify(['rgb(141, 191, 158)', 'rgb(90, 156, 116)', 'rgb(47, 122, 82)', 'rgb(23, 73, 47)'])
-  && colours.line.every((c) => APP.includes(c)) && colours.fills.length > 0 && colours.fills.every((c) => /^url\(#/.test(c))
-  && colours.strokes.length > 0 && colours.strokes.every((c) => APP.includes(c)) && JSON.stringify(colours.stops) === '["#8DBF9E"]',
-  `profile = the app's look: the flat green fill, steepness only on the line (${JSON.stringify(colours)})`);
+}));
+const APP = ['#D3E5D5', '#A3CBAD', '#5A9C74', '#17492F']; // OnPathColors.ProfileFlat … ProfileVerySteep
+tcheck(JSON.stringify(colours.legend) === JSON.stringify(['rgb(211, 229, 213)', 'rgb(163, 203, 173)', 'rgb(90, 156, 116)', 'rgb(23, 73, 47)'])
+  && colours.line.every((c) => APP.includes(c)) && colours.fills.length > 0 && colours.fills.every((c) => APP.includes(c))
+  && JSON.stringify(colours.strokes) === '["#17492F"]',
+  `profile = the app's look: the fill in the four greens, one dark green line (${JSON.stringify(colours)})`);
 // a marked range (owner 2026-11-06): press and drag in the big profile → length · time · climb, the stretch on the map;
 // a click clears it
 const bigSvg = await page.locator('#bigProfile .profplot > svg').boundingBox();

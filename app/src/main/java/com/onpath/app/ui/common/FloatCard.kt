@@ -96,6 +96,8 @@ data class FloatCardUi(
     /** A sign before the title, only where something is wrong. */
     val sign: Pair<ImageVector, Color>? = null,
     val time: String? = null,
+    /** [time] stands at the right end of the status line instead (a long title). */
+    val timeBelow: Boolean = false,
     val bar: FloatBar? = null,
     val status: String? = null,
     val network: String? = null,
@@ -130,13 +132,14 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
     val type = MaterialTheme.typography
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Column(Modifier.weight(1f, fill = false).fadeAtEdges(scroll, OnPathColors.Paper, above = false).verticalScroll(scroll)) {
+            val below = ui.timeBelow && ui.status != null
             // the time goes under the title when both do not fit on one line
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     ui.sign?.let { (icon, tint) -> Icon(icon, null, tint = tint, modifier = Modifier.padding(end = 10.dp).size(24.dp)) }
                     Text(ui.title, style = type.titleMedium, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink, modifier = Modifier.semantics { heading() })
                 }
-                ui.time?.let { Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.align(Alignment.CenterVertically)) }
+                if (!below) ui.time?.let { Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.align(Alignment.CenterVertically)) }
             }
             ui.bar?.let { Bar(it, Modifier.padding(top = 10.dp)) }
             if (ui.status != null || ui.network != null) FlowRow(Modifier.fillMaxWidth().padding(top = if (onChange == null) 8.dp else 4.dp),
@@ -145,6 +148,7 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
                     ui.status?.let { withStyle(SpanStyle(OnPathColors.Ink, fontWeight = FontWeight.SemiBold)) { append(it) } }
                     ui.network?.let { append(if (ui.status == null) it else " · $it") }
                 }, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.align(Alignment.CenterVertically))
+                if (below) ui.time?.let { Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.align(Alignment.CenterVertically)) }
                 if (onChange != null) TextButton(onClick = onChange, contentPadding = PaddingValues(0.dp), modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(str(Res.string.maps_change_setting), color = OnPathColors.ActionEdit)
                 }
@@ -209,14 +213,15 @@ private fun RunningBar(on: Color) {
     }
 }
 
-/** The way out left, the main one right, 43 : 57; one alone full width; under each other, the main one on top, when a label
+/** The way out left, the main one right, 43 : 57, a longer main label takes from the way out what that does not need; one alone full width; under each other, the main one on top, when a label
  * does not fit its part – [guarded]: at the bottom, so that the way out never lies where „Los geht’s“ was tapped. */
 @Composable
 private fun Buttons(all: List<FloatButton>, guarded: Boolean, modifier: Modifier) {
     val buttons = all.sortedBy { it.tone != FloatTone.WAY_OUT } // the main one last
     Layout(content = { buttons.forEach { ButtonView(it, guarded) } }, modifier = modifier.fillMaxWidth()) { items, c ->
         val gap = 8.dp.roundToPx()
-        val left = ((c.maxWidth - gap) * WAY_OUT_SHARE).toInt()
+        val share = ((c.maxWidth - gap) * WAY_OUT_SHARE).toInt()
+        val left = if (items.size != 2) share else (c.maxWidth - gap - items[1].maxIntrinsicWidth(Constraints.Infinity)).coerceAtMost(share)
         val part = if (items.size == 2) listOf(left, c.maxWidth - gap - left) else listOf(c.maxWidth)
         if (items.size == part.size && items.indices.all { items[it].maxIntrinsicWidth(Constraints.Infinity) <= part[it] } || items.size == 1) {
             val placed = items.mapIndexed { i, m -> m.measure(Constraints.fixedWidth(part[i])) }

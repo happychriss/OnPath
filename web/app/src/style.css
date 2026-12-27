@@ -837,7 +837,7 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border: 1px sol
 .bphead { display: flex; align-items: center; gap: 16px; margin-bottom: 4px; }
 .bplegend { display: flex; gap: 12px; flex-wrap: wrap; }
 .bplegend span { display: inline-flex; align-items: center; gap: 4px; }
-.bplegend i { display: inline-block; width: 12px; height: 3px; }
+.bplegend i { display: inline-block; width: 12px; height: 10px; }
 .bpclose { margin-left: auto; }
 .bpplot .profplot > svg { width: 100%; height: 150px; display: block; }
 .tool.three { font-weight: 700; font-size: 14px; letter-spacing: .02em; color: var(--fg); }
