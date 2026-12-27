@@ -36,7 +36,7 @@ data class FloatAway(val dismissOnBackPress: Boolean = true, val dismissOnClickO
 
 /**
  * A question on the floating card (owner 2026-12-26, ui-style.md rule 20), in the place of Android's dialog: from below, what
- * one types into stands above the keyboard. [middle]: in the middle – only for what cannot be taken back (a red button).
+ * one types into stands above the keyboard. [middle]: in the middle – only for what cannot be taken back (a red button), and the ride question.
  * [field]: its own content under the [texts]; [foot]: buttons of its own that always stand (the end of a tour).
  */
 @Composable

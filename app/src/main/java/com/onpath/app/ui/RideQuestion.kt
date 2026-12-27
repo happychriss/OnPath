@@ -46,6 +46,7 @@ import java.time.format.DateTimeFormatter
  * box saying where the ride was, the tour's map with the ride dashed, and two big buttons – **without the ride**
  * ([RideView.Summary.withoutRide]: a ride at the end is cut off, one in the middle does not count) and **with the ride**
  * (as recorded). Cancel and Delete tour below. Nothing recorded is lost either way ([com.onpath.app.rides.RideApply]).
+ * In the middle of the screen: something special that decides how the tour is kept (Chriss 2026-12-27).
  * "Edit rides" of a saved tour keeps [RideSummaryDialog]. [onDelete] null = no Delete (not used by the two callers today).
  */
 @Composable
@@ -58,7 +59,7 @@ fun RideQuestionDialog(
     val with = guardedTap("Save with the ride", shownAt) { onSave(summary.withRide) }
     val cancel = guardedTap("Cancel (ride question)", shownAt, onDismiss)
     val delete = onDelete?.let { guardedTap("Tour löschen (ride question)", shownAt, it) }
-    FloatFrame(onDismiss) {
+    FloatFrame(onDismiss, middle = true) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             RideWarnBox(summary, zone)
             RideMap(summary.questionLines, Modifier.fillMaxWidth().height(120.dp))
