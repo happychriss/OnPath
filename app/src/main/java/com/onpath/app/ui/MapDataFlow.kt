@@ -197,6 +197,7 @@ class MapDataFlow(
     }
 
     /** The user drags the map (true) / the map came to rest (false): new map areas are not joined meanwhile. */
+    fun mapRests(centre: com.onpath.app.cells.CellId?) { if (mode == AppMode.PLAN && recState.value == null && !loadModalOpen) again.rests(centre, cells::state)?.let { placeLoad.again(it.place); loadModalFor = it.waited; Problems.trace("cells", "Back at a map still being built: its window comes again") } }
     fun userBusy(on: Boolean) = safeCells("gesture") { cells.userBusy = on; if (on) background.touched(android.os.SystemClock.uptimeMillis()) }
 
     /**
@@ -373,7 +374,7 @@ class MapDataFlow(
     fun hideLoadModal() { placeLoad.kept(); loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop(); readyHold.drop(); ownFirst.clear() }
     private fun leaveRoute(keep: Set<com.onpath.app.cells.CellId>) { if (loadModalFor.isNotEmpty()) { loadModalFor = RouteWaitRule.left(loadModalFor, { loadTags[it]?.why == LoadWhy.ROUTE }, keep); if (loadModalFor.isEmpty()) { multiDayModal = false; mapWaits.drop() } } }
     /* a trip's other days load behind the window ([loadTourMaps], MD-11) */ private var multiDayModal by mutableStateOf(false); val background = MapBackgroundState(cellsOf, { routingData }, { progressMemory.shares }, { loadTags[it]?.why == LoadWhy.ROUTE }, { cellJob?.why == com.onpath.app.cells.CellWhy.HERE }) // sent to the background (F-PLAN-33)
-    private val ownFirst = OwnFirstWait(background); private val placeLoad = PlaceLoad(cellsOf) { routingData } // a searched or tapped place's own load
+    private val ownFirst = OwnFirstWait(background); private val placeLoad = PlaceLoad(cellsOf) { routingData }; private val again = NewMapAgain() // a searched or tapped place's own load
 
     // ---------------- routing data (loaded by the app itself, also on a fresh install) ----------------
 
@@ -494,27 +495,26 @@ class MapDataFlow(
         }
     }
 
-    /**
-     * The window's „OK“: only the window goes. Map areas, a trip's other days and routing data load on, the
-     * found place and the points stay; another place may show it again.
-     */
+    /** The window's „OK“: only the window goes. Map areas, a trip's other days and routing data load on, the found place and the points stay; another place may show it again. */
     fun cancelLoadModal() {
         Problems.trace("cells", "Loading window hidden, ${loadModalFor.size} region(s)${if (routingModal) " + routing data" else ""} load on")
         // the first map of the area too ([firstMapWait]): the same areas do not open it again
-        if (firstMapWait) firstMapWhy.closed(); background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); ownFirst.hidden(); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
+        if (firstMapWait) firstMapWhy.closed()
+        val waited = loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList()); again.hidden(NewMapAgain.Load(waited, ownFirst.around, placeLoad.own(waited)))
+        background.hide(waited); ownFirst.hidden(); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
         hideLoadModal()
     }
 
     /** A tap on the world map where there is no detailed map: "Load the map for this area? N regions · ≈ X MB". */
     data class LoadAsk(val at: GeoPoint, val regions: Int, val amount: LoadAmount)
-    var loadAsk by mutableStateOf<LoadAsk?>(null); private set
+    var loadAsk by mutableStateOf<LoadAsk?>(null); private set; internal val sizeAsk = SizeAsk(scope, { cells }, { routingData })
 
     /** Short tap on the map (nothing else under the finger): asks before loading – never a silent download from a tap. */
     fun mapTapped(p: GeoPoint) {
         if (mode != AppMode.PLAN || !cells.downloadsAvailable) return
         safeCells("tap") {
             val want = cellTriggers.preview(p)
-            if (want.isNotEmpty()) loadAsk = LoadAsk(p, want.size, MapBeside.amountFor(p, want, cells, routingData))
+            if (want.isNotEmpty()) sizeAsk.tapped(p, want, { loadAsk?.at === p }) { if (mode == AppMode.PLAN) loadAsk = LoadAsk(p, want.size, it) }
         }
     }
 
@@ -725,7 +725,7 @@ class MapDataFlow(
                         Problems.trace("cells", "Map for here comes unasked (${want.size} area(s), ${built?.size ?: "?"} ready on the server)")
                         loadHere(p, acc)
                     } else {
-                        hereAsk = HereAsk(p, acc, own, want.size, MapBeside.amountFor(p, want, cells, routingData),
+                        hereAsk = HereAsk(p, acc, own, want.size, sizeAsk.amount(p, want, SizeAsk.OFFER_MS) ?: LoadAmount(0, unknownAreas = want.size),
                             mustBuild = built != null)
                         Problems.trace("cells", "Asking whether to load the map for here (${want.size} area(s), " +
                             (if (built == null) "server status unknown" else "${want.size - built.size} to be built") + ")")

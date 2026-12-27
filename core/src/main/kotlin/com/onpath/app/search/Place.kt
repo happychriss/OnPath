@@ -76,6 +76,9 @@ data class Place(
     /** Name, or the kind label in the app's language when unnamed. */
     fun title(): String = name ?: kindInfo.label
 
+    /** The kind for line 2; null when it is the [title] already. */
+    val kindLine: String? get() = kindInfo.label.takeIf { name != null }
+
     /** The municipality for line 2 of an address, when it differs from the village in the name; else null. */
     val municipality: String?
         get() = town?.takeIf { village != null && SearchText.normalize(it) != SearchText.normalize(village) }
@@ -86,7 +89,7 @@ data class Place(
     fun toPoi(): Poi = poi ?: Poi(id = id, kind = kind, name = name, lat = lat, lon = lon, ele = ele)
 
     companion object {
-        fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p)
+        fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p, alt = p.alt)
 
         /**
          * A named route point as a place to keep („Merken“ in the point menu, owner). The point keeps only its
@@ -113,6 +116,9 @@ object SearchKinds {
         PoiKind("street", PoiGroup.OTHER, "═", Res.string.search_kind_street),
         PoiKind("store", PoiGroup.FOOD, "■", Res.string.search_kind_store),
         PoiKind("park", PoiGroup.SIGHT, "♣", Res.string.search_kind_park),
+        PoiKind("attraction", PoiGroup.SIGHT, "★", Res.string.search_kind_attraction),
+        PoiKind("lake", PoiGroup.WATER, "≈", Res.string.search_kind_lake),
+        PoiKind("airfield", PoiGroup.OTHER, "✈", Res.string.search_kind_airfield),
     ).associateBy { it.key }
 
     private val placeSub: Map<String, StringResource> = mapOf(
@@ -140,8 +146,9 @@ object SearchKinds {
     fun of(kind: String, sub: String? = null): PoiKind {
         if (kind == "place" && sub != null) placeSub[sub]?.let { return PoiKind("place", PoiGroup.OTHER, "●", it) }
         if (kind == "other") {
-            // an OSM value we have no name for ("clothes" -> "Clothes") shows as it is in both languages
-            return if (sub == null) PoiKind("other", PoiGroup.OTHER, "•", Res.string.search_kind_place)
+            // an OSM value we have no name for ("clothes" -> "Clothes") shows as it is in English; in another language a
+            // plain „Ort“, never an English word (user-eye test 2026-12-27: „Attraction“, „Water“)
+            return if (sub == null || Txt.language() != "en") PoiKind("other", PoiGroup.OTHER, "•", Res.string.search_kind_place)
             else PoiKind("other", PoiGroup.OTHER, "•", null, sub.replace('_', ' ').replaceFirstChar { it.uppercase() })
         }
         return extra[kind] ?: PoiKinds.of(kind)

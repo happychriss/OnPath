@@ -7,7 +7,7 @@
 // The empty search (owner 2026-11-15, „Orte merken“ – the app's SearchScreen.recentSection, compact sketch): „⌂ Zuhause“,
 // „★ Favoriten“ (five, then „Alle Favoriten ›“), „Zuletzt gesucht“ without the places shown above – one-line rows;
 // a row is picked like a search hit (keptplaces.ts, the lists from the engine's WebKept = the app's SavedPlaces.start).
-import { esc } from './html';
+import { esc, kindSign } from './html';
 import * as maplibregl from 'maplibre-gl';
 import { ONLINE_TIMEOUT_MS, type EngineClient } from './engine/client';
 import type { Hit } from './engine/types';
@@ -100,8 +100,8 @@ const SIGN: Record<string, IconName> = { PLACES: 'place', SIGHTS: 'landscape', F
 
 /** The first search waits this long for the town list; a later one comes with the next answer. */
 const TOWNS_WAIT_MS = 1500;
-/** The online search failed at once: it is asked once more, by itself (the app's SearchState.RETRY_MS / QUICK_FAIL_MS). */
-const RETRY_MS = 1000, QUICK_FAIL_MS = 2000;
+/** The online search is asked once more, by itself: after a failure at once, or beside a first request without an answer (the app's SearchState.RETRY_MS / SLOW_MS). */
+const RETRY_MS = 1000, SLOW_MS = 2500;
 const DEBOUNCE_MS = 350; // the app's SearchState.DEBOUNCE_MS (shared; the keystroke timer needs it at once, so the page keeps the number)
 
 /**
@@ -178,7 +178,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     results.hidden = false; results.removeAttribute('aria-busy');
     results.innerHTML = chipRow() + (hits.length ? hits.map((h, i) => `
       <button class="hit" data-i="${i}" data-kind="${esc(h.kind)}">
-        <span class="glyph" style="background:${h.color}">${esc(h.glyph)}</span>
+        <span class="glyph" style="background:${h.color}">${kindSign(h)}</span>
         <span class="txt"><b>${esc(h.title)}</b><span class="muted">${esc(h.subtitle)}</span>
         ${h.address ? `<span class="muted small">${esc(addressLine(h))}</span>` : ''}</span>
       </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : nothing ?? t('search_nothing_on_map'))}</div>`) +
@@ -291,7 +291,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     }, DEBOUNCE_MS);
   };
 
-  /** The online search for [text], once more by itself when it failed at once (the app's SearchSession.askOnline); null = no answer. */
+  /** The online search for [text], once more by itself when it failed at once or does not answer, the first answer counts (the app's SearchSession.askTwice); null = no answer. */
   const askOnline = async (my: number, text: string): Promise<Hit[] | null> => {
     const once = async () => {
       try {
@@ -301,10 +301,16 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
       } catch { return null; } // expected: offline or the search unreachable – the offline rows stay, with the line below
     };
     if (!await host.engine.onlineTurn(() => my === gen)) return null;
-    const asked = Date.now(), first = await once();
-    if (first || my !== gen || Date.now() - asked >= QUICK_FAIL_MS) return first;
-    await new Promise((ok) => setTimeout(ok, RETRY_MS));
-    return await host.engine.onlineTurn(() => my === gen) ? once() : null;
+    const wait = (ms: number) => new Promise<'slow'>((ok) => setTimeout(() => ok('slow'), ms));
+    const first = once(), early = await Promise.race([first, wait(SLOW_MS)]);
+    if (my !== gen) return null;
+    if (early !== 'slow') {
+      if (early) return early;
+      await wait(RETRY_MS);
+    }
+    if (!await host.engine.onlineTurn(() => my === gen)) return null;
+    const second = once();
+    return early === 'slow' ? await Promise.race([first.then((a) => a ?? second), second.then((a) => a ?? first)]) : second;
   };
   const done = (my: number, offline: Hit[], mixed: Hit[] | null) => { spin(false); if (mixed) answered = my; end(offline, mixed); };
 

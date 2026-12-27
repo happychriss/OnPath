@@ -799,6 +799,34 @@ class TourSessionFlowTest {
         assertNull(session.startBox)
         assertEquals(listOf("WAIT", "DROP_WAIT"), since(from))
 
+        // „Auf Karten warten“ (Chriss 2026-12-27): the box closes, nothing is recorded, Plan says once that all are here – no tour by itself
+        mapsMissingNow = true; from = actions().size
+        ui { session.startNavigation() }; pass(4)
+        ui { session.waitForMaps() }; pass(60)
+        assertNull(session.startBox)
+        assertFalse("still loading", session.mapsComplete)
+        inFront = false; mapsMissingNow = false; pass(60)
+        assertFalse("nobody looks: said after coming back", session.mapsComplete)
+        inFront = true; pass(4)
+        assertTrue("all are here", session.mapsComplete)
+        pass(700)
+        assertEquals("the start is the user's", listOf("WAIT", "DROP_WAIT"), since(from))
+        ui { session.mapsCompleteAnswered(go = false) }; pass(10)
+        assertFalse("Später: said once", session.mapsComplete)
+        // another route, also one taken back, is not waited for any more
+        mapsMissingNow = true
+        ui { session.startNavigation() }; ui { session.waitForMaps() }
+        ui { planEdit.removePoint(3); planEdit.undoStep() }; routeNow = routeFor(plan.points.toList()); mapsMissingNow = false; pass(10)
+        assertFalse(session.mapsComplete)
+        // its „Los geht's“ starts the tour; what the plan's own button started is not said either
+        for (own in listOf(false, true)) {
+            mapsMissingNow = true; ui { session.startNavigation() }; ui { session.waitForMaps() }
+            mapsMissingNow = false; pass(4); assertTrue(session.mapsComplete); from = actions().size
+            ui { if (own) session.startNavigation() else session.mapsCompleteAnswered(go = true) }; pass(4)
+            assertEquals(listOf("START"), since(from))
+            assertFalse(session.mapsComplete)
+        }
+
         // the route changed while it waits (an edit, also one taken back): no point is lost, the recording goes on in sight – and
         // nothing starts by itself, the user says when
         mapsMissingNow = true; from = actions().size

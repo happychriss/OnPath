@@ -249,7 +249,8 @@ class ActivityCheckSlice(
 
     /**
      * A route was found for the chosen activity ([fit]): on the route → the rest of the tour for it becomes the dashed
-     * proposal with the usual question (Take new route / Keep original), asked by the service. Never on the route yet and
+     * proposal with the usual question (Take new route / Keep original), asked by the service; the same way as before is taken
+     * without a question ([ActivityFit.sameWay]). Never on the route yet and
      * following the plan → the whole plan is planned again for it, like the plan's activity picker ([switchPlanActivity]).
      */
     private fun applySwitch(fit: ActivityFit) {
@@ -273,7 +274,7 @@ class ActivityCheckSlice(
             } else NavSession.start(session.kind, session.name, a, fit.sac, fit.line, trails = session.trails)
         }.onFailure { Problems.error("navigation", "Proposed route for the new activity could not be started", it) }.getOrNull() ?: return
         follow.propose(proposed)
-        recording.proposeSwitch(fit.timeS)
+        recording.proposeSwitch(fit.timeS, fit.sameWay)
         // chosen in Plan during the tour: the Take new route / Keep question is asked in Navigate
         if (host.mode == AppMode.PLAN) host.enterNavigate()
     }

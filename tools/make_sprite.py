@@ -7,7 +7,7 @@ Each POI kind gets two images:
 plus a neutral fallback "poi-default" / "poi-default-small".
 
 Pictograms: Maki (Mapbox, CC0-1.0) and Temaki (Rapid editor, CC0-1.0), copied into tools/icons/;
-"custom-hut.svg" and "custom-cave.svg" are our own (CC0). Colours must match app poi/PoiKinds.kt (PoiGroup).
+"custom-hut.svg", "custom-cave.svg" and "custom-park.svg" (lists only) are our own (CC0). Colours must match app poi/PoiKinds.kt (PoiGroup).
 
 Requires: pip install cairosvg pillow   (libcairo2 must be installed)
 Run:      python3 tools/make_sprite.py

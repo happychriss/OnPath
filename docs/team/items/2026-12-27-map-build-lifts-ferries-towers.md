@@ -10,20 +10,26 @@ only after the big test version.
 | lifts | 759 |
 | + funicular stations | 797 |
 | + ferry landings | 1,719 |
-| + observation towers (all) | 3,018 |
+| + observation towers | 3,018 |
+| + ferry stops tagged only `ferry=yes` | 3,035 |
+| + U-Bahn stations | 3,043 |
+| + more drinking-water wells (all that is in) | 3,141 |
 
-Towers alone touch 2,409 areas, all without ferries 2,681. Of the 3,018 areas 620 are in Spain, Portugal and Great Britain.
+**Not in, Chriss decides:** rescue points and emergency phones (3,681 areas with them), via ferratas (3,190), tram stops
+(3,169), pastures that are only a place name (3,143, counted in the Alps only); all four 3,712. All 5,048 areas would also give
+the rest their second-language names for the search; on the places-only way about 8-10 h (estimated).
+
 
 **Two ways**
 
 | | only the places | whole areas |
 |---|---|---|
 | how | `tools/dev/map_builder.py --only-layers pois` | as always |
-| time on donald | about 5-7 h, 4 at a time (measured one at a time: 22-24 s per area; not measured in parallel) | about 18-26 h (115-170 areas/h in December) |
+| time on donald | about 5-6 h for 3,141 areas, 4 at a time (measured one at a time: 22-27 s per area; not measured in parallel) | about 19-27 h (115-170 areas/h in December) |
 | upload | about 1 GB, the rest is copied inside the bucket | about 23 GB |
 | a phone loads per area | 0.33 MB on average, 3.5 MB at most (sample of 250) | up to 7.5 MB on average |
 
-Three areas were built locally on the first way (10-486-392, 10-553-364, 10-543-361): only `pois.geojson` differs.
+Four areas were built locally on the first way (10-486-392, 10-553-364, 10-543-361, 10-544-355): only `pois.geojson` differs.
 
 **App 0.18.24 with the new files** (its own code, on the JVM, two of the areas): joins them, reuses the base map, trails, terrain
 and contours; lifts and towers show with the signs it knows (`lift`, `viewpoint`). It has no sign for `ferry`: nothing is
@@ -33,4 +39,4 @@ drawn, the search finds a landing by its name and calls it „Ferry“. No error
 - The map job on the server needs this code before or with the build: an area refreshed with the old one loses the new places.
 - „Only the places“ keeps the data date. Areas of 2026-11-26 are over a month old, so their normal refresh is due as well.
 - „Map labels stage 2“ needs whole areas (trails, addresses): with the places-only way it waits for the next whole rebuild.
-- Ferry stops tagged only `ferry=yes`, U-Bahn stations and more drinking-water wells are not in (not decided).
+- U-Bahn stations are drawn from z13 (`detail`), railway stations from z10; app 0.18.24 does not know that and draws both from z10.

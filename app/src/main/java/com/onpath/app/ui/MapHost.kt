@@ -233,6 +233,7 @@ fun MapHost(
                 c.target?.let { vm.saveCamera(it.latitude, it.longitude, c.zoom) }
                 vm.map.cameraRests(c.zoom)
                 vm.mapGesture(false)
+                vm.mapData.mapRests(c.target?.let { com.onpath.app.cells.CellId.at(com.onpath.app.routing.GeoPoint(it.latitude, it.longitude)) })
                 gestureFrames?.idle()
                 vm.searchFlow.cameraIdle()
                 onCamera(map)
@@ -321,7 +322,7 @@ fun MapHost(
                         if (press == MapGestures.Press.TAP && poi == null) vm.mapData.mapTapped(p)
                         // an empty plan, where a tap did nothing: the pill at the spot until it is learned (HoldHint)
                         if (HoldHint.pillOnTap(edit, press, a, poi != null, marker, pts.isEmpty(),
-                                vm.mapData.loadAsk != null, vm.prefs.holdsDone)) holdPill.show(Offset(screen.x, screen.y))
+                                vm.mapData.loadAsk != null || vm.mapData.sizeAsk.tapWaits, vm.prefs.holdsDone)) holdPill.show(Offset(screen.x, screen.y))
                         edit
                     }
                 }

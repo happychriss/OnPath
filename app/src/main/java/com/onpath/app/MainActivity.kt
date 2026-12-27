@@ -687,8 +687,8 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Settings → Diagnostics → Export: live map part on the main thread (MapLibre), the rest on IO, then the share
-     * sheet (send by mail / chat / save to Files). Never throws.
+     * Settings → Diagnostics → Export: live map part on the main thread (MapLibre), the rest on IO, then the mail or
+     * the share sheet ([com.onpath.app.debug.ProblemReport]). Never throws.
      */
     private fun exportDiagnostics() {
         val ctrl = com.onpath.app.ui.ctrlRef.get()
@@ -705,9 +705,7 @@ class MainActivity : ComponentActivity() {
                 vm.notices.busy = null
                 result.onSuccess { f ->
                     val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f)
-                    val send = Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri)
-                        .putExtra(Intent.EXTRA_SUBJECT, f.name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    try { startActivity(Intent.createChooser(send, "Send diagnostics")) } catch (e: Exception) {
+                    try { com.onpath.app.debug.ProblemReport.send(this, uri, f.name) } catch (e: Exception) {
                         com.onpath.app.debug.Problems.warn("ui", "No app to share the diagnostics file", e)
                         vm.notices.sayError("No app found to send the file with.", com.onpath.app.ui.NoticePlace.SETTINGS)
                     }

@@ -256,7 +256,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         }
         applyRouteOverlaysVisibility() // keep the eye button's state
     }
-    fun setNavProposal(points: List<GeoPoint>?) = setTrack(SRC_NAV_PROPOSAL, listOfNotNull(points))
+    fun setNavProposal(pieces: List<List<GeoPoint>>) = setTrack(SRC_NAV_PROPOSAL, pieces)
     fun setNavGuide(from: GeoPoint?, to: GeoPoint?) =
         setTrack(SRC_NAV_GUIDE, if (from != null && to != null) listOf(listOf(from, to)) else emptyList())
 

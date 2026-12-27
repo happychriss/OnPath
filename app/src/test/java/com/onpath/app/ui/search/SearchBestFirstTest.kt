@@ -34,8 +34,10 @@ class SearchBestFirstTest {
     /** The online search; null = it refuses the connection. */
     private class Service(@Volatile var places: List<Place>?) : SearchProvider {
         val asked = AtomicInteger()
+        @Volatile var hangs = 0L // the next request answers only after so many ms
         override fun search(query: String, lat: Double, lon: Double): List<Place> {
             asked.incrementAndGet()
+            val wait = hangs; hangs = 0; Thread.sleep(wait)
             return places ?: throw java.net.ConnectException("refused")
         }
     }
@@ -134,6 +136,13 @@ class SearchBestFirstTest {
         waitFor("the online search answered") { s.ui.onlineState == OnlineState.DONE }
         assertEquals(airport.id, s.ids().first())
         assertEquals(3, online.asked.get())
+        // the server hangs: asked once more beside it, the first answer shows (2026-12-27: answers took up to 11 s)
+        online.hangs = 8_000
+        s.on { onQuery("Aeroporto Amílcar") }
+        val from = System.nanoTime()
+        waitFor("the second request answered") { s.ui.onlineState == OnlineState.DONE }
+        assertTrue("without waiting for the hanging one", System.nanoTime() - from < 6_000_000_000)
+        assertEquals(5, online.asked.get())
         for ((before, after) in listOf("" to "Amílcar Cabral", "Bar " to "Bar Olive Hilden")) assertTrue(after, SearchState.pasted(before, after))
         for ((before, after) in listOf("" to "Flughafen ", "Flug" to "Flughafen ", "Bar Olive" to "Bar Olive ", "Bar Olive" to "Olive", "a b" to "a b"))
             assertFalse("$before → $after", SearchState.pasted(before, after))

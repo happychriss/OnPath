@@ -218,6 +218,18 @@ class ActivityCheckTest {
         assertTrue(NavSession.mayOverwrite(running.token, nav.session.token))
     }
 
+    /** Chriss 2026-12-27: the same way for the new activity is no question – switched at once, a calm line says so. */
+    @Test fun theSameWayIsSwitchedWithoutAQuestion() {
+        val nav = Navigator(fresh())
+        walk(0.0 to 0.0, 600.0 to 0.0).forEach { nav.onFix(it) }
+        val step = nav.proposeSwitch(proposal(600.0 to 0.0), 1800.0, sameWay = true)
+        assertTrue(step.lineChanged && step.activityChanged)
+        assertNull(nav.prompt)
+        assertEquals(Activity.BIKE_TREKKING, nav.session.activity)
+        assertEquals("Gravelbike · same route", AutoReplan.line(nav.state.autoReplan!!))
+        assertFalse("no „New route“ from the voice", nav.session.rerouted)
+    }
+
     @Test fun keepClosesTheSwitchQuestionAndNothingChanges() {
         val nav = Navigator(fresh())
         walk(0.0 to 0.0, 600.0 to 0.0).forEach { nav.onFix(it) }

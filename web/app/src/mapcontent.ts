@@ -4,7 +4,7 @@
 // defaults from poi/PoiKinds, the layer filter from poi/PoiFilter (both in the engine, as map/LayerSettings uses them);
 // group names are the app's Settings strings (engine call poiKinds). Remembered in this browser.
 import { floatDialog } from './floatcard';
-import { esc } from './html';
+import { esc, kindSign } from './html';
 import type * as maplibregl from 'maplibre-gl';
 import type { EngineClient } from './engine/client';
 import { icon } from './icons';
@@ -12,7 +12,7 @@ import { t } from './i18n';
 import { problem } from './diag';
 import { prefJson, prefSet } from './prefs';
 
-interface Kind { key: string; group: string; en: string; glyph: string; color: string }
+interface Kind { key: string; group: string; en: string; glyph: string; sign?: string; color: string }
 export interface MapContent { hidden: string[]; contours: boolean; hillshade: boolean }
 
 const KEY = 'onpath.mapContent';
@@ -123,7 +123,7 @@ export class MapContentPanel {
           ${on > 0 && on < all.length ? 'data-mixed="1"' : ''}><span class="dot" style="background:${all[0].color}"></span><b>${esc(label)}</b>
           <span class="muted small">${esc(t('web_mc_of', on, all.length))}</span></label></legend>
         ${kinds.map((k) => `<label class="kind"><input type="checkbox" data-kind="${k.key}" ${hidden.has(k.key) ? '' : 'checked'}>
-          <span class="glyph small" style="background:${k.color}">${esc(k.glyph)}</span>${esc(k.en)}</label>`).join('')}</fieldset>`;
+          <span class="glyph small" style="background:${k.color}">${kindSign(k)}</span>${esc(k.en)}</label>`).join('')}</fieldset>`;
     }).join('') || `<p class="muted">${esc(t('web_mc_no_match'))}</p>`;
     d.querySelectorAll<HTMLInputElement>('[data-mixed]').forEach((i) => { i.indeterminate = true; });
   }

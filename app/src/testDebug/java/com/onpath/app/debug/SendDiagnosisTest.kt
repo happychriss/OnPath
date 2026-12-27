@@ -42,12 +42,22 @@ class SendDiagnosisTest {
         assertEquals("nothing left beside it", listOf(zip), tmp.root.listFiles()!!.toList())
 
         val uri = Uri.parse("content://com.onpath.app.test.files/export/${zip.name}")
-        val mail = SendDiagnosis.mail(uri, " the map stays grey ", "build line")
+        val mail = ProblemReport.mail(uri, " the map stays grey ", "build line")
         assertArrayEquals(arrayOf(OnPathLinks.MAIL), mail.getStringArrayExtra(Intent.EXTRA_EMAIL))
         assertEquals("the map stays grey\n\nbuild line", mail.getStringExtra(Intent.EXTRA_TEXT))
         assertEquals(uri, mail.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
         assertEquals("only mail apps", "mailto:", mail.selector!!.dataString)
         assertNull("with a type Android finds no mail app", mail.type)
         assertTrue("the mail app may read it", mail.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+
+        // Settings → „Send problem report“ goes the same way here (Chriss 2026-12-27); any other build keeps the share sheet
+        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).get()
+        fun sent(test: Boolean): Intent { ProblemReport.send(activity, uri, zip.name, test); return org.robolectric.Shadows.shadowOf(activity).nextStartedActivity }
+        val report = sent(test = true)
+        assertArrayEquals(arrayOf(OnPathLinks.MAIL), report.getStringArrayExtra(Intent.EXTRA_EMAIL))
+        assertEquals(uri, report.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
+        val sheet = sent(test = false)
+        assertEquals(Intent.ACTION_CHOOSER, sheet.action)
+        assertNull("no address of ours", sheet.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!.getStringArrayExtra(Intent.EXTRA_EMAIL))
     }
 }

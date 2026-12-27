@@ -48,9 +48,18 @@ object SearchMerge {
     private val BRANCHES = setOf("bus", "shop", "store", "bike_shop", "restaurant", "cafe", "bar", "fast_food", "hotel", "guest_house",
         "parking", "toilets", "charging", "water", "info", "street", "address")
 
-    /** The two sides (or bays) of one bus stop: both stops, the same name, less than 100 m apart. */
-    fun sameStop(a: Place, b: Place): Boolean = a.kind == "bus" && b.kind == "bus" && a.name != null && b.name != null &&
-        sameName(a, b) && Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_PLACE_M
+    /** The two sides (or bays) of one bus stop, the S-Bahn's and the U-Bahn's station, a lift's station and its building: the same name, less than [SAME_STOP_M] apart. */
+    fun sameStop(a: Place, b: Place): Boolean = a.kind == b.kind && a.kind in STOPS && a.name != null && b.name != null &&
+        sameName(a, b) && Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_STOP_M
+
+    const val SAME_STOP_M = 250.0
+
+    /** One place mapped twice: the same kind and name, less than [SAME_ROW_M] apart (a hut as a point and as its building). */
+    fun sameRow(a: Place, b: Place): Boolean = a.kind == b.kind && a.name != null && b.name != null && sameName(a, b) &&
+        Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_ROW_M
+
+    const val SAME_ROW_M = 30.0
+    private val STOPS = setOf("bus", "train", "lift")
 
     /**
      * One town from two sources: a common name, both a settlement ([SearchKinds.SETTLEMENTS]), at most [SAME_TOWN_M] apart

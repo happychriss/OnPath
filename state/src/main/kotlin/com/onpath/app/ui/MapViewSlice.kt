@@ -12,6 +12,7 @@ import com.onpath.app.domain.FarView
 import com.onpath.app.domain.PlanCamera
 import com.onpath.app.domain.map.MapOrientation
 import com.onpath.app.domain.map.Orientation
+import com.onpath.app.navigation.QuestionTurn
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.RouteFit
@@ -250,9 +251,58 @@ class MapViewSlice(
 
     /** The app is on screen again (e.g. taken out of the pocket): in Navigate jump back to the own position (owner). */
     fun onReturnToApp() {
-        if (mode == AppMode.NAVIGATE && position.here() != null) { followMe = true; recentreTick++ }
+        val q = question?.takeIf { mode == AppMode.NAVIGATE && !it.over }
+        if (q != null) camera.fit(q.view) // the phone taken out for the open question: the stretch it asks about
+        else if (mode == AppMode.NAVIGATE && position.here() != null) { followMe = true; recentreTick++ }
         appOnScreen = true
         host.appReturned(inPlan = mode == AppMode.PLAN) // T3 in Plan: the next usable fix checks the own area
+    }
+
+    // --- „Neue Route nehmen?“: the map shows where the two ways differ (Chriss 2026-12-27, [RouteDifference]) ---
+    /** The question on screen: what the map shows, when and where it was shown first, the zoom to go back to; [over] = the map is not the question's any more. */
+    private class Asked(var view: List<GeoPoint>, val sinceMs: Long, val at: GeoPoint?, val zoom: Double?, var over: Boolean = false)
+    private var question: Asked? = null
+    fun positionNow(): GeoPoint? = position.here()
+
+    /** A question is open, or its way was computed again: the map shows [view]. Not over a finger, nor once the user or [questionTurn] took the map. */
+    fun showQuestion(view: List<GeoPoint>) {
+        if (view.isEmpty() || mode != AppMode.NAVIGATE) return
+        val q = question
+        if (q == null) {
+            val touched = lastMapTouchMs > 0 && uptimeMs() - lastMapTouchMs < QUESTION_TOUCH_MS
+            question = Asked(view, uptimeMs(), position.here(), restZoom.takeIf { followMe && it > 0 }, over = touched)
+            if (touched) return
+        } else {
+            if (lastMapTouchMs > q.sinceMs || followMe) q.over = true // moved by hand / locate: theirs
+            if (q.over) return
+            q.view = view
+        }
+        Problems.trace("map", "Question open: the map shows where the two ways differ")
+        followMe = false; freeLookAt = null
+        camera.fit(view)
+    }
+
+    /** The next turn is [inM] away: riding on towards it brings the map back, the question stays. Standing at a junction does not. */
+    fun questionTurn(inM: Double) {
+        val q = question?.takeIf { !it.over && inM <= QuestionTurn.nearM(host.activity) } ?: return
+        val from = q.at ?: return; val now = position.here() ?: return
+        if (Geo.distance(from, now) < QuestionTurn.MOVED_M) return
+        backFromQuestion(q, "the next turn is near")
+    }
+
+    /** Answered, or gone by itself: back to the position – not from where the user moved the map. */
+    fun questionGone() { question?.let { backFromQuestion(it, "the question is gone") }; question = null }
+
+    private fun backFromQuestion(q: Asked, why: String) {
+        val moved = !followMe && lastMapTouchMs > q.sinceMs - QUESTION_TOUCH_MS
+        val theirs = q.over || followMe || moved
+        q.over = true
+        // moved by hand: as any free look, it follows again after walking on
+        if (moved && mode == AppMode.NAVIGATE) freeLookAt = position.here()
+        if (theirs || mode != AppMode.NAVIGATE) return
+        Problems.trace("map", "Following again: $why")
+        host.navStartZoom = q.zoom ?: AppMode.locateZoom(mode, host.activity)
+        followMe = true; recentreTick++
     }
 
     /**
@@ -431,6 +481,8 @@ class MapViewSlice(
     private companion object {
         /** Navigate profile scrubbing: how long the dot and the map stay at the spot after the finger leaves (ms). */
         const val SCRUB_HOLD_MS = 4000L
+        /** A question that comes while a finger moves the map (this recent) does not take it away. */
+        const val QUESTION_TOUCH_MS = 3000L
         /** Free look in Navigate ends after walking this far from where the map was turned / moved by hand. */
         const val FREE_LOOK_BACK_M = 25.0
     }

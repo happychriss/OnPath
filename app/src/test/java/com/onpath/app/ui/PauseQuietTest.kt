@@ -25,6 +25,11 @@ class PauseQuietTest {
         assertNull("no Wi-Fi position line", calm.approx)
         assertTrue("the card says no 'not on the route yet'", calm.calm)
         assertEquals("the recording itself is still shown", 1_200.0, calm.recordedM)
+        // the switch of the activity the user has just chosen is asked at once (Chriss 2026-12-27)
+        val session = com.onpath.app.navigation.NavSession(com.onpath.app.navigation.NavKind.PLAN, "x", com.onpath.app.routing.Activity.HIKE, 2, emptyList())
+        val switch = OffRouteUi(NavPrompt.Question(4, 0.0, 0.0, 0.0, emptyList(), 0.0, 0.0,
+            switch = com.onpath.app.navigation.ActivitySwitch(com.onpath.app.routing.Activity.HIKE, 2, session, 600.0)))
+        assertEquals(switch, PauseQuiet.calm(busy.copy(paused = true, offRoute = switch)).offRoute)
     }
 
     @Test fun afterWeiterEverythingComesBack() {

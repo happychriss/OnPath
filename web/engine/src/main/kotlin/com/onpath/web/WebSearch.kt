@@ -5,6 +5,7 @@ package com.onpath.web
 import com.onpath.app.data.Format
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.poi.KindSigns
 import com.onpath.app.search.BaseMapPlaces
 import com.onpath.app.search.OfflineIndex
 import com.onpath.app.search.OwnSearchProvider
@@ -218,21 +219,13 @@ object WebSearch {
         "{\"id\":" + s(p.id) + ",\"title\":" + s(p.title()) + ",\"name\":" + (p.name?.let { s(it) } ?: "null") +
             ",\"kind\":" + s(p.kind) + ",\"lat\":" + p.lat + ",\"lon\":" + p.lon +
             ",\"subtitle\":" + s(subtitle) + ",\"address\":" + (p.address?.let { s(it) } ?: "null") +
-            ",\"glyph\":" + s(p.kindInfo.glyph) + ",\"color\":" + s(color(p.kind)) +
+            ",\"glyph\":" + s(p.kindInfo.glyph) + (KindSigns.path(p.kind)?.let { ",\"sign\":" + s(it) } ?: "") + ",\"color\":" + s(color(p.kind)) +
             ",\"online\":" + (p.source == Place.Source.ONLINE) + ",\"code\":" + s(WebKept.encode(p)) +
             // a park's area [west, south, east, north]: picking it shows the whole park (captain 2026-12-11)
             (p.extent?.let { e -> ",\"extent\":" + e.joinToString(",", "[", "]") } ?: "") + "}"
 
-    /** The app's result line (ui/search/SearchScreen.resultSubtitle – a Compose file, so the same pieces here). */
-    private fun subtitle(h: SearchHit): String = buildString {
-        append(h.place.kindInfo.label)
-        h.place.second?.let { append(" · ").append(it) }
-        h.place.ele?.let { append(" · $it m") }
-        h.place.municipality?.let { append(" · ").append(it) }
-        append(" · ").append(Format.distance(h.distanceM))
-        if (h.nearRoute) append(" · near your route")
-        if (h.place.source == Place.Source.ONLINE && !h.kept) append(" · online")
-    }
+    /** The app's result line (SearchScreen.resultSubtitle): the one shared function, in the page's language. */
+    private fun subtitle(h: SearchHit): String = com.onpath.app.search.SearchLines.subtitle(h)
 
     /** A category's sign colour: the map's colour of a kind it shows (the app's SearchScreen Category.sign). */
     private val SIGN_KIND = mapOf(SearchKinds.Category.PLACES to "place", SearchKinds.Category.SIGHTS to "viewpoint",

@@ -37,6 +37,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.async
 import java.io.File
 
 /**
@@ -116,6 +119,12 @@ class SearchSession(
 
     @Volatile private var lastRun: Search? = null
 
+    /** The first index of this process on its way ([firstIndex]). */
+    private var firstJob: Job? = null
+
+    /** The run on screen was answered before there was an index; it runs again when the index is there ([indexReady]). */
+    @Volatile private var withoutIndex = false
+
     /**
      * Called when the view opens: a fresh, empty search (never the old text) with the recent places; (re)builds the
      * index if the data files changed.
@@ -135,7 +144,7 @@ class SearchSession(
             val idx = ensureIndex(force = true)
             // the word index into memory now (once per process), so the first keystroke answers at once
             withContext(Dispatchers.IO) { idx.warmUp(); towns().find("warm up") }
-            if (ui.active) run()
+            indexReady()
         }
     }
 
@@ -145,7 +154,7 @@ class SearchSession(
      */
     fun prepare() {
         scope.launch {
-            try { rebuild() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            try { keepStored(); rebuild() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
                 Problems.warn("search", "Offline search index not updated after a map change; updated when searching", e)
             }
         }
@@ -157,14 +166,45 @@ class SearchSession(
     /**
      * The index to answer with now. When there is one it answers at once, and a newer one is built in the background
      * if the map areas changed – no empty moment while a new map store generation is indexed. Only the very first time
-     * (no index yet) this waits; the view then shows
-     * "Preparing offline search…" ([SearchUi.indexing]).
+     * (no index yet) this waits; the view then shows "Preparing offline search…" ([SearchUi.indexing]) and answers without
+     * the index ([indexForRun]).
      */
     private suspend fun ensureIndex(force: Boolean = false): PlaceIndex {
         val cur = (index ?: areas.latest)?.takeIf { !it.broken }
         if (cur != null) { index = cur; refresh(force); return cur }
+        keepStored()?.let { refresh(true); return it }
         return rebuild()
     }
+
+    /** The first index of this process: what the file has from before ([SearchAreas.stored]), or null. It never waits for a build. */
+    private suspend fun keepStored(): PlaceIndex? = indexLock.withLock {
+        (index ?: areas.latest)?.takeIf { !it.broken }?.let { return it }
+        withContext(Dispatchers.IO) { if (areas.file.isFile && storageReady()) areas.stored(areaPlan()) else null }?.also { index = it }
+    }
+
+    /**
+     * The index for a run of the view. With no index yet (a new install, a damaged file; minutes with many areas) it waits
+     * only [FIRST_INDEX_WAIT_MS]: towns, favourites and the online rows show without it, and the run is made again when it is there.
+     */
+    private suspend fun indexForRun(): PlaceIndex {
+        if ((index ?: areas.latest)?.takeIf { !it.broken } != null) return ensureIndex()
+        val first = firstIndex()
+        withTimeoutOrNull(FIRST_INDEX_WAIT_MS) { first.join() }
+        withoutIndex = true
+        index?.takeIf { !it.broken }?.let { withoutIndex = false; return it }
+        return OfflineIndex(emptyList(), "")
+    }
+
+    /** Builds the first index once, in a job of its own: a newer keystroke ends the run that asked, not this. */
+    private fun firstIndex(): Job = firstJob?.takeIf { it.isActive } ?: scope.launch {
+        try { ensureIndex() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            Problems.warn("search", "Offline search index not built; search answers without places from the maps", e)
+        }
+        indexReady()
+    }.also { firstJob = it }
+
+    /** The index is there: a text answered without it is searched again (rows on screen stay, new ones go below). */
+    private fun indexReady() { if (withoutIndex && index != null && ui.active) run() }
 
     /** Checks the map areas (at most every few seconds while typing) and rebuilds in the background when they changed. */
     private fun refresh(force: Boolean) {
@@ -250,11 +290,12 @@ class SearchSession(
     override fun run() {
         val s = begin()
         offlineJob?.cancel(); onlineJob?.cancel(); partJob?.cancel()
+        withoutIndex = false
         if (s == null) return
         offlineJob = scope.launch {
             var net = true
             val (hits, carried) = try {
-                val idx = ensureIndex()
+                val idx = indexForRun()
                 withContext(Dispatchers.IO) {
                     // a newer keystroke cancels this job: the address files not searched yet are skipped
                     val addr = if (s.wantsAddresses) ensureAddresses().search(AddressQuery.parse(s.query)) { !isActive } else emptyList()
@@ -287,18 +328,32 @@ class SearchSession(
             delay(waitMs)
             if (!onlineLoading(s)) return@launch
             turn()
-            val asked = System.nanoTime()
-            var res = ask(s, online!!, "Online search failed (offline or server unreachable)")
-            // failed at once (a refused or broken connection): once more after a moment, by itself
-            if (res == null && System.nanoTime() - asked < QUICK_FAIL_MS * 1_000_000 && withContext(Dispatchers.IO) { networkUp() }) {
-                delay(RETRY_MS)
-                turn()
-                if (current(s)) res = ask(s, online, "Online search failed again")
-            }
+            val res = askTwice(s)
             if (!current(s)) return@launch
             offlineJob?.join()
             onlineDone(s, res)
         }
+    }
+
+    /**
+     * The online answer for [s], asked once more by itself: a moment after a failure at once (a refused or broken connection),
+     * or beside a first request that has no answer after [SLOW_MS]. The first answer counts; null = both failed.
+     */
+    private suspend fun askTwice(s: Search): OnlineAnswer? {
+        // in the scope, not under this job: a hanging request cannot be broken off, nobody waits for it
+        val first = scope.async { ask(s, online!!, "Online search failed (offline or server unreachable)") }
+        val inTime = withTimeoutOrNull(SLOW_MS) { first.join(); true } == true
+        if (inTime) {
+            first.await()?.let { return it }
+            if (!withContext(Dispatchers.IO) { networkUp() }) return null
+            delay(RETRY_MS)
+        }
+        turn()
+        if (!current(s)) return null
+        val second = scope.async { ask(s, online!!, "Online search failed again") }
+        if (inTime) return second.await()
+        val (answer, other) = select { first.onAwait { it to second }; second.onAwait { it to first } }
+        return answer ?: other.await()
     }
 
     /** A text put in at once ([SearchState.pasted]): searched and submitted. */
@@ -335,6 +390,9 @@ class SearchSession(
     companion object {
         /** While typing, the map areas are checked for changes at most this often (on open: always). */
         const val RECHECK_MS = 5_000L
+
+        /** A run waits this long for the first index (opening a finished file takes less), then answers without it. */
+        const val FIRST_INDEX_WAIT_MS = 500L
         private val areaStores = HashMap<String, SearchAreas>()
 
         /** One [SearchAreas] per app folder for the whole process (one open index file). */

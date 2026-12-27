@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-27, feat/search-understands, Chriss): parity reason (3) shared code – what a typed text means (QueryMeaning.kt) ranks the planner's search too, with typing mistakes; the row of a place without a name no longer says its kind twice (WebSearch.subtitle, done here). Nothing to do.
 - → [hp] (donald 2026-12-27, feat/own-search-only, owner): parity reason (4) changed the same – the planner asks only OnPath's own search, through its own host (`web/host/src/search.js`, SEARCH_HOST); Photon, Nominatim and the row „Search online again“ are gone on both sides; Enter asks again. Production: search.onpath.earth, set up with the owner's word.
 - → [hp] (donald 2026-12-27, fix/one-location-sentence, Chriss): parity reason (4) changed the same – OwnSearch.kt (cells ≥ 3 × 3 km) and SearchState (no note) are shared code; the planner never showed the note and does not ask the own search yet, the sentence is on the phone's first map sheet only. Nothing to do.
 - → [hp] (captain 2026-12-26): 32 parity notes to read (nothing to do unless one surprises) → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
@@ -32,7 +33,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## In progress
 - [donald] **lifts, ferry landings, funicular stations, observation towers for one map build** (Chriss 2026-12-27), branch `feat/map-lifts-ferries` on feat/poi-by-surroundings. Parity: reason 4, planner changed alike. No build or upload before Chriss saw the numbers → [detail](items/2026-12-27-map-build-lifts-ferries-towers.md) – since 2026-12-27
-- [donald] **signs side by side in quiet surroundings** (Chriss 2026-12-27), branch `feat/poi-by-surroundings`: PoiSpread, PoiTiles 4, make_style.py icon-offset, PoiTap, poispread.ts, main.ts. Parity: reason 4, planner changed alike – since 2026-12-27
+- [donald] **the search understands what is asked** (Chriss 2026-12-27, before the next release; captain reads it), branch `feat/search-understands` on fix/map-is-one: core search/QueryMeaning (new), OfflineIndex, SearchText, app DiskIndex – since 2026-12-27
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
 - [cloud] **own place search in „OnPath Test“** (Chriss 2026-12-25, captain: train 8, only when the measurement passes), branch `feat/own-search-test`: core search/OwnSearch, OnlineServices, app search/OwnSearch – since 2026-12-25
@@ -45,10 +46,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [donald] **turn cue where a paved footway simply bends** (Chriss 2026-12-27, after the release): no cue at a clear right turn, the router knows no junction there; rule and counts → [detail](items/2026-12-27-turn-cue-at-a-footway-bend.md)
 - [donald] **app: remove dead code of the cellular / long-route questions** (captain 2026-12-27): „Mobilfunk: Nur WLAN / Laden“ and „Route ist lang“ are no longer asked (askSlow = false, AppViewModel.kt:428) – prove it in the code first, then remove.
-- [donald] **„unter N MB“ more exact** (captain 2026-12-27): read the routing data's index before the question (~200 bytes per 5° file) instead of 20 MB per piece – Kazakhstan counted 80 MB, really 0.2 MB.
-- [donald] **locate button cuts a long distance** (captain 2026-12-27): „4133 km“ is cut off (picture pixel7-frage-neue-version.png).
 - [cloud] **own search, next index: alms, alps, bivouacs** (captain 2026-12-27, after release 0.18.25): huts trail Photon 61 % (named alm buildings, meadows, signposts, amenity=shelter, „Alpe“ = „Alm“); check whether the 12 hits lost to the 40-read cap (6 villages, 3 peaks) come back. Rule stays: no row −2, sum not lower.
 - [donald] **turn cue at a small jog: sign says „Links“, arrow nearly straight** (Pixel 7 2026-12-27, Lazagsteig, test-118796cf5): at a small offset in the way the text and the map arrow disagree; one rule for both (JogRule).
 - [hp] **planner: console „Executing inline script violates the Content Security Policy“** (HP 2026-12-27, on plan-test and plan.onpath.earth alike, not new): find the inline script and move it out or allow it by hash in `_headers`.

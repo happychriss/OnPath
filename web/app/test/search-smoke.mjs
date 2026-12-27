@@ -30,9 +30,11 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
     if (/^https?:/.test(r.url()) && !r.url().startsWith(url)) asked.foreign.push(r.url());
   });
   let up = false; // does the online search answer?
+  let hangs = false; // the next request gets no answer
   await down.route('**/search/v1/**', (r) => {
     const to = new URL(r.request().url()), q = to.searchParams.get('q');
     asked.online.push(to);
+    if (hangs) { hangs = false; return; }
     if (!up) return r.abort('connectionrefused');
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [answers[q.split(' ')[0]]].filter(Boolean) }) });
   });
@@ -61,6 +63,12 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
     await picture(`${query}-2-answered`);
   }
   check(asked.towns === 1, `the town list fetched once (${asked.towns})`);
+  // a server that hangs: asked once more beside it, the answer shows before the 6 s are over
+  await p.fill('#q', ''); hangs = true;
+  const from = Date.now(), before = asked.online.length;
+  await p.fill('#q', 'Aeroporto Cabral');
+  await p.waitForFunction((n) => document.getElementById('results').textContent.includes(n), title, { timeout: 20_000 });
+  check(Date.now() - from < 6000 && asked.online.length === before + 2, `the first request hangs: the second one's answer after ${Date.now() - from} ms`);
   // a pasted address: every word (the country too) fits; once picked, the place is found while typing, without any
   // service – and not after „Löschen“ (Chriss)
   {

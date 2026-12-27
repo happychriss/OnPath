@@ -85,6 +85,9 @@
     <string name="plan_start_no_network">Gerade kein Netz.</string>
     <string name="plan_start_sees_route">Du kannst starten: Route und Abbiegehinweise sind da, die Karte fehlt dort noch.</string>
     <string name="plan_go_with_gaps">Mit Kartenlücken los</string>
+    <string name="plan_wait_maps">Auf Karten warten</string>
+    <string name="plan_back_to_plan">Zurück zum Plan</string>
+    <string name="plan_maps_complete">Karten vollständig</string>
     <string name="plan_maps_ask_title">Karten für die Tour laden?</string>
     <string name="plan_maps_ask_text">Ohne Karten geht die Tour unterwegs nicht offline. Etwa %1$s.</string>
     <string name="plan_offline_pill_loading">Offline: lädt …</string>

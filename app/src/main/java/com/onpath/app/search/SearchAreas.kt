@@ -94,6 +94,27 @@ class SearchAreas(
         }
     }
 
+    /**
+     * What the file holds of [plan]'s areas, whatever version it was read from: it answers at once while [build] reads the
+     * areas again (after an app update or another app language that takes minutes with many areas). Null: nothing there, or
+     * all of it is current ([build] only opens it then).
+     */
+    @Synchronized
+    fun stored(plan: AreaPlan): PlaceIndex? {
+        latest?.let { l -> return l.takeIf { !it.broken } }
+        if (!file.isFile) return null
+        return try {
+            val d = open()
+            val has = HashMap<String, String>()
+            d.query("SELECT key, version, complete FROM area") { r -> has[r.str(0)!!] = if (r.long(2) != 0L) r.str(1)!! else "" }
+            val areas = plan.areas.filter { it.key in has }
+            if (areas.isEmpty() || plan.areas.all { has[it.key] == it.version }) null else index(d, AreaPlan(areas.map { it.copy(version = "stored") }, plan.installed)).also { latest = it }
+        } catch (e: Exception) {
+            Problems.warn("search", "Offline search index of before unreadable; built again from the map files", e)
+            reset(); null
+        }
+    }
+
     private fun buildOnce(plan: AreaPlan, t0: Long): PlaceIndex {
         val d = open()
         val stored = HashMap<String, Pair<String, Boolean>>()
@@ -140,6 +161,7 @@ class SearchAreas(
             d.exec("CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)")
             var v: String? = null
             d.query("SELECT v FROM meta WHERE k = 'schema'") { v = it.str(0) }
+            if (v == "1" || v == "2") { upgrade(d, v!!); v = SCHEMA }
             if (v != null && v != SCHEMA) {
                 Problems.info("search", "Offline search index of another app version; built again")
                 d.close(); deleteFiles(); d = opener(file)
@@ -167,6 +189,21 @@ class SearchAreas(
         return d
     }
 
+    /**
+     * An index of schema 1 or 2 brought to 3 in place: nothing is read from the maps, the search goes on after an app update.
+     * From 1 the second names are missing until [build] has read the areas again (their version has the language since 2).
+     */
+    private fun upgrade(d: SearchDb, from: String) = d.transaction {
+        if (from == "1") d.exec("ALTER TABLE entry ADD COLUMN second TEXT")
+        val full = ArrayList<Pair<Long, String>>()
+        d.query("SELECT rid, name, alt FROM entry WHERE name LIKE '% / %' OR name LIKE '% - %' OR alt LIKE '% / %' OR alt LIKE '% - %'") { r ->
+            full += r.long(0) to DiskIndex.fullOf(r.str(1), DiskIndex.splitAlt(r.str(2)))
+        }
+        for ((rid, names) in full) d.exec("UPDATE entry SET full = ? WHERE rid = ?", names, rid)
+        d.exec("UPDATE meta SET v = ? WHERE k = 'schema'", SCHEMA)
+        Problems.info("search", "Offline search index of schema $from kept (${full.size} names renewed)")
+    }
+
     /** Closes and deletes the index file; the next build starts from the map files. */
     private fun reset() {
         try { db?.close() } catch (e: Exception) { Problems.info("search", "Damaged search index not closed cleanly", e) }
@@ -191,8 +228,8 @@ class SearchAreas(
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").use { ins ->
             for (p in c.pois) {
                 val o = p.poi ?: p.toPoi()
-                ins.run(s.key, DiskIndex.PART_POI, SearchArea.pack(o.lat, o.lon), o.id, o.kind, null, o.name, null, o.lat, o.lon, o.ele,
-                    null, o.openingHours, o.phone, o.website, o.wikipedia, o.cuisine, DiskIndex.fullOf(o.name, emptyList()), null)
+                ins.run(s.key, DiskIndex.PART_POI, SearchArea.pack(o.lat, o.lon), o.id, o.kind, null, o.name, o.alt.joinToString(DiskIndex.ALT_SEP.toString()).ifEmpty { null }, o.lat, o.lon, o.ele,
+                    null, o.openingHours, o.phone, o.website, o.wikipedia, o.cuisine, DiskIndex.fullOf(o.name, o.alt), null)
             }
             for (i in c.places) {
                 val p = OfflineIndex.placeOf(i)
@@ -284,9 +321,9 @@ class SearchAreas(
     }
 
     companion object {
-        /** The index file in [dir]; another [SCHEMA] = built again. */
+        /** The index file in [dir]; another [SCHEMA] = brought up to date in place ([upgrade]), an unknown one built again. */
         const val FILE = "places.sqlite"
-        const val SCHEMA = "2"
+        const val SCHEMA = "3" // 3: a name of two languages („Mont Blanc / Monte Bianco“) is also each one (SearchText.fullNames)
 
         /** Entries of the last index built in this process (0 = none yet) – cheap, for the health line. */
         @Volatile var entryCount: Int = 0

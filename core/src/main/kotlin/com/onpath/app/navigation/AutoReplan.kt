@@ -1,6 +1,7 @@
 package com.onpath.app.navigation
 
 import com.onpath.app.data.Format
+import com.onpath.app.routing.Activity
 import com.onpath.strings.*
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -16,8 +17,11 @@ import kotlin.math.sign
  * Pure.
  */
 object AutoReplan {
-    /** The line [version] of the session was taken by itself; [extraM] = its new length minus the plan's rest. */
-    data class Taken(val version: Int, val extraM: Double)
+    /**
+     * The line [version] of the session was taken by itself; [extraM] = its new length minus the plan's rest;
+     * [sameWayFor] = the activity switched to without a question, the way stays the same ([RouteDifference.same]).
+     */
+    data class Taken(val version: Int, val extraM: Double, val sameWayFor: Activity? = null)
 
     /**
      * The [Navigator]'s part: the setting ([on], set by the service from the settings, live) and the line it took
@@ -33,6 +37,9 @@ object AutoReplan {
 
         /** A line was taken by a tap, a lead or a restore: no auto line. */
         fun tapped() { taken = null }
+
+        /** The activity was switched and the way stays the same (Chriss 2026-12-27): no question, only the calm line. */
+        fun sameWay(version: Int, activity: Activity) { taken = Taken(version, 0.0, activity) }
 
         /** No pending auto take any more (kept, back on the route). */
         fun drop() { pending = null }
@@ -67,6 +74,9 @@ object AutoReplan {
         }
         return if (r == 0.0) 0.0 else r * sign(m)
     }
+
+    /** What Navigate shows for a moment: „E-Bike · Route bleibt gleich“, else the new route's difference. */
+    fun line(t: Taken): String = t.sameWayFor?.let { Txt.s(Res.string.nav_switch_same_way, it.label) } ?: line(t.extraM)
 
     /** „Neue Route · 300 m länger“ / „… kürzer“ / „Neue Route · etwa gleich lang“. */
     fun line(extraM: Double): String {

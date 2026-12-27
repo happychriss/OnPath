@@ -13,6 +13,8 @@ data class Poi(
     val website: String? = null,
     val wikipedia: String? = null,
     val cuisine: String? = null,
+    /** Its other names, for the search only: a second language, the lift's line ("alt", joined by „|“; maps before have none). */
+    val alt: List<String> = emptyList(),
 ) {
     val kindInfo: PoiKind get() = PoiKinds.of(kind)
 
@@ -54,6 +56,7 @@ data class Poi(
                 website = str("website"),
                 wikipedia = str("wikipedia"),
                 cuisine = str("cuisine"),
+                alt = str("alt")?.split('|')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty(),
             )
         }
     }
