@@ -306,6 +306,20 @@ def add_cells(items, path):
 TAIL = re.compile("(.{3,})(hutte|haus|spitze|horn|kogel|kopf)$")
 
 
+ALP = re.compile("(.{3,})(alm|alpe|alp)$")
+
+
+def alp_words(words):
+    """"Kohleralpe" is on the map as "Kohleralm", "Stiegel Alpe" as "Stiegel-Alm": one word in Bavaria, Tyrol and Vorarlberg."""
+    out = set(words)
+    for w in words:
+        if m := ALP.match(w):
+            out |= {m[1], *(m[1] + end for end in ("alm", "alpe"))}
+    if out & {"alm", "alpe"} or any(ALP.match(w) for w in words):
+        out |= {"alm", "alpe"}
+    return out
+
+
 def peak_words(*names):
     """The words of the names, also written together ("olpererhutte") and apart ("olperer", "hutte")."""
     out = words_of(*names)
@@ -324,6 +338,9 @@ AIRPORT = set("flughafen airport aeroport aeroporto aeropuerto lufthavn flygplat
 
 # small places and heights: many, so without the pieces for a mistake in the first letters (RARELY)
 SMALL = {"saddle": 13, "hill": 13, "ridge": 12, "hamlet": 12, "neighbourhood": 10, "isolated_dwelling": 6, "farm": 6, "locality": 5}
+
+
+ALPS = ("hut", "isolated_dwelling", "farm", "locality", "hamlet")
 
 
 def worth(kind, ele, known):
@@ -355,7 +372,7 @@ class Countries:
 
 
 def build_peaks(out, files):
-    items, seen, count, countries = [], {}, defaultdict(int), Countries(os.path.join(out, "countries.tsv"))
+    items, seen, alps, count, countries = [], {}, set(), defaultdict(int), Countries(os.path.join(out, "countries.tsv"))
     for path in files:
         for line in open(path, encoding="utf-8"):
             kind, osm, name, others, lat, lon, ele, known = line.rstrip("\n").split("\t")
@@ -365,6 +382,12 @@ def build_peaks(out, files):
                 continue
             if not words:
                 continue
+            if kind in ALPS:
+                words = alp_words(words)
+                here = normalize(name), round(float(lat) * 50), round(float(lon) * 50)
+                if here in alps and kind in ("isolated_dwelling", "locality"):  # the building, the meadow and the place of one alp, about 2 km
+                    continue
+                alps.add(here)
             seen[osm] = codes
             imp = worth(kind, ele, known)
             if kind == "peak":  # a peak with names in many languages is known far away

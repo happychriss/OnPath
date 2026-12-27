@@ -50,6 +50,9 @@ write_names(out + "/towns.bin.gz", [
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
 peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
+isolated_dwelling\tw20\tKohleralm\t\t47.75\t12.80\t\t0
+locality\tw21\tKohleralm\t\t47.7502\t12.8004\t\t0
+locality\tw22\tStiegel-Alm\t\t47.73\t12.21\t\t0
 hamlet\tn4\tKleinweiler\t\t47.30\t10.30\t\t0
 island\tr6\tKleinholm\t\t51.16\t6.93\t5\t1
 island\tr6\tKleinholm\t\t51.16\t6.93\t5\t1
@@ -126,6 +129,9 @@ test("exact rows stand alone, but a far more important town stays beside names t
 
 test("a hut or peak is found without a town, written together, apart or with a mistake; of equal names the near one comes first", async () => {
   for (const q of ["Olpererhütte", "Olperer Hütte", "Olperehütte"]) assert.equal((await ask(q)).rows[0]?.name, "Olperer Hütte", q);
+  for (const [q, name] of [["Kohleralpe", "Kohleralm"], ["Kohler Alm", "Kohleralm"], ["Stiegel Alpe", "Stiegel-Alm"], ["Stiegelalm", "Stiegel-Alm"]]) {
+    assert.deepEqual((await ask(q, new Map(), { lat: 47.7, lon: 12.5 })).rows.map((r) => r.name), [name], `${q}: an alp is an Alm or an Alpe, and there once`);
+  }
   const rothorn = async (lat, lon) => (await ask("Rothorn", new Map(), { lat, lon })).rows[0].lat;
   assert.deepEqual([await rothorn(46.8, 8.3), await rothorn(47.1, 10.1)], [46.7, 47.2]);
   assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), ["Hilden"], "a common word and a town are no peak");
