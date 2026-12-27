@@ -38,7 +38,7 @@ import { keepPlan, binPlan, afterSaved, renameRecentIf, renameBinnedIf, startUp 
 import { fitsFirstRoute, flightMs, settleMs, slice, slicesReady } from './slices';
 import { MapContentPanel } from './mapcontent';
 import { sortable } from './sortable';
-import { longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseTooLong, type Before, type Head } from './longroute';
+import { slowQuestion, longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseTooLong, type Before, type Head } from './longroute';
 import { post, dismiss, onShown } from './msgcard';
 import { OneWait } from './onewait';
 import { setupGpxImport } from './gpximport';
@@ -2266,7 +2266,7 @@ async function changed() {
   // the dropped run's late answer is ignored from now on (planRun), not only once the next run starts: it must never end
   // the newer run in the engine (review 2026-11-20)
   state.latest++;
-  const before = editBefore; editBefore = null; dismiss('slowplan'); // a new edit answers the time-limit question
+  const before = editBefore; editBefore = null; dropSlow(); // a new edit answers the time-limit question
   placeCard.planChanged(); // the pin card's "+ Zur Route" / "Hierhin" follows the plan
   await drawPoints();
   if (stale()) return;
@@ -2326,33 +2326,38 @@ function routeHead(head: Head, rounds = 1): { gen: number; rounds: number } {
  * it stays until answered; the points and the last line stay. Weiter warten = the run again with one more period (the
  * routed pieces come from the engine's cache), Abbrechen = like Cancel of the wait (PlanStatus.onCancel).
  */
+let slowGone: (() => void) | null = null;
+/** The question goes unanswered: a new edit or a new run answers it. */
+const dropSlow = () => { slowGone?.(); slowGone = null; };
 function askSlowPlan(rounds: number) {
-  post({ id: 'slowplan', kind: 'frage', tone: 'edit', title: t('plan_slow_title'), detail: t('plan_slow_text'), at: mapMiddle, buttons: [
-    { label: t('common_cancel'), act: () => {
-      dismiss('slowplan'); problem('routing', `slow plan: cancel after ${rounds} period(s)`);
-      engine.call('runSlowAnswer', false).catch((e) => problem('routing', 'the slow plan\'s answer not told to the engine', e));
-      setNotRouted(t('plan_not_routed_stopped'), t('plan_calculate')); cancelLongRoute();
-    } },
-    { label: t('plan_slow_wait'), act: async () => {
-      dismiss('slowplan'); problem('routing', `slow plan: keep waiting after ${rounds} period(s)`);
-      // the app's answerSlowPlan (RouteRun.SlowAnswer): the run again with one more period – the head knows how many
-      const run = changeRun; // an edit meanwhile starts its own run: this one is not routed then
-      try { await engine.call('runSlowAnswer', true); } catch (e) { problem('routing', 'the slow plan\'s answer not told to the engine', e); }
-      const head = await runHead(engine, state.points, state.activity, state.sac, !!state.tour, sharedPlan().pinned, namesText());
-      // never fewer periods than this answer asked for: an engine that missed the time limit (no end told, a run of an
-      // earlier chain) would give one period again – „Weiter warten?“ at the same limit for ever (review 2026-11-20)
-      const rr = routeHead(head, rounds + 1);
-      if (run === changeRun) planRun({ ...rr, rounds: Math.max(rr.rounds, rounds + 1) });
-    } },
-  ] });
+  dropSlow();
+  slowGone = slowQuestion((wait) => { slowGone = null; void slowAnswer(wait, rounds); });
 }
+async function slowAnswer(wait: boolean, rounds: number) {
+  if (!wait) {
+    problem('routing', `slow plan: cancel after ${rounds} period(s)`);
+    engine.call('runSlowAnswer', false).catch((e) => problem('routing', 'the slow plan\'s answer not told to the engine', e));
+    setNotRouted(t('plan_not_routed_stopped'), t('plan_calculate')); cancelLongRoute();
+    return;
+  }
+  problem('routing', `slow plan: keep waiting after ${rounds} period(s)`);
+  // the app's answerSlowPlan (RouteRun.SlowAnswer): the run again with one more period – the head knows how many
+  const run = changeRun; // an edit meanwhile starts its own run: this one is not routed then
+  try { await engine.call('runSlowAnswer', true); } catch (e) { problem('routing', 'the slow plan\'s answer not told to the engine', e); }
+  const head = await runHead(engine, state.points, state.activity, state.sac, !!state.tour, sharedPlan().pinned, namesText());
+  // never fewer periods than this answer asked for: an engine that missed the time limit (no end told, a run of an
+  // earlier chain) would give one period again – „Weiter warten?“ at the same limit for ever (review 2026-11-20)
+  const rr = routeHead(head, rounds + 1);
+  if (run === changeRun) planRun({ ...rr, rounds: Math.max(rr.rounds, rounds + 1) });
+}
+(window as unknown as { __askSlowPlan: typeof askSlowPlan }).__askSlowPlan = askSlowPlan; // for the browser tests
 
 /**
  * One plan run of the current points: the run [gen] of the engine's RouteRun (-1 = none) with [rounds] time-limit periods
  * (1, more after "Weiter warten"); its end is told back (runEnd: Idle again, or "Weiter warten?" open).
  */
 async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
-  dismiss('slowplan');
+  dropSlow();
   // a plan needs two points (the engine's Planner requires them): fewer is no route, never a request
   if (state.points.length < 2) {
     problem('plan', `plan run for ${state.points.length} point(s) – nothing to plan`);

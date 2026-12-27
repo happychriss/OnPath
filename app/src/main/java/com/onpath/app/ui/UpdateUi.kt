@@ -38,7 +38,7 @@ private fun downloadingText(s: UpdateState.Downloading): String {
     return str(Res.string.settings_upd_downloading_mb, all.copy(got = all.known * s.percent / 100).text ?: "")
 }
 
-/** A newer version is published (Plan, no tour): the question box at the top – Later / Install. Never blocks the map. */
+/** A newer version is published (Plan, no tour): the question in the plan card's place – Later / Install. */
 @Composable
 fun updateMessage(version: String, onInstall: () -> Unit, onLater: () -> Unit, size: Long = 0): Message =
     Message(MessageKind.FRAGE, str(Res.string.settings_upd_banner_title, version), listOfNotNull(str(Res.string.settings_upd_kept), size.takeIf { it > 0 }?.let { LoadAmount(it).text }).joinToString(" "),

@@ -41,6 +41,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.
 - [donald] **the far-start hint stands, no turn before the route** (Chriss 2026-12-27, captain), branch `fix/start-hint-steady` on feat/floating-window-2: FarHint (new), Provisional, OffRouteDetector, NavigateScreen, CoreIndoorStartE2ETest – since 2026-12-27
+- [donald] **no coloured edge on message boxes, Plan's questions in the plan card's place, the start question short** (Chriss 2026-12-27, captain), branch `fix/boxes-new-style` on fix/start-hint-steady: MessageCard, PlanQuestion (new), MapScreen, NavStartMessages, planner msgcard/longroute/main/style.css – since 2026-12-27
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next

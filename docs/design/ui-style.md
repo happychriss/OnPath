@@ -34,8 +34,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
    amber = attention; red = something failed, delete, or stop; blue = edit the plan.
 6. Actions by kind, so the hand finds them by colour: green = navigation (start, continue, pause, resume), blue = edit
    the route, red = end the process you are in.
-7. In Plan every big go button is plan blue; in Navigate every sign, box and go button is green – there a question's
-   edge is green too, and Planen stays blue.
+7. In Plan every big go button is plan blue; in Navigate every sign and go button is green – there a question's
+   icon is green too, and Planen stays blue.
 8. Ending a tour is never green and never a red band: it is a white button with a neutral edge next to the green
    continue button; the stopped state is said in the status card.
 9. Map colours (route blue, track, recording orange, own position) never appear in messages.
@@ -77,17 +77,18 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 21. The details of a state are a bottom sheet (drag down closes it), not a dialog.
 
 **The three message kinds**
-22. FRAGE: a box with a blue edge, a title, at most one detail and two verb buttons (three only where a third way
-    really exists); it goes when answered.
-23. HINWEIS: a box with one button – OK or the one way out; grey edge when plain, amber edge and ⚠ for attention, red
-    edge and ⚠ when something the user asked for failed (what failed + one way out); it goes only when the button is
+22. FRAGE: a title, at most one detail and two verb buttons (three only where a third way really exists); it goes when
+    answered. In Plan it is the floating card in the plan card's place, which is only covered (app `PlanQuestion`; Chriss
+    2026-12-27); in Navigate a box at the top. No box has a coloured edge any more (Chriss 2026-12-27).
+23. HINWEIS: a box with one button – OK or the one way out; an amber ⚠ for attention, a red
+    ⚠ when something the user asked for failed (what failed + one way out); it goes only when the button is
     pressed.
 24. ANZEIGE: no box – a line or card in place (plan sheet lines, a spinner where work was started, the quiet pill on
     the map for short states like offline or waiting for GPS); it goes when the state no longer holds.
 25. A map ANZEIGE is a card only while the map itself is missing and cannot load.
 26. One box at a time: a FRAGE wins over a HINWEIS; the others wait and come next.
-27. Boxes (not floating cards, rule 31) sit a fixed small gap under the top element of the screen and never cover the primary button; while a box
-    shows in Plan, the download sign and the quiet pill wait.
+27. Boxes (not floating cards, rule 31) sit a fixed small gap under the top element of the screen and never cover the primary button; while a box or
+    a question shows in Plan, the download sign and the quiet pill wait.
 28. A result is said where the user acted: a grey or red line at the top of My routes or the open Settings page (gone
     when the screen is left); an error with no such place becomes a red HINWEIS; a map info becomes the quiet pill. A
     result the user sees anyway is not said.

@@ -407,7 +407,7 @@
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "bd5698b2b5bc191c7064ad2f6cb88632edaaf266"
+      "blob": "b72005b4e08872f13a89001c11dd2aae3850e504"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatCard.kt",
@@ -459,7 +459,7 @@
       "web": [
         "web/app/src/msgcard.ts"
       ],
-      "blob": "70bcece27ec7ae441bab29b960dbe636b6d3b7e8"
+      "blob": "d1f3d87be1dbdc7cdc29ce13ea7c94ec0d2e119c"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/map/RouteReveal.kt",
@@ -4728,6 +4728,7 @@
       "app/src/main/java/com/onpath/app/search/SearchStore.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)"
     },
     "web/app/src/longroute.ts": {
+      "app/src/main/java/com/onpath/app/ui/PlanQuestion.kt": "look: „Weiter warten?“ (slowQuestion) on the floating card as the app's PlanQuestion – stays until answered; the app's other questions there are app only",
       "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRunSlice.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
     },

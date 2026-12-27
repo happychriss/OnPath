@@ -206,8 +206,8 @@ object OnPathColors {
     val ThumbField = PaperDeep
     /** Navigate's accent (owner: "in der Navigation sind alle Meldungen und alle Zeichen grün"): map-button icons, signs. */
     val NavAccent get() = NavGreen
-    /** Navigate: the left edge of a question box (FRAGE) – green there, an exception to "blue edge = question". */
-    val NavQuestionEdge get() = NavGreen
+    /** Navigate: the sign of a question box (FRAGE) – green there. */
+    val NavQuestionSign get() = NavGreen
     /**
      * Navigate: Anhalten's strong (a tap) and pale (a hold) tone – green like every tour action, Planen stays blue (owner,
      * on the Pixel: "Anhalten grün und Planen bläulich"; first both blue).
