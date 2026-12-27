@@ -372,6 +372,22 @@ def rebuild_plan(published, osm_date, z, x, y, fmt=2):
     return stale if 0 < len(stale) < len(LAYER_SCHEMA) else None
 
 
+def keeps_layers(published, z, x, y, fmt=2):
+    """True when a published version is complete and every layer is of today's schema: one layer can be built anew and the
+    others stay (job_build.py ONLY_LAYERS)."""
+    if not isinstance(published, dict) or is_package(z) or fmt != 2 or published.get("format") != fmt:
+        return False
+    if published.get("cell") != cell_id(z, x, y) or not published.get("osm_date"):
+        return False
+    files = published.get("files") or []
+    if any(not isinstance(f, dict) or not isinstance(f.get("size"), int) or len(str(f.get("sha256", ""))) != 64
+           for f in files):
+        return False
+    have = {layer_of(str(f.get("name", ""))) for f in files}
+    built = layer_schemas(published)
+    return None not in have and set(REQUIRED_LAYERS) <= have and all(built[n] >= cur for n, cur in LAYER_SCHEMA.items())
+
+
 def osm_date(paths):
     """OSM date of a cell cut from these extracts: the oldest header date (the cell is as new as its oldest part); a
     file without one: its modification day."""

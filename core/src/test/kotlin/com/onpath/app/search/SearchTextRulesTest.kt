@@ -235,6 +235,14 @@ class SearchTextRulesTest {
         assertTrue(rank("Fähre", pl("Fahrradladen", "bike_shop", 47.5, 11.0), pl(null, "ferry", 47.6, 11.0)).none { it.place.name == "Fahrradladen" })
     }
 
+    /** A map built before the tram stops answers „Tram“ with buses and trains as ever; with them, they lead. */
+    @Test fun tramWithAndWithoutTramStops() {
+        val old = arrayOf(pl("Markt", "bus", 47.5, 11.0), pl("Ostbahnhof", "train", 47.51, 11.0))
+        assertEquals(listOf("Markt", "Ostbahnhof"), rank("Tram", *old).map { it.place.name })
+        assertEquals(listOf("Rathaus", "Markt", "Ostbahnhof"), rank("Tram", *old, pl("Rathaus", "tram", 47.505, 11.0)).map { it.place.name })
+        assertEquals("a tram far away does not hide the bus next door", "Markt", rank("Tram", *old, pl("Rathaus", "tram", 48.1, 11.0)).first().place.name)
+    }
+
     @Test fun farOnlineRowsOnlyWhenCalledSo() {
         val hamburg = 53.55 to 9.99
         fun online(text: String, vararg p: Place) = SearchRanking.onlineHits(p.toList(), SearchQuery(text, null, hamburg.first, hamburg.second)).map { it.place.name }

@@ -17,6 +17,11 @@ Named POIs win over unnamed ones of the same kind. Place and peak labels always 
 | `hut` | hut | Mountain hut / Schutzhütte | 1 | on |
 | `bivouac` | hut | Bivouac / Biwak | 1 | on |
 | `lift` | transport | Cable car / lift station | 1 | on |
+| `ferry` | transport | Ferry landing / Fähranleger (amenity=ferry_terminal, a stop with ferry=yes) | 1 | on |
+| `tram` | transport | Tram stop / Straßenbahnhaltestelle (railway=tram_stop; pairs merged like bus stops) | bus layers | on |
+| `via_ferrata` | sight | Via ferrata / Klettersteig (highway=via_ferrata; the sign stands in the middle of the way) | 1 | on |
+| `rescue` | facility | Rescue point / Rettungspunkt (highway=emergency_access_point, name = its number) and emergency phones (emergency=phone, not those of motorways) | last of all | on |
+| `place` | – | An alp that is only a name on the map: found by the search, no sign | – | – |
 | `shelter` | hut | Shelter / Unterstand | 1 | on |
 | `restaurant` | food | Restaurant / Gasthaus | 1 | on |
 | `cafe` | food | Café | 1 | on |

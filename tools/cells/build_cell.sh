@@ -151,7 +151,8 @@ INSET_BBOX=$($PY bbox "$Z" "$X" "$Y" --inset)                     # tile-range t
 BUF_BBOX=$($PY bbox "$Z" "$X" "$Y" --buffer-km "$BUFFER_KM")
 RING_BBOX=$($PY bbox "$Z" "$X" "$Y" --ring-z12 --inset)
 # several sources: the oldest date (the cell is as new as its oldest part)
-OSM_DATE=$($PY osm-date "${SRCS[@]}")
+# (OSM_DATE given: job_build.py ONLY_LAYERS – the published version's date, its other layers stay)
+OSM_DATE=${OSM_DATE:-$($PY osm-date "${SRCS[@]}")}
 GIT_REV=$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo unknown)
 [ -n "$(git -C "$REPO" status --porcelain -- tools 2>/dev/null)" ] && GIT_REV="$GIT_REV+dirty"
 DEST="$DATA_ROOT/cells/f$FORMAT/$Z/$X/$Y"
