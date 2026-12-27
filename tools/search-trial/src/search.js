@@ -45,7 +45,7 @@ const cellOf = (lat, lon) => {
   return `${Math.floor((lon + 180) / 360 * 1024)}-${Math.floor((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * 1024)}`;
 };
 
-const numberOf = (cell) => { const [x, y] = cell.split("-"); return x << 10 | y; };
+const numberOf = (cell) => { const [x, y] = cell.split("-"); return x << 10 | parseInt(y) | (cell.endsWith("+") ? 1 << 20 : 0); };
 
 /** The areas around a point, its own first. */
 export function cellsAround(lat, lon) {
@@ -212,8 +212,45 @@ export function houseIn(list, number) {
   return undefined;
 }
 
+// a question that is only the word for a kind means the next one, with or without a name
+const NEXT = new Map([["train", "bahnhof|station|zug|stazione|gare|train station"], ["lift", "lift|seilbahn|sessellift|gondel|gondelbahn|bergbahn|luftseilbahn|standseilbahn|kabinenbahn|skilift|cable car|chairlift|gondola|funivia|seggiovia|telepherique|telesiege|talstation|bergstation"],
+  ["bus tram", "bus|bushaltestelle|haltestelle|bus stop|fermata|arret de bus"], ["ferry", "fahre|schiffsanleger|ferry|traghetto"], ["hut bivouac", "hutte|berghutte|alpenhutte|mountain hut|rifugio"], ["shelter hut bivouac", "schutzhutte|unterstand|shelter"],
+  ["bivouac", "biwak|bivacco|bivouac"], ["spring", "quelle|sorgente|source"], ["water spring", "trinkwasser|wasser|brunnen|drinking water|water"], ["waterfall", "wasserfall|waterfall|cascata|cascade"], ["cave", "hohle|grotta|grotte"],
+  ["viewpoint", "aussicht|aussichtspunkt|viewpoint|belvedere"], ["ruins", "ruine|ruins"], ["toilets", "wc|toilette|toiletten|toilet|toilets"], ["parking", "parkplatz|wanderparkplatz|parking|car park|parcheggio"], ["camping", "camping|campingplatz|zeltplatz|campsite"],
+  ["restaurant", "restaurant|gasthof|gasthaus|ristorante"], ["cafe bakery", "cafe"], ["bakery", "backerei|bakery"], [STAY, "hotel|unterkunft"], ["shop", "supermarkt|supermarket"]]
+  .flatMap(([k, l]) => l.split("|").map((w) => [w, new Set(k.split(" "))])));
+
 /** The rows for [text]; [near]: the rough position. */
 export async function search(text, near, reader) {
+  const kinds = NEXT.get(tokens(text).join(" "));
+  const [rows, next] = await Promise.all([named(text, near, reader), kinds ? nextOnes(kinds, near, reader) : []]);
+  // a town that is called just so stays ("Cave" near Rome)
+  return next.length ? [...next, ...rows.filter((r) => r.kind === "place" && r.exact && tokens(r.name).length === 1)].slice(0, ROWS) : rows;
+}
+
+/** The nearest places of some kinds; where the person's own area has none, in the eight around it. */
+async function nextOnes(kinds, near, reader) {
+  const seen = new Set();
+  const look = async (cells) => (await Promise.all(cells.filter((c) => !seen.has(c) && seen.add(c)).flatMap((c) => [reader.area(c), reader.area(`${c}+`)]))).flatMap((names) => {
+    const some = [];
+    for (let i = 0; names && i < names.head.items; i++) if (kinds.has(names.kindOf(i))) some.push({ names, i, lat: names.lat[i] / 1e5, lon: names.lon[i] / 1e5 });
+    return some;
+  });
+  const own = cellsAround(near.lat, near.lon), [x, y] = own[0].split("-").map(Number);
+  let found = await reader.step("areas", () => look(own));
+  if (!found.length) found = await reader.step("areas", () => look([-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => `${x + a & 1023}-${y + b}`))));
+  for (const r of found) r.km = km(near.lat, near.lon, r.lat, r.lon);
+  found.sort((a, b) => a.km - b.km);
+  const out = [];
+  for (const { names, i, lat, lon } of found) {
+    if (out.length === ROWS) break;
+    const row = { sub: names.kindOf(i), street: undefined, name: names.name(i), kind: names.kindOf(i), area: names.areaOf(i), lat, lon, exact: true };
+    if (!out.some((o) => o.kind === row.kind && (o.name === row.name || !row.name) && km(o.lat, o.lon, lat, lon) < 0.15)) out.push(row);
+  }
+  return out;
+}
+
+async function named(text, near, reader) {
   const rows = await find(text, near, reader), comma = text.lastIndexOf(",");
   return (comma > 0 && rows.every((r) => r.part && r.kind === "place") ? await withoutTown(rows, text.slice(0, comma), near, reader) : rows)
     .map(({ part, imp, ...row }) => row);

@@ -13,6 +13,9 @@ const TAGS = {
   toilets: ["amenity", "toilets"], info: ["tourism", "information"], picnic: ["tourism", "picnic_site"], shop: ["shop", "supermarket"], bike_shop: ["shop", "bicycle"],
   charging: ["amenity", "charging_station"],
 };
+// what has no name on the map is called by its kind: German, English
+const NAMELESS = { lift: ["Lift", "Lift"], bus: ["Bushaltestelle", "Bus stop"], water: ["Trinkwasser", "Drinking water"], spring: ["Quelle", "Spring"], toilets: ["Toiletten", "Toilets"],
+  shelter: ["Unterstand", "Shelter"], viewpoint: ["Aussichtspunkt", "Viewpoint"], camping: ["Campingplatz", "Campsite"] };
 const SMALL = new Set(["hamlet", "neighbourhood", "isolated_dwelling", "farm", "locality", "island"]);
 const TYPE = { street: "street", address: "house", place: "city" };
 
@@ -36,7 +39,7 @@ export function photon(rows, language, limit, near) {
       // a town is "Bozen / Bolzano" in the index: the German name for a German phone, else the town's own; "京都市 / Kyoto" stays as it is
       const both = r.kind === "place" && /^\p{sc=Latin}/u.test(r.name) ? r.name.split(" / ") : [r.name], name = lang === "de" ? both[0] : both.at(-1);
       const properties = { osm_key, osm_value, type: TYPE[r.kind] ?? "other", exact: r.exact };
-      if (r.kind === "address") Object.assign(properties, { street: r.street, housenumber: r.number }); else properties.name = name;
+      if (r.kind === "address") Object.assign(properties, { street: r.street, housenumber: r.number }); else properties.name = name || NAMELESS[r.kind]?.[lang === "de" ? 0 : 1];
       if (/^[A-Z]{2}$/.test(r.area)) Object.assign(properties, country(r.area, lang));
       else { // the nearest place, the town, the town of the addresses
         const [near, town = near] = r.area.split(", ");

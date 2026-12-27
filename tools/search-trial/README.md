@@ -21,6 +21,9 @@ Latin letters as well (`src/letters.js`, read by both sides), marked so that the
 Japan the house in its block and quarter. Outside Europe a district that has no town of its name is known with its busiest map cells, for
 addresses that say only that ("Yuen Long District").
 
+**The next one.** A question that is only the word for a kind ("Bushaltestelle", "Lift", "Hütte"; `NEXT` in `src/search.js`) shows the
+nearest of that kind, also those without a name on the map. These, and the huts, lie by themselves beside each map cell, so that no other question reads them.
+
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
 property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) around the asking person and kinds that the
 service knows itself (`src/coverage.js`, written by `release.py`) – information only: the app and the planner ask no other search (owner 2026-12-27). Nothing found: 200 and no features. Errors: 400 and above.

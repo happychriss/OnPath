@@ -6,7 +6,8 @@
                                                   # and the map cells in which a town has streets
   build_index.py OUT_DIR peaks COUNTRY.tsv …      # peaks and huts, from extract_osm.py; stations and well-known sights; after
                                                   # "towns", which say on which side of a border a place lies
-  build_index.py OUT_DIR cells PARTS_DIR          # every map cell, from extract_cells.py's output
+  build_index.py OUT_DIR cells PARTS_DIR [COUNTRY.tsv …]  # every map cell, from extract_cells.py's output; and by itself what only
+                                                  # "the next one" is asked for: goals without a name, and the huts of extract_osm.py
 
   build_index.py OUT_DIR shards                   # after "towns" and "peaks": both lists cut into small pieces by the letters
                                                   # of their words, so that a question reads only the pieces of its own words
@@ -415,13 +416,15 @@ STREET_TAIL = re.compile("(.{3,})(strasse|gasse|weg|platz|allee|steig|promenade|
 
 
 def cell_items(paths):
-    """The names of one cell from all countries that share it, and their house numbers as one block."""
-    items, houses = [], bytearray()
+    """The names of one cell from all countries that share it, and what has none there, and the house numbers as one block."""
+    items, nameless, houses = [], [], bytearray()
     for path in paths:
         german_first = codes_of(os.path.dirname(path))[0] in GERMAN_FIRST
         for line in open(path, encoding="utf-8"):
             kind, name, others, area, imp, lat, lon, numbers = line.rstrip("\n").split("\t")
             words = words_of(name, *others.split("|"))
+            if not name:
+                nameless.append({"name": "", "words": (), "imp": int(imp), "kind": kind, "area": area, "lat": int(lat), "lon": int(lon)})
             if kind == "street":
                 for w in list(words):
                     if m := STREET_TAIL.match(w):
@@ -432,15 +435,18 @@ def cell_items(paths):
             items.append({"name": name if german_first else beside(name, others.split("|")), "words": words, "imp": int(imp), "kind": kind, "area": area, "lat": int(lat), "lon": int(lon),
                           "houses": (len(houses), len(block))})
             houses += block
-    return items, houses
+    return items, nameless, houses
 
 
 def build_one(job):
-    out, cell, paths = job
-    items, houses = cell_items(paths)
+    out, cell, paths, huts = job
+    items, nameless, houses = cell_items(paths)
+    path = os.path.join(out, "cells", cell)
+    if nameless or huts:
+        write_names(path + "+.bin.gz", nameless + huts, quiet=True)
+        open(path + "+.houses", "wb").close()
     if not items:
         return 0, 0, 0, []
-    path = os.path.join(out, "cells", cell)
     write_names(path + ".bin.gz", items, quiet=True)
     with open(path + ".houses", "wb") as f:
         f.write(houses)
@@ -454,15 +460,27 @@ def build_one(job):
     return len(items), os.path.getsize(path + ".bin.gz"), len(houses), extent
 
 
-def build_cells(out, parts):
+def cell_of(lat, lon):
+    """The z10 map cell, as in extract_cells.py."""
+    return f"{int((lon + 180) / 360 * 1024)}-{int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * 1024)}"
+
+
+def build_cells(out, parts, files):
     from glob import glob
     from multiprocessing import Pool
     os.makedirs(os.path.join(out, "cells"), exist_ok=True)
     cells = defaultdict(list)
     for path in sorted(glob(os.path.join(parts, "*", "*.tsv"))):
         cells[os.path.basename(path)[:-4]].append(path)
+    huts, seen = defaultdict(list), set()
+    for path in files:
+        for line in open(path, encoding="utf-8"):
+            kind, osm, name, _, lat, lon, _, _ = line.rstrip("\n").split("\t")
+            if kind in ("hut", "bivouac") and osm not in seen:
+                seen.add(osm)
+                huts[cell_of(float(lat), float(lon))].append({"name": name, "words": (), "imp": 28, "kind": kind, "area": codes_of(path)[0], "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
     with Pool() as pool:
-        done = pool.map(build_one, [(out, c, p) for c, p in sorted(cells.items())], chunksize=20)
+        done = pool.map(build_one, [(out, c, cells.get(c, []), huts.get(c, [])) for c in sorted({*cells, *huts})], chunksize=20)
     with open(os.path.join(out, "extent.tsv"), "w", encoding="utf-8") as f:
         f.writelines("\t".join(map(str, e)) + "\n" for d in done for e in d[3])
     size = sorted(d[1] for d in done)
@@ -504,7 +522,7 @@ def write_list(path, packs, sections, **more):
 def pack(out):
     """The names of all cells, then their house numbers."""
     folder, packs = os.path.join(out, "cells"), Packs(out, "cells")
-    number = lambda name: (lambda x, y: x << 10 | y)(*map(int, name.split("-")))
+    number = lambda name: (lambda x, y: x << 10 | y)(*map(int, name.rstrip("+").split("-"))) | name.endswith("+") << 20
     names = sorted((f[:-7] for f in os.listdir(folder) if f.endswith(".bin.gz")), key=number)
     place, length = {}, array("I")
     for ending in (".bin.gz", ".houses"):
@@ -661,6 +679,6 @@ if __name__ == "__main__":
     elif sys.argv[2] == "shards":
         build_shards(sys.argv[1])
     elif sys.argv[2] == "cells":
-        build_cells(sys.argv[1], sys.argv[3])
+        build_cells(sys.argv[1], sys.argv[3], sys.argv[4:])
     else:
         sys.exit(__doc__)

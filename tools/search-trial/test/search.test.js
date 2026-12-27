@@ -87,6 +87,14 @@ write_names(out + "/cells/531-342.bin.gz", [
     item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far))),
     item("Mittelstraße", 51.172, 6.937, 5, "street", "Hilden", houses=(len(houses) + len(far), len(piece)))])
 open(out + "/cells/531-342.houses", "wb").write(houses + far + piece + road)
+os.makedirs(out + "/parts/DE") # an area through the builder: the stop without a name, the hut from the other list
+open(out + "/parts/DE/531-341.tsv", "w").write("bus\\t\\t\\tHaan\\t5\\t5150000\\t690000\\t\\nbus\\tRathaus\\t\\tHaan\\t5\\t5151000\\t690000\\t\\n")
+open(out + "/DE.tsv", "w").write("hut\\tn77\\tWaldhütte\\t\\t51.52\\t6.9\\t\\t0\\n")
+import shutil
+shutil.move(out + "/cells", out + "/kept")
+build_index.pack = lambda out: None
+build_index.build_cells(out, out + "/parts", [out + "/DE.tsv"])
+for f in os.listdir(out + "/kept"): shutil.move(out + "/kept/" + f, out + "/cells/" + f)
 pack(out)
 build_shards(out)
 `]);
@@ -202,6 +210,15 @@ test("a lift and a waterfall are found from far away, and the app gets to know w
     const row = await first(q);
     assert.deepEqual([row.name, row.osm_key], [name, key], q);
   }
+});
+
+test("only the word for a kind means the next one, also without a name; with a name nothing without one appears", async () => {
+  const names = async (q, near) => photon((await ask(q, new Map(), near)).rows, "de", 10, NEAR).features.map((f) => f.properties.name);
+  assert.deepEqual(await names("Bushaltestelle", { lat: 51.49, lon: 6.9 }), ["Bushaltestelle", "Rathaus"]);
+  assert.deepEqual(await names("Bushaltestelle"), ["Bushaltestelle", "Rathaus"], "none in the own area: the ones around");
+  assert.deepEqual(await names("Hütte", { lat: 51.49, lon: 6.9 }), ["Waldhütte"]);
+  assert.deepEqual(await names("Restaurant"), ["Restaurant Olive", "Prego Restaurant"]);
+  assert.ok(!(await names("Rathaus Haan", { lat: 51.49, lon: 6.9 })).includes("Bushaltestelle"));
 });
 
 test("a slow or failed read from the storage is started once more, a missing file is not an error", async () => {

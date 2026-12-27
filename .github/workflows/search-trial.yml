@@ -297,7 +297,7 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
           mkdir parts
           for f in data/*.cells.tar.zst; do tar -C parts -I zstd -xf "$f" && rm "$f"; done
-          python3 tools/search-trial/build_index.py index cells parts | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/search-trial/build_index.py index cells parts $(ls data/*.tsv | grep -E "/[A-Za-z_-]+\.tsv$" | grep -vE "/(questions|overture|sights|world)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
           rm -rf parts
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/*.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/search-trial/build_index.py index peaks $(ls data/*.tsv | grep -E "/[A-Za-z_-]+(\.stations|\.sights)?\.tsv$" | grep -vE "/(questions|overture|sights|world)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
