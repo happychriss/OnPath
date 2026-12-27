@@ -1875,6 +1875,7 @@ def build(theme=DEFAULT_THEME, fmt=1, out=None):
         sources["region-shade"] = {"type": "raster", "url": "pmtiles://file://{DATA_DIR}/hillshade.pmtiles", "tileSize": 256}
     else:
         sources.update(geojson_overlay_sources())
+    sources.update(style_trail_names.up_sources())
     pois_geojson = {"type": "geojson", "data": "file://{DATA_DIR}/pois.geojson", "maxzoom": 14, "buffer": 32}
     metadata = {"onpath:version": 1, "onpath:theme": theme, "onpath:format": FMT}
     if FMT == 2:

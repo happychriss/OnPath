@@ -645,6 +645,15 @@
       "blob": "24286099e89e66e797010af3d3b44e5d15dc8c12"
     },
     {
+      "app": "core/src/main/kotlin/com/onpath/app/map/NameLines.kt",
+      "what": "path names stand above their path with even letters (Chriss 2026-12-27): lifted, liftDp; NameLineLayer (read from the loaded tiles when the map rests, the \"-up\" layers of tools/style_trail_names.py) = keepNameLines",
+      "web": [
+        "web/app/src/namelines.ts",
+        "web/app/src/main.ts"
+      ],
+      "blob": "179eee345cdaa9f9828b37f9b079543066b768bc"
+    },
+    {
       "app": "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt",
       "what": "the density limit for city POIs: KINDS / CAP / ALL_FROM / PROP and firstZooms; PoiTiles.placing (one cell's POIs, \"dz\" only when later than the kind) – the web sets \"dz\" on each cell's pois.geojson (cells.ts loadPois)",
       "web": [
@@ -4676,6 +4685,10 @@
     },
     "core/src/main/kotlin/com/onpath/app/search/QueryMeaning.kt": {
       "blob": "b83f649e73b6381a94109a9825076a16dac650f9",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/map/NameLines.kt": {
+      "blob": "179eee345cdaa9f9828b37f9b079543066b768bc",
       "perf": []
     }
   },

@@ -65,6 +65,14 @@
    "maxzoom": 14,
    "tolerance": 0.6
   },
+  "trail-name-lines": {
+   "type": "geojson",
+   "data": {
+    "type": "FeatureCollection",
+    "features": []
+   },
+   "tolerance": 0.1
+  },
   "pois": {
    "type": "geojson",
    "data": "file://{DATA_DIR}/pois.geojson",
@@ -9013,6 +9021,65 @@
    "maxzoom": 14
   },
   {
+   "id": "trail-name-more-up",
+   "type": "symbol",
+   "source": "trail-name-lines",
+   "minzoom": 13,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "t"
+     ],
+     "n"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "tier"
+     ],
+     1
+    ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "symbol-spacing": 140,
+    "symbol-sort-key": [
+     "-",
+     0,
+     [
+      "get",
+      "len"
+     ]
+    ],
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Noto Sans Medium"
+    ],
+    "text-size": 11,
+    "text-letter-spacing": 0.04,
+    "text-max-angle": 45,
+    "text-padding": 3,
+    "text-offset": [
+     0,
+     0
+    ]
+   },
+   "paint": {
+    "text-color": "#5a3a1e",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.7,
+    "text-halo-blur": 0.3
+   },
+   "maxzoom": 14
+  },
+  {
    "id": "trail-name-t3",
    "type": "symbol",
    "source": "trailnames",
@@ -9085,6 +9152,88 @@
     "text-offset": [
      0,
      -0.75
+    ]
+   },
+   "paint": {
+    "text-color": "#6a4f38",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.7,
+    "text-halo-blur": 0.3
+   }
+  },
+  {
+   "id": "trail-name-t3-up",
+   "type": "symbol",
+   "source": "trail-name-lines",
+   "minzoom": 15,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "t"
+     ],
+     "n"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "tier"
+     ],
+     3
+    ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "symbol-spacing": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     200,
+     16,
+     320
+    ],
+    "symbol-sort-key": [
+     "-",
+     0,
+     [
+      "get",
+      "len"
+     ]
+    ],
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Noto Sans Italic"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     15,
+     10.5,
+     18,
+     12.5
+    ],
+    "text-letter-spacing": 0.04,
+    "text-max-angle": 45,
+    "text-padding": 3,
+    "text-offset": [
+     0,
+     0
     ]
    },
    "paint": {
@@ -9179,6 +9328,90 @@
    }
   },
   {
+   "id": "trail-name-t2-up",
+   "type": "symbol",
+   "source": "trail-name-lines",
+   "minzoom": 14,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "t"
+     ],
+     "n"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "tier"
+     ],
+     2
+    ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "symbol-spacing": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     200,
+     16,
+     320
+    ],
+    "symbol-sort-key": [
+     "-",
+     0,
+     [
+      "get",
+      "len"
+     ]
+    ],
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Noto Sans Italic"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     14,
+     10.5,
+     16,
+     12,
+     18,
+     13
+    ],
+    "text-letter-spacing": 0.04,
+    "text-max-angle": 45,
+    "text-padding": 3,
+    "text-offset": [
+     0,
+     0
+    ]
+   },
+   "paint": {
+    "text-color": "#6a4f38",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.7,
+    "text-halo-blur": 0.3
+   }
+  },
+  {
    "id": "trail-name-t1",
    "type": "symbol",
    "source": "trailnames",
@@ -9253,6 +9486,90 @@
     "text-offset": [
      0,
      -0.75
+    ]
+   },
+   "paint": {
+    "text-color": "#5a3a1e",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.7,
+    "text-halo-blur": 0.3
+   }
+  },
+  {
+   "id": "trail-name-t1-up",
+   "type": "symbol",
+   "source": "trail-name-lines",
+   "minzoom": 13,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "t"
+     ],
+     "n"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "tier"
+     ],
+     1
+    ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "symbol-spacing": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     200,
+     16,
+     320
+    ],
+    "symbol-sort-key": [
+     "-",
+     0,
+     [
+      "get",
+      "len"
+     ]
+    ],
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Noto Sans Medium"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     11,
+     15,
+     12.5,
+     17,
+     14
+    ],
+    "text-letter-spacing": 0.04,
+    "text-max-angle": 45,
+    "text-padding": 3,
+    "text-offset": [
+     0,
+     0
     ]
    },
    "paint": {

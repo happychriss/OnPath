@@ -145,11 +145,13 @@ fun MapHost(
         var idleListener: MapView.OnDidBecomeIdleListener? = null
         var frameListener: MapView.OnDidFinishRenderingFrameListener? = null
         var lostFrames: com.onpath.app.map.LostFrames? = null
+        /** The path names above their paths, for the style on the map. */
+        var nameLines: com.onpath.app.map.NameLineLayer? = null
         /** Lies over the map while a freshly loaded detailed map is drawn below it, then fades (F-MAP-15). */
         var overReload: StillPicture? = null
         mapView.getMapAsync { map ->
-            idleListener = MapView.OnDidBecomeIdleListener { vm.mapData.onMapIdle(); shownPois.onMapIdle(map, mapView) }.also { mapView.addOnDidBecomeIdleListener(it) }
-            frameListener = MapView.OnDidFinishRenderingFrameListener { fully, _, _ -> shownPois.onMapFrame(map, mapView, fully) }
+            idleListener = MapView.OnDidBecomeIdleListener { vm.mapData.onMapIdle(); shownPois.onMapIdle(map, mapView); nameLines?.update(map) }.also { mapView.addOnDidBecomeIdleListener(it) }
+            frameListener = MapView.OnDidFinishRenderingFrameListener { fully, _, _ -> shownPois.onMapFrame(map, mapView, fully); if (fully) nameLines?.frame(map) }
                 .also { mapView.addOnDidFinishRenderingFrameListener(it) }
             lostFrames = com.onpath.app.map.LostFrames(mapView, map)
             val (lat, lon, zoom) = vm.initialCamera()
@@ -182,6 +184,7 @@ fun MapHost(
                     Health.noteStyleLoad(n, loadedFrom?.name, MapMemory.geoJsonBytes(style))
                     vm.mapData.onMapStyleLoaded(loadedFrom)
                     shownPois.styleLoaded(map)
+                    nameLines = com.onpath.app.map.NameLineLayer(style)
                     try {
                         val c = MapController(context, map, style, myCtrl[0]?.takeIf { it.map === map }).also { it.flights.detail.view = mapView }
                         myCtrl[0] = c
