@@ -26,6 +26,14 @@ class PointDragTest {
         assertEquals(Event.DROP, p.up())
         assertEquals("the press is over", Event.NONE, p.up())
         assertFalse(p.owns)
+
+        // slow frames: the map's long press comes before the ring is full – whoever is first gives the press to the point, once
+        p.down(3)
+        assertTrue("the first one: it vibrates", p.armed())
+        assertFalse("the other one changes nothing", p.armed())
+        assertEquals(Event.LIFT, p.move(20f))
+        assertFalse(p.armed())
+        assertEquals(Event.DROP, p.up())
     }
 
     @Test fun heldAndLetGoItOpensTheMenuAlsoAfterASmallSlip() {
@@ -44,21 +52,10 @@ class PointDragTest {
         assertEquals(Event.NONE, p.up())
     }
 
-    /** Slow frames: the map's long press comes before the ring is full. Whoever is first gives the press to the point, once. */
-    @Test fun ringAndLongPressTakeThePointOnlyOnce() {
-        val p = PointDrag.Press().apply { down(3) }
-        assertTrue("the first one: it vibrates", p.armed())
-        assertTrue(p.owns)
-        assertFalse("the other one changes nothing", p.armed())
-        assertEquals(Event.LIFT, p.move(20f))
-        assertFalse(p.armed())
-        assertEquals(Event.DROP, p.up())
-        assertFalse("no point under the finger: the press stays the map's", PointDrag.Press().apply { down(-1) }.armed())
-    }
-
     @Test fun aPressBesideThePointsIsNotOurs() {
         val p = held(point = -1)
         assertFalse(p.owns)
+        assertFalse("a hold on the empty map stays the map's", p.armed())
         assertEquals(Event.NONE, p.move(80f)); assertEquals(Event.NONE, p.up())
     }
 

@@ -632,7 +632,7 @@
       "web": [
         "web/app/src/rubberband.ts"
       ],
-      "blob": "9ce203b8323cc34ca02d662e2dd220a186efc2f6"
+      "blob": "6122448141b3ec3689f643b9f554bb768b1e8837"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/PoiSpread.kt",
@@ -4362,7 +4362,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PointDrag.kt": {
-      "blob": "9ce203b8323cc34ca02d662e2dd220a186efc2f6",
+      "blob": "6122448141b3ec3689f643b9f554bb768b1e8837",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/SuggestAbout.kt": {

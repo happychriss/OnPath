@@ -51,6 +51,7 @@ object PointDrag {
         /**
          * The hold is long enough: its ring is full, or the map reports its long press first – the ring fills by the frame
          * clock and comes late when frames are slow. True once per press, when the point takes it: now it vibrates.
+         * Never true for a hold on the empty map: [Phase.DOWN] is only set by [down], for a press that began on a point that may move.
          */
         fun armed(): Boolean = (phase == Phase.DOWN).also { if (it) phase = Phase.HELD }
 
