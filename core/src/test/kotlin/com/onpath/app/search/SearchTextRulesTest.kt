@@ -266,6 +266,8 @@ class SearchTextRulesTest {
         assertEquals(listOf("Brocken"), online("Brocken", pl("Brocken", "peak", 51.8, 10.62, online = true, exact = true)))
         assertEquals(listOf("Zugspitze"), online("Zugspitze", pl("Zugspitze", "peak", 47.42, 10.98, online = true)))
         // only a part of the words fits, far away: dropped
+        // but a place whose whole name was typed, with a typing mistake, stays however long the words around it are
+        assertEquals(listOf("Huntloser Moor"), online("Naturschutzgebiet Hutnloser Moor", pl("Huntloser Moor", "park", 53.0, 8.3, online = true, exact = false)))
         assertEquals(emptyList<String>(), online("Burg Kinshasa Hilden", pl("Kinshasa", "place", -4.3, 15.3, sub = "city", online = true)))
     }
 

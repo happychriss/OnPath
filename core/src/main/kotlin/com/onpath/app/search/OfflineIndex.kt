@@ -477,10 +477,10 @@ object SearchRanking {
             val named = p.isNamed(qFull)
             // only a kind: one near by or none; a part of the words: not from far away – never a place called as typed
             // („Kneipe“, a hamlet 264 km away; „Brocken“ from Hamburg stays; captain 2026-12-27) nor one with most of the words
-            if (dc > FAR_ONLINE_M && (if (meaning.surelyKind) !(named && (SearchMerge.isTown(p) || meaning.tokens.size > 1)) /* „Essen“, „Schloss Burg“ */ else !named && (meaning.onlyKind || match == null && p.exact != true && !mostly(meaning, p))))
+            if (dc > FAR_ONLINE_M && (if (meaning.surelyKind) !(named && (SearchMerge.isTown(p) || meaning.tokens.size > 1)) /* „Essen“, „Schloss Burg“ */ else !named && (meaning.onlyKind || match == null && p.exact != true && !meaning.mostly(p) && !meaning.wholeNameTyped(p))))
                 return@mapIndexedNotNull null
             // far away, of another kind than typed, and we see none of the words („Fähre Helgoland“: a street 892 km away)
-            if (dc > FAR_ONLINE_M && judged == null && !named && meaning.kinds.isNotEmpty() && p.kind !in meaning.kinds && !mostly(meaning, p)) return@mapIndexedNotNull null
+            if (dc > FAR_ONLINE_M && judged == null && !named && meaning.kinds.isNotEmpty() && p.kind !in meaning.kinds && !meaning.mostly(p) && !meaning.wholeNameTyped(p)) return@mapIndexedNotNull null
             var score = 100.0 * text + boost(meaning, p.kind, p.sub) - distancePenalty(dc) - 1.5 * i - ONLINE_PENALTY
             if (p.town != null && SearchText.normalize(p.town) in queryTowns) score += QUERY_TOWN_BONUS
             // a town / city named exactly like the query is what was meant, however far – also over a nearby shop of that
@@ -496,25 +496,8 @@ object SearchRanking {
         }.let { all ->
             // near by a place that fits: a far one of which we see no word goes („Alte Lieb“: the Alte Liebe, no lanes 870 km away)
             if (all.none { !it.part && it.tier > 0 && it.distanceM <= FAR_ONLINE_M }) all
-            else all.filterNot { it.part && it.distanceM > FAR_ONLINE_M && !SearchMerge.isTown(it.place) && textMatch(meaning, onlineEntry(it.place)) == null && !mostly(meaning, it.place) }
+            else all.filterNot { it.part && it.distanceM > FAR_ONLINE_M && !SearchMerge.isTown(it.place) && textMatch(meaning, onlineEntry(it.place)) == null && !meaning.mostly(it.place) }
         }.let { inOwnOrder(it, farOff) }
-    }
-
-    /**
-     * Most of what was typed (its letters, without words for a kind) is in the names of [p]: „STF Såmmarlappa Fjällstuga“ is the
-     * hut Såmmarlappa, „Hintere Krottnealpe“ the Hintere Krottenalm – „Huntloser Moor“ is not the town Moor, nor
-     * „Burg Kinshasa Hilden“ the city: a town of which only the name fits is where it would be, not what was typed.
-     */
-    private fun mostly(meaning: QueryMeaning, p: Place): Boolean {
-        if (SearchMerge.isTown(p)) return false
-        val asked = meaning.rest.filter { it.length > 2 }
-        val names = (listOfNotNull(p.name, p.town) + p.alt).flatMap { SearchText.tokens(it) }.filter { it.length > 2 }
-        if (p.exact == true && names.isNotEmpty() && names.none { n -> n.any { it in 'a'..'z' } }) return true // another script: only the service can read it
-        val found = asked.sumOf { q ->
-            if (names.any { SearchText.nearly(q, it) }) q.length
-            else names.filter { t -> t.length > 5 && (-1..1).any { SearchText.nearly(q.take(t.length + it), t) } }.maxOfOrNull { minOf(it.length, q.length) } ?: 0
-        }
-        return 2 * found > asked.sumOf { it.length }
     }
 
     /** Online rows that fit only a word for a kind, or only some words, stay within this distance of the search's centre. */
