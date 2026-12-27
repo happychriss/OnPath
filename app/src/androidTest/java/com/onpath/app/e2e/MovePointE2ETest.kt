@@ -49,6 +49,16 @@ class MovePointE2ETest : E2EBase() {
         device.swipe(arrayOf(a, a, a, a, a, Point(to.first.toInt(), to.second.toInt())), 40)
     }
 
+    /** [block] on a phone too slow for its frames: each takes [ms] of the main thread, as on a busy emulator. */
+    private fun withSlowFrames(ms: Long, block: () -> Unit) {
+        val on = java.util.concurrent.atomic.AtomicBoolean(true)
+        val slow = object : android.view.Choreographer.FrameCallback {
+            override fun doFrame(t: Long) { if (on.get()) { Thread.sleep(ms); android.view.Choreographer.getInstance().postFrameCallback(this) } }
+        }
+        scenario.onActivity { android.view.Choreographer.getInstance().postFrameCallback(slow) }
+        try { block() } finally { on.set(false) }
+    }
+
     private fun groundAt(x: Float, y: Float): GeoPoint {
         var g: GeoPoint? = null
         val loc = IntArray(2); scenario.onActivity { mapView(it)!!.getLocationOnScreen(loc) }
@@ -109,5 +119,13 @@ class MovePointE2ETest : E2EBase() {
         settle()
         assertTrue("still a round trip", read { it.isRoundTrip() })
         assertEquals(before.size, points().size)
+
+        // slow frames: the map's long press comes before the ring is full – the point still belongs to the finger
+        val again = points()
+        val at = waypointOnScreen(0)
+        withSlowFrames(150) { holdAndSlide(at, at.first + 20 * density to at.second + 90 * density) }
+        waitUntil("the start moved with slow frames", onTimeout = { state() }) { points().first() != again.first() }
+        assertEquals("start and end move together", points().first(), points().last())
+        assertFalse("no menu", menuOpen())
     }
 }
