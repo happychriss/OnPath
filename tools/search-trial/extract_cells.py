@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Streets, house numbers, places to eat and stay, and stations of one country, sorted by z10 map cell.
+"""Streets, house numbers, places to eat and stay, stations, lifts and other goals of one country, sorted by z10 map cell.
 
   extract_cells.py COUNTRY.osm.pbf OUT_DIR CC      # needs osmium-tool and pip install osmium shapely scipy numpy
 
 Writes OUT_DIR/CC/X-Y.tsv, one line each: kind, name, other names (|), area, importance, latitude and longitude (1e-5 degrees),
 house numbers ("40:12:-30|…", the position relative to the street; "12~30~2:12:-30:40:-90" = 12, 14 … 30 on a line between two points). And in extract_osm.py's format OUT_DIR/CC.stations.tsv and
 OUT_DIR/CC.sights.tsv: castles, museums, churches, hotels and other sights with an entry in Wikidata or Wikipedia, with the
-number of languages their name is written in instead of a height (how well known a place is). And
+number of languages their name is written in instead of a height (how well known a place is); as well every named lift,
+viewpoint, waterfall, cave, spring, ruin, shelter, park and ferry, known or not (FAR). And
 OUT_DIR/CC.places.tsv: kind, name, all other names (|), latitude, longitude, inhabitants of towns, villages and districts.
 Outside Europe OUT_DIR/CC.districts.tsv as well: name, other names, latitude, longitude, map cells (space) of a boundary that no town has the name of,
 the cells with the most places to go: addresses there often name only the district ("Yuen Long District").
@@ -39,20 +40,30 @@ TOWN, PLACE = ("city", "town", "village"), ("city", "town", "village", "hamlet")
 DISTRICT = ("borough", "suburb", "quarter")
 ROAD = ("motorway trunk primary secondary tertiary unclassified residential living_street pedestrian service track road footway path cycleway steps "
         "bridleway").split()
-AMENITY = {"restaurant": "restaurant", "cafe": "cafe", "ice_cream": "cafe", "bar": "bar", "pub": "bar", "biergarten": "bar", "fast_food": "fast_food", "food_court": "fast_food", "nightclub": "bar"}
-SHOP = {"bakery": "bakery", "pastry": "bakery", "coffee": "cafe"}
-TOURISM = {"hotel": "hotel", "motel": "hotel", "guest_house": "guest_house", "hostel": "hostel", "museum": "museum", "camp_site": "camping"}
-IMP = {"train": 25, "hamlet": 15, "museum": 20, "castle": 22, "hotel": 12, "camping": 12, "attraction": 18, "church": 14}
+AMENITY = {"restaurant": "restaurant", "cafe": "cafe", "ice_cream": "cafe", "bar": "bar", "pub": "bar", "biergarten": "bar", "fast_food": "fast_food", "food_court": "fast_food", "nightclub": "bar",
+           "bus_station": "bus", "drinking_water": "water", "water_point": "water", "fountain": "water", "parking": "parking", "toilets": "toilets", "charging_station": "charging",
+           "bicycle_repair_station": "bike_shop", "ferry_terminal": "ferry"}
+SHOP = {"bakery": "bakery", "pastry": "bakery", "coffee": "cafe", "bicycle": "bike_shop", **dict.fromkeys(("supermarket", "convenience", "butcher", "greengrocer", "deli", "farm"), "shop")}
+# goals of a walk, by themselves
+GOAL = {"natural": {"waterfall": "waterfall", "cave_entrance": "cave", "spring": "spring", "hot_spring": "spring"}, "waterway": {"waterfall": "waterfall"}, "historic": {"ruins": "ruins"},
+        "boundary": {"national_park": "park", "protected_area": "park"}, "leisure": {"nature_reserve": "park"}, "highway": {"bus_stop": "bus"}, "aerialway": {"station": "lift"}, "railway": {"tram_stop": "tram"}}
+LIFT = ("cable_car", "gondola", "mixed_lift", "chair_lift", "drag_lift", "t-bar", "j-bar", "platter", "rope_tow", "magic_carpet")  # lines, often the only thing with the lift's name
+FAR = ("lift", "viewpoint", "waterfall", "cave", "spring", "ruins", "shelter", "park", "ferry")  # also found from far away
+TOURISM = {"hotel": "hotel", "motel": "hotel", "guest_house": "guest_house", "hostel": "hostel", "museum": "museum", "camp_site": "camping", "caravan_site": "camping", "viewpoint": "viewpoint", "picnic_site": "picnic"}
+IMP = {"train": 25, "hamlet": 15, "museum": 20, "castle": 22, "hotel": 12, "camping": 12, "attraction": 18, "church": 14, "lift": 16, "waterfall": 14, "park": 14, "viewpoint": 12, "cave": 12, "ruins": 12,
+       "shop": 8, "shelter": 8, "picnic": 6, "info": 8, "water": 5, "ferry": 14, "bus": 5, "tram": 5, "parking": 5, "bike_shop": 6, "toilets": 3, "charging": 3}
 SIGHT = ("castle", "museum", "attraction", "church", "hotel")
 # a sight by itself, and what is one only when Wikidata or Wikipedia knows it
 ATTRACTION = {"tourism": ("attraction", "zoo", "theme_park", "aquarium", "gallery")}
-KNOWN = {"historic": ("monument", "fort", "ruins", "archaeological_site", "city_gate", "aqueduct", "tower", "palace", "manor"),
-         "amenity": ("theatre",), "leisure": ("stadium", "park", "nature_reserve"), "man_made": ("tower", "lighthouse", "bridge", "observatory"),
-         "aeroway": ("aerodrome",), "boundary": ("national_park", "protected_area"), "waterway": ("waterfall",)}
+KNOWN = {"historic": ("monument", "fort", "archaeological_site", "city_gate", "aqueduct", "tower", "palace", "manor"),
+         "amenity": ("theatre",), "leisure": ("stadium", "park"), "man_made": ("tower", "lighthouse", "bridge", "observatory"),
+         "aeroway": ("aerodrome",)}
 CHURCH = {"amenity": ("place_of_worship", "monastery"), "historic": ("church", "monastery"), "building": ("cathedral", "church", "basilica")}
 # places to go drawn as several outlines (relations): the ways of the kinds above
 OUTLINES = [("railway", "station"), ("historic", "castle"), *(("tourism", v) for v in TOURISM), *(("amenity", v) for v in AMENITY), *(("shop", v) for v in SHOP),
-            *((k, v) for d in (ATTRACTION, KNOWN, CHURCH) for k, vs in d.items() for v in vs)]
+            *((k, v) for d in (ATTRACTION, KNOWN, CHURCH, GOAL) for k, vs in d.items() for v in vs), ("amenity", "shelter"), ("tourism", "information")]
+SAME_PLACE = 250  # 1e-5 degrees, about 250 m: the two sides of a bus stop, a station as point and outline, a lift's line and its station
+ONCE = {*FAR, "bus", "tram", "parking"}
 SAME_STREET = 0.02  # degrees: houses without their street in the same town join the street of that name this close
 
 
@@ -63,15 +74,23 @@ def known(t):
 def kind_of(t):
     if t.get("railway") in ("station", "halt") and t.get("station") != "funicular" and t.get("usage") != "tourism":
         return "train"
+    if t.get("aerialway") in LIFT or t.get("railway") == "station" and t.get("station") == "funicular":
+        return "lift"
     if t.get("historic") == "castle":
         return "castle"
-    kind = TOURISM.get(t.get("tourism")) or AMENITY.get(t.get("amenity")) or SHOP.get(t.get("shop"))
+    is_in = lambda d: any(t.get(k) in v for k, v in d.items())
+    kind = TOURISM.get(t.get("tourism")) or AMENITY.get(t.get("amenity")) or SHOP.get(t.get("shop")) or next((d[t.get(k)] for k, d in GOAL.items() if t.get(k) in d), None)
     if kind:
         return kind
-    is_in = lambda d: any(t.get(k) in v for k, v in d.items())
     if known(t) and is_in(CHURCH):
         return "church"
-    return "attraction" if is_in(ATTRACTION) or known(t) and is_in(KNOWN) else None
+    if t.get("amenity") == "shelter" and t.get("shelter_type") != "public_transport":
+        return "shelter"
+    if t.get("tourism") == "information" and t.get("information") in ("office", "visitor_centre"):
+        return "info"
+    if is_in(ATTRACTION) or known(t) and is_in(KNOWN):
+        return "attraction"
+    return "church" if t.get("amenity") == "place_of_worship" else None
 
 
 def street_of(t):
@@ -140,10 +159,20 @@ def read(pbf):
     road, house, poi, place, bounds, towns, sights = [array("i") for _ in range(3)], [array("i") for _ in range(7)], [], [], [], [], []
     ranges = Ranges(pbf)
     make = osmium.geom.WKBFactory()
+    there = defaultdict(list)
+
+    def beside(kind, name, x, y):
+        """Something of this kind and name stands close by already; if not, now this does."""
+        key, here = (kind, normalize(name)), (x // SAME_PLACE, y // SAME_PLACE)
+        if any(abs(a - x) < SAME_PLACE and abs(b - y) < SAME_PLACE for i in (-1, 0, 1) for k in (-1, 0, 1) for a, b in there.get((*key, here[0] + i, here[1] + k), ())):
+            return True
+        there[(*key, *here)].append((x, y))
+        return False
+
     fp = (osmium.FileProcessor(pbf).with_locations()
           .with_areas(TagFilter(("boundary", "administrative"), *OUTLINES))
           .with_filter(KeyFilter("addr:housenumber", "highway", "amenity", "tourism", "railway", "historic", "place", "boundary", "building",
-                                 "leisure", "man_made", "aeroway", "waterway", "shop")))
+                                 "leisure", "man_made", "aeroway", "waterway", "shop", "aerialway", "natural")))
     for o in fp:
         t = o.tags
         if o.is_area():
@@ -175,6 +204,8 @@ def read(pbf):
             n = len(o.nodes)
             try:  # the middle of a road; of a building the middle between two corners across
                 a, b = o.nodes[n // 2].location, o.nodes[0 if n > 3 and o.nodes[0].ref == o.nodes[-1].ref else n // 2].location
+                if t.get("aerialway") in LIFT:  # where one gets in: its lower end is drawn first
+                    a = b = o.nodes[0].location
                 la, lo = (a.lat + b.lat) / 2, (a.lon + b.lon) / 2
             except osmium.InvalidLocationError:  # expected: nodes beyond the edge of the extract
                 continue
@@ -189,12 +220,12 @@ def read(pbf):
             for a, v in zip(house, (text[street, ""], text[number_of(t), None], x, y, text[t.get("addr:city", ""), None], 0, 0)):
                 a.append(v)
         kind = (kind_of(t) or ("hamlet" if t.get("place") == "hamlet" and o.is_node() else None)) if "name" in t else None
-        if kind:
+        if kind and not (kind in ONCE and beside(kind, t["name"], x, y)):
             poi.append((kind, t["name"], others(t), IMP.get(kind, 10) + 5 * known(t), x, y))
-            if kind in SIGHT and known(t):
+            if kind in SIGHT and known(t) or kind in FAR:
                 sort = "r" if o.is_area() else "n" if o.is_node() else "w"
                 sights.append((kind, f"{sort}{o.orig_id() if o.is_area() else o.id}", t["name"], others(t), f"{la:.5f}", f"{lo:.5f}",
-                               str(sum(bool(re.fullmatch("name:[a-z]{2,3}", x.k)) for x in t)), str(1 + ("wikidata" in t and "wikipedia" in t))))
+                               str(sum(bool(re.fullmatch("name:[a-z]{2,3}", x.k)) for x in t)), str(("wikidata" in t) + ("wikipedia" in t))))
     for street, numbers, (x, y), (x2, y2), city in ranges.lines():
         for a, v in zip(house, (text[street, ""], text[numbers, None], x, y, text[city, None], x2, y2)):
             a.append(v)
@@ -273,7 +304,7 @@ def main(pbf, out, cc):
     small = os.path.join(out, cc + ".small.osm.pbf")
     os.makedirs(os.path.join(out, cc), exist_ok=True)
     subprocess.run(["osmium", "tags-filter", "--no-progress", "--overwrite", "-o", small, pbf, "nwr/addr:housenumber", "w/addr:interpolation", "w/highway=" + ",".join(ROAD + [r + "_link" for r in ROAD[:5]]),
-                    *(f"nwr/{k}={v}" for k, v in OUTLINES), "nw/railway=halt",
+                    *(f"nwr/{k}={v}" for k, v in OUTLINES), "nw/railway=halt", "w/aerialway=" + ",".join(LIFT),
                     "r/boundary=administrative", "n/place=" + ",".join(PLACE + DISTRICT)], check=True)
     said(f"filtered: {os.path.getsize(small) / 1e6:.0f} of {os.path.getsize(pbf) / 1e6:.0f} MB")
     text, road, house, poi, place, bounds, towns, sights = read(small)

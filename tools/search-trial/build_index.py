@@ -337,7 +337,7 @@ AIRPORT = set("flughafen airport aeroport aeroporto aeropuerto lufthavn flygplat
 
 
 # small places and heights: many, so without the pieces for a mistake in the first letters (RARELY)
-SMALL = {"saddle": 13, "hill": 13, "ridge": 12, "hamlet": 12, "neighbourhood": 10, "isolated_dwelling": 6, "farm": 6, "locality": 5}
+SMALL = {"saddle": 13, "valley": 13, "glacier": 13, "hill": 13, "ridge": 12, "hamlet": 12, "neighbourhood": 10, "isolated_dwelling": 6, "farm": 6, "locality": 5}
 
 
 ALPS = ("hut", "isolated_dwelling", "farm", "locality", "hamlet")

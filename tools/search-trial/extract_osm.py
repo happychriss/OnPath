@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Peaks, mountain huts, small places, islands and lakes of one country from its OpenStreetMap extract (needs osmium-tool).
+"""Peaks, mountain huts, valleys, glaciers, small places, islands and lakes of one country from its OpenStreetMap extract (needs osmium-tool).
 
   extract_osm.py COUNTRY.osm.pbf OUT.tsv
 
@@ -15,7 +15,7 @@ import sys
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 LATIN_NAME = re.compile("name:[a-z]{2}([-_]Latn|_rm|_pinyin|[-_]Latn-pinyin)")  # the local name in Latin letters
 KINDS = {"tourism": {"alpine_hut": "hut", "wilderness_hut": "hut"},
-         "natural": {"peak": "peak", "volcano": "peak", "hill": "hill", "ridge": "ridge", "arete": "ridge", "saddle": "saddle", "water": "lake"},
+         "natural": {"peak": "peak", "volcano": "peak", "hill": "hill", "ridge": "ridge", "arete": "ridge", "saddle": "saddle", "valley": "valley", "gorge": "valley", "glacier": "glacier", "water": "lake"},
          "mountain_pass": {"yes": "saddle"},
          "place": {**{k: k for k in ("hamlet", "isolated_dwelling", "farm", "locality", "neighbourhood")}, "island": "island", "islet": "island", "archipelago": "island"}}
 # Alps, huts and bivouacs that are only a building, a meadow or a shelter on the map, by a word of their name. With one of
