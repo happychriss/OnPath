@@ -993,7 +993,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
     // the map shows the arrow on the route – not while the card says "Roundabout" (it would say left / right there)
     val shownTurn = next?.first?.takeIf { turnHint(next.first.kind to next.second, roundabout)?.roundabout == null }
     LaunchedEffect(line, shownTurn) { vm.navTurn = shownTurn?.let { t -> line?.let { com.onpath.app.map.TurnArrow.of(it, t) } } }
-    LaunchedEffect(next) { next?.let { vm.map.questionTurn(it.second) } }; DisposableEffect(Unit) { onDispose { vm.navTurn = null } }
+    QuestionTurnWatch(vm.map, nav, turns, total, remaining?.distanceM, remaining?.offM); DisposableEffect(Unit) { onDispose { vm.navTurn = null } }
     // provisional: the service knows no position yet – its time state ("no GPS") does not apply, the plain model counts
     val tt = rec?.time?.takeIf { prov == null }
     // the service's calm, learned value while it knows the line; else the plain model from here
