@@ -9,7 +9,6 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (donald 2026-12-26, fix/lost-map-frame): parity reason (1) app only – MapLibre Native with OpenGL drops a frame (issue 5114); the planner draws with MapLibre GL JS.
 - → [hp] (captain 2026-12-26): 32 parity notes to read (nothing to do unless one surprises) → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
 - → [donald] (cloud 2026-12-25, own map area first, Chriss): on return – Pixel 7, fresh install, 2.6 Mbit/s, Innsbruck: `tools/dev/measure_map_load.sh` before (217aa1aa6) / after; on the JVM own area 142 → 54 s, all 162 s both.
 - → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust).… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel-2.md)
@@ -30,8 +29,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [donald] **a hook over to the path beside it is one turn** (captain 2026-12-27, core feature), branch `fix/turn-cue-spur`: core JogRule.kt + JogRuleTest; no merge before the captain's go.
-- [donald] **a lost map frame is drawn again** (captain 2026-12-26, std::bad_alloc), branch `fix/lost-map-frame` (on top of test/newcomer-on-a-real-phone): LostFrames.kt (new), MapHost, E2EBase, FirstMapDownloadE2ETest, NewcomerSteps, NewcomerE2ETest – since 2026-12-26
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **search note only with the own search** (captain 2026-12-26, after train 16): branch `fix/search-note-own-only`: SearchSession, OnlineSearch, OwnSearch, strings_search; at a large font the note's text scrolls and OK stays in sight (MessageCard scrollText, SearchScreen). Parity: app only (reason 1, the note is for the own search, which only the app has; font scale is Android) – since 2026-12-26
 - [cloud] **own search for the world** (Chriss 2026-12-26): the service tells the app what it covers (feat/search-coverage), small index pieces, regions freed one by one, only on search-test – since 2026-12-26
@@ -43,7 +40,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.
-- [donald] **region map goes on past zoom 9, one-line load button with ×** (Chriss 2026-12-26 „Schritt 1 bauen“, thread „Karte ohne Detailkarte durchgängig zeigen“), branch `feat/region-map-goes-on` on the train 5e3cee4d4: RegionView.kt (new), StyleLoader, CellCard, MapScreen, CellCards – since 2026-12-26
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
