@@ -58,6 +58,8 @@ export interface GpxHost {
   routeShown?(on: boolean): void;
   /** The track came, went or was switched on / off (main.ts: the eye's menu). */
   trackShown?(): void;
+  /** A file just imported lies under its routed plan – once per import, never for a track that comes back (main.ts opens the eye's menu). */
+  compareReady?(): void;
   /** The track under the plan was taken away with ✕ (main.ts notes it in the folder's draft). */
   trackTakenAway?(): void;
   /** The deviation list in the sheet (#gpxDevs) changed – the sheet's „how it is routed“ group shows / hides with it. */
@@ -238,6 +240,7 @@ export function setupGpxImport(h: GpxHost) {
       return;
     }
     show(track, true);
+    imported = track;
     h.loadAlong?.(pts);
     if (!(await asPlan(track, undefined, true)) && shown === track) { under = false; drawTrack(track); panel(track); } // cancelled / failed: the panel
   }
@@ -420,6 +423,8 @@ export function setupGpxImport(h: GpxHost) {
   let devsAll = false;
   /** The key this track under a plan is kept with in this browser (trackunder.ts): the saved plan's id, before a save its own. */
   let keptAs: string | null = null;
+  /** The track just imported, until its plan is routed ([GpxHost.compareReady]). */
+  let imported: Track | null = null;
   function setVisible(on: boolean) {
     hidden = !on;
     for (const id of ['gpx-track-casing', 'gpx-track', 'gpx-waypoints']) if (h.map.getLayer(id)) h.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
@@ -476,6 +481,8 @@ export function setupGpxImport(h: GpxHost) {
     const near = nearLine(route);
     devs = pts.map((p) => !near(p));
     drawTrack(shown);
+    if (imported === shown) h.compareReady?.();
+    imported = null;
     // the share like TrackToPlan's follows: along the track, every STEP metres
     let inM = 0, all = 0;
     for (let i = 1; i < pts.length; i++) { const d = metres(pts[i - 1], pts[i]); all += d; if (!devs[i] && !devs[i - 1]) inM += d; }

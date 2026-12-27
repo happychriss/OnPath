@@ -3306,6 +3306,13 @@ function eyeMenu(open = !document.getElementById('eyeMenu')) {
   m.querySelector<HTMLButtonElement>('#eyeRoute')!.onclick = () => { setRouteOn(routeOff); eyeMenu(true); };
   m.querySelector<HTMLButtonElement>('#eyeTrack')!.onclick = () => { gpxImport.setTrack(!gpxImport.trackOn()); eyeMenu(true); };
 }
+/** After a GPX import the menu opens once by itself, so it is found (Chriss 2026-12-27) – when no window or question stands over the map any more; not
+ *  once the user goes on with the plan. */
+function eyeMenuOnce(track = gpxImport.shown, points = enc(state.points)) {
+  if (!track || gpxImport.shown !== track || enc(state.points) !== points || !gpxImport.under || document.getElementById('eyeMenu')) return;
+  if (document.getElementById('waitwin') || document.body.dataset.planning === '1' || document.querySelector('dialog[open]')) { setTimeout(() => eyeMenuOnce(track, points), 300); return; }
+  eyeMenu(true);
+}
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('eyeMenu')?.remove(); });
 document.addEventListener('pointerdown', (e) => { // a press beside the menu closes it
   const m = document.getElementById('eyeMenu');
@@ -3934,6 +3941,7 @@ const gpxImport = setupGpxImport({
   map, engine, status, fitPadding,
   routeShown: (on) => setRouteOn(on),
   trackShown: () => { if (document.getElementById('eyeMenu')) eyeMenu(gpxImport.shown != null && gpxImport.under); },
+  compareReady: () => { setTimeout(() => eyeMenuOnce(), 300); }, // the sheet has risen, the tool bar stands
   trackTakenAway: () => { void rememberInAddress(); }, // a reload does not bring it back
   propsChanged: () => renderProps(),
   activity: () => ({ activity: state.activity, sac: state.sac }),
