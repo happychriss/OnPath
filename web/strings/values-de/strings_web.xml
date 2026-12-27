@@ -89,7 +89,7 @@
     </plurals>
 
     <string name="web_search_type">Gib einen Namen oder eine Adresse ein.</string>
-    <string name="web_search_online_credit">Online-Ergebnisse © OpenStreetMap</string>
+    <string name="web_search_online_credit">Ergebnisse © OpenStreetMap · Overture</string>
 
     <string name="web_gpx_importing">%1$s wird importiert…</string>
     <string name="web_gpx_unreadable">Die Datei konnte nicht importiert werden – sie ließ sich nicht öffnen oder lesen.</string>
@@ -244,7 +244,6 @@
     <string name="web_about_how_2">Suche einen Ort und füge ihn über seine Karte hinzu. Ziehe ≡ bei den Punkten, um die Reihenfolge zu ändern.</string>
     <string name="web_about_how_3">Rückgängig / Wiederholen, das Auge (halten: Route ausblenden) und Karteninhalt sind oben in der Werkzeugleiste.</string>
     <string name="web_about_how_4">Teilen: ein QR-Code, den die OnPath-App scannt – oder verbinde das Handy einmal (Handy verbinden, oben) und speichere deinen Plan in Meine Touren.</string>
-    <string name="web_credit_photon">Online-Suche: Photon von komoot (OpenStreetMap-Daten)</string>
     <string name="web_credit_maplibre">Kartendarstellung: MapLibre GL JS (BSD-Lizenz)</string>
     <string name="web_credit_font">Schrift: Roboto, © The Roboto Project Authors,</string>
     <string name="web_phone_title">Handy</string>

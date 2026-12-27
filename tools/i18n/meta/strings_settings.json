@@ -650,6 +650,12 @@
     "confidence": "bitte prüfen",
     "doubt": "OSM attribution: the OSMF accepts \"© OpenStreetMap-Mitwirkende\" in German"
   },
+  "settings_credit_osm_how": {
+    "area": "Settings · About",
+    "context": "Credit line under the OpenStreetMap one, opens DATA-LICENSE.md: how the maps and the search index are built, and the offer of the files (ODbL 4.6)",
+    "priority": 2,
+    "confidence": "sicher"
+  },
   "settings_credit_omt": {
     "area": "Settings · About",
     "context": "Credit line",

@@ -93,11 +93,11 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapCredits.kt",
-      "what": "MAP_CREDITS (About) – shared code – stays a mirror: the planner's About lists more (Photon, its MapLibre line, the font licence), so it takes the keys, not the list",
+      "what": "MAP_CREDITS (About) – shared code – stays a mirror: the planner's About lists more (its MapLibre line, the font licence), so it takes the keys, not the list",
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "ee45bfd32833f8be892b0e2dea8500326b16954a"
+      "blob": "1cc328aca7197907acab15ac19cd6903dc518aeb"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/OptionalSources.kt",
@@ -4046,7 +4046,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapCredits.kt": {
-      "blob": "ee45bfd32833f8be892b0e2dea8500326b16954a",
+      "blob": "1cc328aca7197907acab15ac19cd6903dc518aeb",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt": {

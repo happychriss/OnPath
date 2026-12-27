@@ -107,7 +107,8 @@
     <string name="settings_link_copied">Adresse kopiert</string>
     <string name="settings_link_source">Quellcode auf GitHub</string>
     <string name="settings_privacy_full">Ganze Datenschutzerklärung auf der Website</string>
-    <string name="settings_credit_osm">Kartendaten © OpenStreetMap-Mitwirkende (ODbL)</string>
+    <string name="settings_credit_osm">Karten und Suche: © OpenStreetMap-Mitwirkende, Daten unter ODbL; Orte der Suche auch von der Overture Maps Foundation.</string>
+    <string name="settings_credit_osm_how">Wie wir daraus Karten und Suchindex bauen, steht offen auf GitHub; die Dateien geben wir auf Anfrage heraus.</string>
     <string name="settings_credit_omt">Vektorkachel-Schema © OpenMapTiles</string>
     <string name="settings_credit_terrain">Gelände: Terrarium-Kacheln (Mapzen / AWS Terrain Tiles; SRTM, Copernicus und andere)</string>
     <!-- the terrain tiles' required attribution (tools/build_terrain.py: AWS Terrain Tiles, tilezen/joerd docs/attribution.md) – kept in the sources' words; app About and planner credits share it -->
@@ -164,7 +165,7 @@
     <string name="settings_privacy_act_maps">Karten und Routen nutzen</string>
     <string name="settings_privacy_act_maps_sum">Karten und Routendaten kommen automatisch von unserem Server. Er erfährt dabei, für welche Gegend du sie brauchst, nie deinen genauen Standort.</string>
     <string name="settings_privacy_act_search">Orte suchen</string>
-    <string name="settings_privacy_act_search_sum">Beim Tippen gehen dein Suchtext und dein ungefährer Standort, auf etwa 3 km gerundet, an den Suchdienst von komoot. Antwortet er nicht, geht beides beim Abschicken an OpenStreetMap.</string>
+    <string name="settings_privacy_act_search_sum">Beim Tippen gehen dein Suchtext und dein ungefährer Standort, auf etwa 3 × 3 km gerundet, an unseren Server. Er speichert beides nicht.</string>
     <string name="settings_privacy_act_sync">Mit dem Browser verbinden</string>
     <string name="settings_privacy_act_sync_sum">Geplante Touren, importierte Tracks und gemerkte Orte gehen verschlüsselt über unseren Server, aufgezeichnete Touren nie. Nur dein Handy und dein Browser können sie lesen. Trennst du die Verbindung, werden sie dort gelöscht. Die Kamera scannt nur den QR-Code.</string>
     <string name="settings_privacy_act_live">Standort teilen</string>

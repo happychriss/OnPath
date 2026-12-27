@@ -108,7 +108,8 @@
     <string name="settings_link_copied">Address copied</string>
     <string name="settings_link_source">Source code on GitHub</string>
     <string name="settings_privacy_full">Full privacy notice on the website</string>
-    <string name="settings_credit_osm">Map data © OpenStreetMap contributors (ODbL)</string>
+    <string name="settings_credit_osm">Maps and search: © OpenStreetMap contributors, data under the ODbL; places in the search also from the Overture Maps Foundation.</string>
+    <string name="settings_credit_osm_how">How we build the maps and the search index from it is open on GitHub; we provide the files on request.</string>
     <string name="settings_credit_omt">Vector tile schema © OpenMapTiles</string>
     <string name="settings_credit_terrain">Terrain: Terrarium tiles (Mapzen / AWS Terrain Tiles; SRTM, Copernicus and others)</string>
     <!-- the terrain tiles' required attribution (tools/build_terrain.py: AWS Terrain Tiles, tilezen/joerd docs/attribution.md) – kept in the sources' words; app About and planner credits share it -->
@@ -165,7 +166,7 @@
     <string name="settings_privacy_act_maps">Using maps and routes</string>
     <string name="settings_privacy_act_maps_sum">Maps and route data come from our server automatically. It learns which area you need them for, never your exact location.</string>
     <string name="settings_privacy_act_search">Searching for places</string>
-    <string name="settings_privacy_act_search_sum">As you type, your search text and your approximate location, rounded to about 3 km, go to komoot's search service. If it does not answer, both go to OpenStreetMap when you submit the search.</string>
+    <string name="settings_privacy_act_search_sum">As you type, your search text and your approximate location, rounded to an area of about 3 × 3 km, go to our server. It stores neither.</string>
     <string name="settings_privacy_act_sync">Connecting with your browser</string>
     <string name="settings_privacy_act_sync_sum">Planned tours, imported tracks and kept places go through our server encrypted, recorded tours never do. Only your phone and your browser can read them. When you disconnect, they are deleted there. The camera only scans the QR code.</string>
     <string name="settings_privacy_act_live">Sharing your location</string>
