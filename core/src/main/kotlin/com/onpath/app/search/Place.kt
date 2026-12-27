@@ -127,7 +127,7 @@ object SearchKinds {
         "village" to Res.string.search_place_village, "hamlet" to Res.string.search_place_hamlet,
         "suburb" to Res.string.search_place_suburb, "neighbourhood" to Res.string.search_place_neighbourhood,
         "quarter" to Res.string.search_place_quarter, "isolated_dwelling" to Res.string.search_place_isolated_dwelling,
-        "locality" to Res.string.search_place_locality,
+        "locality" to Res.string.search_place_locality, "island" to Res.string.search_place_island,
     )
 
     /**
@@ -194,7 +194,7 @@ object SearchKinds {
     fun boost(kind: String, sub: String?): Double = when (kind) {
         "hut", "peak" -> 12.0
         "bivouac", "viewpoint", "train", "lift", "ferry" -> 8.0
-        "place" -> when (sub) { "city", "town" -> 14.0; "village", "municipality" -> 10.0; "suburb" -> 6.0; "hamlet" -> 4.0; else -> 2.0 }
+        "place" -> when (sub) { "city", "town" -> 14.0; "village", "municipality", "island" -> 10.0; "suburb" -> 6.0; "hamlet" -> 4.0; else -> 2.0 }
         "saddle", "waterfall", "castle" -> 6.0
         "trail", "shelter", "camping", "spring", "ruins", "museum", "hostel" -> 4.0
         "guest_house" -> 3.0
