@@ -17,7 +17,7 @@ on:
         description: "quality: numbers of earlier runs whose names are used again (nothing is downloaded anew; several, separated by spaces, for Europe and the world) · time: the run with the questions · deploy: the quality run whose index is used"
         required: false
       countries:
-        description: "quality: only these countries, to try a change (LI:europe/liechtenstein/liechtenstein …, paths as on download.geofabrik.de; world = every part of extracts.txt outside Europe, only the names)"
+        description: "quality: only these countries, to try a change (LI:europe/liechtenstein/liechtenstein …, paths as on download.geofabrik.de; world = every part of extracts.txt outside Europe, or a list of parts as [\"japan\",\"brazil\"]: only the names)"
         required: false
       before:
         description: "quality: the quality run of an earlier index, asked the same questions with main's search, for comparison"
@@ -154,7 +154,7 @@ jobs:
       fail-fast: false
       max-parallel: 3 # gentle to the download server, and leaves runners for everyone else
       matrix:
-        part: ${{ fromJSON(inputs.countries == 'world' && '["us-west","us-south","us-midwest","us-northeast","canada-west","canada-east","canada-north","central-america","caribbean","brazil","south-america","africa-north","africa-west","africa-south","middle-east","india","south-asia","china","japan","korea-philippines","indonesia","oceania","russia-west","russia-east","europe-rest"]' || inputs.countries && '["try"]' || '["germany","france","italy","iberia","islands","poland","middle","alps","north","balkans","east"]') }}
+        part: ${{ fromJSON(inputs.countries == 'world' && '["us-west","us-south","us-midwest","us-northeast","canada-west","canada-east","canada-north","central-america","caribbean","brazil","south-america","africa-north","africa-west","africa-south","middle-east","india","south-asia","china","japan","korea-philippines","indonesia","oceania","russia-west","russia-east","europe-rest"]' || startsWith(inputs.countries, '[') && inputs.countries || inputs.countries && '["try"]' || '["germany","france","italy","iberia","islands","poland","middle","alps","north","balkans","east"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Names from the OpenStreetMap extracts
@@ -194,7 +194,7 @@ jobs:
           compression-level: 0
 
   questions:
-    if: (inputs.action == 'quality' || inputs.action == 'questions') && inputs.countries != 'world'
+    if: (inputs.action == 'quality' || inputs.action == 'questions') && inputs.countries != 'world' && !startsWith(inputs.countries, '[')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -225,7 +225,7 @@ jobs:
 
   quality:
     needs: [names, questions]
-    if: ${{ !cancelled() && inputs.action == 'quality' && inputs.countries != 'world' && needs.questions.result == 'success' && (inputs.reuse != '' || needs.names.result == 'success') }}
+    if: ${{ !cancelled() && inputs.action == 'quality' && inputs.countries != 'world' && !startsWith(inputs.countries, '[') && needs.questions.result == 'success' && (inputs.reuse != '' || needs.names.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:

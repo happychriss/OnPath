@@ -37,7 +37,9 @@ def named_lakes(pbf, out):
     count = lambda what: int(subprocess.run(["osmium", "fileinfo", "-e", "-g", f"data.count.{what}", out + ".2.osm.pbf"], check=True, capture_output=True, text=True).stdout)
     some = count("ways") + count("relations") > 0  # osmium does not take an empty list of ids
     if some:
-        osmium("getid", "-r", "-I", out + ".2.osm.pbf", pbf, "-o", out)
+        done = subprocess.run(["osmium", "getid", "-r", "-I", out + ".2.osm.pbf", pbf, "-o", out, "--overwrite"])
+        if done.returncode not in (0, 1):  # 1: some shores lie outside the extract
+            done.check_returncode()
     return some
 
 
