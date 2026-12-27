@@ -364,7 +364,7 @@ object SearchRanking {
     const val FAR_TOWN = 0.3
 
     /** The kinds whose name equal to the query leads over every other hit ([textMatch]): places to go to, not shops. */
-    val EXACT_NAME_LEADS = setOf("place", "peak", "saddle", "spring", "waterfall", "hut", "castle", "lift", "attraction")
+    val EXACT_NAME_LEADS = setOf("place", "peak", "saddle", "spring", "waterfall", "hut", "castle", "lift", "ferry", "via_ferrata", "attraction")
 
     /**
      * [SearchKinds.boost] for a text: half where only a word for one sort of a kind is typed – a near „Alm“ that is an inn before huts far off;
@@ -377,7 +377,7 @@ object SearchRanking {
     }
 
     /** Stops, car parks, streets and houses often have the name of the goal near by („Vintgar“, a gorge). */
-    private val CALLED_AFTER = setOf("bus", "parking", "toilets", "street", "address", "guest_house", "hotel")
+    private val CALLED_AFTER = setOf("bus", "tram", "parking", "toilets", "street", "address", "guest_house", "hotel")
     private const val AFTER = 8.0
 
     /** Distance penalty in score points: 0 next to you, ~18 at 5 km, ~30 at 20 km. */

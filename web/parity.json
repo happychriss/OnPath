@@ -407,7 +407,7 @@
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "9faed231926ac9a60902fd0d7473663e67baa8eb"
+      "blob": "d730205040bd53d1fc65edd2edb52d431cac6d16"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -632,7 +632,7 @@
       "web": [
         "web/app/src/rubberband.ts"
       ],
-      "blob": "d83bbca6c5ae17b845e14adca4cd36b537211b5a"
+      "blob": "6122448141b3ec3689f643b9f554bb768b1e8837"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/PoiSpread.kt",
@@ -642,7 +642,16 @@
         "web/app/src/cells.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "1d856acd1c59cbb93de86c4be6485cafdb8fd448"
+      "blob": "24286099e89e66e797010af3d3b44e5d15dc8c12"
+    },
+    {
+      "app": "core/src/main/kotlin/com/onpath/app/map/NameLines.kt",
+      "what": "path names stand above their path with even letters (Chriss 2026-12-27): lifted, liftDp; NameLineLayer (read from the loaded tiles when the map rests, the \"-up\" layers of tools/style_trail_names.py) = keepNameLines",
+      "web": [
+        "web/app/src/namelines.ts",
+        "web/app/src/main.ts"
+      ],
+      "blob": "179eee345cdaa9f9828b37f9b079543066b768bc"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt",
@@ -4362,7 +4371,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PointDrag.kt": {
-      "blob": "d83bbca6c5ae17b845e14adca4cd36b537211b5a",
+      "blob": "6122448141b3ec3689f643b9f554bb768b1e8837",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/SuggestAbout.kt": {
@@ -4655,7 +4664,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PoiSpread.kt": {
-      "blob": "1d856acd1c59cbb93de86c4be6485cafdb8fd448",
+      "blob": "24286099e89e66e797010af3d3b44e5d15dc8c12",
       "perf": [
         "* Per map zoom [MIN_ZOOM]..[MAX_ZOOM] (from 17 the places are far enough apart on the screen): signs whose boxes touch",
         "* form a group; a group of at most [MAX_GROUP] signs with at most [MAX_AROUND] others near it is pushed apart along the",
@@ -4676,6 +4685,10 @@
     },
     "core/src/main/kotlin/com/onpath/app/search/QueryMeaning.kt": {
       "blob": "b83f649e73b6381a94109a9825076a16dac650f9",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/map/NameLines.kt": {
+      "blob": "179eee345cdaa9f9828b37f9b079543066b768bc",
       "perf": []
     }
   },

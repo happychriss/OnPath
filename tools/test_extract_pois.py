@@ -24,6 +24,67 @@ def feat(lon, lat, **tags):
             "properties": ep.props("n", 1, "restaurant", tags)}
 
 
+class Names(unittest.TestCase):
+    def test_other_names(self):
+        both = ep.props("n", 1, "lift", {"name": "Sessellift Vellau - Seggiovia Velloi", "name:de": "Sessellift Vellau", "name:it": "Seggiovia Velloi"})
+        self.assertEqual(("Sessellift Vellau", "Seggiovia Velloi"), (both["name"], both["alt"]))
+        self.assertNotIn("alt", ep.props("n", 1, "hut", {"name": "Meraner Hütte", "name:de": "Meraner Hütte", "alt_name": "Meraner Hutte"}))
+
+    def test_lifts_get_their_line(self):
+        self.assertEqual("lift", ep.classify({"railway": "station", "station": "funicular"}))
+        lift = lambda lat, **t: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.1, lat]}, "properties": ep.props("n", 1, "lift", t)}
+        fs = [lift(46.70), lift(46.71, name="Bergstation"), lift(46.75)]
+        self.assertEqual("Vellaubahn", ep.lift_line({"aerialway": "chair_lift", "name": "Vellaubahn"}))
+        self.assertIsNone(ep.lift_line({"aerialway": "drag_lift", "name": "Übungslift"}))
+        self.assertEqual(1, ep.name_lifts(fs, [("Vellaubahn", [(11.1, 46.70), (11.1, 46.7101)])]))
+        self.assertEqual(["Vellaubahn", "Bergstation", None], [f["properties"].get("name") for f in fs])
+        self.assertEqual([None, "Vellaubahn", None], [f["properties"].get("alt") for f in fs])
+
+
+    def test_observation_towers(self):
+        self.assertEqual("viewpoint", ep.classify({"man_made": "tower", "tower:type": "observation", "name": "Turm"}))
+        self.assertIsNone(ep.classify({"man_made": "tower", "tower:type": "communication"}))
+        self.assertIsNone(ep.classify({"man_made": "tower", "tower:type": "observation", "access": "private"}))
+
+    def test_subway_stations_and_wells(self):
+        self.assertEqual("train", ep.classify({"railway": "station", "station": "subway"}))
+        self.assertEqual(1, ep.props("n", 1, "train", {"station": "subway"})["detail"])
+        self.assertNotIn("detail", ep.props("n", 1, "train", {"railway": "station"}))
+        self.assertEqual("water", ep.classify({"man_made": "water_well", "drinking_water": "yes"}))
+        self.assertIsNone(ep.classify({"man_made": "water_well"}))
+
+    def test_ferries(self):
+        self.assertEqual("ferry", ep.classify({"public_transport": "platform", "ferry": "yes", "man_made": "pier"}))
+        self.assertIsNone(ep.classify({"highway": "footway", "ferry": "yes"}))
+        self.assertEqual("ferry", ep.classify({"amenity": "ferry_terminal", "name": "Konstanz"}))
+        self.assertIsNone(ep.classify({"amenity": "ferry_terminal", "foot": "no"}))  # freight
+        f = lambda oid, lat, **t: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [9.18, lat]}, "properties": ep.props("n", oid, "ferry", t)}
+        fs = [f(1, 47.660, name="Hafen"), f(2, 47.6605, name="Hafen", website="x"), f(3, 47.67, name="Hafen"), f(4, 47.660), f(5, 47.68), f(6, 47.6601, name="Terminal Hafen"),
+              f(7, 47.6601, name="Seestraße")]
+        self.assertEqual({"n2", "n3", "n5", "n7"}, {x["properties"]["id"] for x in ep.one_each(fs)})
+
+    def test_tram_via_ferrata_rescue_and_pastures(self):
+        self.assertEqual("tram", ep.classify({"railway": "tram_stop", "name": "Markt"}))
+        self.assertEqual("via_ferrata", ep.classify({"highway": "via_ferrata"}))
+        self.assertIsNone(ep.classify({"highway": "via_ferrata", "access": "no"}))
+        self.assertEqual("rescue", ep.classify({"emergency": "phone"}))
+        self.assertIsNone(ep.classify({"emergency": "phone", "level": "-2"}))
+        point = {"highway": "emergency_access_point", "ref": "WM-123"}
+        self.assertEqual("rescue", ep.classify(point))
+        self.assertEqual("WM-123", ep.props("n", 1, "rescue", point)["name"])
+        self.assertEqual("Forsthaus (WM-123)", ep.props("n", 1, "rescue", {**point, "name": "Forsthaus"})["name"])
+        self.assertEqual("place", ep.classify({"place": "locality", "name": "Obere Stiegalm"}))
+        self.assertEqual("place", ep.classify({"place": "locality", "name": "Malga Fane"}))
+        self.assertIsNone(ep.classify({"place": "locality", "name": "Kreuzacker"}))
+        self.assertEqual("hut", ep.classify({"place": "locality", "name": "Stiegalm", "tourism": "alpine_hut"}))
+
+    def test_motorway_phones_go(self):
+        f = lambda lat: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.0, lat]}, "properties": ep.props("n", 1, "rescue", {})}
+        fs = [f(47.0001), f(47.01)]
+        self.assertEqual(fs[1:], ep.off_motorway(fs, [[(10.9, 47.0), (11.1, 47.0)]]))
+        self.assertEqual(fs, ep.off_motorway(fs, []))
+
+
 class Priority(unittest.TestCase):
     def test_range(self):
         bare = ep.priority(ep.importance({}), 11.16, 46.67)

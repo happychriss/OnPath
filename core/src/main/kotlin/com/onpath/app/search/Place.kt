@@ -164,15 +164,15 @@ object SearchKinds {
     enum class Category(private val res: StringResource, val kinds: Set<String>) {
         /** Towns, villages, streets and addresses (the offline address hits come along). */
         PLACES(Res.string.search_cat_places, setOf("place", "street", "address")),
-        /** Worth a look: peaks, passes, viewpoints, castles, ruins, churches, chapels, caves, museums, waterfalls. */
+        /** Worth a look: peaks, passes, viewpoints, castles, ruins, churches, chapels, caves, museums, waterfalls, via ferratas. */
         SIGHTS(Res.string.search_cat_sights,
-            setOf("peak", "saddle", "viewpoint", "castle", "ruins", "church", "chapel", "cave", "museum", "waterfall")),
+            setOf("peak", "saddle", "viewpoint", "castle", "ruins", "church", "chapel", "cave", "museum", "waterfall", "via_ferrata")),
         /** Restaurants, inns, cafés, beer gardens (OSM biergarten → bar), snack bars, huts / Almen. */
         FOOD(Res.string.search_cat_food, setOf("restaurant", "cafe", "bar", "fast_food", "hut")),
         /** Drinking water, fountains, springs. */
         WATER(Res.string.search_cat_water, setOf("water", "spring")),
-        /** Train stations, bus stops, cable cars / lifts, ferry landings. */
-        TRANSIT(Res.string.search_cat_transit, setOf("train", "bus", "lift", "ferry")),
+        /** Train stations, bus and tram stops, cable cars / lifts, ferry landings. */
+        TRANSIT(Res.string.search_cat_transit, setOf("train", "bus", "tram", "lift", "ferry")),
         /** Car parks (hiking car parks included). */
         PARKING(Res.string.search_cat_parking, setOf("parking")),
         /**
@@ -196,12 +196,12 @@ object SearchKinds {
         "bivouac", "viewpoint", "train", "lift", "ferry" -> 8.0
         "place" -> when (sub) { "city", "town" -> 14.0; "village", "municipality", "island" -> 10.0; "suburb" -> 6.0; "hamlet" -> 4.0; else -> 2.0 }
         "saddle", "waterfall", "castle" -> 6.0
-        "trail", "shelter", "camping", "spring", "ruins", "museum", "hostel" -> 4.0
+        "trail", "shelter", "camping", "spring", "ruins", "museum", "hostel", "via_ferrata" -> 4.0
         "guest_house" -> 3.0
         "hotel" -> 2.0
         "restaurant", "cafe", "water" -> 3.0
-        "bus", "church", "chapel" -> 2.0
-        "parking", "toilets" -> 0.0
+        "bus", "tram", "church", "chapel" -> 2.0
+        "parking", "toilets", "rescue" -> 0.0
         else -> 1.0
     }
 }

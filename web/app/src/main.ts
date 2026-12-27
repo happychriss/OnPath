@@ -61,6 +61,7 @@ import { keepShape, lineOnly } from './routeshape';
 import { RouteReveal } from './routereveal';
 import { poiFeatureAt } from './poipin';
 import { onScreen } from './poispread';
+import { keepNameLines } from './namelines';
 import { installSuggestSwitch, setupSuggest, SUGGEST_LAYERS, suggestOn, type SuggestUi } from './suggest';
 import { MultiDay, endPill, type DayPlan } from './multiday';
 import { tourText, type Tour } from './tourtext';
@@ -446,6 +447,7 @@ new FlyOver(map, terrain3d, routeProfile, $('terrain3d')); // 3D: fly along the 
 (window as unknown as { __profile: RouteProfile }).__profile = routeProfile;
 // in 3D a point's pin stands on the ground: placed again once the heights under it are loaded (before that it sat at 0 m)
 map.on('idle', () => { if (terrain3d.on) markers.forEach((m) => m.setLngLat(m.getLngLat())); });
+keepNameLines(map); // the path names above their paths, with even letters
 if (useCells) followCover(map, cells.found); // the overview hides where the cells' detailed map is
 if (useCells) cells.attach(map); // a failed cell file is tried again by reloading its source (cells.ts)
 /** The app's Diagnostics line (routing/RoutingFingerprint + the loaded rd5 dates), refreshed after each plan. */

@@ -93,7 +93,7 @@ class QueryMeaning(val tokens: List<String>) {
                 when {
                     kind in w.main || kind in w.named && (says || w.cuisine and cuisine != 0) -> {
                         s = if (kind in w.main) 1.0 else SAYS_KIND; right = true; if (!w.landscape) sort = true
-                        if (!says && w.cuisine and cuisine == 0) plain = maxOf(plain, w.narrow)
+                        if (!says && w.cuisine and cuisine == 0 && (w.standIns.isEmpty() || kind in w.standIns)) plain = maxOf(plain, w.narrow)
                     }
                     // only a kind: a name never finds it by a mistake or a piece inside a word („Fähre“ is no „Fahrradladen“,
                     // „Burg“ no „RothenburgMuseum“)
@@ -216,19 +216,20 @@ class QueryMeaning(val tokens: List<String>) {
 }
 
 /** A word that names a kind. [main]: what it means; [named]: these too when their name says it. [narrow]: what a place of
- *  [main] loses whose name does not say the word: it may be another sort. [cuisine]: what is served says it as well. */
-class KindWord(val main: Set<String>, val named: Set<String>, val narrow: Double, val landscape: Boolean, val cuisine: Int) { val all get() = main + named }
+ *  [main] loses whose name does not say the word: it may be another sort; with [standIns] only these lose it – they answer
+ *  where the installed map does not know the kind yet („Tram“ on a map built before the tram stops). [cuisine]: what is served says it as well. */
+class KindWord(val main: Set<String>, val named: Set<String>, val narrow: Double, val landscape: Boolean, val cuisine: Int, val standIns: Set<String> = emptySet()) { val all get() = main + named }
 
 /** The words for kinds in German, English, Italian and French ([SearchText.normalize]d). */
 object KindWords {
     private val words = HashMap<String, KindWord>()
 
-    private fun add(main: String, text: String, named: String = "", narrow: Double = 0.0, landscape: Boolean = false, cuisine: Int = 0) {
+    private fun add(main: String, text: String, named: String = "", narrow: Double = 0.0, landscape: Boolean = false, cuisine: Int = 0, standIns: String = "") {
         fun set(s: String) = s.split(' ').filter { it.isNotEmpty() }.toSet()
         for (w in text.split(',')) {
             val k = SearchText.normalize(w)
             val o = words[k]
-            words[k] = KindWord(o?.main.orEmpty() + set(main), o?.named.orEmpty() + set(named), narrow, landscape, cuisine)
+            words[k] = KindWord(o?.main.orEmpty() + set(main), o?.named.orEmpty() + set(named), narrow, landscape, cuisine, set(standIns))
         }
     }
 
@@ -237,9 +238,10 @@ object KindWords {
             "u-bahn, u bahn, ubahn, metro, subway")
         add("train", "bahn", named = "lift") // „Sunnegga Bahn“ is the lift there
         add("train", "hauptbahnhof, hbf", narrow = 0.3) // the station called so first (search service 3ff467b97)
-        add("train bus", "tram, straßenbahn, tramway, postaja")
+        add("tram train bus", "tram, trams, straßenbahn, straßenbahnhaltestelle, tramway, tram stop, tramhaltestelle", narrow = 0.2, standIns = "train bus")
+        add("train bus", "postaja")
         add("train", "železniška postaja")
-        add("bus train", "öffis, öpnv, nahverkehr, public transport")
+        add("bus tram train", "öffis, öpnv, nahverkehr, public transport")
         add("bus", "avtobusna postaja")
         add("lift", "seilbahn, seilbahnen, bergbahn, bergbahnen, gondel, gondelbahn, kabinenbahn, luftseilbahn, umlaufbahn, lift, lifte, skilift, " +
             "funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine, žičnica")
@@ -251,7 +253,9 @@ object KindWords {
         add("hut", "alm, almen, alpe, alp, malga, malghe, baita, jausenstation, almhütte", named = "restaurant guest_house cafe bar bivouac shelter", narrow = 0.15)
         add("bivouac", "biwak, biwakschachtel, bivacco, bivacchi, bivouac, wilderness hut", named = "hut shelter")
         add("shelter", "unterstand, unterstände, shelter, wetterschutz, riparo, abri", named = "bivouac")
-        add("viewpoint", "aussicht, aussichtspunkt, aussichtspunkte, viewpoint, view point, view, lookout, belvedere, panorama, punto panoramico, point de vue", named = "peak restaurant")
+        add("via_ferrata", "klettersteig, klettersteige, via ferrata, vie ferrate, ferrata, eisenweg")
+        add("rescue", "rettungspunkt, rettungspunkte, notrufsäule, notrufsäulen, notruf, rescue point, emergency phone, sos")
+        add("viewpoint", "aussicht, aussichtsturm, observation tower, aussichtspunkt, aussichtspunkte, viewpoint, view point, view, lookout, belvedere, panorama, punto panoramico, point de vue", named = "peak restaurant")
         add("water", "wasser, trinkwasser, trinkbrunnen, brunnen, wasserstelle, water, drinking water, water fountain, fountain, acqua, acqua potabile, fontana, fontanella, eau, eau potable, fontaine", named = "spring")
         add("spring", "quelle, quellen, spring, sorgente, fonte, source", named = "water")
         add("waterfall", "wasserfall, wasserfälle, waterfall, waterfalls, cascata, cascate, cascade", named = "viewpoint")

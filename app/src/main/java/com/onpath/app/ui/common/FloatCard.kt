@@ -9,8 +9,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +45,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +57,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
@@ -254,8 +256,10 @@ private fun ButtonView(b: FloatButton, guarded: Boolean) {
     val source = remember { MutableInteractionSource() }
     val stands = LocalFloat.current
     val pressed = remember { longArrayOf(0L) }
-    if (guarded) LaunchedEffect(source) {
-        source.interactions.collect { if (it is PressInteraction.Press) pressed[0] = android.os.SystemClock.uptimeMillis() }
+    // when the finger went down, by the touch itself: a busy phone hands on the taps of the last second all at once and late, and by
+    // the clock of then they came after the guard – „Los geht’s“ tapped three times started the tour (GitHub 2026-12-28)
+    val down = if (!guarded) Modifier else Modifier.pointerInput(Unit) {
+        awaitEachGesture { pressed[0] = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).uptimeMillis }
     }
     Button(onClick = {
         // from the press, not the release; TalkBack clicks without one
@@ -263,7 +267,7 @@ private fun ButtonView(b: FloatButton, guarded: Boolean) {
         pressed[0] = 0L
         if (guarded && stands != null && !EndSheetGuard.accepts(stands.stillSinceMs, at)) Problems.trace("ui", "Card: ${b.label} ignored – it came up under the finger")
         else b.onClick()
-    }, enabled = !b.busy, interactionSource = source, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), modifier = Modifier.heightIn(min = 48.dp),
+    }, enabled = !b.busy, interactionSource = source, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), modifier = down.heightIn(min = 48.dp),
         colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = ink)) {
         if (b.busy && WaitMotion.othersMove()) {
             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OnPathColors.InkMuted)

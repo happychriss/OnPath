@@ -6,6 +6,8 @@
 // A file not here yet is passed through from brouter.de at once; the copy is made by the cron, because work after an answer
 // ends after 30 s on Cloudflare. A kept file is compared with brouter.de at most once a day, when someone asks for it. With
 // brouter.de silent the copy stays good. Both ways give brouter.de's ETag, so a version is the same version either way.
+// SEGMENTS_COPY = "off" (wrangler.toml): only passed through – nothing is noted or copied, and a copy already there is not
+// given out; brouter.de silent = 502.
 // To brouter.de goes only the file name, the byte range and our own User-Agent – nothing else of the caller's request.
 // Data: OpenStreetMap contributors (ODbL), made by BRouter; the app and the page name the source.
 import { ipHash } from "./maps.js";
@@ -21,6 +23,7 @@ const PER_IP_DAY = 3000;
 /** One cron run: files copied at most, no new one after RUN_MS, one file at most COPY_MS (a run may last 15 min). */
 const COPIES = 20, RUN_MS = 8 * 60_000, COPY_MS = 5 * 60_000;
 
+const copies = (env) => env.SEGMENTS_COPY !== "off";
 const plain = (text, status, headers = {}) => new Response(text, { status, headers: { "cache-control": "no-store", ...headers } });
 
 export async function handleSegments(request, env, fetchImpl = fetch, now = Date.now()) {
@@ -30,20 +33,21 @@ export async function handleSegments(request, env, fetchImpl = fetch, now = Date
     return plain("too many requests today", 429, { "retry-after": String(Math.ceil((DAY - (now % DAY)) / 1000)) });
   }
   try {
-    const kept = await current(env, tile, fetchImpl, now) && await fromStore(request, env, tile);
+    const kept = copies(env) && await current(env, tile, fetchImpl, now) && await fromStore(request, env, tile);
     if (kept) return kept;
   } catch (e) {
     console.warn(`segments: our copy of ${tile} not readable (${String(e).slice(0, 120)}) – passed through`);
   }
   try {
     const r = await passThrough(request, tile, fetchImpl);
-    if (r.ok) await want(env, tile);
+    if (r.ok && copies(env)) await want(env, tile);
     if (r.status < 500) return r;
     console.warn(`segments: brouter.de answered ${r.status} for ${tile}`);
   } catch (e) {
     console.warn(`segments: brouter.de not reachable for ${tile} (${String(e).slice(0, 120)})`);
   }
-  return await fromStore(request, env, tile) ?? plain("routing data not reachable", 502); // the last copy, if there is one
+  const last = copies(env) ? await fromStore(request, env, tile) : null; // the last copy, if there is one
+  return last ?? plain("routing data not reachable", 502);
 }
 
 /** Counts the request for this IP (daily salted hash, table map_quota) – true = over the day's limit. A broken counter never blocks. */
@@ -138,7 +142,7 @@ async function passThrough(request, tile, fetchImpl) {
 
 /** Cron (index.js scheduled): copies the wanted files one after the other. A broken copy leaves the old file and stays wanted. */
 export async function keepWanted(env, fetchImpl = fetch, clock = Date.now) {
-  if (!env.MAPS) return;
+  if (!env.MAPS || !copies(env)) return;
   const start = clock();
   const { objects } = await env.MAPS.list({ prefix: WANTED, limit: COPIES });
   for (const { key } of objects) {
