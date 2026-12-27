@@ -587,7 +587,7 @@ class MapDataFlow(
     fun closeCellCard() { if (cellJob == null) firstStartHidden = true; cellJob = null; mobileDeclined = false }
 
     /** „Abbrechen“ (owner 2026-12-25): the [first] map really stops, its routing data and after a restart too; a place's only what its window alone asked for; a plan's new map with all of the plan's maps ([PlaceLoad.stopPlan]). */
-    fun stopMap(first: Boolean) { if (first) stopFirstMap() else { safeCells("cancel") { val waited = loadModalFor + background.areas; if (placeLoad.only(loadModalFor)) placeLoad.stop() else { hereDeclined += placeLoad.stopPlan(waited, cellTriggers); background.clear() } }; closeCellCard() }; hideLoadModal() }
+    fun stopMap(first: Boolean) { if (first) stopFirstMap() else { safeCells("cancel") { hereDeclined += placeLoad.stopWaited(loadModalFor, routingModal, background, cellTriggers) }; closeCellCard() }; hideLoadModal() }
     private fun stopFirstMap() { firstMapWhy.stop(); placeLoad.here = null; if (waypoints.isEmpty()) safeRouting("cancel") { routingData.cancel() }; cancelCellLoading() }
     /** Overlay → Cancel: stop loading the areas of this job (installed ones stay; setting a point there asks again). */
     fun cancelCellLoading() {
