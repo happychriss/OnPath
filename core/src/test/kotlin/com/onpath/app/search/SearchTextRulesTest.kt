@@ -161,6 +161,20 @@ class SearchTextRulesTest {
         assertEquals(listOf("Schwarzsee"), two("Schwarzse", pl("Schwarzsee", "lift", 45.99, 7.71), way))
         assertEquals(listOf("Schwarzsee", "Schwarzsee"), two("Schwarzsee", pl("Schwarzsee", "lift", 45.99, 7.71), pl("Schwarzsee", "peak", 51.2, 8.5), way))
         assertEquals(emptyList<String?>(), two("Fähre Helgoland", pl("Helgoländer Straße", "street", 51.2, 8.5), pl("Helgolandstraße", "bus", 51.2, 8.5)))
+        // a street of the address list that has only a part of the words, far away: the same („An der Bahn“ 835 km from „Sunnegga Bahn“)
+        fun street(text: String, name: String, vararg p: Place) = SearchRanking.goalsFirst(SearchRanking.rank(p.map { OfflineIndex.Entry(it) }, SearchQuery(text, null, 46.02, 7.75),
+            listOf(AddressHit(pl(name, "street", 51.2, 8.5), 0.6, 1, part = true))), text).map { it.place.name }
+        assertEquals(listOf("Sunnegga"), street("Sunnegga Bahn", "An der Bahn", pl("Sunnegga", "lift", 46.017, 7.77)))
+        assertEquals(emptyList<String?>(), street("Fähre Helgoland", "Helgoländer Straße"))
+        assertEquals(listOf("Hauptstraße"), street("Hauptstraße Winterberk", "Hauptstraße"))
+        // „Fahrenholz“ says no „Fähre“
+        assertEquals(emptyList<String?>(), SearchRanking.goalsFirst(listOf(SearchRanking.addressHit(AddressHit(pl("Fahrenholzstraße", "street", 46.02, 7.76), 0.85, 2),
+            SearchQuery("Fähre", null, 46.02, 7.75))), "Fähre").map { it.place.name })
+        assertEquals(listOf("Alte Fähre"), two("Fähre", pl("Fahrenholzstraße", "street", 46.02, 7.76), pl("Alte Fähre", "bus", 46.02, 7.76)))
+        // the sight called as typed near by, from the online search: before the map's stop, car park and toilets of that name
+        val kugelbake = rank("Kugelbake", pl("Döse, Kugelbake", "bus", 53.89, 8.675), pl("Kugelbake", "parking", 53.89, 8.674), lat = 53.88, lon = 8.69)
+        val sight = SearchRanking.onlineHits(listOf(pl("Kugelbake", "attraction", 53.892, 8.687, online = true, exact = true)), SearchQuery("Kugelbake", null, 53.88, 8.69))
+        assertEquals("attraction", SearchRanking.goalsFirst(SearchRanking.mix(kugelbake, sight, keepShown = true), "Kugelbake").first().place.kind)
         // a name with a typing mistake is still found on the only map there is, however far
         assertEquals(listOf("Zugspitze"), two("Zugspize", pl("Zugspitze", "peak", 47.42, 10.98)))
         // only „Fähre“: the landings before the map's stops and snack bars with the word in their name, also when they come later

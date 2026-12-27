@@ -84,7 +84,7 @@ class QueryMeaning(val tokens: List<String>) {
             if (w != null && slip[i]) sure = false
             var s = m.score
             // its name says the word; „Burg“ inside a word is a town's („RothenburgMuseum“), not a castle
-            val says = m >= (if (slip[i]) Match.FAR else if (tokens[i] in INNER_NOT) Match.PREFIX else Match.INFIX)
+            val says = m >= (if (slip[i]) Match.FAR else if (tokens[i] in WHOLE) Match.EXACT else if (tokens[i] in INNER_NOT) Match.PREFIX else Match.INFIX)
             if (m != Match.EXACT) exact = false
             if (w != null) {
                 when {
@@ -94,10 +94,10 @@ class QueryMeaning(val tokens: List<String>) {
                     }
                     // only a kind: a name never finds it by a mistake or a piece inside a word („Fähre“ is no „Fahrradladen“,
                     // „Burg“ no „RothenburgMuseum“)
-                    onlyKind && m != Match.NONE && m < Match.PREFIX -> return null
+                    onlyKind && m != Match.NONE && (m < Match.PREFIX || tokens[i] in WHOLE && !says) -> return null
                     kind in w.named -> { s = maxOf(s, KIND_SCORE); if (m < Match.PREFIX) sure = false }
                     // not of the kind, and its name does not say it: a word that only looks like it says nothing („Fähre“ is no „Favre“)
-                    !says && m < Match.INFIX -> { if (onlyKind) return null; s = UNSAID_KIND; other = true }
+                    !says && (m < Match.INFIX || tokens[i] in WHOLE) -> { if (onlyKind) return null; s = UNSAID_KIND; other = true }
                 }
             } else if (s < BEGUN_KIND && kind in begun[i]) { s = BEGUN_KIND; own = true }
             if (s > 0.0 && (w == null || right)) own = true
@@ -166,6 +166,8 @@ class QueryMeaning(val tokens: List<String>) {
 
         /** Words for a kind that inside another word are part of a name, not the kind. */
         private val INNER_NOT = setOf("burg", "burgen")
+        /** Such a word also begins others that say nothing of the kind („Fahrenholzstraße“ is no „Fähre“). */
+        private val WHOLE = setOf("fahre")
         private val AND = setOf("und", "and", "e", "et")
 
         private val JOINS = ("in im am an der die das den dem von vom bei beim zu zum zur nahe near at the of to la le lo il les de du des et e di del della delle dei al alla " +
