@@ -72,6 +72,10 @@ class SearchTextRulesTest {
             "bahnohf" to "train" /* a typing mistake */, "bushaltestelle" to "bus", "sorgente" to "spring"))
             assertTrue("$word → $kind", kind in QueryMeaning(listOf(word)).kinds)
         assertTrue(QueryMeaning(listOf("ba")).kinds.isEmpty())
+        // a real word one letter from a word for a kind is no typing mistake of it (the online search's „Mountain“ as „Fountain“)
+        for ((word, kind, not) in listOf(Triple("mountain", "peak", "water"), Triple("fountain", "water", "peak"), Triple("trail", "trail", "train"), Triple("train", "train", "trail")))
+            assertTrue(word, kind in QueryMeaning(listOf(word)).kinds && not !in QueryMeaning(listOf(word)).kinds)
+        for (word in listOf("ponte", "baden", "sasso", "butte", "steil")) assertTrue(word, QueryMeaning(listOf(word)).kinds.isEmpty())
     }
 
     /** Every kind a search result can have: the POI kinds plus the search-only ones. */

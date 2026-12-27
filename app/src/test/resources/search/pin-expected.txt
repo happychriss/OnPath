@@ -2466,7 +2466,7 @@ Q 'mut spitze' null → 5
   n3389 2 87.189990 16832.114611  n3389|Mut Spitze|bar|null|46.56454442609709|11.001894314803577|null|[]|POI|Poi(id=n3389, kind=bar, name=Mut Spitze, lat=46.56454442609709, lon=11.001894314803577, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n537 2 85.704326 17719.531309  n537|Mut Spitze|toilets|null|46.82880026320511|11.14060110347415|1840|[]|POI|Poi(id=n537, kind=toilets, name=Mut Spitze, lat=46.82880026320511, lon=11.14060110347415, ele=1840, openingHours=null, phone=+39 0473 39261, website=null, wikipedia=null, cuisine=null, alt=[])
 Q 'hohe weisse' null → 17
-  m:peak:46.75000,11.09999 2 103.017940 10003.418127  m:peak:46.75000,11.09999|Hohe Weiße|peak|null|46.750002555669845|11.099994778633118|3281|[Hohe Weiße - Cima Bianca, Cima Bianca]|MAP|null
+  m:peak:46.75000,11.09999 3 123.017940 10003.418127  m:peak:46.75000,11.09999|Hohe Weiße|peak|null|46.750002555669845|11.099994778633118|3281|[Hohe Weiße - Cima Bianca, Cima Bianca]|MAP|null
   t:133 1 50.353438 5453.716523  t:133|Weißkugel Höhenweg|trail|null|46.65107573985447|11.225929215220502|null|[]|TRAIL|null
   t:140 1 49.304927 6167.144106  t:140|Weißkugel Höhenweg|trail|null|46.724993498273605|11.170493825448029|null|[]|TRAIL|null
   n1147 1 48.648169 16033.518469  n1147|Weißkugel Höhenweg|hut|null|46.74475573144195|10.980188451902343|2830|[]|POI|Poi(id=n1147, kind=hut, name=Weißkugel Höhenweg, lat=46.74475573144195, lon=10.980188451902343, ele=2830, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])

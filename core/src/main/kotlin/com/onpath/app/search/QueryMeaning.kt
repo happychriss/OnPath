@@ -266,7 +266,14 @@ object KindWords {
     /** The kinds of the words that [q] (4+ letters) only begins. */
     fun begunBy(q: String): Set<String> = if (q.length < 4) emptySet() else words.filterKeys { ' ' !in it && it.startsWith(q) }.values.flatMap { it.main }.toSet()
 
+    /**
+     * Real words one letter from a word for a kind: never its typing mistake (the online search's „Mountain“ as „Fountain“).
+     * A word for a kind itself never gets here ([QueryMeaning] takes it as typed): „mountain“, „fountain“, „hütten“, „trail“.
+     */
+    private val REAL_WORDS = ("ponte ponti conte baden faden alpen sasso butte steil malta basta plage moste mente monde " +
+        "hotte halle stelle porte forte fonts rouge").split(' ').map { SearchText.normalize(it) }.toSet()
+
     /** The word (5+ letters) that [q] is but for one typing mistake. Not two: a „Kidergarten“ is no „Biergarten“. */
-    fun near(q: String): KindWord? = if (q.length < 4) null
+    fun near(q: String): KindWord? = if (q.length < 5 || q in REAL_WORDS) null
         else words.keys.filter { it.length >= 5 && ' ' !in it && SearchText.osaAtMostOne(q, it) }.minOrNull()?.let { words[it] }
 }
