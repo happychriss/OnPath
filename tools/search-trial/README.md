@@ -59,9 +59,9 @@ town. `ask_questions.mjs` counts; with `before` = an earlier run its questions a
 
 **Released by country.** Outside Europe every country gets its own questions (`questions_world.py`). The yardstick is Photon with the same
 questions (an own Photon, never the public one): a kind is released in a country when this search has at least 85 of 100 of Photon's right
-answers in the first three rows. Elsewhere, and where the names are in letters that it cannot read yet, the app asks another search as
-well. `release.py` makes the table and `src/coverage.js` from the counts (its head says how). Without a comparison, as in "quality", it uses
-fixed limits: 95 of 100 places, 90 peaks, 80 addresses, 80 restaurants; that `coverage.js` lies in the index artifact and is only for looking.
+answers in the first three rows. Elsewhere the app asks another search as well. `release.py` makes the table and
+`src/coverage.js` from the counts of both (`photon.tsv`); "quality" prints that file, to be copied by hand after reading. Its `coverage.js` in the
+index artifact is only for looking: it uses fixed limits, 95 of 100 places, 90 peaks, 80 addresses, 80 restaurants.
 
 **Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Everything else: Geofabrik
 extracts, © OpenStreetMap contributors. Questions: GeoNames, CC BY 4.0, Overture Maps and Wikidata, CC0. Index files are never committed.

@@ -271,14 +271,15 @@ async function find(text, near, reader) {
     const rows = [], places = [];
     for (const h of found) {
       const { names: towns, i } = h;
-      if (!TOWNS.has(towns.kindOf(i))) continue;
+      const island = towns.kindOf(i) === "island"; // "Lola Washbar, Curaçao"
+      if (!TOWNS.has(towns.kindOf(i)) && !island) continue;
       const lat = towns.lat[i] / 1e5, lon = towns.lon[i] / 1e5, imp = towns.imp[i], own = towns.wordsIn(i);
       const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
       const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
       // a place that is called just so, above all near by, stands before bigger ones that only begin so ("Forest" before "Forest Hills")
       const said = wanted || h.begun || h.typos || (h.mask & full) !== full || unsaid(towns.name(i), words) ? 0 : km(near.lat, near.lon, lat, lon) < 50 ? 3 : 1;
       // "Brocken" is also one of Schierke's names
-      if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town") - noStreet(towns.name(i)) - (byOtherName(towns.name(i), h, words) ? 2 : 0) + said, exact: exact(h, h.mask), begun: h.begun, town: true });
+      if ((h.mask & full) === full && !island) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town") - noStreet(towns.name(i)) - (byOtherName(towns.name(i), h, words) ? 2 : 0) + said, exact: exact(h, h.mask), begun: h.begun, town: true });
       // the town usually ends the query, or begins it ("Hilden Olive")
       if (words.length > 1 && h.mask !== whole) places.push({ names: towns, at: i, imp, begun: h.begun, lat, lon, mask: h.mask, typos: h.typos, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) });
     }

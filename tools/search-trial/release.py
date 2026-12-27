@@ -5,7 +5,7 @@
                                                   # COUNTRIES: written by build_index.py "towns" (needs numpy, scipy)
   release.py PHOTON.tsv COUNTRIES.tsv OUT.js 85   # the same questions put to Photon as well: a kind is released where this search has
                                                   # at least 85 of 100 of Photon's right answers. PHOTON: group, half, where the
-                                                  # person is, questions, right here, right in Photon (first three rows; tabs)
+                                                  # person is, questions, right here, right in Photon (first three rows; tabs): photon.tsv, counts of 2026-12-27
 
 A kind is released in a country when enough of its questions have the right answer in the first three rows, in every script asked;
 otherwise the app keeps asking Photon for it there.
@@ -20,8 +20,6 @@ from build_index import GERMAN_FIRST as EUROPE  # measured by itself with all th
 LEAST = {"place": 95, "peak": 90, "address": 80, "poi": 80}  # of 100 (the captain, 2026-12-26)
 KIND = {"town": "place", "village": "place", "peak": "peak", "address": "address", "restaurant": "poi"}
 ENOUGH = 15  # questions: with fewer nothing is said about a country
-# most names there are written in letters that the search does not know yet
-UNREADABLE = set("AE AF BD BH BT DZ EG ER ET IL IN IQ IR JO KH KW LA LB LK LY MA MM MR MV NP OM PK PS QA SA SD SY TH TN YE AM GE".split())
 STEP = 1  # degrees
 
 
@@ -61,7 +59,7 @@ def released(count, good=good_enough):
     out = defaultdict(set)
     for cc, kind in {k[:2] for k in count}:
         some = [((cc, kind, own), *count[cc, kind, own]) for own in (False, True) if (cc, kind, own) in count]
-        if cc not in UNREADABLE and some[0][1] >= ENOUGH and all(good(key, n, right) for key, n, right in some if n >= ENOUGH):
+        if some[0][1] >= ENOUGH and all(good(key, n, right) for key, n, right in some if n >= ENOUGH):
             out[cc].add(kind)
     return out
 
@@ -96,9 +94,9 @@ def main(hits, countries, out, share=None):
         may = released(count)
     cell = lambda v: "–" if not v[0] else f"{100 * v[1] / v[0]:.0f} % ({v[0]})"
     if share:
-        print("| Land | Orte: wir / Photon | Gipfel | Adressen | Lokale | eigene Suche für |\n|---|---|---|---|---|---|")
+        print("| Land | Orte: wir / Photon | Gipfel | Adressen | Restaurants | eigene Suche für |\n|---|---|---|---|---|---|")
     else:
-        print("| Land | Orte | davon in den Daten | eigene Schrift | Gipfel | eigene Schrift | Adressen | Lokale | eigene Suche für |\n|---|---|---|---|---|---|---|---|---|")
+        print("| Land | Orte | davon in den Daten | eigene Schrift | Gipfel | eigene Schrift | Adressen | Restaurants | eigene Suche für |\n|---|---|---|---|---|---|---|---|---|")
     for cc in sorted({k[0] for k in count}):
         if share:
             both = [((count[cc, k, False]), there[cc, k, False]) for k in LEAST]

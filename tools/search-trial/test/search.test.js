@@ -49,6 +49,8 @@ open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\
 peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
 hamlet\tn4\tKleinweiler\t\t47.30\t10.30\t\t0
+island\tr6\tKleinholm\t\t51.16\t6.93\t5\t1
+island\tr6\tKleinholm\t\t51.16\t6.93\t5\t1
 lake\tw5\tEibsee\t\t47.45\t10.98\t9\t2
 peak\tn3\tCerro Gordo\t\t51.17\t6.94\t900\t0
 """)
@@ -88,6 +90,7 @@ test("a restaurant with its town is found in every way to say it, also with typi
 
 test("a restaurant whose town nobody knows is found near the person, not exact; not one far from a known city", async () => {
   const show = async (q, near) => (await ask(q, new Map(), near)).rows.map((r) => [r.name, r.exact]);
+  assert.deepEqual(await show("Restaurant Olive, Kleinholm", { lat: 51.4, lon: 7.2 }), [["Restaurant Olive", true]]); // an island stands for a town
   assert.deepEqual(await show("Restaurant Olive, Quxland"), [["Restaurant Olive", false]]);
   assert.deepEqual(await show("Olive, Bangkok"), [["กรุงเทพมหานคร / Bangkok", false]]);
 });
