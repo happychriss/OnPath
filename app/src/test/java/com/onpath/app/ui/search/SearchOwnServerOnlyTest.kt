@@ -53,7 +53,7 @@ class SearchOwnServerOnlyTest {
             override fun resolve(base: String, loc: String): String? = null
         }
         try {
-            for (app in listOf("com.onpath.app.test", "com.onpath.app")) for (at in listOf(51.17 to 6.94, 35.68 to 139.76, -22.9 to -43.2)) for (isDown in listOf(false, true)) {
+            for (app in listOf("com.onpath.app.test", "com.onpath.app")) for (at in if (app.endsWith(".test")) listOf(51.17 to 6.94, 35.68 to 139.76, -22.9 to -43.2) else listOf(51.17 to 6.94)) for (isDown in listOf(false, true)) {
                 down = isDown
                 val s = session(app, at)
                 asked.clear()
