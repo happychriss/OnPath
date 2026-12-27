@@ -46,8 +46,8 @@ All bike profiles behave the same here.
     handlebar phone does not count) the screen goes off on the Navigate map; uncovered it comes back.
 17. Covered for a long time, the phone sleeps normally; the recording goes on.
 18. Without a proximity sensor the screen simply stays on.
-19. Smart (bike only): far from the next event a dim rest view shows the next turn's sign, distance, time left and
-    arrival, and the map draws nothing under it.
+19. Smart (bike only): far from the next event a black rest view shows the next turn's sign, the distance to it, time left, metres
+    still to climb (while there are any) and arrival, and the map draws nothing under it.
 20. Smart shows the map shortly before each event (every junction except slight bends, roundabouts, the destination)
     until shortly after it, for a while after any touch, and while something needs the user (off route, a question,
     GPS lost, paused, map moved by hand, a dialog).

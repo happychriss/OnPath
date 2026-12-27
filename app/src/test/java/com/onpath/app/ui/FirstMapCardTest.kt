@@ -37,7 +37,7 @@ class FirstMapCardTest {
 
     /**
      * „OK“ hides the window, the loading goes on; another place = the window again. „Abbrechen“ on the first map
-     * (owner 2026-12-25) stops it, also for the next start, until the user asks for a map; what others need stays.
+     * (owner) stops it, also for the next start, until the user asks for a map; what others need stays.
      */
     @Test fun hiddenByTheUserItStaysAwayForTheseAreasOnly() {
         assertFalse(FirstMapCard.waits(here, downloading, emptyMap(), true, true, hidden = setOf(own, east)))
@@ -98,7 +98,7 @@ class FirstMapCardTest {
     }
 
     /**
-     * Chriss 2026-12-25 („Ja, so bauen“): the window waits for the own area only. It goes when that is drawn – not when it is
+     * Chriss („Ja, so bauen“): the window waits for the own area only. It goes when that is drawn – not when it is
      * downloaded or only joined –, and the areas beside it, which load on, neither keep it nor bring it back.
      */
     @Test fun theWindowGoesWhenTheOwnAreaIsDrawnNotBeforeAndNotLater() {

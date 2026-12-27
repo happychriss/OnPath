@@ -12,7 +12,7 @@ import com.onpath.app.domain.tour.RestEvent
 
 /**
  * The rest view while cycling (Smart screen, owner 2026-10-30): black, the next turn's sign large, distance, direction,
- * time left and arrival in dim grey, "Tap for the map". English, German and the largest phone font.
+ * below time left, metres still to climb and arrival, "Tap for the map". English, German and the largest phone font.
  */
 /** English frames dropped (test audit 2026-11-07: the German twin at the same font size is the check); the subclasses draw. */
 abstract class RestViewScreenshotTest {
@@ -20,7 +20,7 @@ abstract class RestViewScreenshotTest {
 
     private fun shot(ui: RestUi) = paparazzi.snapshot { OnPathTheme { RestView(ui, onTap = {}) } }
 
-    @Test fun turn() = shot(RestUi(RestEvent(4200.0, TurnKind.SHARP_RIGHT), 1_240.0, toGoS = 2 * 3600 + 50 * 60.0, arriveAt = "16:40"))
+    @Test fun turn() = shot(RestUi(RestEvent(4200.0, TurnKind.SHARP_RIGHT), 1_240.0, toGoS = 2 * 3600 + 50 * 60.0, arriveAt = "16:40", climbM = 420.0))
 }
 
 /** The same in German. */

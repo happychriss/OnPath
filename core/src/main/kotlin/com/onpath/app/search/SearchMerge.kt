@@ -9,9 +9,17 @@ object SearchMerge {
     /** Same place: one of the names matches (normalised) and they are less than 100 m apart. */
     fun samePlace(a: Place, b: Place): Boolean {
         if (Geo.distance(a.lat, a.lon, b.lat, b.lon) >= SAME_PLACE_M) return false
-        val an = (listOfNotNull(a.name) + a.alt).map { SearchText.normalize(it) }.toSet()
-        return (listOfNotNull(b.name) + b.alt).any { SearchText.normalize(it) in an }
+        return shareName(a, b)
     }
+
+    /** One of the names (normalised) is the same. */
+    private fun shareName(a: Place, b: Place): Boolean {
+        val an = a.names.map { SearchText.normalize(it) }.toSet()
+        return b.names.any { SearchText.normalize(it) in an }
+    }
+
+    /** The same first name (normalised). */
+    fun sameName(a: Place, b: Place): Boolean = SearchText.normalize(a.name) == SearchText.normalize(b.name)
 
     /** One place from two sources is one row: the same OpenStreetMap object, [samePlace], [sameTown] or [sameWide]. */
     fun oneRow(a: Place, b: Place): Boolean = a.id == b.id || osmKey(a)?.let { it == osmKey(b) } == true ||
@@ -29,8 +37,7 @@ object SearchMerge {
      */
     private fun sameWide(a: Place, b: Place): Boolean {
         if (a.kind != b.kind || a.sub != b.sub || a.kind in BRANCHES || a.name == null || b.name == null) return false
-        val n = SearchText.normalize(a.name)
-        if (' ' !in n || n != SearchText.normalize(b.name)) return false
+        if (' ' !in SearchText.normalize(a.name) || !sameName(a, b)) return false
         if (a.address != null && b.address != null && SearchText.normalize(a.address) != SearchText.normalize(b.address)) return false
         return Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_WIDE_M
     }
@@ -43,14 +50,14 @@ object SearchMerge {
 
     /** The two sides (or bays) of one bus stop: both stops, the same name, less than 100 m apart. */
     fun sameStop(a: Place, b: Place): Boolean = a.kind == "bus" && b.kind == "bus" && a.name != null && b.name != null &&
-        SearchText.normalize(a.name) == SearchText.normalize(b.name) && Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_PLACE_M
+        sameName(a, b) && Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_PLACE_M
 
     /**
      * One town from two sources: a common name, both a settlement ([SearchKinds.SETTLEMENTS]), at most [SAME_TOWN_M] apart
      * (each source has its own centre). A station, a stop or a province is never the town.
      */
     fun sameTown(a: Place, b: Place): Boolean = isTown(a) && isTown(b) &&
-        Geo.distance(a.lat, a.lon, b.lat, b.lon) <= SAME_TOWN_M && names(b).any { it in names(a) }
+        Geo.distance(a.lat, a.lon, b.lat, b.lon) <= SAME_TOWN_M && shareName(a, b)
 
     const val SAME_TOWN_M = 10_000.0
 
@@ -59,12 +66,10 @@ object SearchMerge {
     /** A row of the [TownList]: it gives way to the same town from OpenStreetMap. */
     fun fromTownList(p: Place): Boolean = p.id.startsWith(TownList.ID)
 
-    private fun names(p: Place): Set<String> = (listOfNotNull(p.name) + p.alt).map { SearchText.normalize(it) }.toSet()
-
     /** [osm] with the other names of the list's row for the same town: „Merano“ finds the „Meran“ of OpenStreetMap. */
     fun withListNames(osm: Place, list: List<Place>): Place {
         val same = list.firstOrNull { fromTownList(it) && sameTown(it, osm) } ?: return osm
-        return osm.copy(alt = (osm.alt + listOfNotNull(same.name) + same.alt).filter { it != osm.name }.distinct())
+        return osm.copy(alt = (osm.alt + same.names).filter { it != osm.name }.distinct())
     }
 
     /** Online results not already among the offline ones (the offline copy wins: it has more details). */

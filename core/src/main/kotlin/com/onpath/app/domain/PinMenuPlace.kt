@@ -86,7 +86,7 @@ object PinMenuPlace {
  * and for a picked search result (owner). In (owner, `docs/team/items/2026-11-26-context-menus-wording.md`)
  * three groups, a thin line between them ([group], [MenuGroups.lineBefore]): Route (Als Start → Als Stopp → Als Ziel,
  * then „Rundtour ab hier“) → Ort (Merken · In Google Maps öffnen) → „Abbrechen“ (the found place's pin only,
- * [Row.REMOVE_PIN]: the pin goes, the plan stays – Chriss 2026-12-24). Pure.
+ * [Row.REMOVE_PIN]: the pin goes, the plan stays – Chriss). Pure.
  */
 object PinMenuItems {
     enum class Row { START_HERE, ROUND_TRIP, GO_HERE, ADD, ADD_STOP, NEW_DESTINATION, OVERNIGHT, FAVOURITE, HOME, GOOGLE, REMOVE_PIN }

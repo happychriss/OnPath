@@ -80,7 +80,7 @@ private val MAX_WIDTH = 600.dp
 private val EDGE = 20.dp
 
 /**
- * The very first screen (Chriss 2026-12-25, his picture and words): the photo, what OnPath does in five rows, the light
+ * The very first screen (Chriss, his picture and words): the photo, what OnPath does in five rows, the light
  * green box with what it never asks for. Everything scrolls; „Los geht’s“ stays at the bottom at any font size. The photo
  * is the owner's own (© Christian Neuhaus) and gets the height the words leave over.
  */

@@ -27,7 +27,7 @@ import java.net.URLDecoder
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * The place search as on the evening it failed (Chriss 2026-12-23): Photon refuses the connection. „Meran“ and „Bozen“ must
+ * The place search as on the evening it failed (Chriss): Photon refuses the connection. „Meran“ and „Bozen“ must
  * stand on top at once (the town list in the app), and still after a tap on „Weiter online suchen“ (the stand-in's answer).
  * Then Photon is back: „Restaurant Olive Hilden“ typed in Meran finds the restaurant.
  *
@@ -167,7 +167,7 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
     }
 
     private companion object {
-        /** A town's row lies at most this far from its centre (captain 2026-12-23). */
+        /** A town's row lies at most this far from its centre (captain). */
         const val TOWN_M = 2_000.0
         /** Enough for the longest list the search shows. */
         const val MAX_SWIPES = 20

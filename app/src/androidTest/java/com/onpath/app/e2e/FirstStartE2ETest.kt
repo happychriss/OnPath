@@ -20,7 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The first start: the welcome page once (Chriss 2026-12-25), then the first missing step; nothing missing, no page.
+ * The first start: the welcome page once (Chriss), then the first missing step; nothing missing, no page.
  * The test app has the location (Android's dialog cannot be answered), so the phone's state is told to the guide.
  */
 @org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)

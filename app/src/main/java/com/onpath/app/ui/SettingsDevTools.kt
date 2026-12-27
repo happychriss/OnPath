@@ -200,74 +200,40 @@ internal fun DeveloperTools(
     }
 }
 
-/** Developer tools → „Interne Updates“: kept in Prefs.internalUpdates, read by the next update check (ui/AppUpdates). */
-object InternalUpdatesSwitch {
+/** A developer switch kept in Prefs; [preview] in previews / screenshots, off when it cannot be read. */
+abstract class DevSwitch(private val area: String, private val name: String, private val preview: Boolean,
+                         private val read: (Prefs) -> Boolean, private val write: (Prefs, Boolean) -> Unit) {
     private var saved by mutableStateOf<Boolean?>(null)
 
-    /** The switch as kept; off in previews / screenshots or when it cannot be read. */
     @Composable
     fun on(): Boolean {
-        if (androidx.compose.ui.platform.LocalInspectionMode.current) return false
+        if (androidx.compose.ui.platform.LocalInspectionMode.current) return preview
         val ctx = androidx.compose.ui.platform.LocalContext.current
-        return saved ?: try { Prefs(ctx).internalUpdates } catch (e: Exception) {
-            Problems.warn("update", "Internal updates switch not read – off", e); false
+        return saved ?: try { read(Prefs(ctx)) } catch (e: Exception) {
+            Problems.warn(area, "$name switch not read – off", e); false
         }.also { saved = it }
     }
 
     fun set(ctx: android.content.Context, on: Boolean) {
         saved = on
-        try { Prefs(ctx).internalUpdates = on }
-        catch (e: Exception) { Problems.warn("update", "Internal updates switch not kept", e) }
+        try { write(Prefs(ctx), on) } catch (e: Exception) { Problems.warn(area, "$name switch not kept", e) }
     }
 }
+
+/** Developer tools → „Interne Updates“, read by the next update check (ui/AppUpdates). */
+object InternalUpdatesSwitch : DevSwitch("update", "Internal updates", preview = false, { it.internalUpdates }, { p, on -> p.internalUpdates = on })
 
 /**
- * Developer tools → „Straßennamen ansagen“ (on by default, owner): kept in Prefs.announceStreetNames, read by the recording
- * service with every new line (recording/RecordingService.streetNamesFor).
+ * Developer tools → „Straßennamen ansagen“ (on by default, owner), read by the recording service with every new line
+ * (recording/RecordingService.streetNamesFor).
  */
-object StreetNamesSwitch {
-    private var saved by mutableStateOf<Boolean?>(null)
-
-    /** The switch as kept; off in previews / screenshots or when it cannot be read. */
-    @Composable
-    fun on(): Boolean {
-        if (androidx.compose.ui.platform.LocalInspectionMode.current) return true
-        val ctx = androidx.compose.ui.platform.LocalContext.current
-        return saved ?: try { Prefs(ctx).announceStreetNames } catch (e: Exception) {
-            Problems.warn("voice", "Street names switch not read – off", e); false
-        }.also { saved = it }
-    }
-
-    fun set(ctx: android.content.Context, on: Boolean) {
-        saved = on
-        try { Prefs(ctx).announceStreetNames = on }
-        catch (e: Exception) { Problems.warn("voice", "Street names switch not kept", e) }
-    }
-}
+object StreetNamesSwitch : DevSwitch("voice", "Street names", preview = true, { it.announceStreetNames }, { p, on -> p.announceStreetNames = on })
 
 /**
- * Developer tools → „Kreuzungen ansagen“ (on by default, owner): kept in Prefs.announceCrossings, read by the recording service with
- * every new line (recording/StreetNamesFeed.crossings).
+ * Developer tools → „Kreuzungen ansagen“ (on by default, owner), read by the recording service with every new line
+ * (recording/StreetNamesFeed.crossings).
  */
-object CrossingsSwitch {
-    private var saved by mutableStateOf<Boolean?>(null)
-
-    /** The switch as kept; off in previews / screenshots or when it cannot be read. */
-    @Composable
-    fun on(): Boolean {
-        if (androidx.compose.ui.platform.LocalInspectionMode.current) return true
-        val ctx = androidx.compose.ui.platform.LocalContext.current
-        return saved ?: try { Prefs(ctx).announceCrossings } catch (e: Exception) {
-            Problems.warn("voice", "Crossings switch not read – off", e); false
-        }.also { saved = it }
-    }
-
-    fun set(ctx: android.content.Context, on: Boolean) {
-        saved = on
-        try { Prefs(ctx).announceCrossings = on }
-        catch (e: Exception) { Problems.warn("voice", "Crossings switch not kept", e) }
-    }
-}
+object CrossingsSwitch : DevSwitch("voice", "Crossings", preview = true, { it.announceCrossings }, { p, on -> p.announceCrossings = on })
 
 /** Developer tools → „Tourvorschläge“: the round-trip suggestions on / off ([com.onpath.app.ui.suggest.SuggestSlice.on]). */
 data class SuggestTestUi(val on: Boolean, val onChange: (Boolean) -> Unit)

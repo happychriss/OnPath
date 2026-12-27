@@ -117,7 +117,7 @@ class CorePointsListE2ETest : E2EBase() {
     }
 
     /**
-     * Chriss 2026-12-25 („schau, dass wir nicht woanders auch solche Fälle haben“): a small display with a larger font, the
+     * Chriss („schau, dass wir nicht woanders auch solche Fälle haben“): a small display with a larger font, the
      * sheet at the points – a message's OK lay under the sheet, and a note on the map lay over the sheet's head and took the
      * taps of its buttons.
      */

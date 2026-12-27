@@ -711,7 +711,7 @@ class EditPlanFlowTest {
     }
 
     /**
-     * Captain 2026-12-25 (Chriss „überall ein Abbrechen“): a change without a new point makes a leg long and the window asks –
+     * Captain (Chriss „überall ein Abbrechen“): a change without a new point makes a leg long and the window asks –
      * „Abbrechen“ takes back exactly this change: points and route as before, ↶ then goes to the step before it.
      */
     @Test fun abbrechenAtTheLongQuestionTakesBackTheChangeThatMadeThePlanLong() {

@@ -28,7 +28,7 @@ class AddressFile(private val db: AddressDb, val key: String) : Closeable {
 
     class Town(val id: Long, val kind: String, val name: String, val alt: List<String>, val cc: String?,
                val lat: Double, val lon: Double) {
-        val norms: List<String> = (listOf(name) + alt).map { SearchText.normalize(it) }.filter { it.isNotEmpty() }.distinct()
+        val norms: List<String> = SearchText.fullNames(listOf(name) + alt)
         val words: Set<String> = norms.flatMap { it.split(' ') }.toSet()
     }
 

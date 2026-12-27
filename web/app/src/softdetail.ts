@@ -1,7 +1,8 @@
-// The detailed map during a far flight (the app's FlightLook, map/SoftDetail.kt; owner 2026-12-25): on the way only the
+// The detailed map during a far flight (the app's FlightLook, map/SoftDetail.kt; owner): on the way only the
 // overview – built areas would flash up one after the other –, at the end the detailed map comes in softly: a still
 // picture of the map as it is lies over it, the detailed map is drawn below, then the picture fades out. Route, points
-// and position are in both at the same place and never fade. Freshly built areas come in the same way ([softly]). Without the engine, the overview or animations: as before.
+// and position are in both at the same place and never fade. Freshly built areas come in the same way ([softly]). Without the engine, the overview or animations
+// the detailed map stays on all the way.
 import type * as maplibregl from 'maplibre-gl';
 import { problem } from './diag';
 import { slice } from './slices';

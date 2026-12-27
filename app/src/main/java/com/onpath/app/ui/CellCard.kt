@@ -1,7 +1,7 @@
 package com.onpath.app.ui
 
 import com.onpath.strings.*
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -9,15 +9,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
@@ -34,28 +38,34 @@ class CellCardCallbacks(
 )
 
 /**
- * "Nur Übersichtskarte · Detailkarte laden" (owner, Pixel review: a white bar "… die Karte gedrückt
- * halten" did not fit the style and covered the activity button): a paper pill, top centre at a fixed place
- * ([OverviewPillPlace]) – Walnuss text, under it the blue action with how much it is ([amount], owner 2026-12-25). The whole pill is the button (48 dp target); it loads the map
- * centre's area at once ([onLoad]; owner, 2b). Persistent while the view is overview only.
+ * "Detailkarte laden · unter 60 MB" ×: one paper button in one line, top centre at a fixed place ([OverviewPillPlace]; Chriss
+ * 2026-12-26: two lines looked half sign, half button; the paler map says itself that it is only an overview). A tap loads the
+ * map centre's area at once ([onLoad]; owner, 2b), [amount] = how much that is. × ([onClose]) puts it away for this
+ * area ([OverviewClosed]). Persistent while the view has no detailed map.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun OverviewPill(onLoad: () -> Unit, modifier: Modifier = Modifier, amount: LoadAmount? = null) {
-    val text = str(Res.string.maps_overview_only)
-    val action = amount?.text?.let { str(Res.string.maps_overview_load_size, it.replace(' ', '\u00A0')) } ?: str(Res.string.maps_overview_load)
-    // two lines, more at a large font: a rounded box, an oval cuts off the letters (as [QuietPill])
+fun OverviewPill(onLoad: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, amount: LoadAmount? = null) {
+    val text = amount?.text?.let { str(Res.string.maps_overview_load_size, it.replace(' ', '\u00A0')) } ?: str(Res.string.maps_overview_load)
+    // more lines at a large font: a rounded box, an oval cuts off the letters (as [QuietPill])
     val shape = RoundedCornerShape((OverviewPillPlace.HEIGHT_DP / 2).dp)
-    Surface(onClick = onLoad, shape = shape,
-        color = OnPathColors.Paper,
-        modifier = modifier.heightIn(min = OverviewPillPlace.HEIGHT_DP.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "$text. $action" }.warmShadow(OnPathShadow.LOW, shape)) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Walnut, textAlign = TextAlign.Center)
-            Text(action, style = MaterialTheme.typography.labelMedium, color = OnPathColors.ActionEdit, textAlign = TextAlign.Center)
+    Surface(shape = shape, color = OnPathColors.Paper, modifier = modifier.warmShadow(OnPathShadow.LOW, shape)) {
+        Row(Modifier.heightIn(min = OverviewPillPlace.HEIGHT_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f, fill = false).heightIn(min = OverviewPillPlace.HEIGHT_DP.dp).clickable(role = Role.Button, onClick = onLoad)
+                .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Download, null, tint = OnPathColors.ActionEdit, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(text, style = MaterialTheme.typography.labelLarge, color = OnPathColors.ActionEdit)
+            }
+            IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Filled.Close, str(Res.string.common_close), tint = OnPathColors.Walnut, modifier = Modifier.size(18.dp))
+            }
         }
     }
 }
+
+/** A large part of the visible box has no detailed map ([OverviewHintRule], any zoom): its areas; null = no. */
+internal fun MapDataFlow.overviewOnly(south: Double, west: Double, north: Double, east: Double) =
+    OverviewHintRule.without(south, west, north, east, cells::hasDetailedMap)
 
 /** How much [MapDataFlow.loadArea] would load at [at] – the pill's amount; null = nothing to load there, or it cannot tell. Off the main thread. */
 internal fun MapDataFlow.areaAmount(at: com.onpath.app.routing.GeoPoint?): LoadAmount? = try {

@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellState
 import com.onpath.app.cells.CellTriggers
 import com.onpath.app.cells.MapCells
@@ -45,11 +46,23 @@ object RouteOffline {
             val why = if (!cells.downloadsAvailable) null else OfflineReady.why(gone.map { states[it] }, waysWhy(routing, parts), cells.connected())
             OfflineReady.of(line, map, parts, routing::exists, st?.names?.toSet() ?: emptySet(), cellBytes + routingBytes,
                 cutOff = along.size >= CellTriggers.CORRIDOR_LIMIT, why = why,
-                missingBytes = gone.sumOf { c -> cells.knownSize(c)?.takeIf { it > 0 } ?: TourCorridor.CELL_BYTES })
+                missingBytes = if (gone.isEmpty()) 0L else bytes(cells, gone, st))
         } catch (e: Exception) {
             Problems.warn("cells", "Offline state of the route unknown; the plan's label shows none, the box asks before a tour", e)
             null
         }
+    }
+
+    /**
+     * How much a load of the map areas [want] is, as far as known before it: an unknown one counts [TourCorridor.CELL_BYTES] (its
+     * share of packages and routing data within); all known: with their packages and the [routing] data that loads with
+     * them – then the question says what the window and the sign will ([LoadSum]). Cheap.
+     */
+    fun bytes(cells: MapCells, want: Collection<CellId>, routing: RoutingDataLoader.Status?): Long {
+        val sizes = want.map { c -> cells.knownSize(c)?.takeIf { it > 0 } }
+        val areas = sizes.sumOf { it ?: TourCorridor.CELL_BYTES }
+        if (null in sizes) return areas
+        return areas + CellId.packagesFor(want).filter { cells.state(it) !is CellState.Ready }.sumOf { cells.knownSize(it) ?: 0L } + (routing?.totalBytes ?: 0L)
     }
 
     /** Why routing parts of the route do not load; null = all there or loading. */

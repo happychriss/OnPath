@@ -27,7 +27,7 @@ class Wish(
     val km: DoubleArray? = null,
     /** „egal“: no limit to the ascent at all (owner); false with no [ascent] = up to what is usual (the POC) */
     val anyUp: Boolean = false,
-    /** „möglichst eben“ (owner 2026-12-20): ascent relative to the way and no steep stretch ([Character.gradeCap]) */
+    /** „möglichst eben“ (owner): ascent relative to the way and no steep stretch ([Character.gradeCap]) */
     val flat: Boolean = false,
 ) {
     companion object {
@@ -135,7 +135,7 @@ class Character(val wish: Wish, S: SuggestSettings) {
         val lo = wish.ascent?.get(0) ?: 0.0
         val hi = if (wish.ascent == null) null else wish.ascentHi
         val form = S["form"]
-        // „möglichst eben“: relative to the way (owner 2026-12-20) – metres up per km of the longest wished way
+        // „möglichst eben“: relative to the way (owner) – metres up per km of the longest wished way
         val flatUp = if (wish.flat) SuggestGeo.pyRound(maxM / 1000.0 * form["flat_m_per_km"].d, -1) else 0.0
         up = if (wish.flat) doubleArrayOf(0.0, flatUp) else doubleArrayOf(lo, hi ?: maxOf(usualUp, lo + usualUp))
         upCap = if (wish.anyUp) Double.POSITIVE_INFINITY else up[1]

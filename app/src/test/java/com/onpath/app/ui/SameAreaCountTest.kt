@@ -74,10 +74,7 @@ class SameAreaCountTest {
         val (a, b, c) = route
         counted.window(setOf(a))
         assertEquals(0 to 1, counted.count(mapOf(b to CellState.Requested, c to CellState.Failed("x")), setOf(a), held = false, routing = false))
-    }
-
-    /** Only a newer version of an area on the phone loads: no window, the notification counts it as before. */
-    @Test fun onlyANewerVersion() {
+        // only a newer version of an area on the phone loads: no window, the notification counts it as before
         val states = mapOf<CellId, CellState>(route[0] to CellState.Downloading(1, 10))
         assertEquals("0 of 1 map areas", notification(states, onPhone, ActionPercent()))
     }

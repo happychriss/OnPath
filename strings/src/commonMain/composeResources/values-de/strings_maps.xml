@@ -105,7 +105,6 @@
     <string name="maps_row_area_south_west">Gebiet im Südwesten</string>
     <string name="maps_row_area_south">Gebiet im Süden</string>
     <string name="maps_row_area_south_east">Gebiet im Südosten</string>
-    <string name="maps_overview_only">Nur Übersichtskarte</string>
     <string name="maps_to_background">OK</string>
     <string name="maps_sign_route">Route lädt</string>
     <string name="maps_sign_around">Umgebung lädt</string>
@@ -116,7 +115,7 @@
     <string name="maps_sign_server">Karte wartet auf Server</string>
     <string name="maps_sign_failed">Karte nicht geladen</string>
     <string name="maps_overview_load">Detailkarte laden</string>
-    <string name="maps_overview_load_size">Detailkarte laden (%1$s)</string>
+    <string name="maps_overview_load_size">Detailkarte laden · %1$s</string>
     <string name="maps_update_loading">Neuere Karte wird geladen…</string>
     <string name="maps_update_preparing">Neuere Karte für dieses Gebiet wird vorbereitet</string>
     <string name="maps_update_preparing_min">Neuere Karte für dieses Gebiet wird vorbereitet · etwa %1$d min</string>
@@ -141,6 +140,8 @@
     <string name="maps_bytes_count">%1$d von %2$d MB</string>
     <string name="maps_bytes">%1$d MB</string>
     <string name="maps_bytes_under">unter %1$d MB</string>
+    <string name="maps_bytes_about">etwa %1$d MB</string>
+    <string name="maps_bytes_count_about">%1$d von etwa %2$d MB</string>
     <string name="maps_bytes_got">%1$d MB geladen, insgesamt unter %2$d MB</string>
     <string name="maps_bg_chip_click">Anzeigen, was gerade lädt</string>
     <string name="maps_bg_dialog_title">Wird gerade geladen</string>

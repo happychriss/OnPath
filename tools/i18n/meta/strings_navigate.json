@@ -574,12 +574,6 @@
     "doubt": "'Pausieren' (verb) – or 'Pause'",
     "max": 12
   },
-  "nav_route_fallback": {
-    "area": "Notification",
-    "context": "Name of a followed line that has no name (shown in the notification 'following Route')",
-    "priority": 3,
-    "confidence": "sicher"
-  },
   "nav_channel_recording": {
     "area": "Notification",
     "context": "Android notification channel name (system settings → notifications)",
@@ -789,13 +783,6 @@
     "context": "Dialog when the destination is reached (Cancel = 'Keep going')",
     "priority": 1,
     "confidence": "sicher"
-  },
-  "nav_continue": {
-    "area": "Tour card (Plan)",
-    "context": "Main button of the tour card: back to navigation",
-    "priority": 1,
-    "confidence": "sicher",
-    "max": 16
   },
   "nav_route_back_title": {
     "area": "Tour card (Plan)",

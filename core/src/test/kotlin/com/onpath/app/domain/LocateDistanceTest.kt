@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The distance at the locate button while I am off the map in Plan (owner 2026-11-07). */
+/** The distance at the locate button while I am off the map in Plan (owner). */
 class LocateDistanceTest {
     private val meran = LocateDistance.View(46.62, 11.10, 46.72, 11.22)
     private val hilden = GeoPoint(51.17, 6.94)

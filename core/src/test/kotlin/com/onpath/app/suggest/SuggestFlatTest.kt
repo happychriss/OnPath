@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * „möglichst eben“ (owner 2026-12-20): relative to the way – at most flat_m_per_km on average – and no stretch of
+ * „möglichst eben“ (owner): relative to the way – at most flat_m_per_km on average – and no stretch of
  * flat_window_m steeper than flat_grade, up or down (one steep ramp hides in an average).
  */
 class SuggestFlatTest {
@@ -54,7 +54,7 @@ class SuggestFlatTest {
     }
 
     @Test fun otherWishesKeepAbsoluteMetresAndNoGradeLimit() {
-        // owner 2026-12-20: „die anderen Höhenmeter-Angaben sind … absolut richtig“
+        // owner: „die anderen Höhenmeter-Angaben sind … absolut richtig“
         val ch = Character(Wish.of(S, 6.9, 51.1, "hike", 2, km = doubleArrayOf(6.0, 10.0), ascent = arrayOf(300.0, 500.0)), S)
         assertEquals(500.0, ch.upCap, 0.0)
         assertEquals(Double.POSITIVE_INFINITY, ch.gradeCap, 0.0)

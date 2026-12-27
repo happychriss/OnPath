@@ -38,8 +38,8 @@ export interface SavedPlan {
   days?: number | null;
 }
 /**
- * A saved route in this browser's recycle bin (deleted while no phone was paired, owner 2026-11-15, or deleted by the paired
- * phone, captain 2026-12-26): the whole item, so
+ * A saved route in this browser's recycle bin (deleted while no phone was paired, owner, or deleted by the paired
+ * phone, captain): the whole item, so
  * Wiederherstellen brings it back as it was. [at] = when it was saved last, [folder] = where it was.
  */
 export interface BinnedRoute {
@@ -883,8 +883,8 @@ export class PlanSync {
   }
 
   /**
-   * What the phone deleted goes into this browser's recycle bin, never away for good (captain 2026-12-26, after a phone had deleted
-   * 27 plans by mistake); what the phone brings back leaves the bin. A second item of a tour that is still there
+   * What the phone deleted goes into this browser's recycle bin, never away for good (captain);
+   * what the phone brings back leaves the bin. A second item of a tour that is still there
    * (a reinstalled phone's duplicate) is no loss and does not go in.
    */
   private async binPhoneDeletes(before: string, after: string, now = Date.now()) {

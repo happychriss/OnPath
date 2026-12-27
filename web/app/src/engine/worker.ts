@@ -263,7 +263,7 @@ async function fetchRetry(url: string, init?: RequestInit): Promise<Response> {
 }
 
 /**
- * The page's own brake on the routing data (captain 2026-12-09): at most [SEGMENTS_PER_MINUTE] go out in any
+ * The page's own brake on the routing data (captain): at most [SEGMENTS_PER_MINUTE] go out in any
  * minute, the rest wait their turn – far below what the host lets through per IP (web/host wrangler.toml SEGMENTS_RATE), so
  * a household's page and phones never run into its 60-s 429. Each request (also a retry) takes a slot.
  */

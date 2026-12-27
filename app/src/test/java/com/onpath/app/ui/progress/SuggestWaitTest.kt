@@ -32,7 +32,7 @@ class SuggestWaitTest {
         assertEquals(listOf("Wege lesen", "Runden suchen", "bewerten"), first.steps.map { it.label })
         assertEquals(listOf(WaitStepState.NOW, WaitStepState.LATER, WaitStepState.LATER), first.steps.map { it.state })
         assertEquals("Rundtouren werden gesucht", first.window.title)
-        // nothing of the search is measured: the calm running bar, never one that time moves on (captain 2026-12-26)
+        // nothing of the search is measured: the calm running bar, never one that time moves on (captain)
         assertEquals("one piece, running", 1 to -1f, first.window.pieces to first.window.pieceFill)
         assertEquals(listOf(0, 0, 1, 1, 2, 2, 2), (0..6).map { SuggestWait.stepOf(it) })
         val judging = w.update(true, false, laps(4), 3_000)!!
@@ -56,7 +56,7 @@ class SuggestWaitTest {
 
     /**
      * A long phase (the loops, 15 s after three quick ones): what the window draws does not change with the time that passes –
-     * the same running bar, no time beside it; only „late“ adds its line (captain 2026-12-26: a bar moved by time is a guess).
+     * the same running bar, no time beside it; only „late“ adds its line (captain: a bar moved by time is a guess).
      */
     @Test fun noTimeAndNoGuessedShareInALongPhase() {
         val w = SuggestWait(ProgressMemory.InMemory())

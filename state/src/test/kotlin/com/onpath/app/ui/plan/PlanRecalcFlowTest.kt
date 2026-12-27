@@ -463,7 +463,6 @@ class PlanRecalcFlowTest {
     private fun plan(vararg p: GeoPoint) { create(); plan.replace(p.toList()) }
     /** The caller's turn: the main thread asks for the run (the view model's forwarder, a `change`, the init). */
     private fun recalcNow() = ui { recalc.recalc() }
-    private fun logOf(prefix: String) = log.filter { it.contains(prefix) }
     private fun recState(id: Long = tour7) = RecState(
         tourId = id, paused = false, distanceM = 100.0, ascentM = 0.0, descentM = 0.0, elapsedS = 60, gpsLost = false, offRouteM = null,
         offRouteAlert = false, followName = null, track = listOf(listOf(a, b)), nav = null)
@@ -933,7 +932,7 @@ class PlanRecalcFlowTest {
     }
 
     /**
-     * Chriss 2026-12-25 (the own area first, the rest after it): a route into the area beside it while the routing data on the way
+     * Chriss (the own area first, the rest after it): a route into the area beside it while the routing data on the way
      * there still loads. The router answers from what is on the phone – „no way“, or a way round what is missing: neither is
      * the answer. The leg keeps the waiting look until the data is there, then the route comes once.
      */

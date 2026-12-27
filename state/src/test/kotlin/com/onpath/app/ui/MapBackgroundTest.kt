@@ -68,6 +68,13 @@ class MapBackgroundTest {
         assertEquals("dropped (None) does not count", Sign.DONE, sign(a to CellState.Ready("1")))
         assertNull("all dropped", sign())
         assertNull(sign(areas = emptySet()))
+        // × on „Detailkarte laden“ (Chriss 2026-12-26): away for this area, a small pan keeps it away, another area has its own
+        val closed = OverviewClosed()
+        assertFalse(closed.covers(setOf(a)))
+        closed.close(setOf(a))
+        assertTrue(closed.covers(setOf(a, CellId(a.x + 1, a.y - 1))))
+        assertFalse(closed.covers(setOf(a, CellId(a.x + 3, a.y))))
+        assertFalse("nothing missing in view: nothing closed", closed.covers(emptySet()))
     }
 
     private fun label(route: OfflineReady.State? = null, s: Sign? = null, trip: Boolean = false, notice: Boolean = false,
@@ -75,7 +82,7 @@ class MapBackgroundTest {
         MapBackground.label(route, s, trip, notice, loads = loads, amount = amount)
     private fun says(word: org.jetbrains.compose.resources.StringResource, amount: String? = null) = Txt.s(word) + if (amount == null) " …" else " · $amount"
 
-    /** Green while a map loads, with and without a route, and says what and how much (owner 2026-12-25); grey when it is there; never two. */
+    /** Green while a map loads, with and without a route, and says what and how much (owner); grey when it is there; never two. */
     @Test fun oneSign() {
         assertEquals(says(Res.string.maps_sign_loading) to Look.GREEN, label(s = Sign.LOADING)!!.let { it.text to it.look })
         val size = LoadAmount(23L * 1_048_576, 8L * 1_048_576).signText

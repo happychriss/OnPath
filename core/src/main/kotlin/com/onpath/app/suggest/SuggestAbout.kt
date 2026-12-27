@@ -21,7 +21,7 @@ object SuggestAbout {
     const val UP_MAX = 1500.0
     const val UP_STEP = 50.0
     /**
-     * The ascent's „möglichst eben“ (owner 2026-12-26): the first + on „egal“ goes here, the next to 50 m, − back to „egal“.
+     * The ascent's „möglichst eben“ (owner): the first + on „egal“ goes here, the next to 50 m, − back to „egal“.
      * Not a number of metres: the search limits the ascent relative to the way and the steepest stretch (Character).
      */
     const val FLAT = -1.0
@@ -67,8 +67,7 @@ object SuggestAbout {
     }
 
     /**
-     * One tap on a scale that starts at „egal“ (0): the first + jumps to [start], the first − one step below it (owner
-     * 2026-12-20: „müsste 1,5 Stunden anzeigen“); at [least] − rests (no way round back to „egal“ – time and length
+     * One tap on a scale that starts at „egal“ (0): the first + jumps to [start], the first − one step below it (owner); at [least] − rests (no way round back to „egal“ – time and length
      * make each other „egal“ when the other is set).
      */
     private fun step(v: Double, dir: Int, start: Double, step: Double, least: Double, most: Double): Double = when {
@@ -85,7 +84,7 @@ object SuggestAbout {
 
     /**
      * One tap on − or + on the ascent, one scale „egal“ (0, the start and the bottom: − rests) · „möglichst eben“ ([FLAT]) ·
-     * 50 m … [UP_MAX]; − goes the same way back (owner 2026-12-26: one reaches for + first).
+     * 50 m … [UP_MAX]; − goes the same way back (owner: one reaches for + first).
      */
     fun stepAscent(v: Double, dir: Int): Double = when {
         v == 0.0 -> if (dir > 0) FLAT else 0.0

@@ -1669,7 +1669,7 @@ class ScreenshotTest {
 
 
     /**
-     * Zoomed in (z ≥ 10) where only the overview map exists: the paper pill "Nur Übersichtskarte · Detailkarte laden"
+     * Zoomed in (z ≥ 10) where only the overview map exists: the button "Detailkarte laden" with ×
      * top centre, with how much it is, beside the loading sign's place – as MapScreen places it (OverviewPillPlace), covering nothing.
      */
     fun overviewHint() = paparazzi.snapshot {
@@ -1678,7 +1678,7 @@ class ScreenshotTest {
             OnPathTheme {
                 val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
                 Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
-                    OverviewPill({}, Modifier.align(Alignment.TopCenter).padding(horizontal = OverviewPillPlace.SIDE_DP.dp)
+                    OverviewPill({}, {}, Modifier.align(Alignment.TopCenter).padding(horizontal = OverviewPillPlace.SIDE_DP.dp)
                         .padding(top = OverviewPillPlace.topDp(rowTop, null).dp), LoadAmount(0, unknownAreas = 1))
                 }
             }

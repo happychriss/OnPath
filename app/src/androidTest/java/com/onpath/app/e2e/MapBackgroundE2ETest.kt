@@ -110,7 +110,7 @@ class MapBackgroundE2ETest : E2EBase() {
         }
         shot("window")
         assertNotNull("the wait window with its button – ${areaState()} ${state()}", button)
-        // a large route's question (Chriss 2026-12-26: „Doppelt?“) waits behind the window, comes after its „OK“ and asks once
+        // a large route's question (Chriss: „Doppelt?“) waits behind the window, comes after its „OK“ and asks once
         val ask = By.text(Txt.s(Res.string.plan_maps_ask_title))
         val far = (0..60).map { GeoPoint(50.5 - it * 0.045, 8.8 - it * 0.01) }
         scenario.onActivity { vm(it).mapData.routeComputed(far, null, far.last(), com.onpath.app.routing.Activity.HIKE) }

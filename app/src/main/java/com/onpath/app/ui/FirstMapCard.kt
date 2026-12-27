@@ -68,7 +68,7 @@ object FirstMapCard {
 
     /**
      * The wait window waits for [job] – the first map of the area loads ([of] = [Ui.Loading]; the setup is the window's
-     * caller's) – until its own area, the first, is on the map; the neighbours come behind it (owner 2026-12-25); [why]: the phone's very first map, its window also says offline that the map comes with the network.
+     * caller's) – until its own area, the first, is on the map; the neighbours come behind it (owner); [why]: the phone's very first map, its window also says offline that the map comes with the network.
      */
     fun waits(job: CellJob, states: Map<CellId, CellState>, sizes: Map<CellId, Long>, viewWithoutDetail: Boolean, available: Boolean,
               hidden: Set<CellId> = emptySet(), why: Boolean = false): Boolean {

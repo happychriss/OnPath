@@ -9,7 +9,7 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * Settings → Privacy by what the user does (owner 2026-12-25): the whole page in German and its top at font size 2.0, in
+ * Settings → Privacy by what the user does (owner): the whole page in German and its top at font size 2.0, in
  * phone-sized pieces from the top ([SettingsScreenshotTest.privacyByActionPart]).
  */
 abstract class PrivacyByActionShots(private val locale: Locale, private val fontScale: Float) {

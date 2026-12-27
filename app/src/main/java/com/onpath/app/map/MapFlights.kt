@@ -46,11 +46,15 @@ internal class MapFlights(private val map: MapLibreMap, private val density: Flo
         if (ms > 0) map.animateCamera(update, ms, end) else map.moveCamera(update, end)
     }
 
+    /** The map's longer side in dp. */
+    private val view get() = (maxOf(map.width, map.height) / density).toDouble()
+
+    private fun point(p: LatLng) = GeoPoint(p.latitude, p.longitude)
+
     private fun ms(to: LatLng, zoom: Double, base: Int): Int {
         val now = map.cameraPosition
         val from = now.target ?: return base
-        return MapFlight.ms(GeoPoint(from.latitude, from.longitude), now.zoom, GeoPoint(to.latitude, to.longitude), zoom,
-            view = (maxOf(map.width, map.height) / density).toDouble(), base = base,
+        return MapFlight.ms(point(from), now.zoom, point(to), zoom, view = view, base = base,
             slow = stutters(), animate = ValueAnimator.areAnimatorsEnabled())
     }
 
@@ -58,15 +62,14 @@ internal class MapFlights(private val map: MapLibreMap, private val density: Flo
     private fun aboveMs(to: LatLng, zoom: Double, ms: Int): Int? {
         val now = map.cameraPosition
         val from = now.target ?: return null
-        return MapFlight.aboveMs(GeoPoint(from.latitude, from.longitude), now.zoom, GeoPoint(to.latitude, to.longitude), zoom,
-            view = (maxOf(map.width, map.height) / density).toDouble(), ms = ms, zoom = FlightLook.HIDE_BELOW_ZOOM)
+        return MapFlight.aboveMs(point(from), now.zoom, point(to), zoom, view = view, ms = ms, zoom = FlightLook.HIDE_BELOW_ZOOM)
     }
 
     private fun stutters() = ReliefAuto.stutters(MapJank.tally.recent())
 
     private fun far(to: LatLng?): Boolean {
         val from = map.cameraPosition.target
-        return from != null && to != null && FlightLook.overviewOnly(GeoPoint(from.latitude, from.longitude), GeoPoint(to.latitude, to.longitude))
+        return from != null && to != null && FlightLook.overviewOnly(point(from), point(to))
     }
 
     /** A finger on the map ends the flight where it is, and the detailed map is there at once; true when one ran. Never throws. */

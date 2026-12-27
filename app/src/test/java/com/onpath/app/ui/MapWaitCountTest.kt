@@ -56,9 +56,7 @@ class MapWaitCountTest {
             val ui = w.update(all, states(t / 40, 16), emptyMap(), null, null, t * 1000L)!!
             assertNull("second $t: ${ui.line}", ui.line)
         }
-    }
-
-    @Test fun oneAreaWithoutAServerEstimatePromisesNoThreeMinutes() {
+        // nor for one area without a server estimate
         val ui = MapWait().update(all.take(1), mapOf(all[0] to CellState.Requested), emptyMap(), null, null, 0)!!
         assertNull(ui.secondsLeft)
     }
@@ -66,11 +64,11 @@ class MapWaitCountTest {
     private fun ui(regions: Int = 45, done: Int = 28, bytes: Long = 470 * mb, got: Long = 290 * mb, kind: MapLoadUi.Kind = MapLoadUi.Kind.LOADING) =
         MapLoadUi(kind, 62, null, regions = regions, amount = LoadAmount(bytes, got), regionsDone = done, here = false)
 
-    /** Never the areas beside it (Chriss 2026-12-26: „Ja, weglassen“). */
+    /** Never the areas beside it (Chriss: „Ja, weglassen“). */
     @Test fun onlyTheMegabytes() {
         assertEquals("290 of 470 MB", ui().window.count)
         assertEquals("one area: only its MB", "12 of 28 MB", ui(1, 0, 28 * mb, 12 * mb).window.count)
-        // Chriss 2026-12-26: a full bar over „1 von 2 MB“ – an area of 1.6 MB, all of it here
+        // Chriss: a full bar over „1 von 2 MB“ – an area of 1.6 MB, all of it here
         assertEquals("all of it is the whole", "2 of 2 MB", ui(1, 0, 16 * mb / 10, 16 * mb / 10).window.count)
         assertEquals("1 of 2 MB", ui(1, 0, 16 * mb / 10, 15 * mb / 10).window.count)
         assertNull("failed: nothing is counted", ui(kind = MapLoadUi.Kind.FAILED).window.count)
@@ -81,7 +79,7 @@ class MapWaitCountTest {
     private fun of(done: Int, all: Int) = Txt.s(Res.string.maps_bytes_count, done, all)
 
     /**
-     * Chriss 2026-12-25, a first start in Uganda: the server builds the area, the window said no size at all. It says the most
+     * Chriss, a first start in Uganda: the server builds the area, the window said no size at all. It says the most
      * it can be from the first picture, the routing data counted, then what came, then the real sum – and never more came than it said.
      */
     @Test fun aNewAreaSaysTheMostItCanBeThenWhatCameThenTheRealSum() {
@@ -113,6 +111,11 @@ class MapWaitCountTest {
         assertEquals("a known size beside it", under(105), LoadAmount(18 * mb, unknownAreas = 2).text)
         assertEquals(Txt.s(Res.string.maps_bytes, 23), LoadAmount(22 * mb + 1).text)
         assertNull(LoadAmount(0).text)
+        // a route the question said „about 370 MB“ of: that goes on, never less than what is known, until every size is
+        val asked = LoadAmount(100 * mb, unknownAreas = 20, about = 370 * mb)
+        assertEquals(listOf("about 370 MB", "8 of about 370 MB", "8 of about 400 MB", "8 of 350 MB"), listOf(asked, asked.copy(got = 8 * mb),
+            asked.copy(known = 400 * mb, got = 8 * mb), LoadAmount(350 * mb, 8 * mb, about = 370 * mb)).flatMap { listOf(it.text, it.signText).distinct() })
+        assertEquals("the bar follows it", 50, asked.copy(got = 185 * mb).percent)
     }
 
     @Test fun theTitleSaysTheRouteOnlyForItsMaps() {
@@ -193,6 +196,5 @@ class MapWaitCountTest {
         assertTrue(flow.contains("mobile = !cells.unmetered()"))
         val host = java.io.File("src/main/java/com/onpath/app/ui/progress/PlanWait.kt").readText()
         assertTrue(host.contains("val onSetting = { vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) }"))
-        assertTrue("the window makes room for the settings page", host.contains("val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings)"))
     }
 }

@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "3617137ded493d92b573be99e725c0d84e76442d"
+      "blob": "06ca1821cb6379f51971b46bfd99af24a6e08a2b"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -114,7 +114,7 @@
         "web/app/src/overview.ts",
         "web/engine/src/jvm/kotlin/com/onpath/web/OverviewStyle.kt"
       ],
-      "blob": "2d1aa7d8e63eb9cc4be277aa97cdce19fcfc26b5"
+      "blob": "8cb7ceffc40ceb8c95db0f425c8eeb789f489093"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
@@ -126,19 +126,19 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt",
-      "what": "the profile's look: ProfileFill (route colour fading, steeper a bit stronger), columnIndices, ProfileAxis – shared code – stays a mirror: profile.ts draws on the page's canvas at once on every resize / hover; the engine answers only asynchronously",
+      "what": "the profile's look: ProfileFill.runs (stretches of one steepness step, filled in its green – Chriss 2026-12-26 „Kräftiges Grün“, reason 4 planner changed the same: profile.ts fillRuns), columnIndices, ProfileAxis – shared code – stays a mirror: profile.ts draws on the page's canvas at once on every resize / hover; the engine answers only asynchronously",
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "fb19c9f81cd785e03279f213250aaea02e77906b"
+      "blob": "02d946c12e8655f9c0b0d693ddf138c1d273487c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ElevationProfile.kt",
-      "what": "the profile's line colours by steepness (steepColor / STEEP_COLORS – Compose Color, stays a mirror)",
+      "what": "the profile's four greens by steepness under one dark green line, and the legend (steepColor / STEEP_COLORS – Compose Color, stays a mirror: profile.ts STEEP_COLOURS, PROFILE_LINE) · 2026-12-26 reason 4 planner changed the same",
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "c17b96f3e8831a87283a02f0d63a81e2f44115bf"
+      "blob": "4ef51134824f915c93d404fc6b23448b601049dc"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "38dc26c272743ad9a6adc9b5ac9adae4526fd050"
+      "blob": "da33cbdbcced8da9f5f3664b48d518fb282f4104"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -261,7 +261,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "ab466a7109b7f0336976c271e833f7d29d5903ea"
+      "blob": "09489878871acf2699b85afec89383d742a6d5b4"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt",
@@ -270,7 +270,7 @@
         "web/app/src/areas.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "5631c9c59a573cfd2474783244ebaddc1b625647"
+      "blob": "181014c368706c9513dd401581cf2046c4f2e72b"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
@@ -388,7 +388,7 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "543c60188de87d06784bb3dc7ab05f2015d1addf"
+      "blob": "1dbc932d41b298c8997ad8619514b5a964d93cd8"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
@@ -411,12 +411,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatCard.kt",
-      "what": "the one floating card: title + time, bar, status, texts, question / answer, hint, buttons 43 : 57 (one alone full width, stacked when a word does not fit); on a guarded card no tap before it stood still for half a second – floatcard.ts",
+      "what": "the one floating card: title + time, bar, status, texts, question / answer, hint, buttons 43 : 57 (app only: a longer main label takes what the way out does not need, and the time may stand in the status line; one alone full width, stacked when a word does not fit); on a guarded card no tap before it stood still for half a second – floatcard.ts",
       "web": [
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "2d16e734fbc30f491c747bcc82cae07236ebedf4"
+      "blob": "1991f2925d2694618bf69a56c1e4342b82a43991"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -509,7 +509,7 @@
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "64bb11db4934d51c2166ff16de41a9d8ae9300c3"
+      "blob": "0ec0a0f6740b5110236c00ad8ab96d382525364a"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
@@ -590,7 +590,7 @@
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "055ccaad8659d9b5426071325d527b44d6f8f79b"
+      "blob": "1c1f0bee063f6ed39d3d64dfb58767ebcf7e9453"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -840,7 +840,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
-      "blob": "5631c9c59a573cfd2474783244ebaddc1b625647",
+      "blob": "181014c368706c9513dd401581cf2046c4f2e72b",
       "perf": [
         "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself, but its open",
         "val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()",
@@ -1237,7 +1237,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/OfflineReady.kt": {
-      "blob": "4bcd4e8546cd1b9b00030e7b799e01a039cf6b99",
+      "blob": "6422e521c8df57a68b7e7d5a96c77a62c75072fc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PinMenuPlace.kt": {
@@ -1757,7 +1757,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JogRule.kt": {
-      "blob": "f0dfc1a8c60ef39864239c09ca8d7466b8dccab6",
+      "blob": "92cbd2026e0181dbd08e9483d0db9f13aba7b2dd",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JunctionCues.kt": {
@@ -4052,7 +4052,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt": {
-      "blob": "ab466a7109b7f0336976c271e833f7d29d5903ea",
+      "blob": "09489878871acf2699b85afec89383d742a6d5b4",
       "perf": [
         "const val MAX_ROWS = 3",
         "val rows = ordered.take(MAX_ROWS).mapIndexed { i, c -> CellRow(name(c, job, i), rowState(s[c]!!), c == job.own) }",
@@ -4064,12 +4064,8 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt": {
-      "blob": "fb19c9f81cd785e03279f213250aaea02e77906b",
-      "perf": [
-        "* where the way is steep up to [MAX_EXTRA_ALPHA] more. The slope is taken over [WINDOW_M] around each point (so a DEM",
-        "const val MAX_EXTRA_ALPHA = 0.22f",
-        "fun alpha(level: Int): Float = MAX_EXTRA_ALPHA * level / (LEVELS - 1)"
-      ]
+      "blob": "02d946c12e8655f9c0b0d693ddf138c1d273487c",
+      "perf": []
     },
     "app/src/main/java/btools/router/OnPathHints.java": {
       "blob": "c218f717edb708c74ea141e96ab2ea4698dfad76",
@@ -4644,6 +4640,10 @@
     },
     "core/src/main/kotlin/com/onpath/app/cells/NetworkKind.kt": {
       "blob": "e3b775b5ceb837aa4a95a1267a2a94b8ed3d9589",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/map/TurnArrow.kt": {
+      "blob": "9a18e877e3db79864aa78516eb24580f65474595",
       "perf": []
     }
   },
