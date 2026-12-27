@@ -87,7 +87,7 @@ class BuildWindowOneTitleTest {
 
     /**
      * The window behind the map's load sign (MapBackgroundWindow: a picture every second, its title by [BuildTitle]), left open
-     * while a build ends: it keeps „Detailkarten für diese Gegend“ too; opened afterwards it has its own title.
+     * while a build ends: it keeps „Neue Karte für diese Gegend“ too; opened afterwards it has its own title.
      */
     @Test fun theLoadSignsWindowKeepsTheBuildTitle() {
         fun at(t: Long) = if (t < 10_000) queued else if (t in 15_000..18_000) CellState.Offline("kein Netz") else CellState.Downloading((t - 10_000) * 200, 9_000_000)

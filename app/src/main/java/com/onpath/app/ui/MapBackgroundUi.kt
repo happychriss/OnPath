@@ -132,15 +132,16 @@ internal fun MapBackgroundWindow(vm: AppViewModel, blocked: Boolean) {
     val title = remember { BuildTitle() } // as long as the window is open: one window, one title
     val shown = ui ?: return
     WaitWindowDialog(shown.window.copy(title = title.of(shown)), backgroundButtons(shown, onOk = { data.background.open = false }, onRetry = data.background::retry,
-        onLoadOnMobile = data.background::onMobile), onSetting = { data.background.open = false; vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) })
+        onLoadOnMobile = data.background::onMobile, onStop = { data.background.open = false; data.stopMap(first = false) }.takeIf { mode == AppMode.PLAN && MapLoadWait.stoppable(null, shown.newMap, true, vm.recState.value != null) }), onSetting = { data.background.open = false; vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) })
 }
 
-/** OK; waiting for Wi-Fi also „Jetzt über Mobilfunk laden“, failed „Erneut versuchen“. */
+/** OK; at a new map „Abbrechen“ ([onStop]); waiting for Wi-Fi also „Jetzt über Mobilfunk laden“, failed „Erneut versuchen“. */
 @Composable
-internal fun backgroundButtons(ui: MapLoadUi, onOk: () -> Unit, onRetry: () -> Unit, onLoadOnMobile: () -> Unit): List<WaitButton> = listOfNotNull(
+internal fun backgroundButtons(ui: MapLoadUi, onOk: () -> Unit, onRetry: () -> Unit, onLoadOnMobile: () -> Unit, onStop: (() -> Unit)? = null): List<WaitButton> = listOfNotNull(
     WaitButton(str(Res.string.common_ok), main = !(ui.kind == MapLoadUi.Kind.FAILED && ui.retryable), onClick = onOk),
     if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, main = false, onClick = onLoadOnMobile) else null,
-    if (ui.kind == MapLoadUi.Kind.FAILED && ui.retryable) WaitButton(str(Res.string.common_try_again), onClick = onRetry) else null)
+    if (ui.kind == MapLoadUi.Kind.FAILED && ui.retryable) WaitButton(str(Res.string.common_try_again), onClick = onRetry) else null,
+    if (onStop != null && ui.kind != MapLoadUi.Kind.FAILED) WaitButton(str(Res.string.common_cancel), main = false, onClick = onStop) else null)
 
 /**
  * "Offline verfügbar / lädt / unvollständig" (owner): recomputed off the main thread when the line changes, every 3 s while

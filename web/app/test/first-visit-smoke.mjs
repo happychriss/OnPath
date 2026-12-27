@@ -1,6 +1,6 @@
 // The first visit at a spot without a detailed map (owner 2026-12-06 11:08: „du bist vermutlich in der gegend von (xxss),
 // karten laden?“): a question over the overview – „Load maps“ → exactly one request for the area at the rough place
-// (reason „near“) and the window „Detailed maps for this area“; „Close“ → nothing, the question does not come back; no tap →
+// (reason „near“) and the window „New map for this area“; „Close“ → nothing, the question does not come back; no tap →
 // nothing asked, also after a minute (a fetcher that only loads the page builds nothing); a built area → no question;
 // the host's day limit → its own words; no rough place → as before, no question.
 // Fake doorman behind the host's real proxy (web/host/src/maps.js). Usage: node test/first-visit-smoke.mjs [segmentsDir]
@@ -79,7 +79,7 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   check(areaAsks.length === 1 && areaAsks[0].reason === 'near' && JSON.stringify(areaAsks[0].cells) === JSON.stringify([cellOf(SALIDA.lat, SALIDA.lon)])
     && requests.filter((r) => r.reason === 'refresh').every((r) => r.cells.every((c) => c.startsWith('7-'))),
     `„Load maps“: one request for the area at the rough place, reason near (${JSON.stringify(requests)})`);
-  check(/Detailed maps for this area/.test((await win(page)) ?? ''), `„Load maps“: the window „Detailed maps for this area“ (${await win(page)})`);
+  check(/New map for this area/.test((await win(page)) ?? ''), `„Load maps“: the window „New map for this area“ (${await win(page)})`);
   check(!(await question(page)), 'the question is gone');
   await close();
 }

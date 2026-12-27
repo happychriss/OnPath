@@ -37,7 +37,7 @@ class MapWaitTest {
         assertEquals(MapLoadUi.BUILD_NEW_TEXT, later.window.note)
         assertEquals("the server's time at the bar's right end, never in the text (Fassung C)", com.onpath.app.domain.TimeLeft.buildLabel(later.secondsLeft!!, false), later.window.barLabel)
         assertNull("no time in the line", later.window.line)
-        assertEquals("Detailed maps for this area", later.window.title)
+        assertEquals("New map for this area", later.window.title)
     }
 
     /**

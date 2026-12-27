@@ -40,7 +40,7 @@ object PlanWait {
  * wait and the route's run feed [OneWait], which alone decides nothing / pill / box; the box is drawn here, once. Its buttons:
  * the flow and the map „OK“ (the box goes, maps and route go on, the chip takes over; Wi-Fi: once over mobile
  * data; failed: Close · Try again), the route alone „Abbrechen“ (it stops the run). The phone's first map
- * and a place's map have „Abbrechen“ too, it stops the load ([com.onpath.app.ui.MapLoadWait.stoppable]). Never over the phone setup or Settings.
+ * a new map and a place's have „Abbrechen“ too, it stops the load ([com.onpath.app.ui.MapLoadWait.stoppable]). Never over the phone setup or Settings.
  */
 @Composable
 fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
@@ -95,12 +95,16 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
             val m = shown.map
             val cb = MapLoadCallbacks(onCancel = toBackground, onRetry = vm.mapData::cellCardRetry, onClose = { stop(); vm.mapData.hideLoadModal() },
                 onLoadOnMobile = vm.mapData::loadModalOnMobile, onSetting = onSetting, onStop = { stop(); vm.mapData.stopMap(first = m?.firstMap == true) })
-            if (m != null && (shown.content == OneWait.Content.MAP || m.kind == MapLoadUi.Kind.WIFI)) mapLoadButtons(m, cb)
-            else listOf(WaitButton(str(Res.string.maps_to_background), onClick = toBackground))
+            if (m != null && (shown.content == OneWait.Content.MAP || m.kind == MapLoadUi.Kind.WIFI)) mapLoadButtons(m, cb) else flowButtons(m, cb)
         }
     }
     WaitWindowDialog(window, buttons, onSetting)
 }
+
+/** Maps with a route: „OK“; a new map (Chriss 2026-12-27) also „Abbrechen“ – only the map stops, the route has its own window then. */
+@Composable
+internal fun flowButtons(m: MapLoadUi?, cb: MapLoadCallbacks): List<WaitButton> = listOfNotNull(WaitButton(str(Res.string.maps_to_background), onClick = cb.onCancel),
+    if (m?.stoppable == true) WaitButton(str(Res.string.common_cancel), main = false, onClick = cb.onStop) else null)
 
 /** How often the owner looks (the route's bar creeps smoothly between the router's reports). */
 private const val TICK_MS = 500L

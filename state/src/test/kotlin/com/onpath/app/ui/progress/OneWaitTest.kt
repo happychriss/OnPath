@@ -219,7 +219,7 @@ class OneWaitTest {
         val w = OneWait()
         w.next(OneWait.In(map = building, day = 1), 0)
         val s = w.next(OneWait.In(map = building, day = 1), 1_000).window!!
-        assertEquals("Detailkarten für diese Gegend", s.title)
+        assertEquals("Neue Karte für diese Gegend", s.title)
         assertEquals("one text, no number in it (Fassung C)", MapLoadUi.BUILD_NEW_TEXT, s.note)
         assertEquals("the countdown at the bar's right end", "Etwa 10 Min.", s.barLabel)
         assertNull(s.line)
@@ -234,7 +234,7 @@ class OneWaitTest {
         // a plain route that needs maps (no other days): the new build window – its title, the one text, no rows, no line
         val one = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, null, regions = 1, asked = true, route = true, building = true)
         val p = OneWait().also { it.next(OneWait.In(map = one), 0) }.next(OneWait.In(map = one), 1_000).window!!
-        assertEquals("Detailkarten für diese Gegend", p.title)
+        assertEquals("Neue Karte für diese Gegend", p.title)
         assertEquals(MapLoadUi.BUILD_NEW_TEXT, p.note)
         assertEquals(emptyList<WaitStep>(), p.steps)
         assertEquals(null, p.line)
@@ -362,7 +362,7 @@ class OneWaitTest {
         w.next(OneWait.In(map = built), 0)
         val s = w.next(OneWait.In(map = built), 1_000)
         assertEquals(OneWait.Content.MAP, s.content)
-        assertEquals("Detailkarten für diese Gegend", s.window!!.title)
+        assertEquals("Neue Karte für diese Gegend", s.window!!.title)
         assertEquals(MapLoadUi.BUILD_NEW_TEXT, s.window!!.note)
         // the app folds that text behind the question of the first map (owner); every other window stays as it is
         val folded = FirstMapWhy.folded(s.window!!)

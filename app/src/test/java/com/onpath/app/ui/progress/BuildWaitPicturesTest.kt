@@ -43,10 +43,13 @@ abstract class BuildWaitShots(widthPx: Int, density: Int, fontScale: Float) {
     private val mb = 1_048_576L
     private val single = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, amount = LoadAmount(0, unknownAreas = 1), here = false, building = true, buildEtaS = 720, asked = true, mobile = true, stoppable = true)
     private val trip = MapLoadUi(MapLoadUi.Kind.LOADING, 34, 600, regions = 4, amount = LoadAmount(50 * mb, 30 * mb, unknownAreas = 1), routing = true, regionsDone = 2,
-        here = false, route = true, asked = true, building = true, buildingAreas = 1, buildEtaS = 540, done = setOf(com.onpath.app.domain.LoadStep.PREPARE))
+        here = false, route = true, asked = true, building = true, newMap = true, stoppable = true, buildingAreas = 1, buildEtaS = 540, done = setOf(com.onpath.app.domain.LoadStep.PREPARE))
 
     /** A searched place, the server builds it, with its estimate (12 min). */
     @Test fun mapEta() = map(single)
+    /** A route's new map, why it takes longer unfolded (Chriss 2026-12-27): title, text, „Abbrechen“ beside „OK“, German and English. */
+    @Test fun newMapWhy() = snap(run(trip, null), null, trip, unfolded = true)
+    @Test fun newMapWhyEnglish() { Locale.setDefault(Locale.UK); snap(run(trip, null), null, trip, unfolded = true) }
     /** A searched place's map loads (Chriss): the bar, how much, „Abbrechen“ beside „OK“. */
     @Test fun mapPlace() = map(MapLoadUi(MapLoadUi.Kind.LOADING, 60, 20, regions = 1, amount = LoadAmount(23 * mb, 8 * mb), here = false, asked = true, mobile = true, stoppable = true))
     /** Item a) after: a trip's areas (multiDay) without a followed day – the multi-day sentence is gone. */
@@ -71,15 +74,15 @@ abstract class BuildWaitShots(widthPx: Int, density: Int, fontScale: Float) {
     }
 
     private fun map(m: MapLoadUi) = snap(run(m, null), m)
-    private fun flow(m: MapLoadUi, day: Int?) = snap(run(m, day), null)
+    private fun flow(m: MapLoadUi, day: Int?) = snap(run(m, day), null, m)
 
-    private fun snap(window: WaitWindowUi, map: MapLoadUi?) = paparazzi.snapshot {
+    private fun snap(window: WaitWindowUi, map: MapLoadUi?, flow: MapLoadUi? = null, unfolded: Boolean = false) = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
                     WaitWindowView(window, if (map != null) mapLoadButtons(map, MapLoadCallbacks())
-                        else listOf(WaitButton(str(Res.string.maps_to_background)) {}))
+                        else flowButtons(flow, MapLoadCallbacks()), unfolded = unfolded)
                 }
             }
         }

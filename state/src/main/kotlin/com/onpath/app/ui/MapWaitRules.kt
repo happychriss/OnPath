@@ -50,7 +50,9 @@ data class MapLoadUi(
     val here: Boolean = true,
     /** The phone's very first map: the window comes up as a sheet that says why OnPath loads it and what is sent ([com.onpath.app.ui.progress.FirstMapWhy]); „OK“ closes it, „Abbrechen“ stops the load. */
     val firstMap: Boolean = false,
-    /** A place's map nothing else needs: the window has „Abbrechen“ too ([MapLoadWait.stoppable]). */
+    /** The server built an area of this wait – also while the built map loads ([newBuild] is only the build itself). */
+    val newMap: Boolean = false,
+    /** A new map, or a place's nothing else needs: the window has „Abbrechen“ too ([MapLoadWait.stoppable]). */
     val stoppable: Boolean = false,
     /** The server builds the map for this place first (queued / building): the window says so (owner, Hinweistext 12). */
     val building: Boolean = false,
@@ -241,11 +243,11 @@ data class MapLoadUi(
         }
 
         /**
-         * „Das dauert einmalig ein paar Minuten, danach geht das Laden für alle wesentlich schneller.“ – never a number (owner, Fassung C:
+         * „… Diese entsteht gerade zum ersten Mal, danach lädt sie für alle schnell.“ – never a number (owner, Fassung C:
          * the time left stands at the bar's right end, [barLabel]); the planner's WebWait says the same.
          */
         val BUILD_NEW_TEXT: String get() = Txt.s(Res.string.maps_build_new_few)
-        /** „Detailkarten für diese Gegend“ */
+        /** „Neue Karte für diese Gegend“ */
         val BUILD_TITLE: String get() = Txt.s(Res.string.maps_build_new_title)
         /** [buildNote]'s words – no time in them (owner, Fassung C: the time stands at the bar). */
         fun buildNoteOf(regions: Int, buildingAreas: Int): String =
@@ -292,12 +294,12 @@ object MapLoadWait {
         job.own != null || (viewWithoutDetail && job.why != CellWhy.HERE)
 
     /**
-     * „Abbrechen“ may stop [job]'s load (owner 2026-12-26): a searched or tapped place while no plan and no tour ([touring],
-     * also one that waits for its maps to start) is there. A
-     * route's maps are never stopped here – the way would run over a hole; there „OK“ is the way out.
+     * „Abbrechen“ may stop the load: every map the server builds first ([newMap], Chriss 2026-12-27), a plan's too; of maps that
+     * are built only a searched or tapped place's ([job]) while no plan is there (owner 2026-12-26) – along a route „OK“ is the way
+     * out. Never on a tour ([touring], also one that waits for its maps to start): it needs them.
      */
-    fun stoppable(job: CellJob?, planned: Boolean, touring: Boolean): Boolean =
-        job?.own != null && (job.why == CellWhy.SEARCHED || job.why == CellWhy.TAPPED) && !planned && !touring
+    fun stoppable(job: CellJob?, newMap: Boolean, planned: Boolean, touring: Boolean): Boolean =
+        !touring && (newMap || job?.own != null && (job.why == CellWhy.SEARCHED || job.why == CellWhy.TAPPED) && !planned)
 
     /** Of [job] the areas the modal waits for: at a point its own area, the neighbours come behind it (owner 2026-12-25); a route's all. */
     fun areas(job: CellJob, onPhone: (CellId) -> Boolean): Set<CellId> = job.own?.let { if (onPhone(it)) emptySet() else setOf(it) } ?: job.cells.toSet()
