@@ -12,10 +12,9 @@ keep_names = false # the page carries two functions of the worker as text
 [placement]
 region = "aws:eu-central-1"
 
-# queries are never logged: only the worker's own lines, no request logs
-[observability.logs]
-enabled = true
-invocation_logs = false
+# nothing is logged: a stored line could carry the address asked, and with it the query. Cloudflare still counts requests and errors.
+[observability]
+enabled = false
 
 # every answer names its version (x-version): a new one is measured beside the one online before it takes over
 [version_metadata]
