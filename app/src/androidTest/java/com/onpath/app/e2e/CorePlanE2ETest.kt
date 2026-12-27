@@ -1,5 +1,6 @@
 package com.onpath.app.e2e
 
+import com.onpath.strings.common_delete
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
@@ -49,7 +50,7 @@ class CorePlanE2ETest : E2EBase() {
     @Test fun holdAddsPointsAndHoldOnAPointOpensItsMenuToDelete() {
         startPlanWithTwoPoints()
         holdOnWaypoint(1)
-        clickText("Delete")
+        clickText(Txt.s(Res.string.common_delete))
         waitUntil("point deleted") { waypointCount() == 1 }
     }
 
@@ -59,8 +60,8 @@ class CorePlanE2ETest : E2EBase() {
         scenario.onActivity { vm(it).reloadMapStyleForTest() }
         waitForMap(reloaded = true)
         holdOnWaypoint(1)
-        assertNotNull("point menu after a style reload", device.wait(Until.findObject(By.text("Delete")), 5_000))
-        clickText("Delete")
+        assertNotNull("point menu after a style reload", device.wait(Until.findObject(By.text(Txt.s(Res.string.common_delete))), 5_000))
+        clickText(Txt.s(Res.string.common_delete))
         waitUntil("point deleted after reload") { waypointCount() == 1 }
     }
 
@@ -156,7 +157,7 @@ class CorePlanE2ETest : E2EBase() {
         }
         pause(500, "the rotated camera settles")
         holdOnWaypoint(0)
-        assertNotNull("point menu on a turned map", device.wait(Until.findObject(By.text("Delete")), 5_000))
+        assertNotNull("point menu on a turned map", device.wait(Until.findObject(By.text(Txt.s(Res.string.common_delete))), 5_000))
     }
 
     /**
@@ -444,6 +445,7 @@ class CorePlanE2ETest : E2EBase() {
         assertNotNull("the handle says what a tap does", bigger)
         bigger!!.click()
         waitUntil("a tap on the handle: one step bigger", 5_000) { planSize() == PlanSize.FULL }
+        pause(800, "the sheet settles at the largest step: a tap aimed at the moving handle misses it")
         val smaller = findFresh(By.desc(Txt.s(Res.string.plan_sheet_smaller)), 5_000)
         assertNotNull("on the largest step it says smaller", smaller)
         smaller!!.click()

@@ -68,6 +68,13 @@ class MapBackgroundTest {
         assertEquals("dropped (None) does not count", Sign.DONE, sign(a to CellState.Ready("1")))
         assertNull("all dropped", sign())
         assertNull(sign(areas = emptySet()))
+        // × on „Detailkarte laden“ (Chriss 2026-12-26): away for this area, a small pan keeps it away, another area has its own
+        val closed = OverviewClosed()
+        assertFalse(closed.covers(setOf(a)))
+        closed.close(setOf(a))
+        assertTrue(closed.covers(setOf(a, CellId(a.x + 1, a.y - 1))))
+        assertFalse(closed.covers(setOf(a, CellId(a.x + 3, a.y))))
+        assertFalse("nothing missing in view: nothing closed", closed.covers(emptySet()))
     }
 
     private fun label(route: OfflineReady.State? = null, s: Sign? = null, trip: Boolean = false, notice: Boolean = false,

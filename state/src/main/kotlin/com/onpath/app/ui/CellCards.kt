@@ -1,5 +1,8 @@
 package com.onpath.app.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellJob
 import com.onpath.app.cells.CellState
@@ -269,6 +272,24 @@ object OverviewHintRule {
         return now.any { it == CellState.Requested || it is CellState.Queued || it is CellState.Building || it is CellState.Downloading || it == CellState.Installing } ||
             now.isNotEmpty() && now.none { it == CellState.None || it is CellState.Failed }
     }
+}
+
+/**
+ * × on the overview pill (Chriss 2026-12-26): it stays away for the areas without a map in view and their neighbours, so a small
+ * pan does not bring it back; another area has its own.
+ */
+class OverviewClosed {
+    private var areas by mutableStateOf(emptySet<CellId>())
+
+    fun close(missing: Set<CellId>) {
+        areas = areas + missing.flatMap { c ->
+            val n = 1 shl c.z
+            (-1..1).flatMap { dx -> (-1..1).mapNotNull { dy -> (c.y + dy).takeIf { it in 0 until n }?.let { CellId((c.x + dx + n) % n, it, c.z) } } }
+        }
+    }
+
+    /** Every area of the view that has no detailed map ([missing]) was closed. */
+    fun covers(missing: Set<CellId>): Boolean = missing.isNotEmpty() && areas.containsAll(missing)
 }
 
 /**

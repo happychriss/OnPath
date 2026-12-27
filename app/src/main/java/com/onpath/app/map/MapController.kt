@@ -466,7 +466,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                 }
                 // heading-up: MapLibre turns camera + puck with the map direction, so its own arrow would show the
                 // route; the dot gets no arrow and the app draws the "where I face" arrow (ui/FacingArrow)
-                heading.mapToCompass = headingUp
+                if (headingUp) heading.mapToCompass = true
                 lc.renderMode = if (headingUp) RenderMode.NORMAL else PUCK_MODE
                 facing.visible = false
                 wantedCameraMode = mode
@@ -482,6 +482,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                     override fun onLocationCameraTransitionFinished(cameraMode: Int) { followMoves.pad(top); showFacing(headingUp); followMoves.ensureStartZoom(startZoom) }
                     override fun onLocationCameraTransitionCanceled(cameraMode: Int) { followMoves.pad(top); showFacing(headingUp); followMoves.ensureStartZoom(startZoom) }
                 })
+                if (!headingUp) heading.mapToCompass = false // only now, see below
                 // the camera takes the walking direction at once, after the transition and a north-up animation
                 // that may still run (Plan → Navigate); it must not wait for the next change of direction
                 if (mode == CameraMode.TRACKING_COMPASS) {
@@ -495,10 +496,9 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                 // "paddingWhileTracking … ignored because the camera mode is transitioning". The listener above
                 // pads when it ends – MapLibre calls it also when there is nothing to animate (same mode, no fix).
             } else {
-                heading.mapToCompass = false
-                facing.visible = false
-                wantedCameraMode = CameraMode.NONE
+                facing.visible = false; wantedCameraMode = CameraMode.NONE
                 if (lc.cameraMode != CameraMode.NONE) lc.cameraMode = CameraMode.NONE
+                heading.mapToCompass = false // after the camera let go: a camera still turning with the compass jumps to the view direction
                 lc.renderMode = PUCK_MODE
                 // the orientation is kept across modes (owner): only north up is turned back to north
                 if (leavingNav && com.onpath.app.domain.map.MapOrientation.northOnLeavingNavigate(o, following = false)) resetNorth()
