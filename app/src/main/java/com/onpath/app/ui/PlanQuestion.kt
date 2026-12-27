@@ -40,6 +40,8 @@ internal fun planAsks(vm: AppViewModel, rec: RecState?, mapBox: Message?, covere
         // stay until answered: the plan run reached its time limit (owner)
         vm.planRun.slowPlanAsk?.let { slowPlanMessage(onAnswer = vm.planRun::answerSlowPlan) },
         mapBox?.takeIf { it.kind == MessageKind.FRAGE },
+        // „Auf Karten warten“ was tapped before the start: they are all here
+        if (vm.tourSession.mapsComplete && !covered) mapsCompleteMessage({ vm.tourSession.mapsCompleteAnswered(true) }, { vm.tourSession.mapsCompleteAnswered(false) }) else null,
         // opening the app asks for the map of here, it never loads by itself, e.g. in a car (owner)
         here?.let { hereAskMessage(it.amount, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) },
         PlanTop.routeAsk(vm.mapData.routeAsk, vm.tourSession.startBox != null, com.onpath.app.ui.progress.PlanWait.chipSilent, vm.mapData.background.open)?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },

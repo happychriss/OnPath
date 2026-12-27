@@ -295,9 +295,59 @@ class TourSession(
         if (missing) host.startedWithoutMaps()
     }
 
-    /** What the box is about, as state: when it changes, [aboutChanged] forgets the tap – going back to the old choice starts nothing. */
-    val startAbout: Any? get() = if (mapsAsk || waiting) planKey() else null
+    /**
+     * „Auf Karten warten“ (Chriss 2026-12-27): the route or track whose maps the user waits for in Plan, and that they are all here. No
+     * tour begins by itself then; [mapsComplete] says it and the user starts. Another route, or any start, forgets it.
+     */
+    private var awaited by mutableStateOf<Any?>(null)
+    private var awaitedHere by mutableStateOf(false)
+    private var awaitJob: Job? = null
+
+    /** „Karten vollständig“ is to be said: the user waited for them, the route is still the same, no tour runs. */
+    val mapsComplete: Boolean get() = awaitedHere && awaited != null && recState.value == null && awaited == planKey()
+
+    /** „Auf Karten warten“ in the box: it closes as with „Zurück zum Plan“, and Plan says when the maps are all here. */
+    fun waitForMaps() {
+        val of = mapsFor.takeIf { mapsAsk && it == planKey() }
+        startCancelled()
+        awaited = of ?: return
+        awaitedHere = false
+        Problems.trace("tour", "Los geht's: the user waits for the maps in Plan")
+        awaitJob?.cancel()
+        awaitJob = scope.launchSafe("tour", "wait in Plan for the route's maps") {
+            while (awaited != null && !awaitedHere) {
+                delay(LOOK_MS)
+                try {
+                    lookForAwaited()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    Problems.error("tour", "A look at the maps the user waits for failed; the next one follows", e)
+                }
+            }
+        }
+    }
+
+    private fun lookForAwaited() {
+        aboutChanged()
+        val of = awaited ?: return
+        if (!host.inFront) return // nobody to tell; the first look after coming back says it
+        val line = shown?.points ?: startRoute?.points ?: return
+        host.mapsMissing(line, activity, fresh = true) { missing ->
+            // routed again meanwhile: the next look checks the new line
+            if (missing || awaited != of || of != planKey() || (shown?.points ?: startRoute?.points) != line) return@mapsMissing
+            Problems.trace("tour", "All maps the user waited for are here")
+            awaitedHere = true
+        }
+    }
+
+    /** „Karten vollständig“ answered: „Los geht's“ is the plan sheet's own, „Später“ only closes it. */
+    fun mapsCompleteAnswered(go: Boolean) { awaited = null; if (go) startNavigation() }
+
+    /** What the box or the wait in Plan is about, as state: when it changes, [aboutChanged] forgets the tap – going back to the old choice starts nothing. */
+    val startAbout: Any? get() = if (mapsAsk || waiting || awaited != null) planKey() else null
     fun aboutChanged() {
+        if (awaited != null && awaited != planKey()) awaited = null
         if (!mapsAsk && !waiting || mapsFor == planKey()) return
         mapsAsk = false
         if (waiting) {
@@ -313,7 +363,7 @@ class TourSession(
         mapsAsk = false; straightConfirmed()
     }
 
-    /** „Abbrechen“: stays in Plan, the loading goes on; what was recorded since the tap goes. */
+    /** „Zurück zum Plan“, „Abbrechen“: stays in Plan, the loading goes on; what was recorded since the tap goes. */
     fun startCancelled() { mapsAsk = false; straightAsk = false; dropWait() }
 
     private fun dropWait() { if (waiting) { waiting = false; changed = false; recording.dropWait() } }
@@ -512,6 +562,7 @@ class TourSession(
         // nothing started, the plan untouched; the question shows or is already there
         if (!tour.canStartNew) { Problems.trace("tour", "Tour start held: an interrupted tour is still checked / asked about"); return }
         if (activeUnread) { activeUnread = false; readBeforeNewTour(force, recordOnly); return }
+        awaited = null // a start answers the wait for the maps
         val s = shown
         if (!recordOnly) host.prepareVoice()
         if (!recordOnly && !force) { checkStart(); return }
