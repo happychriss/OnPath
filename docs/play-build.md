@@ -69,7 +69,8 @@ first line (`debug/BuildName.kt`): name, id, version, map server.
 
 **Only in „OnPath Test“** (`app/src/debug`): „An OnPath senden“ in Android's share sheet for a screenshot, and by a long
 press on the app's icon. It puts the picture into the diagnostics export and opens the mail app with a mail to
-info@onpath.earth; the user sends it. The Play app has none of it: `PlayVariantTest` asks the built Play variant
+info@onpath.earth; the user sends it. „Send problem report“ (Settings → Diagnostics) opens the same mail there; in the Play
+app it keeps the share sheet without an address (`debug/ProblemReport.kt`). The Play app has none of the rest: `PlayVariantTest` asks the built Play variant
 (`./gradlew :app:testPlayUnitTest --tests '*PlayVariantTest' -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false
 -Ponpath.mapKey.production=none`), and `play_bundle.sh` stops when the finished app holds a class of `app/src/debug`
 (`tools/dev/no_debug_code.sh`; on an „OnPath Test“ APK it must find them).
