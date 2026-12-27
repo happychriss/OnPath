@@ -462,8 +462,8 @@ object SearchRanking {
             val dc = if (centreLat == q.refLat && centreLon == q.refLon) d else Geo.distance(centreLat, centreLon, p.lat, p.lon)
             val named = p.isNamed(qFull)
             // only a kind: one near by or none; a part of the words: not from far away – never a place called as typed
-            // („Kneipe“, a hamlet 264 km away; „Brocken“ from Hamburg stays; captain 2026-12-27)
-            if (dc > FAR_ONLINE_M && (if (meaning.surelyKind) !(named && (SearchMerge.isTown(p) || meaning.tokens.size > 1)) /* „Essen“, „Schloss Burg“ */ else !named && (meaning.onlyKind || match == null && p.exact != true)))
+            // („Kneipe“, a hamlet 264 km away; „Brocken“ from Hamburg stays; captain 2026-12-27) nor one with most of the words
+            if (dc > FAR_ONLINE_M && (if (meaning.surelyKind) !(named && (SearchMerge.isTown(p) || meaning.tokens.size > 1)) /* „Essen“, „Schloss Burg“ */ else !named && (meaning.onlyKind || match == null && p.exact != true && !mostly(meaning, p))))
                 return@mapIndexedNotNull null
             var score = 100.0 * text + SearchKinds.boost(p.kind, p.sub) - distancePenalty(dc) - 1.5 * i - ONLINE_PENALTY
             if (p.town != null && SearchText.normalize(p.town) in queryTowns) score += QUERY_TOWN_BONUS
@@ -478,6 +478,20 @@ object SearchRanking {
             // far away and none of our rules sees the words: a part, whatever the service says („Rheinseilbahn“ 731 km for „Seilbahn Vogel“)
             SearchHit(p, score, tier, d, false, part = if (full) false else if (farSlip || match == null && dc > FAR_ONLINE_M) true else p.exact?.not() ?: true)
         }.let { inOwnOrder(it, farOff) }
+    }
+
+    /**
+     * Most of what was typed (its letters, without words for a kind) is in the names of [p]: „STF Såmmarlappa Fjällstuga“ is the
+     * hut Såmmarlappa, „Hintere Krottnealpe“ the Hintere Krottenalm – „Huntloser Moor“ is not the town Moor.
+     */
+    private fun mostly(meaning: QueryMeaning, p: Place): Boolean {
+        val asked = meaning.rest.filter { it.length > 2 }
+        val names = (listOfNotNull(p.name, p.town) + p.alt).flatMap { SearchText.tokens(it) }.filter { it.length > 2 }
+        val found = asked.sumOf { q ->
+            if (names.any { SearchText.nearly(q, it) }) q.length
+            else names.filter { t -> t.length > 5 && (-1..1).any { SearchText.nearly(q.take(t.length + it), t) } }.maxOfOrNull { minOf(it.length, q.length) } ?: 0
+        }
+        return 2 * found > asked.sumOf { it.length }
     }
 
     /** Online rows that fit only a word for a kind, or only some words, stay within this distance of the search's centre. */

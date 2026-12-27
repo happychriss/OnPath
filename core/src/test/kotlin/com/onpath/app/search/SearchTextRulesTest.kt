@@ -144,6 +144,11 @@ class SearchTextRulesTest {
         // a far row none of our rules sees is a part and goes nowhere, whatever the service says
         val vogel = SearchRanking.onlineHits(listOf(pl("Rheinseilbahn", "attraction", 50.95, 6.97, online = true, exact = true)), SearchQuery("Seilbahn Vogel", null, 46.37, 14.11))
         assertTrue(vogel.single().part)
+        // far away and called a little differently: it stays, as a part, when most of the text is in its name – not for one word of it
+        fun far(text: String, name: String, kind: String) = SearchRanking.onlineHits(listOf(pl(name, kind, 67.1, 17.0, online = true, exact = false)), SearchQuery(text, null, 48.14, 11.58)).map { it.part }
+        assertEquals(listOf(true), far("STF Såmmarlappa Fjällstuga", "Såmmarlappa fjällstuga", "hut"))
+        assertEquals(listOf(true), far("Hintere Krottnealpe", "Hintere Krottenalm", "hut"))
+        assertEquals(emptyList<Boolean>(), far("Naturschutzgebiet Huntloser Moor", "Moor", "place"))
         // „Café Les Houches“: the cafés at the village of that name
         val houches = rank("Café Les Houches", pl("Les Houches", "place", 45.89, 6.80, sub = "village"), pl("Le Délice", "cafe", 45.891, 6.801),
             pl("Café du Centre", "cafe", 45.92, 6.87), lat = 45.92, lon = 6.87)
