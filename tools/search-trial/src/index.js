@@ -28,13 +28,21 @@ function storeOf(env, ctx, host, cached) {
   };
 }
 
+/** Whose question this is, for the limit alone: a hash of the IP address, another one every day, kept nowhere here. SALT is
+ *  drawn anew at every deploy and known to nobody (search-trial.yml). */
+async function device(request, env) {
+  const text = `${env.SALT}|${new Date().toISOString().slice(0, 10)}|${request.headers.get("cf-connecting-ip") ?? "?"}`;
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  return [...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), headers = { "cache-control": "no-store", "content-type": "application/json", "x-robots-tag": "noindex", "x-version": env.VERSION?.id ?? "" };
     const answer = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
     if (request.method !== "GET" || !["/", "/ping", "/sources", "/search", "/api/", "/api"].includes(url.pathname)) return answer({ error: "not found" }, 404);
     if (env.RATE && !(await env.RATE.limit({ key: "all" })).success) return answer({ error: "too many requests" }, 429);
-    if (env.RATE_EACH && !(await env.RATE_EACH.limit({ key: request.headers.get("cf-connecting-ip") ?? "" })).success) return answer({ error: "too many requests" }, 429);
+    if (env.RATE_EACH && !(await env.RATE_EACH.limit({ key: await device(request, env) })).success) return answer({ error: "too many requests" }, 429);
     if (url.pathname === "/") return new Response(env.RATE_EACH ? ABOUT : PAGE, { headers: { ...headers, "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'" } });
     if (url.pathname === "/sources") {
       const list = await env.INDEX.get(`${env.INDEX_DIR ?? ""}sources.txt`);

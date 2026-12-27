@@ -94,9 +94,10 @@ jobs:
           cd tools/search-trial
           node --test
           online=$(npx --yes "$WRANGLER" deployments status --env "$ENV_NAME" --json | jq -r '.versions | max_by(.percentage).version_id') || online=""
-          if [ -z "$online" ]; then npx --yes "$WRANGLER" deploy --env "$ENV_NAME" --var "INDEX_DIR:$DIR/" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi # the first one
+          SALT=$(openssl rand -hex 16); echo "::add-mask::$SALT" # for the hash of the IP address in the limit per device
+          if [ -z "$online" ]; then npx --yes "$WRANGLER" deploy --env "$ENV_NAME" --var "INDEX_DIR:$DIR/" "SALT:$SALT" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi # the first one
           export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/upload.json"
-          npx --yes "$WRANGLER" versions upload --env "$ENV_NAME" --var "INDEX_DIR:$DIR/"
+          npx --yes "$WRANGLER" versions upload --env "$ENV_NAME" --var "INDEX_DIR:$DIR/" "SALT:$SALT"
           new=$(jq -r 'select(.type == "version-upload").version_id' "$WRANGLER_OUTPUT_FILE_PATH")
           npx --yes "$WRANGLER" versions deploy "$online@100%" "$new@0%" --env "$ENV_NAME" --yes
           for turn in 1 2 3 4 5 6; do

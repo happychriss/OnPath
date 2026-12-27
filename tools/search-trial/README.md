@@ -45,8 +45,8 @@ app does (`time_service.mjs`). Those machines mostly stand in America, so a phon
 **Production.** search.onpath.earth is a worker and a bucket of its own (`onpath-search-production`, `wrangler.toml`) for the published app and
 planner. Actions → Search production, from main only, waits for the owner's approval. First: deploy with `reuse` = the quality run whose
 index the test service has proven; there is no version before it, so it goes online at once. Later: deploy, `time` twice with `version`,
-switch, `back` if needed. Limits, by Cloudflare: 3000 questions a minute for everyone together, 60 for one device by its IP address. The IP
-address is not stored or logged anywhere here, and neither is the question.
+switch, `back` if needed. Limits, by Cloudflare: 3000 questions a minute for everyone together, 60 for one device, by a hash of its
+IP address that changes every day and with every deploy. The IP address is not stored or logged anywhere here, and neither is the question.
 
 **Reading the result.** "Netz" is an empty request, "Speicher" the waits for R2, "Rest" everything else, mostly computing. A
 Worker's clock stands still while it computes, so "Rest" is worked out from outside; the exact CPU time is in Cloudflare's

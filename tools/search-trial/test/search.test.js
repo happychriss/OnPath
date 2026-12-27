@@ -231,9 +231,11 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   assert.equal((await get("/search?q=Geheim&cold", { get: async () => null })).status, 500);
   assert.ok(said.mock.calls.length === 1 && !said.mock.calls[0].arguments.join(" ").includes("Geheim"));
   assert.match(await (await get("/", store)).text(), /Suche messen[^]*ODbL/);
-  const limited = (success) => worker.fetch(new Request("https://trial.test/", { headers: { "cf-connecting-ip": "1.2.3.4" } }), { INDEX: store, RATE_EACH: { limit: async ({ key }) => ({ success: success && key === "1.2.3.4" }) } });
+  const keys = [], limited = (success, ip = "1.2.3.4") => worker.fetch(new Request("https://trial.test/", { headers: { "cf-connecting-ip": ip } }), { INDEX: store, SALT: "s", RATE_EACH: { limit: async ({ key }) => ({ success: (keys.push(key), success) }) } });
   assert.match(await (await limited(true)).text(), /OnPath place search[^]*ODbL/);
   assert.equal((await limited(false)).status, 429);
+  await limited(true, "1.2.3.5");
+  assert.ok(keys[0] === keys[1] && keys[1] !== keys[2] && keys.every((k) => /^[0-9a-f]{32}$/.test(k)), "each device counted by itself, by a hash");
   writeFileSync(join(dir, "sources.txt"), "europe/germany\t2026-12-26T20:21:00Z\n");
   assert.match(await (await get("/sources", store)).text(), /^europe\/germany\t2026/);
   assert.equal((await get("/ping", store)).status, 200);
