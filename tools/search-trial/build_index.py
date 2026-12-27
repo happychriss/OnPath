@@ -304,7 +304,7 @@ def add_cells(items, path):
     print(f"{len(items) - first} names only from addresses, {sum(len(i.get('cells', ())) > 1 for i in items)} towns in several cells")
 
 
-TAIL = re.compile("(.{3,}?)(hutte|haus|spitze|horn|kogel|kopf|(?:seil|sessel|gondel|berg)?bahn|(?:sessel|korb|ski|schlepp)?lift)$")
+TAIL = re.compile("(.{3,}?)(hutte|haus|spitze|horn|kogel|kopf|biwak|quelle|hohle|wasserfall|(?:seil|sessel|gondel|berg)?bahn|(?:sessel|korb|ski|schlepp)?lift)$")
 
 
 ALP = re.compile("(.{3,})(alm|alpe|alp)$")
