@@ -39,7 +39,7 @@ import java.io.File
 class FollowLostE2ETest : E2EBase() {
     private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
     private var tourId = -1L
-    private val line = (0..40).map { TrackPoint(MERAN_LAT + it * 0.0005, MERAN_LON, 300.0) }
+    private val line = (0..40).map { TrackPoint(MERAN_LAT + it * 0.0005, MERAN_LON + it * 0.0004, 300.0) }
 
     @After fun cleanTour() {
         if (tourId < 0) return
@@ -85,25 +85,38 @@ class FollowLostE2ETest : E2EBase() {
 
     /**
      * A map area that was missing is loaded while the tour runs (Chriss 2026-12-27): the map takes it by itself, and the tour loses
-     * nothing – every position is in the track, the guidance goes on along its line, the camera still follows, the line is drawn.
+     * nothing – every position is in the track, the guidance goes on along its line, the line is drawn, and the camera follows on
+     * as it was, in every frame: the way ahead up, the zoom taken by hand, the dot low on the screen.
      */
     @Test fun aMapThatComesDuringTheTourChangesOnlyThePicture() {
         continued(withPlan = true)
         waitUntil("the camera follows", 10_000) { read { it.map.followMe } }
-        var lat = line[3].lat
-        fun walk(steps: Int) = repeat(steps) { lat += 0.0001; gpsAt(lat, MERAN_LON); pause(1_100, "one position a second, as on a tour (11 m: faster is a GPS jump)") }
+        var lat = line[3].lat; var lon = line[3].lon
+        fun walk(steps: Int) = repeat(steps) { lat += 0.0001; lon += 0.00008; gpsAt(lat, lon); pause(1_100, "one position a second, as on a tour (13 m: faster is a GPS jump)") }
         fun track() = RecordingService.state.value!!.track.sumOf { it.size }
         walk(6)
         waitUntil("the walk is recorded and guided", 20_000) { track() >= 6 && RecordingService.state.value?.nav?.shownAlongM != null }
         val before = RecordingService.state.value!!; val points = track(); val old = read { it.dataFiles.mapDir() }
         var firstStyle: Any? = null
         var zoom = 0.0; var bearing = 0.0
-        waitUntil("the follow camera is at rest", 10_000) { // Navigate's own zoom is taken in the first second
+        pause(2_000, "Navigate's own zoom is taken in the first second")
+        onMap { it.locationComponent.zoomWhileTracking(12.5, 0) } // as with two fingers: following goes on
+        waitUntil("the follow camera is at rest", 10_000) {
             var z = 0.0; onMap { z = it.cameraPosition.zoom; bearing = it.cameraPosition.bearing }
             (z > 10 && z == zoom).also { zoom = z }
         }
         waitUntil("the line is on the map before", 15_000) { lineDrawn() }
-        onMap { firstStyle = it.style }
+        assertEquals("the way ahead is up", 28.8, bearing, 6.0)
+        val moved = java.util.Collections.synchronizedList(ArrayList<String>())
+        onMap { m ->
+            firstStyle = m.style
+            val pad = m.cameraPosition.padding!![1]
+            m.addOnCameraMoveListener {
+                val c = m.cameraPosition
+                if (kotlin.math.abs((c.bearing - bearing + 540) % 360 - 180) > 6 || kotlin.math.abs(c.zoom - zoom) > 0.05 || kotlin.math.abs(c.padding!![1] - pad) > 2)
+                    moved += "%.0f° z%.1f, %.0f px above".format(java.util.Locale.ROOT, c.bearing, c.zoom, c.padding!![1])
+            }
+        }
 
         // the area is joined as the map store does it, then the map is asked to show it – while the walk goes on
         val dir = File(ctx.cacheDir, "e2e-area").apply { deleteRecursively(); mkdirs() }
@@ -132,6 +145,7 @@ class FollowLostE2ETest : E2EBase() {
             assertEquals("the same zoom", zoom, m.cameraPosition.zoom, 0.05)
             assertEquals("the same direction up", 0.0, kotlin.math.abs((m.cameraPosition.bearing - bearing + 540) % 360 - 180), 3.0)
         }
+        assertTrue("the camera stood as it was in every frame (${bearing.toInt()}°, z$zoom): ${moved.size} others, ${moved.take(4)} … ${moved.takeLast(2)}", moved.isEmpty())
         waitUntil("the line is on the new map", 15_000, onTimeout = { shot("tour-line-gone"); "" }) { lineDrawn() }
         shot("tour_map_came")
     }
