@@ -31,7 +31,6 @@ object OnPathColors {
     /** The logo's green (res/values/colors.xml) and its yellow path – the sign on the welcome page and its wave. */
     val LogoGreen = Color(0xFF1F6E43)
     val LogoYellow = Color(0xFFFFC94D)
-    /** The welcome page's box (Chriss, from his picture): a light tint of [Green]; [Green] on it 6.4:1. */
     /**
      * Navigate's one green (owner: "ist das Grün etwas zu dunkel?") – every go button ([ActionGo]),
      * Anhalten, the map-button icons and the question edge in Navigate. Today the brand [Green]; to tune Navigate's green
