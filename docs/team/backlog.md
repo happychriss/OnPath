@@ -43,6 +43,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [donald] **turn cue where a paved footway simply bends** (Chriss 2026-12-27, after the release): no cue at a clear right turn, the router knows no junction there; rule and counts → [detail](items/2026-12-27-turn-cue-at-a-footway-bend.md)
+- [donald] **arrival too early after a plan edit on the way** (donald 2026-12-27): `NavSession.openStops` leaves out stop 0, which is then the first point ahead – there and back, turned round before it: „angekommen“ comes at the goal. Count stop 0 when `firstNumber` > 1, and let `StopsBesideRoute` pass it by too, else the arrival never comes. The captain decides: today or after the release.
 - [donald] **app: remove dead code of the cellular / long-route questions** (captain 2026-12-27): „Mobilfunk: Nur WLAN / Laden“ and „Route ist lang“ are no longer asked (askSlow = false, AppViewModel.kt:428) – prove it in the code first, then remove.
 - [donald] **„unter N MB“ more exact** (captain 2026-12-27): read the routing data's index before the question (~200 bytes per 5° file) instead of 20 MB per piece – Kazakhstan counted 80 MB, really 0.2 MB.
 - [donald] **locate button cuts a long distance** (captain 2026-12-27): „4133 km“ is cut off (picture pixel7-frage-neue-version.png).
