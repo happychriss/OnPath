@@ -27,6 +27,8 @@ data class ActivityFit(
     /** New length minus what is left of the followed route (< 0 = shorter). */
     val extraM: Double,
     val line: List<GeoPoint>,
+    /** The way is the followed one ([RouteDifference.same]): the switch asks nothing. */
+    val sameWay: Boolean = false,
 ) {
     val fits: Boolean get() = problems.isEmpty()
 }
@@ -167,7 +169,8 @@ object ActivityCheck {
             }
             else -> Unit
         }
-        return ActivityFit(activity, sac, problems, newM, timeS(r, activity, factors), newM - restM, r.points)
+        return ActivityFit(activity, sac, problems, newM, timeS(r, activity, factors), newM - restM, r.points,
+            sameWay = RouteDifference.same(restLine, r.points))
     }
 
     /** Time of a route for [activity] (same model as the plan sheet and the to-go card: time/RouteTimes). */

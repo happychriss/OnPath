@@ -392,7 +392,7 @@ class RecordingService : Service() {
             ACTION_PROPOSE_SWITCH -> {
                 // activity check sheet: the app routed the rest for another activity and wrote it to a file
                 val proposed = followStore.takeProposal()
-                if (proposed != null) navigator?.let { handle(it.proposeSwitch(proposed, intent.getDoubleExtra(EXTRA_TIME_S, 0.0))) }
+                if (proposed != null) navigator?.let { handle(it.proposeSwitch(proposed, intent.getDoubleExtra(EXTRA_TIME_S, 0.0), intent.getBooleanExtra(RecordingWire.EXTRA_SAME_WAY, false))) }
                 return START_STICKY
             }
         }

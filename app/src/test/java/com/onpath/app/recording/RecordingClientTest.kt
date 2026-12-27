@@ -38,6 +38,7 @@ class RecordingClientTest {
         client.checkNow(); assertEquals("com.onpath.app.CHECK_NOW" to emptyMap<String, Any>(), last())
         client.say(RecordingService.SAY_ARRIVED); assertEquals("com.onpath.app.SAY" to mapOf<String, Any>("say" to "arrived"), last())
         client.proposeSwitch(1234.5); assertEquals("com.onpath.app.PROPOSE_SWITCH" to mapOf<String, Any>("timeS" to 1234.5), last())
+        client.proposeSwitch(2.0, sameWay = true); assertEquals("com.onpath.app.PROPOSE_SWITCH" to mapOf<String, Any>("timeS" to 2.0, "sameWay" to true), last())
         client.activityChanged("BIKE_TREKKING", 2); assertEquals("com.onpath.app.ACTIVITY_CHANGED" to mapOf<String, Any>("activity" to "BIKE_TREKKING", "sac" to 2), last())
         val answers = listOf<Pair<(Int) -> Unit, String>>(
             client::takeRoute to "TAKE_ROUTE", client::takeVia to "TAKE_VIA", client::keepRoute to "KEEP_ROUTE",
