@@ -165,13 +165,13 @@ data class NavUi(
  * "Pause heißt Ruhe" (owner, Pixel: paused, yet "Route beginnt 58 km entfernt – Hinführen" on top and "Kein GPS"
  * in the card): while a tour is paused Navigate asks nothing and warns about nothing. The navigation questions (off
  * route, far start, mid route, lead failed, searching) are hidden – not answered, not dropped: they stay in the
- * navigator and show again after Weiter if still valid; no turn card, no GPS line, no Wi-Fi-position line. The pause
- * band over the buttons explains the rest. Pure.
+ * navigator and show again after Weiter if still valid; no turn card, no GPS line, no Wi-Fi-position line. Only the switch
+ * the user has just chosen is asked at once ([com.onpath.app.navigation.OffRouteSteps.whileStopped]). Pure.
  */
 object PauseQuiet {
     fun calm(ui: NavUi): NavUi =
         if (!ui.paused || ui.recordedM == null) ui
-        else ui.copy(offRoute = null, turn = null, waitingGps = false, approx = null, calm = true)
+        else ui.copy(offRoute = ui.offRoute?.takeIf { com.onpath.app.navigation.OffRouteSteps.whileStopped(it.prompt) }, turn = null, waitingGps = false, approx = null, calm = true)
 }
 
 /** [roundabout]: non-null = the turn is a roundabout, with the exit to take (0 = unknown). */
