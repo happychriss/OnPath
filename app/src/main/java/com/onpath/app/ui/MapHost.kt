@@ -98,6 +98,15 @@ fun MapHost(
     val touchSlopPx = remember(context) { android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat() }
     val holdAt = remember { mutableStateOf<Offset?>(null) }
     val holdBuzz = remember { mutableStateOf(MapGestures.Buzz.NONE) }
+    // the hold is long enough: on a plan point that may move it vibrates and the press is the point's from here on – the map
+    // lets go of it (no pan, no long click of its own). False: no such point, or it has the press already
+    fun takePoint(): Boolean {
+        if (!pointPress.armed()) return false
+        val t = android.os.SystemClock.uptimeMillis()
+        MotionEvent.obtain(t, t, MotionEvent.ACTION_CANCEL, 0f, 0f, 0).let { mapView.onTouchEvent(it); it.recycle() }
+        Haptics.play(mapView.context, holdBuzz.value, vm.settingsSlice.settings.planVibrate)
+        return true
+    }
 
     DisposableEffect(lifecycle, mapView) {
         var started = false
@@ -379,8 +388,10 @@ fun MapHost(
             }
             map.addOnMapLongClickListener { ll ->
                 if (!armedHold.mapEvent()) return@addOnMapLongClickListener true
-                // a longer press is a hold – a held plan point that may move never gets here ([pointPress] has the press)
+                // a longer press is a hold; on a plan point that may move it comes here only when slow frames kept the ring
+                // from filling in time: the press is the point's all the same
                 holdAt.value = null
+                if (takePoint()) return@addOnMapLongClickListener true
                 handle(ll, MapGestures.Press.HOLD)
             }
             // where the finger went down, on the camera of that moment: a hold the app plays itself acts there
@@ -497,13 +508,9 @@ fun MapHost(
     Box(modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         HoldRing(holdAt.value, onArmed = {
+            if (pointPress.owns) return@HoldRing // the map's long press was faster (slow frames): it vibrated already
             armedHold.armed()
-            pointPress.armed()
-            if (pointPress.owns) { // the map lets go of this press: no pan, no long click of its own
-                val t = android.os.SystemClock.uptimeMillis()
-                MotionEvent.obtain(t, t, MotionEvent.ACTION_CANCEL, 0f, 0f, 0).let { mapView.onTouchEvent(it); it.recycle() }
-            }
-            Haptics.play(mapView.context, holdBuzz.value, vm.settingsSlice.settings.planVibrate)
+            if (!takePoint()) Haptics.play(mapView.context, holdBuzz.value, vm.settingsSlice.settings.planVibrate)
         })
         PointDragLayer(pointAir, myCtrl[0])
     }

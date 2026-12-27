@@ -48,8 +48,11 @@ object PointDrag {
         /** A finger went down on [point] (-1 = none that may move): a new press. */
         fun down(point: Int) { this.point = point; phase = if (point >= 0) Phase.DOWN else Phase.IDLE }
 
-        /** The hold's ring is full: it vibrated. */
-        fun armed() { if (phase == Phase.DOWN) phase = Phase.HELD }
+        /**
+         * The hold is long enough: its ring is full, or the map reports its long press first – the ring fills by the frame
+         * clock and comes late when frames are slow. True once per press, when the point takes it: now it vibrates.
+         */
+        fun armed(): Boolean = (phase == Phase.DOWN).also { if (it) phase = Phase.HELD }
 
         /** The finger is [wayDp] away from where it went down. Before the vibration such a slide is the map's. */
         fun move(wayDp: Float): Event = when {
