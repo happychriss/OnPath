@@ -21,12 +21,12 @@ add("seilbahn, seilbahnen, bergbahn, bergbahnen, gondel, gondelbahn, kabinenbahn
 add("sessellift, sesselbahn, korblift, seggiovia, chairlift, chair lift, télésiège, standseilbahn, funicular, sedežnica", "lift", "", 0.07);
 add("bergstation, talstation, mittelstation", "lift", "", 0.15);
 add("fähre, schiffsanleger, schiffsanlegestelle, ferry, traghetto", "ferry");
-add("bus, bushaltestelle, bushaltestellen, haltestelle, haltestellen, busbahnhof, bus stop, bus station, stop, fermata, autobus, arrêt", "bus tram");
+add("bus, bushaltestelle, bushaltestellen, haltestelle, haltestellen, busbahnhof, bus stop, bus station, stop, fermata, autobus, arrêt, holdeplass, hållplats, przystanek", "bus tram");
 add("hütte, hütten, berghütte, berghütten, alpenhütte, schutzhütte, schutzhaus, hut, huts, mountain hut, alpine hut, rifugio, rifugi, refuge, cabane, koča, chata, schronisko", "hut bivouac", "shelter restaurant guest_house hostel");
 add("alm, almen, alpe, alp, malga, malghe, baita, jausenstation, almhütte", "hut", "restaurant guest_house cafe bar bivouac shelter isolated_dwelling locality farm hamlet", 0.15);
 add("biwak, biwakschachtel, bivacco, bivacchi, bivouac, bivak", "bivouac", "hut shelter");
 add("unterstand, unterstände, shelter, wetterschutz, riparo, abri", "shelter", "bivouac");
-add("aussicht, aussichtspunkt, aussichtspunkte, viewpoint, view point, lookout, belvedere, panorama, point de vue, mirador", "viewpoint", "peak restaurant attraction");
+add("aussicht, aussichtspunkt, aussichtspunkte, viewpoint, view point, lookout, belvedere, panorama, point de vue, mirador, miradouro, vyhlídka, utsiktspunkt", "viewpoint", "peak restaurant attraction");
 add("trinkwasser, trinkbrunnen, brunnen, wasserstelle, drinking water, water fountain, fountain, acqua potabile, fontana, fontanella, eau potable, fontaine", "water", "spring attraction");
 add("quelle, quellen, spring, sorgente, source, fuente", "spring", "water");
 add("wasserfall, wasserfälle, waterfall, waterfalls, cascata, cascate, cascade", "waterfall", "viewpoint attraction");
@@ -56,6 +56,7 @@ add("ruine, burgruine, ruins, rovine, ruderi", "ruins", "castle attraction");
 add("kirche, kirchen, church, chiesa, église, dom, duomo, kloster, kathedrale, basilika, abtei, cathedral, basilica, abbey, monastery, cathédrale, basilique, abbaye, cattedrale, abbazia, catedral, iglesia, monasterio, kerk, katedra, kosciol", "church", "museum attraction");
 add("kapelle, chapel, cappella, chapelle", "church", "", 0.15);
 add("wc, toilette, toiletten, toilet, toilets, klo, bagno, bagni, restroom", "toilets");
+add("naturschutzgebiet, nsg, landschaftsschutzgebiet, naturpark, nationalpark, naturreservat, nasjonalpark, nature reserve, national park, natural park, réserve naturelle, parc naturel, parc national, riserva naturale, parco naturale, parco nazionale, reserva natural, parque natural, parque nacional, rezerwat", "park", "attraction lake valley hill locality"); // "Huntloser Moor" on the map
 add("museum, museen, museo, musée, musee, muzeum", "museum", "attraction castle");
 add("attraktion, attraction, sehenswürdigkeit, sehenswürdigkeiten, sight", "museum attraction castle church");
 add("supermarkt, supermarket, supermercato, lebensmittel, alimentari, grocery", "shop");
