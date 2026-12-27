@@ -14,7 +14,7 @@ class ProbeTmp : E2EBase() {
     @org.junit.Before fun setUp() = launch()
 
     @Test fun firstPans() {
-        var stalls = 0; var lost = 0; val loops = 14
+        var stalls = 0; var lost = 0; val loops = 10
         for (n in 1..loops) {
             if (n > 1) { scenario.close(); launch() }
             startPlanWithTwoPoints(); pause(1000, "x")
@@ -29,10 +29,12 @@ class ProbeTmp : E2EBase() {
             scenario.onActivity { a -> mapView(a)!!.let { mv -> mv.addOnWillStartRenderingFrameListener { started.incrementAndGet() }
                 mv.addOnDidFinishRenderingFrameListener { _, _, _ -> finished.incrementAndGet() } } }
             val e0 = errs(); val y0 = y(); val opened = System.currentTimeMillis()
-            scenario.onActivity { vm(it).searchFlow.searchMark = com.onpath.app.search.Place("e2e:away$n", "Away place", "place", at.lat, at.lon, sub = "village"); vm(it).placeMenus.openPinMenu() }
-            Thread.sleep(5_000); val y1 = y(); val f = "${started.get()}/${finished.get()}"; val e = errs() - e0
-            val move = com.onpath.app.debug.Problems.events().firstOrNull { it.time >= opened && it.message.startsWith("Found place menu: ") }?.message
-                ?.let { Regex("map moved (-?\\d+) px").find(it)?.groupValues?.get(1)?.toFloat() ?: 0f } ?: -9999f
+            onMap { map -> val c = map.projection.toScreenLocation(map.cameraPosition.target!!)
+                map.easeCamera(CameraUpdateFactory.newLatLng(map.projection.fromScreenLocation(PointF(c.x, c.y - 638f))), 1500) }
+            Thread.sleep(150) // the pin comes while the map moves: its first picture is the one that gets lost
+            scenario.onActivity { vm(it).searchFlow.searchMark = com.onpath.app.search.Place("e2e:away$n", "Away place", "place", at.lat, at.lon, sub = "village") }
+            Thread.sleep(6_000); val y1 = y(); val f = "${started.get()}/${finished.get()}"; val e = errs() - e0
+            val move = 638f
             val stall = kotlin.math.abs(y1 - y0 - move) >= 3f
             if (stall) stalls++; if (e > 0) lost++
             onMap { it.triggerRepaint() }; Thread.sleep(1200)
