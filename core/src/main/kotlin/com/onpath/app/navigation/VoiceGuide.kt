@@ -339,7 +339,7 @@ class VoiceGuide {
             queue(Phrase.Start((lineLength - i.alongM).coerceAtLeast(0.0), i.toGoS, i.stops.lastOrNull()?.name, carryOn = true,
                 straightM = firstStraight(i.alongM)), i.nowMs)
         }
-        // stops reached (not the start, not the destination – the arrival is its own event)
+        // stops reached (not the start = map number 1, not the destination – the arrival is its own event)
         // another list of stops (a plan edited during the tour, the plan followed again after deleting a point): its
         // visited stops are no news (owner, Rosellen replay: "Stopp 2 erreicht" again 3 km after it)
         val prev = lastVisited?.takeIf { i.stops == lastStops }
@@ -349,12 +349,12 @@ class VoiceGuide {
         lastPassedBy = i.passedBy
         // a stop the line never reaches, gone by: said as not reached (the goal's arrival is its own event)
         if (prevBy != null) for (k in i.passedBy.sorted()) {
-            if (k in prevBy || k == 0 || k >= i.stops.size - 1 || k in i.skipped || k in i.visited) continue
+            if (k in prevBy || k + i.firstNumber == 1 || k >= i.stops.size - 1 || k in i.skipped || k in i.visited) continue
             queue(Phrase.StopPassedBy(i.stops[k].name?.takeIf { it.isNotBlank() }, k + i.firstNumber), i.nowMs)
         }
         if (prev != null) {
             for (k in i.visited.sorted()) {
-                if (k in prev || k == 0 || k >= i.stops.size - 1 || k in i.skipped) continue
+                if (k in prev || k + i.firstNumber == 1 || k >= i.stops.size - 1 || k in i.skipped) continue
                 val next = (k + 1 until i.stops.size).firstOrNull { it !in i.visited }?.let { i.stops[it] }
                 val nextM = if (next != null && !i.rerouted && i.alongM != null) (next.alongM - i.alongM).takeIf { it > 0 } else null
                 val rev = if (i.rerouted) null else reversals.firstOrNull { kotlin.math.abs(it - i.stops[k].alongM) < Reversals.SAME_M }
