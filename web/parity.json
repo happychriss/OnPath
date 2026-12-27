@@ -4612,6 +4612,12 @@
     "core/src/main/kotlin/com/onpath/app/navigation/FarHint.kt": {
       "blob": "0f79df5e8a1bcdb0840f02710abe8e3f8511097d",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/BendCue.kt": {
+      "blob": "fcc0605e19348b91439e9803b1acc54c5a60e325",
+      "perf": [
+        "* this limit 1); a way that turns back on itself is a ramp or [Reversals]. Pure."
+      ]
     }
   },
   "refs": {
