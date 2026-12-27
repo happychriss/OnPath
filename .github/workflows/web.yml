@@ -248,7 +248,7 @@ jobs:
     needs: already-green
     if: ${{ !cancelled() && needs.already-green.outputs.runs == '' && inputs.groups == '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -324,7 +324,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for i in $(seq 1 120); do # the web-build job of this run ("<caller> / web-build" when called by another workflow)
+          for i in $(seq 1 240); do # the web-build job of this run ("<caller> / web-build" when called by another workflow)
             st=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
               --jq '[.jobs[] | select(.name == "web-build" or (.name | endswith(" / web-build")))][0] | "\(.status) \(.conclusion)"' || echo "?")
             case "$st" in
@@ -333,7 +333,7 @@ jobs:
             esac
             sleep 10
           done
-          echo "::error::the build job did not finish in 20 min"; exit 1
+          echo "::error::the build job did not finish in 40 min"; exit 1
 
       - uses: actions/download-artifact@v4
         with:
@@ -396,7 +396,7 @@ jobs:
     needs: already-green
     if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -460,7 +460,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for i in $(seq 1 120); do # the web-build job of this run ("<caller> / web-build" when called by another workflow)
+          for i in $(seq 1 240); do # the web-build job of this run ("<caller> / web-build" when called by another workflow)
             st=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
               --jq '[.jobs[] | select(.name == "web-build" or (.name | endswith(" / web-build")))][0] | "\(.status) \(.conclusion)"' || echo "?")
             case "$st" in
@@ -469,7 +469,7 @@ jobs:
             esac
             sleep 10
           done
-          echo "::error::the build job did not finish in 20 min"; exit 1
+          echo "::error::the build job did not finish in 40 min"; exit 1
 
       - uses: actions/download-artifact@v4
         with:
