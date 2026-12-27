@@ -25,8 +25,13 @@ const joins = (w) => [...JOIN].some((j) => j.length > 2 && oneMistake(w, j)); //
 const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd boulevard blvd bulevar calle c cl plaza pl place pc praca trg ulica ul ulice strada str piazza corso largo chemin ch route rte impasse travessa tv cesta iela gatve g odos leoforos street road rd drive dr lane ln court ct circle cir way boulevard parkway pkwy highway hwy terrace ter trail trl crescent cres close circuit cct parade pde esplanade square sq loop mews grove pasaje psje privada circuito".split(" "));
 const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel", "airport"]); // the well-known ones, in memory
 export const KIND = new Set([...KIND_WORDS, ...WAY]); // words that need not match
+const STOPS = new Set(["bus", "tram"]);
 const LONG_KINDS = KIND_WORDS.filter((w) => w.length > 6 && !alsoTown(w));
 const kindMeant = (w) => (w.length < 6 || KIND.has(w) ? w : LONG_KINDS.find((k) => oneMistake(w, k)) ?? w); // "Bahnhfo"
+// "Hüte", "Biwk": as short as names that differ in one letter ("Butte"), so only tried when nothing is called as typed
+const SHORT_KINDS = KIND_WORDS.filter((w) => w.length > 4 && w.length < 7 && !alsoTown(w)), shortKind = (w) => (w.length < 4 || w.length > 7 || KIND.has(w) ? w : SHORT_KINDS.find((k) => oneMistake(w, k)) ?? w);
+/** "Marling S", "Pasing S-Bahn": the station of a town. */
+const stations = (words) => words.flatMap((w, i) => (/^[su]$/.test(w) && words[i + 1] === "bahn" || w === "s" && i > 0 && i === words.length - 1 && words[i - 1].length > 2 ? "bahnhof" : w === "bahn" && /^[su]$/.test(words[i - 1]) ? [] : w));
 
 // words that many peaks and sights share: with a town's name they do not mean a peak ("Cerro …" near Estrella for "Cerro de la Estrella")
 const COMMON = new Set(("monte mont mount montagne cerro pico pic puy puig punta pointe pizzo piz poggio cima cime col colle sasso croix croce dealul muntele varful vrh hora gora hoher kleiner grosser grosse kleine berg san santa santo sankt st saint sveti "
@@ -210,7 +215,7 @@ const CITY = 44; // 25,000 people: a town that is called like a kind ("Burg") an
 
 /** The rows for [text]; [near]: the rough position. A question that is only the word for a kind means the next one, with or without a name. */
 export async function search(text, near, reader) {
-  const typed = queryWords(text).filter((w) => !JOIN.has(w)), words = typed.map(kindMeant), kind = onlyKind(words);
+  const typed = stations(queryWords(text)).filter((w) => !JOIN.has(w)), words = typed.map((w) => shortKind(kindMeant(w))), kind = onlyKind(words);
   const [rows, next] = await Promise.all([named(text, near, reader), kind ? nextOnes(kind, words, near, reader) : []]);
   // "Sesellift" is the kind with a mistake, unless something is called just so
   if (!next.length || words.some((w, i) => w !== typed[i] && rows.some((r) => tokens(r.name).includes(typed[i])))) return rows.map(({ imp, ...row }) => row);
@@ -246,7 +251,13 @@ async function nextOnes({ main, named, narrow }, words, near, reader) {
 }
 
 async function named(text, near, reader) {
-  const rows = await find(text, near, reader), comma = text.lastIndexOf(",");
+  let rows = await find(text, near, reader);
+  if (!rows.some((r) => r.exact)) {
+    const all = queryWords(text), meant = all.map(shortKind);
+    const other = all.length > 1 && meant.some((w, i) => w !== all[i]) ? await find(meant.join(" "), near, reader) : [];
+    if (other.some((r) => r.exact)) rows = other;
+  }
+  const comma = text.lastIndexOf(",");
   return (comma > 0 && rows.every((r) => r.part && r.kind === "place") ? await withoutTown(rows, text.slice(0, comma), near, reader) : rows)
     .map(({ part, ...row }) => row);
 }
@@ -262,7 +273,7 @@ async function withoutTown(rows, name, near, reader) {
 /** [strict]: only what is called just so near by – no mistakes, no further towns. */
 async function find(text, near, reader, strict = false) {
   const { number, named } = parts(text);
-  let core = named.filter((t) => !JOIN.has(t));
+  let core = (number ? named : stations(named)).filter((t) => !JOIN.has(t));
   if (core.some((t) => t.length > 3)) core = core.filter((t) => t.length > 1); // "Viby J", "Jonavos m."
   // "Bahnhfo Hünfeld": a mistyped kind is the kind, not a name
   core = core.map(kindMeant);
@@ -451,7 +462,7 @@ async function finish(rows, number, reader, near) {
     shown = far ? [...exact.slice(0, first), ...similar, ...exact.slice(first)] : whole ? [...exact.slice(0, ROWS - famous.length), ...famous] : [...famous, ...exact];
   }
   // a street comes in several pieces (at the borders of areas, towns and districts): the piece that has the house stands for all
-  const twin = (a, b) => a.name === b.name && (a.kind === "street") === (b.kind === "street") && km(a.lat, a.lon, b.lat, b.lon) < (a.kind === "street" ? 1.5 : 0.1);
+  const twin = (a, b) => a.name === b.name && (a.kind === "street") === (b.kind === "street") && km(a.lat, a.lon, b.lat, b.lon) < (a.kind === "street" ? 1.5 : STOPS.has(a.kind) && STOPS.has(b.kind) ? 0.25 : 0.1);
   const out = [], pieces = [];
   for (const r of shown) {
     if (out.length === ROWS) break;
