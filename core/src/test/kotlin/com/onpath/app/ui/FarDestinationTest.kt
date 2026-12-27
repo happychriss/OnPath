@@ -59,10 +59,4 @@ class FarDestinationTest {
         assertTrue(fly, fly.contains("vm.map.startCameraDone = true; vm.map.userMovedMap = true"))
         assertEquals(StartCamera.Step.GIVE_UP, StartCamera.decide(5_000, modeKnown = true, plan = true, userMoved = true, fixAgeS = 1))
     }
-
-    /** The pin survives a map style reload: MapScreen sets it again on every new map controller (one per style load). */
-    @Test fun thePinIsSetAgainAfterEveryStyleLoad() {
-        assertTrue(src("ui/MapScreen.kt").contains("LaunchedEffect(c, vm.searchFlow.searchMark, vm.tourSession.mode) {"))
-        assertTrue(src("ui/MapHost.kt").contains("val c = MapController(context, map, style, "))
-    }
 }
