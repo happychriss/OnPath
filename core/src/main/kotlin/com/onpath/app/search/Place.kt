@@ -119,6 +119,7 @@ object SearchKinds {
         PoiKind("attraction", PoiGroup.SIGHT, "★", Res.string.search_kind_attraction),
         PoiKind("lake", PoiGroup.WATER, "≈", Res.string.search_kind_lake),
         PoiKind("airfield", PoiGroup.OTHER, "✈", Res.string.search_kind_airfield),
+        PoiKind("ferry", PoiGroup.TRANSPORT, "⛴", Res.string.poi_kind_ferry),
     ).associateBy { it.key }
 
     private val placeSub: Map<String, StringResource> = mapOf(
@@ -170,8 +171,8 @@ object SearchKinds {
         FOOD(Res.string.search_cat_food, setOf("restaurant", "cafe", "bar", "fast_food", "hut")),
         /** Drinking water, fountains, springs. */
         WATER(Res.string.search_cat_water, setOf("water", "spring")),
-        /** Train stations, bus stops, cable cars / lifts. */
-        TRANSIT(Res.string.search_cat_transit, setOf("train", "bus", "lift")),
+        /** Train stations, bus stops, cable cars / lifts, ferry landings. */
+        TRANSIT(Res.string.search_cat_transit, setOf("train", "bus", "lift", "ferry")),
         /** Car parks (hiking car parks included). */
         PARKING(Res.string.search_cat_parking, setOf("parking")),
         /**
@@ -192,7 +193,7 @@ object SearchKinds {
     /** Ranking boost by kind: things hikers and bikers aim for come first. */
     fun boost(kind: String, sub: String?): Double = when (kind) {
         "hut", "peak" -> 12.0
-        "bivouac", "viewpoint", "train", "lift" -> 8.0
+        "bivouac", "viewpoint", "train", "lift", "ferry" -> 8.0
         "place" -> when (sub) { "city", "town" -> 14.0; "village", "municipality" -> 10.0; "suburb" -> 6.0; "hamlet" -> 4.0; else -> 2.0 }
         "saddle", "waterfall", "castle" -> 6.0
         "trail", "shelter", "camping", "spring", "ruins", "museum", "hostel" -> 4.0
