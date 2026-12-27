@@ -37,6 +37,9 @@ simple = { limit = 3000, period = 60 }
 name = "onpath-search-production"
 routes = [{ pattern = "search.onpath.earth", custom_domain = true }]
 
+[env.production.observability] # as above: the privacy text says that nothing is stored
+enabled = false
+
 [env.production.version_metadata]
 binding = "VERSION"
 
