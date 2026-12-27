@@ -510,6 +510,53 @@ abstract class E2EBase {
         done.await(5, TimeUnit.SECONDS)
     }
 
+    /** Frames of the map since [watchFrames]: the last one started, the last one finished (uptime ms), and whether that one was complete. */
+    private class Frames(val view: MapView) { @Volatile var started = 0L; @Volatile var finished = 0L; @Volatile var full = false }
+    private var frames: Frames? = null
+
+    /** From now on [assertMapDrawn] knows the map's frames. */
+    protected fun watchFrames() = scenario.onActivity { a ->
+        val v = mapView(a) ?: return@onActivity
+        if (frames?.view === v) return@onActivity
+        val f = Frames(v)
+        v.addOnWillStartRenderingFrameListener { f.started = android.os.SystemClock.uptimeMillis() }
+        v.addOnDidFinishRenderingFrameListener(MapView.OnDidFinishRenderingFrameListener { full, _, _ -> f.finished = android.os.SystemClock.uptimeMillis(); f.full = full })
+        frames = f
+    }
+
+    /**
+     * The map's last frame is finished and complete. MapLibre can drop a frame (std::bad_alloc in the problem list, maplibre-native
+     * issue 5114): that warning is no fault of the map on the screen, a frame that never came is.
+     */
+    protected fun assertMapDrawn() {
+        val f = frames ?: error("watchFrames() first")
+        waitUntil("the map is drawn completely", 10_000, onTimeout = { shot("map-not-drawn"); "last frame started ${f.started}, finished ${f.finished}, complete ${f.full}" }) {
+            f.full && f.finished >= f.started
+        }
+    }
+
+    /** The problems a map test looks at: no plain info, no „perf“ (the emulator's speed), not MapLibre's dropped frame ([assertMapDrawn] sees to that). */
+    protected fun mapProblems() = com.onpath.app.debug.Problems.snapshot().filter {
+        it.level != com.onpath.app.debug.Problems.Level.INFO && it.area != "perf" &&
+            !(it.area == "map" && (it.message.endsWith("std::bad_alloc") || it.message.startsWith("Memory when MapLibre got none")))
+    }
+
+    /** A frame that starts and never finishes, on a map at rest: the app asks for another one by itself. */
+    protected fun aLostFrameIsDrawnAgain() {
+        watchFrames()
+        val f = frames!!
+        onMap { m -> m.locationComponent.isLocationComponentEnabled = false } // its dot moves: a frame of its own would hide the lost one
+        try {
+            waitUntil("the map rests", 20_000) { android.os.SystemClock.uptimeMillis() - maxOf(f.started, f.finished) > 1_500 }
+            val t0 = android.os.SystemClock.uptimeMillis()
+            scenario.onActivity { a ->
+                val r = MapView::class.java.getDeclaredField("mapChangeReceiver").apply { isAccessible = true }.get(mapView(a)!!)!!
+                r.javaClass.getMethod("onWillStartRenderingFrame").apply { isAccessible = true }.invoke(r)
+            }
+            waitUntil("the lost frame is drawn again", 5_000, onTimeout = { "last frame started ${f.started - t0} ms, finished ${f.finished - t0} ms after it" }) { f.finished > t0 }
+        } finally { onMap { m -> m.locationComponent.isLocationComponentEnabled = true } }
+    }
+
     protected fun mapSize(): Pair<Float, Float> {
         var r = 0f to 0f
         scenario.onActivity { a -> mapView(a)!!.let { r = it.width.toFloat() to it.height.toFloat() } }
@@ -739,6 +786,9 @@ abstract class E2EBase {
         fun mapView(a: MainActivity) = this@E2EBase.mapView(a)
         fun onMap(block: (org.maplibre.android.maps.MapLibreMap) -> Unit) = this@E2EBase.onMap(block)
         fun mapSize() = this@E2EBase.mapSize()
+        fun watchFrames() = this@E2EBase.watchFrames()
+        fun assertMapDrawn() = this@E2EBase.assertMapDrawn()
+        fun mapProblems() = this@E2EBase.mapProblems()
         fun hold(x: Float, y: Float, ms: Int = 900, takeAddMenu: Boolean = true) = this@E2EBase.hold(x, y, ms, takeAddMenu)
         fun press(x: Float, y: Float, ms: Int) = this@E2EBase.press(x, y, ms)
         fun holdButton(word: String, ms: Int = 1_600) = this@E2EBase.holdButton(word, ms)

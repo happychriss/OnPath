@@ -144,12 +144,14 @@ fun MapHost(
         val gestureFrames = context.findActivity()?.window?.let { w -> MapGestureFrames(w, vm.settingsSlice::mapGestureMeasured) }
         var idleListener: MapView.OnDidBecomeIdleListener? = null
         var frameListener: MapView.OnDidFinishRenderingFrameListener? = null
+        var lostFrames: com.onpath.app.map.LostFrames? = null
         /** Lies over the map while a freshly loaded detailed map is drawn below it, then fades (F-MAP-15). */
         var overReload: StillPicture? = null
         mapView.getMapAsync { map ->
             idleListener = MapView.OnDidBecomeIdleListener { vm.mapData.onMapIdle(); shownPois.onMapIdle(map, mapView) }.also { mapView.addOnDidBecomeIdleListener(it) }
             frameListener = MapView.OnDidFinishRenderingFrameListener { fully, _, _ -> shownPois.onMapFrame(map, mapView, fully) }
                 .also { mapView.addOnDidFinishRenderingFrameListener(it) }
+            lostFrames = com.onpath.app.map.LostFrames(mapView, map)
             val (lat, lon, zoom) = vm.initialCamera()
             map.cameraPosition = CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom).build()
             map.setMinZoomPreference(3.0)
@@ -456,6 +458,7 @@ fun MapHost(
             myCtrl[0]?.flights?.detail?.now()
             idleListener?.let { mapView.removeOnDidBecomeIdleListener(it) }
             frameListener?.let { mapView.removeOnDidFinishRenderingFrameListener(it) }
+            lostFrames?.end()
             shownPois.dispose()
             host.disposed()
             overReload?.end()
