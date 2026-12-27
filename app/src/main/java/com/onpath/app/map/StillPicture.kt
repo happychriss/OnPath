@@ -2,6 +2,7 @@ package com.onpath.app.map
 
 import android.app.ActivityManager
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.view.ViewGroup
 import android.widget.ImageView
 import com.onpath.app.debug.Problems
@@ -9,7 +10,6 @@ import com.onpath.app.domain.FlightLook
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import kotlin.math.abs
-import kotlin.math.pow
 
 /**
  * A still picture of the map, laid over it while the map changes below, then faded out: the end of a far flight
@@ -26,6 +26,8 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
         var fade: (() -> Unit)? = null
         var changed = false
         var fading = false
+        /** The app zoomed last (uptime): the map below is not where it will stay until this is a while ago. */
+        var zoomedAt = 0L
         fun change() { if (!changed) { changed = true; under() } }
     }
 
@@ -64,7 +66,11 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
         } catch (e: Exception) { failed(l, e) }
     }
 
-    /** The change is made: the picture fades once the map has drawn it, at the latest after [FlightLook.WAIT_MS]. */
+    /**
+     * The change is made: the picture fades once the map has drawn it, at the latest after [FlightLook.WAIT_MS]. While the app
+     * still zooms (the first map of a place: from the far view to the normal zoom) it waits – else it was gone before the
+     * map was there, and the map jumped in.
+     */
     fun fadeWhenDrawn() {
         val l = laid ?: return
         val p = l.image ?: return
@@ -76,8 +82,14 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
             }
         }
         l.fade = fade
-        l.idle = MapView.OnDidBecomeIdleListener { fade() }.also { view.addOnDidBecomeIdleListener(it) }
-        view.postDelayed({ fade() }, FlightLook.WAIT_MS.toLong())
+        l.idle = MapView.OnDidBecomeIdleListener { if (SystemClock.uptimeMillis() - l.zoomedAt > ZOOM_GAP_MS) fade() }
+            .also { view.addOnDidBecomeIdleListener(it) }
+        val since = SystemClock.uptimeMillis()
+        fun late() {
+            val left = maxOf(since, l.zoomedAt) + FlightLook.WAIT_MS - SystemClock.uptimeMillis()
+            if (left <= 0) fade() else if (laid === l) view.postDelayed(::late, left)
+        }
+        late()
     }
 
     /** The map as it is, at once (a finger, another move, the map's end). */
@@ -96,23 +108,22 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
         if (laid === l) end()
     }
 
-    /** The app moves the map (room for the place's menu, nearer once the map is there): the picture goes along; a zoom fades it. */
+    /** The app moves the map (room for the place's menu): the picture goes along. A zoom (nearer once the map is there) is made below it: it stands still. */
     private fun follow(l: Laid, picture: ImageView) {
         val was = map.cameraPosition
         val at = was.target ?: return
         val from = map.projection.toScreenLocation(at)
         picture.pivotX = from.x
         picture.pivotY = from.y
+        var zoom = was.zoom
         val w = MapLibreMap.OnCameraMoveListener {
             val now = map.cameraPosition
+            if (abs(now.zoom - zoom) > 0.001) { zoom = now.zoom; l.zoomedAt = SystemClock.uptimeMillis() }
+            if (abs(now.zoom - was.zoom) > 0.01) return@OnCameraMoveListener
             val p = map.projection.toScreenLocation(at)
             picture.translationX = p.x - from.x
             picture.translationY = p.y - from.y
             picture.rotation = (was.bearing - now.bearing).toFloat()
-            val scale = 2.0.pow(now.zoom - was.zoom).toFloat()
-            picture.scaleX = scale
-            picture.scaleY = scale
-            if (abs(now.zoom - was.zoom) > 0.01) l.fade?.invoke()
         }
         l.watch = w
         map.addOnCameraMoveListener(w)
@@ -120,6 +131,8 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
 
     companion object {
         const val PICTURE_MS = 500L
+        /** Longer than between two frames of a zoom: the map is idle in between when it has its tiles. */
+        private const val ZOOM_GAP_MS = 150L
         /** [ActivityManager.getMemoryClass] (MB an app may use) of small phones; larger ones have 192 and more. */
         const val LITTLE_MB = 128
 
