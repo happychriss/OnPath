@@ -36,7 +36,9 @@ class SearchTextRulesTest {
             Triple("rifugo", "rifugio", Match.TYPO),         // missing letter
             Triple("huette", "hutte", Match.TYPO),           // "ue" spelling
             Triple("hochganh", "hochganghaus", Match.TYPO),  // typo in a prefix
-            Triple("mera", "mira", Match.NONE),              // 4 letters: no typo tolerance
+            Triple("mera", "mira", Match.TYPO),              // 4 letters: one, the whole word
+            Triple("mera", "miraner", Match.NONE), Triple("mer", "mir", Match.NONE),
+            Triple("hochgnaghuas", "hochganghaus", Match.FAR), Triple("patschrkofl", "patscherkofelbahn", Match.NONE), // two from 8 letters on, the whole word
             Triple("merxxn", "meran", Match.NONE),           // two edits
         )
         for ((q, w, want) in table) assertEquals("matchWord($q, $w)", want, SearchText.matchWord(q, w))
@@ -48,6 +50,20 @@ class SearchTextRulesTest {
             Triple("abcde", "badce", false), Triple("abc", "abcde", false),
         )
         for ((a, b, want) in table) assertEquals("osaAtMostOne($a, $b)", want, SearchText.osaAtMostOne(a, b))
+        // two mistakes: the same as the table of all steps, for words made at random
+        val r = java.util.Random(3)
+        fun osa(a: String, b: String): Int {
+            val d = Array(a.length + 1) { i -> IntArray(b.length + 1) { k -> if (i == 0) k else if (k == 0) i else 0 } }
+            for (i in 1..a.length) for (k in 1..b.length) {
+                d[i][k] = minOf(d[i - 1][k] + 1, d[i][k - 1] + 1, d[i - 1][k - 1] + if (a[i - 1] == b[k - 1]) 0 else 1)
+                if (i > 1 && k > 1 && a[i - 1] == b[k - 2] && a[i - 2] == b[k - 1]) d[i][k] = minOf(d[i][k], d[i - 2][k - 2] + 1)
+            }
+            return d[a.length][b.length]
+        }
+        repeat(20_000) {
+            val a = String(CharArray(3 + r.nextInt(5)) { 'a' + r.nextInt(3) }); val b = String(CharArray(3 + r.nextInt(5)) { 'a' + r.nextInt(3) })
+            assertEquals("osaAtMostTwo($a, $b)", osa(a, b) <= 2, SearchText.osaAtMostTwo(a, b))
+        }
     }
 
     @Test fun kindWords() {

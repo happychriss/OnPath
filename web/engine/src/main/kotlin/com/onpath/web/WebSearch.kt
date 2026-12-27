@@ -224,15 +224,9 @@ object WebSearch {
             (p.extent?.let { e -> ",\"extent\":" + e.joinToString(",", "[", "]") } ?: "") + "}"
 
     /** The app's result line (ui/search/SearchScreen.resultSubtitle – a Compose file, so the same pieces here). */
-    private fun subtitle(h: SearchHit): String = buildString {
-        append(h.place.kindInfo.label)
-        h.place.second?.let { append(" · ").append(it) }
-        h.place.ele?.let { append(" · $it m") }
-        h.place.municipality?.let { append(" · ").append(it) }
-        append(" · ").append(Format.distance(h.distanceM))
-        if (h.nearRoute) append(" · near your route")
-        if (h.place.source == Place.Source.ONLINE && !h.kept) append(" · online")
-    }
+    private fun subtitle(h: SearchHit): String = listOfNotNull(h.place.kindLine, h.place.second, h.place.ele?.let { "$it m" }, h.place.municipality,
+        Format.distance(h.distanceM), if (h.nearRoute) "near your route" else null,
+        if (h.place.source == Place.Source.ONLINE && !h.kept) "online" else null).joinToString(" · ")
 
     /** A category's sign colour: the map's colour of a kind it shows (the app's SearchScreen Category.sign). */
     private val SIGN_KIND = mapOf(SearchKinds.Category.PLACES to "place", SearchKinds.Category.SIGHTS to "viewpoint",

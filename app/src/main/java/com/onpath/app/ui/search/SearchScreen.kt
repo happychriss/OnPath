@@ -436,15 +436,9 @@ fun KindIcon(place: Place, size: Int = 36) {
 }
 
 /** "Mountain hut · 2 325 m · 3.4 km", "Town · Hohenelbe · 1.2 km" (second name), "Address · Lana · 1.2 km" (municipality of a village address), "… · online". */
-fun resultSubtitle(h: SearchHit): String = buildString {
-    append(h.place.kindInfo.label)
-    h.place.second?.let { append(" · ").append(it) }
-    h.place.ele?.let { append(" · $it m") }
-    h.place.municipality?.let { append(" · ").append(it) }
-    append(" · ").append(Format.distance(h.distanceM))
-    if (h.nearRoute) append(" · ").append(Txt.s(Res.string.search_near_route))
-    if (h.place.source == Place.Source.ONLINE && !h.kept) append(" · ").append(Txt.s(Res.string.search_online))
-}
+fun resultSubtitle(h: SearchHit): String = listOfNotNull(h.place.kindLine, h.place.second, h.place.ele?.let { "$it m" }, h.place.municipality,
+    Format.distance(h.distanceM), if (h.nearRoute) Txt.s(Res.string.search_near_route) else null,
+    if (h.place.source == Place.Source.ONLINE && !h.kept) Txt.s(Res.string.search_online) else null).joinToString(" · ")
 
 @Composable
 private fun ResultRow(h: SearchHit, onPick: (Place) -> Unit) {

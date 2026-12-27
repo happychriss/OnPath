@@ -246,17 +246,21 @@ class DiskIndex internal constructor(
                 if (it > 0) towns.add(bits, w.kinds[kc], w.subs[kc], it == 2, w.lat[i], w.lon[i], Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i]))
             }
         }
+        val meant = BooleanArray(nk) { w.kinds[it] in meaning.kinds }
         val best = IntArray(nq)
         val cand = ArrayList<Cand>()
         for (i in 0 until w.n) {
             val kc = w.kindCode[i].toInt()
             if (!inCategory[kc]) continue
+            var any = nq == 0 || meant[kc]
             for (t in 0 until nq) {
                 val m = match[t]
                 var o = 0
                 for (j in w.wordStart[i] until w.wordStart[i + 1]) { val x = m[w.words[j]].toInt(); if (x > o) o = x }
                 best[t] = o
+                if (o > 0) any = true
             }
+            if (!any) continue // no word of its own: a town alone finds nothing
             fun fit(near: Int) = meaning.judge(w.kinds[kc], near, w.cuisine[i].toInt(), w.named[i], { fullNameMatch(w, i, nq, match, exactId) },
                 { canBeCalled && isCalled(w, i, rest) }) { MATCHES[best[it]] }
             val d = Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i])

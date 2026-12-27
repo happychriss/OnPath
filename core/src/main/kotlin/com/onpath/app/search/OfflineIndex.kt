@@ -499,11 +499,12 @@ object SearchRanking {
     fun goalsFirst(list: List<SearchHit>, query: String?): List<SearchHit> {
         val q = SearchText.normalize(query)
         if (q.isEmpty()) return list
+        nearTown(list, q)?.let { t -> return listOf(t) + list.filter { it !== t } }
         val exact = list.filter { (SearchMerge.isTown(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && it.place.isNamed(q) }
         val (near, far) = exact.partition { it.distanceM <= NEAR_PLACE_M }
         val (towns, hamlets) = far.partition { SearchMerge.isTown(it.place) }
         // „Burg“, „Belvedere“: the kind is meant, the places of that name come behind the nearest three
-        if (exact.isNotEmpty() && QueryMeaning(SearchText.tokens(query)).onlyKind) {
+        if (exact.isNotEmpty() && QueryMeaning(SearchText.tokens(query)).surelyKind) {
             val rest = list.filter { it !in exact }
             val named = near.sortedBy { it.distanceM } + towns.sortedByDescending { it.people } + hamlets
             return rest.take(KIND_ROWS) + named.take(1) + rest.drop(KIND_ROWS) + named.drop(1)
@@ -513,6 +514,23 @@ object SearchRanking {
         if (lead.indexOf(nearest) > 2) { lead.remove(nearest); lead.add(2, nearest) }
         return parksBeforeAreas(lead + list.filter { it !in lead }, query)
     }
+
+    /**
+     * The town [q] nearly names („Meraan“, „Bozn“), or null: where no row has the words as they are typed, it goes before those
+     * that only begin with them („Bozner …“), when it is large or near enough ([NEAR_TOWN]). Never while a town's name is still
+     * being typed.
+     */
+    private fun nearTown(list: List<SearchHit>, q: String): SearchHit? {
+        val words = q.split(' ')
+        val t = list.filter { h -> SearchMerge.isTown(h.place) && h.place.names.any { SearchText.nearly(q, SearchText.normalize(it)) } }
+            .maxByOrNull { it.score }?.takeIf { it.score >= NEAR_TOWN } ?: return null
+        val said = list.any { h -> SearchMerge.isTown(h.place) && h.place.names.any { SearchText.normalize(it).startsWith(q) } ||
+            (h.place.names + listOfNotNull(h.place.address, h.place.town)).flatMap { SearchText.tokens(it) }.containsAll(words) }
+        return t.takeIf { !said && !QueryMeaning(words).onlyKind }
+    }
+
+    /** The least score of a [nearTown]: Brixen from Meran, Berlin from everywhere; no far village. */
+    const val NEAR_TOWN = 30.0
 
     /** So many rows of the kind that was typed stand before a town of the same name. */
     const val KIND_ROWS = 3
@@ -540,12 +558,12 @@ object SearchRanking {
 
     /**
      * The map's rows with each bus stop once, the nearest ([SearchMerge.sameStop]; OpenStreetMap has a point per side of the
-     * road: „Meran, Brunnenplatz“ stood three times). Only stops: two shops or huts of one name side by side stay two.
+     * road: „Meran, Brunnenplatz“ stood three times), and each station once. Only these: two shops or huts of one name side by side stay two.
      */
     fun stopsOnce(hits: List<SearchHit>): List<SearchHit> {
         val out = ArrayList<SearchHit>()
         for (h in hits) {
-            val at = if (h.place.kind == "bus") out.indexOfFirst { SearchMerge.sameStop(it.place, h.place) } else -1
+            val at = out.indexOfFirst { SearchMerge.sameStop(it.place, h.place) }
             if (at < 0) out += h else if (h.distanceM < out[at].distanceM) out[at] = h
         }
         return out
@@ -562,7 +580,9 @@ object SearchRanking {
             val t = towns.firstOrNull { SearchMerge.sameTown(it.place, h.place) } ?: return@map h
             h.copy(place = SearchMerge.withListNames(h.place, list), score = maxOf(h.score, t.score), tier = maxOf(h.tier, t.tier), people = t.people)
         }
-        return (map + towns.filter { t -> map.none { SearchMerge.sameTown(it.place, t.place) } }).sortedWith(ORDER).take(limit)
+        val (near, own) = (map + towns.filter { t -> map.none { SearchMerge.sameTown(it.place, t.place) } }).sortedWith(ORDER)
+            .partition { SearchMerge.fromTownList(it.place) && it.tier == 1 }
+        return if (near.isEmpty()) own.take(limit) else (own.take(limit) + near).sortedWith(ORDER) // nearly named like the text: [nearTown]
     }
 
     /**
