@@ -7,6 +7,11 @@ const TAGS = {
   guest_house: ["tourism", "guest_house"], hostel: ["tourism", "hostel"], museum: ["tourism", "museum"], camping: ["tourism", "camp_site"], castle: ["historic", "castle"],
   attraction: ["tourism", "attraction"], church: ["amenity", "place_of_worship"], airport: ["aeroway", "aerodrome"],
   bakery: ["shop", "bakery"], hill: ["natural", "hill"], ridge: ["natural", "ridge"], saddle: ["natural", "saddle"], lake: ["natural", "water"],
+  lift: ["aerialway", "station"], bus: ["highway", "bus_stop"], tram: ["railway", "tram_stop"], ferry: ["amenity", "ferry_terminal"], parking: ["amenity", "parking"],
+  viewpoint: ["tourism", "viewpoint"], waterfall: ["waterway", "waterfall"], cave: ["natural", "cave_entrance"], spring: ["natural", "spring"], ruins: ["historic", "ruins"],
+  shelter: ["amenity", "shelter"], park: ["boundary", "national_park"], valley: ["natural", "valley"], glacier: ["natural", "glacier"], water: ["amenity", "drinking_water"],
+  toilets: ["amenity", "toilets"], info: ["tourism", "information"], picnic: ["tourism", "picnic_site"], shop: ["shop", "supermarket"], bike_shop: ["shop", "bicycle"],
+  charging: ["amenity", "charging_station"],
 };
 const SMALL = new Set(["hamlet", "neighbourhood", "isolated_dwelling", "farm", "locality", "island"]);
 const TYPE = { street: "street", address: "house", place: "city" };

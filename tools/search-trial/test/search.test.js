@@ -5,8 +5,9 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parts, Reader, search } from "../src/search.js";
+import { parts, Reader, search, twice } from "../src/search.js";
 import worker from "../src/index.js";
+import { photon } from "../src/photon.js";
 import { measure, report } from "../src/page.js";
 
 const HERE = new URL("..", import.meta.url).pathname, NEAR = { lat: 51.17, lon: 6.93 };
@@ -63,6 +64,8 @@ open(out + "/DE.stations.tsv", "w").write("train\\ts1\\tHaan Hauptbahnhof\\t\\t5
 open(out + "/DE.sights.tsv", "w").write("""castle\\tw7\\tSchloss Neuschwanstein\\tNeuschwanstein Castle\\t47.5576\\t10.7498\\t60\\t2
 hotel\\tr8\\tRheinkempinski\\tHotel Rheinadlon\\t51.17\\t6.935\\t0\\t2
 church\\tw9\\tSankt Unbekannt\\t\\t47.0\\t11.0\\t0\\t1
+lift\\tn12\\tHirzer Seilbahn\\tFunivia Hirzer\\t46.7\\t11.2\\t0\\t0
+waterfall\\tn13\\tPartschinser Wasserfall\\t\\t46.69\\t11.05\\t3\\t1
 attraction\\tw11\\tAeroporto di Bologna\\t\\t44.535\\t11.288\\t12\\t2
 castle\\tw10\\tSchloss Gruiten\\t\\t51.191\\t7.011\\t3\\t1
 """)
@@ -191,6 +194,24 @@ test("a well-known sight is found from far away, also by another name or with a 
 
 test("a sight that stands in the list and in its area is one row, with its town", async () => {
   assert.deepEqual((await ask("Schloss Gruiten")).rows.filter((r) => r.kind === "castle").map((r) => [r.name, r.area]), [["Schloss Gruiten", "Haan"]]);
+});
+
+test("a lift and a waterfall are found from far away, and the app gets to know what they are", async () => {
+  const first = async (q) => photon((await ask(q)).rows, "de", 10, NEAR).features[0].properties;
+  for (const [q, name, key] of [["Hirzer Seilbahn", "Hirzer Seilbahn", "aerialway"], ["Seilbahn Hirzer", "Hirzer Seilbahn", "aerialway"], ["Partschinser Wasserfal", "Partschinser Wasserfall", "waterway"]]) {
+    const row = await first(q);
+    assert.deepEqual([row.name, row.osm_key], [name, key], q);
+  }
+});
+
+test("a slow or failed read from the storage is started once more, a missing file is not an error", async () => {
+  let n = 0;
+  const hangs = (first) => () => (n++ ? Promise.resolve("data") : first());
+  assert.equal(await twice(hangs(() => new Promise(() => {})), undefined, 5), "data");
+  n = 0;
+  assert.equal(await twice(hangs(() => Promise.reject(new Error("gone"))), undefined, 5), "data");
+  assert.equal(await twice(() => Promise.resolve(null), undefined, 5), null);
+  await assert.rejects(twice(() => Promise.reject(new Error("gone")), () => false, 5), /gone/);
 });
 
 test("the worker reads the index of its own version", async () => {

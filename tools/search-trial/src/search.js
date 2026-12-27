@@ -91,6 +91,15 @@ function byOtherName(name, h, words) {
 
 const bits = (m) => { let n = 0; for (; m; m &= m - 1) n++; return n; };
 
+const SLOW_MS = 300; // 9 of 10 waits for the storage are under 100 ms
+
+/** [read], and once more when it is slow or fails: now and then the storage hangs for seconds while others get their answer. */
+export async function twice(read, may = () => true, slow = SLOW_MS) {
+  let timer;
+  const again = new Promise((ok, no) => { timer = setTimeout(() => (may() ? read().then(ok, no) : no()), slow); });
+  try { return await Promise.any([read(), again]); } catch (e) { throw e.errors?.[0] ?? e; } finally { clearTimeout(timer); }
+}
+
 /** Files of one request, each read once and kept in [memory], which lives longer; every wait counts as a step (reads that run side by side are one step). */
 export class Reader {
   constructor(store, memory) { this.store = store; this.memory = memory; this.reads = 0; this.bytes = 0; this.steps = []; this.flight = new Map(); }

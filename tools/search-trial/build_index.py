@@ -338,6 +338,8 @@ AIRPORT = set("flughafen airport aeroport aeroporto aeropuerto lufthavn flygplat
 
 # small places and heights: many, so without the pieces for a mistake in the first letters (RARELY)
 SMALL = {"saddle": 13, "valley": 13, "glacier": 13, "hill": 13, "ridge": 12, "hamlet": 12, "neighbourhood": 10, "isolated_dwelling": 6, "farm": 6, "locality": 5}
+# goals of a walk, known far away by the languages of their names
+GOALS = {"lift": 18, "ferry": 14, "waterfall": 13, "park": 13, "viewpoint": 11, "cave": 11, "ruins": 11, "spring": 8, "shelter": 8}
 
 
 ALPS = ("hut", "bivouac", "isolated_dwelling", "farm", "locality", "hamlet")
@@ -347,6 +349,8 @@ def worth(kind, ele, known):
     """How important a peak, hut, station or sight is; None: a sight too little known to be found from far away."""
     if kind in SMALL:
         return SMALL[kind] + 4 * int(known)
+    if kind in GOALS:
+        return GOALS[kind] + min(26, round(5 * math.log2(1 + int(ele)))) + 2 * int(known)
     if kind in ("island", "lake"):  # by the languages of their names
         return 9 + min(32, round(5 * math.log2(1 + int(ele)))) + 3 * int(known)
     if kind not in SIGHTS:
