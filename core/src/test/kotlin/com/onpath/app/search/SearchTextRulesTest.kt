@@ -155,6 +155,19 @@ class SearchTextRulesTest {
         val cux = SearchQuery("Fähre Helgoland", null, 53.86, 8.70)
         assertEquals(listOf("Schiffsanleger Helgoland"), SearchRanking.onlineHits(listOf(pl("Schiffsanleger Helgoland", landing, 53.876, 8.701, online = true, exact = true),
             pl("Place Abbé Jean-Baptiste Favre", "street", 46.0, 6.0, online = true, exact = true)), cux).map { it.place.name })
+        // maps of two regions: a far row that only looks like the text goes once one near by fits; called so it stays, alone too
+        fun two(text: String, vararg p: Place) = SearchRanking.goalsFirst(rank(text, *p, lat = 46.02, lon = 7.75), text).map { it.place.name }
+        val way = pl("Schwarzer Weg", "street", 51.2, 8.5)
+        assertEquals(listOf("Schwarzsee"), two("Schwarzse", pl("Schwarzsee", "lift", 45.99, 7.71), way))
+        assertEquals(listOf("Schwarzsee", "Schwarzsee"), two("Schwarzsee", pl("Schwarzsee", "lift", 45.99, 7.71), pl("Schwarzsee", "peak", 51.2, 8.5), way))
+        assertEquals(emptyList<String?>(), two("Fähre Helgoland", pl("Helgoländer Straße", "street", 51.2, 8.5), pl("Helgolandstraße", "bus", 51.2, 8.5)))
+        // a name with a typing mistake is still found on the only map there is, however far
+        assertEquals(listOf("Zugspitze"), two("Zugspize", pl("Zugspitze", "peak", 47.42, 10.98)))
+        // only „Fähre“: the landings before the map's stops and snack bars with the word in their name, also when they come later
+        val named = rank("Fähre", pl("Teufelsbrück (Fähre)", "bus", 53.55, 9.99), pl("Fähre 7", "fast_food", 53.551, 9.991), lat = 53.55, lon = 9.99)
+        assertEquals(2, named.size)
+        val landings = SearchRanking.onlineHits(listOf(pl("Altona", landing, 53.545, 9.95, online = true, exact = true)), SearchQuery("Fähre", null, 53.55, 9.99))
+        assertEquals("Altona", SearchRanking.goalsFirst(SearchRanking.mix(named, landings, keepShown = true), "Fähre").first().place.name)
         assertEquals("Ferry landing", SearchKinds.of(landing).label)
         assertEquals(listOf("Alte Liebe"), SearchRanking.onlineHits(listOf(pl("Alte Liebe", "attraction", 53.873, 8.711, online = true, exact = true),
             pl("Na Kovárně", "street", 50.069, 14.454, online = true, exact = true)), SearchQuery("Alte Lieb", null, 53.86, 8.70)).map { it.place.name })
