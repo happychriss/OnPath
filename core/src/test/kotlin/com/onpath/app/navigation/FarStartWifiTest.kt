@@ -27,6 +27,17 @@ class FarStartWifiTest {
         assertTrue(p.tooFar)
         assertEquals(476_000.0, p.distanceM, 2_000.0)
         assertEquals(90.0, p.bearingDeg, 5.0)
+        // once shown it stands (Chriss 2026-12-27): ±400 m or no new position (no provisional fix), then GPS on a phone lying still
+        val hint = FarHint(); val s = state(Activity.HIKE); val at = pt(-476_000.0, 0.0)
+        val first = hint.shown(1, s, at, wifi(80)) as NavPrompt.FarStart
+        assertEquals("the last known number", first, hint.shown(1, s, null, null))
+        assertEquals("another place counts", 300_000.0, (hint.shown(1, s, pt(-300_000.0, 0.0), null) as NavPrompt.FarStart).distanceM, 2_000.0)
+        // it goes: at the start, near enough for the service's question, another route, the tour's end
+        assertNull(hint.shown(1, s.copy(session = s.session!!.copy(reached = true)), null, null))
+        assertNull("stays gone", hint.shown(1, s, null, null))
+        hint.shown(1, s, at, wifi(80)); assertNull(hint.shown(1, s, pt(-20_000.0, 0.0), null))
+        hint.shown(1, s, at, wifi(80)); assertNull(hint.shown(1, s.copy(session = s.session!!.copy(token = 99)), null, null))
+        hint.shown(1, s, at, wifi(80)); hint.shown(null, null, null, null); assertNull(hint.shown(2, s, null, null))
     }
 
     /** At the edge (30 km on foot, 80 km by bike): not while the start may be near enough inside the accuracy circle. */
@@ -57,8 +68,11 @@ class FarStartWifiTest {
     /** „Ohne Route weiter“ on the Wi-Fi box: gone, and GPS does not ask the same again. */
     @Test fun theAnswerHoldsWhenGpsComes() {
         val nav = Navigator(session(Activity.HIKE))
-        val p = FarLead.onProvisional(nav.state, pt(-476_000.0, 0.0), wifi(80))!!
+        val hint = FarHint()
+        hint.shown(1, nav.state, pt(-476_000.0, 0.0), wifi(80))
+        val p = hint.shown(1, nav.state, null, null) as NavPrompt.FarStart // the standing one, GPS there meanwhile
         nav.justRecord(p.id)
+        assertNull("answered: the standing hint goes too", hint.shown(1, nav.state, null, null))
         assertNull("answered: the box goes", FarLead.onProvisional(nav.state, pt(-476_000.0, 0.0), wifi(80)))
         (0 until 40).forEach { nav.onFix(fix(-476_000.0, 0.0, it * 1000L)) }
         assertNull("GPS asks nothing", nav.prompt)
