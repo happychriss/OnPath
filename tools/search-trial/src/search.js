@@ -30,7 +30,7 @@ const AND = new Set("und and e et y".split(" "));
 const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island region country".split(" "));
 // what is called just so, to the letter, leads; a summit before the lift and the viewpoint of its name. Not stations and hamlets: a town may have the name
 const KNOWN_ISLAND = 25; // its name is written in about eight languages
-const LEADS = new Map([["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
+const LEADS = new Map([["region", 1.5], ["country", 1.5], ["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
 const TWO_SCRIPTS = /(?<=[^\p{Script=Latin}\P{L}]) +(?=\p{Script=Latin})|(?<=\p{Script=Latin}) +(?=[^\p{Script=Latin}\P{L}])/u; // "鳳凰山 Lantau Peak"
 // where to eat, sleep and shop: many have the same name, the near one is meant, not the one that is called so to the letter
 const NEAR_ONES = new Set("restaurant cafe bar fast_food bakery shop bike_shop hotel guest_house hostel charging parking".split(" "));

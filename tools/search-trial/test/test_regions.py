@@ -32,11 +32,13 @@ def outline(lat, lon, **t):
 point(42.6, 12.7, place="country", name="Italia", name__de="Italien", wikidata="Q38")
 point(43.4, 11.1, place="state", name="Toscana", name__de="Toskana", wikidata="Q1273")
 outline(43.4, 11.1, admin_level="4", name="Toscana", name__de="Toskana", wikidata="Q1273")  # the same once more
+outline(43.5, 11.2, admin_level="4", name="Regione - Toscana", wikidata="Q1273")  # and written in another way
 outline(43.3, 11.3, admin_level="6", name="Siena", short_name="SI", wikidata="Q16272")  # like its town: no goal of its own
 outline(46.7, 11.4, admin_level="6", name="Bolzano - Bozen", alt_name="Alto Adige - Südtirol", wikidata="Q15111")
 outline(46.8, 12.7, admin_level="6", name="Bezirk Lienz", alt_name="Osttirol", wikidata="Q1")
 outline(50.4, -4.8, admin_level="6", name="Cornwall", wikidata="Q23148")
 outline(47.0, 9.0, admin_level="6", name="Zone 7")  # nobody knows it
+point(16.0, -24.0, place="country", name="Cabo Verde", name__de="Kap Verde", wikidata="Q1011")
 point(47.3, 11.4, natural="mountain_range", name="Nordkette")
 
 with tempfile.TemporaryDirectory() as d:
@@ -47,7 +49,9 @@ with tempfile.TemporaryDirectory() as d:
     with open(d + "/IT.places.tsv", "w", encoding="utf-8") as f:
         f.write("town\tSiena\t\t43.32\t11.33\t53000\ncity\tBolzano - Bozen\tBozen|Bolzano\t46.5\t11.35\t100000\ntown\tLienz\t\t46.83\t12.77\t12000\n")
     build_peaks(d, [d + "/IT.tsv"])
+    cv = next(i for i in read_names(d + "/peaks.bin.gz") if i["name"] == "Cabo Verde")
+    assert {"kap", "verden", "kapverden"} <= set(cv["words"]), cv["words"]  # as people say it
     found = sorted((i["kind"], i["name"]) for i in read_names(d + "/peaks.bin.gz"))
-want = [("country", "Italia"), ("region", "Alto Adige - Südtirol"), ("region", "Cornwall"), ("region", "Osttirol"), ("region", "Toscana"), ("ridge", "Nordkette")]
+want = [("country", "Cabo Verde"), ("country", "Italia"), ("region", "Alto Adige / Südtirol"), ("region", "Cornwall"), ("region", "Osttirol"), ("region", "Toscana"), ("ridge", "Nordkette")]
 assert found == want, found
 print("ok")
