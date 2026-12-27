@@ -65,6 +65,11 @@ lake\tr62\tLac Violet\t\t45.98\t6.89\t0\t2
 lift\tw63\tLac Violet\t\t46.02\t6.70\t0\t0
 lake\tr64\tBraunsee - Lago Bruno\t\t46.69\t12.08\t3\t2
 lift\tw65\tLago Bruno\t\t46.70\t12.09\t0\t0
+lake\tr66\tOuray\t\t38.3\t-107.0\t3\t2
+hill\tn67\tKuhnock\t\t47.10\t11.00\t1500\t0
+hill\tn68\tKuhnock - Monte Vacca\t\t47.00\t11.10\t1900\t0
+glacier\tw68\tRotkees - Vedretta Lilla\t\t47.00\t12.00\t\t1
+glacier\tw69\tRotkees - Vedretta Lilla\t\t47.01\t12.01\t\t1
 isolated_dwelling\tw20\tKohleralm\t\t47.75\t12.80\t\t0
 locality\tw21\tKohleralm\t\t47.7502\t12.8004\t\t0
 locality\tw22\tStiegel-Alm\t\t47.73\t12.21\t\t0
@@ -248,6 +253,9 @@ test("an alp near by stands before the hut of the same name far away; from home 
 
 test("a lake that is called just so stands before the lift of its name, also by one of its two names", async () => {
   for (const q of ["Lac Violet", "Lago Bruno"]) assert.deepEqual((await ask(q)).rows.slice(0, 2).map((r) => r.kind), ["lake", "lift"], q);
+  assert.equal((await ask("Ouray")).rows[0].kind, "place", "never before the town");
+  assert.equal((await ask("Kuhnock", new Map(), { lat: 47.0, lon: 11.05 })).rows[0].name, "Kuhnock", "the whole name before one of two");
+  assert.equal((await ask("Vedretta Lilla")).rows.length, 1, "the pieces of one glacier are one row");
 });
 
 test("a well-known sight is found from far away, also by another name or with a mistake; a hotel by its everyday name with its town", async () => {
