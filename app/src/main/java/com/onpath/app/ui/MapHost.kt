@@ -233,6 +233,7 @@ fun MapHost(
                 c.target?.let { vm.saveCamera(it.latitude, it.longitude, c.zoom) }
                 vm.map.cameraRests(c.zoom)
                 vm.mapGesture(false)
+                vm.mapData.mapRests(c.target?.let { com.onpath.app.cells.CellId.at(com.onpath.app.routing.GeoPoint(it.latitude, it.longitude)) })
                 gestureFrames?.idle()
                 vm.searchFlow.cameraIdle()
                 onCamera(map)
