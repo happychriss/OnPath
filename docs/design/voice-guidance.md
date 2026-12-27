@@ -26,6 +26,7 @@ which junctions count in `navigation-cues.md`.
    "now" once the first is passed.
 4. A sideways step (two opposite turns very close) is straight on: nothing said; else only the turn of the step's way.
    A hook (over to the path beside it and doubling back there, within 6 m) is the one turn it ends in.
+   Where a short way in and back to a plan point beside the route is cut out, the turn is the one met on the way there.
 5. After a turn, when the next one is far, one clause says how far it is straight on. The start, a new route and back on
    the route say the first stretch the same way. No reminders on the way.
 6. Sentences are short: at most about eight words, one idea, the direction first, rounded distances.
