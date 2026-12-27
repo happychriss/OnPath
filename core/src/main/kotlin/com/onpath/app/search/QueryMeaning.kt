@@ -198,8 +198,9 @@ object KindWords {
     }
 
     init {
-        add("train", "bahnhof, bahnhöfe, bhf, bahn, zug, s-bahn, s, train, train station, railway station, stazione, stazione ferroviaria, treno, gare, station, " +
+        add("train", "bahnhof, bahnhöfe, bhf, zug, s-bahn, s, train, train station, railway station, stazione, stazione ferroviaria, treno, gare, station, " +
             "u-bahn, u bahn, ubahn, metro, subway")
+        add("train", "bahn", named = "lift") // „Sunnegga Bahn“ is the lift there
         add("train", "hauptbahnhof, hbf", narrow = 0.3) // the station called so first (search service 3ff467b97)
         add("train bus", "tram, straßenbahn, tramway, postaja")
         add("train", "železniška postaja")
@@ -209,7 +210,7 @@ object KindWords {
             "funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine, žičnica")
         add("lift", "sessellift, sesselbahn, korblift, seggiovia, chairlift, chair lift, télésiège, standseilbahn, funicular, sedežnica", narrow = 0.07)
         add("lift", "bergstation, talstation, mittelstation, stazione a monte, stazione a valle", narrow = 0.15)
-        add("ferry", "fähre, fähren, fähranleger, schiffsanleger, bootsanleger, anleger, anlegestelle, ferry, ferry terminal, ferry landing, traghetto, traghetti, imbarcadero")
+        add("ferry", "fähre, fähren, fähranleger, fähranlegestelle, schiffsanleger, schiffsanlegestelle, bootsanleger, anleger, anlegestelle, ferry, ferry terminal, ferry landing, traghetto, traghetti, imbarcadero")
         add("bus tram", "bus, bushaltestelle, bushaltestellen, haltestelle, haltestellen, busbahnhof, bus stop, bus station, stop, fermata, fermata autobus, autobus, arrêt, arrêt de bus")
         add("hut", "hütte, hütten, berghütte, berghütten, alpenhütte, schutzhütte, schutzhaus, hut, huts, mountain hut, alpine hut, rifugio, rifugi, refuge, cabane, koča", named = "bivouac shelter restaurant guest_house hostel")
         add("hut", "alm, almen, alpe, alp, malga, malghe, baita, jausenstation, almhütte", named = "restaurant guest_house cafe bar bivouac shelter", narrow = 0.15)

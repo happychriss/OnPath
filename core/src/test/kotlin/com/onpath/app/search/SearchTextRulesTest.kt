@@ -144,6 +144,12 @@ class SearchTextRulesTest {
         // a far row none of our rules sees is a part and goes nowhere, whatever the service says
         val vogel = SearchRanking.onlineHits(listOf(pl("Rheinseilbahn", "attraction", 50.95, 6.97, online = true, exact = true)), SearchQuery("Seilbahn Vogel", null, 46.37, 14.11))
         assertTrue(vogel.none { !it.part })
+        // „Brocken“ from Hamburg: the peak called so before streets on the map that only look like it, also when it comes later
+        val streets = rank("Brocken", pl("Brockesstraße", "street", 53.56, 10.01), pl("Brückenstraße", "bus", 53.55, 9.98), lat = 53.55, lon = 9.99)
+        val peak = SearchRanking.onlineHits(listOf(pl("Brocken", "peak", 51.8, 10.62, online = true, exact = true)), SearchQuery("Brocken", null, 53.55, 9.99))
+        assertEquals("Brocken", SearchRanking.goalsFirst(SearchRanking.mix(streets, peak, keepShown = true), "Brocken").first().place.name)
+        // „Sunnegga Bahn“: the lift station Sunnegga is one, beside the one that says so
+        assertEquals(2, rank("Sunnegga Bahn", pl("Sunneggabahn Talstation", "lift", 47.5, 11.0), pl("Sunnegga", "lift", 47.51, 11.01)).count { it.tier > 0 })
         // „Fähre“ is a landing of the online search, never a name that only looks like the word far away
         val landing = SearchAnswerParser.kindOf("amenity", "ferry_terminal").first
         val cux = SearchQuery("Fähre Helgoland", null, 53.86, 8.70)

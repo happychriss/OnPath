@@ -593,8 +593,8 @@ object SearchRanking {
         // rows of another kind stood only while nothing else was found: one of the kind typed (online, later) goes before them
         // („Gipfel Zugspitze“ from München: the peak before „Zugspitzblick“ and the stop „Zugspitzstraße“)
         fun fits(h: SearchHit) = h.tier > 0 && !h.part
-        val list = nearFirst(if (shownList.firstOrNull()?.tier == 0 && shownList.any { fits(it) })
-            shownList.filter { fits(it) } + shownList.filter { !fits(it) } else shownList, q)
+        val list = typedFirst(nearFirst(if (shownList.firstOrNull()?.tier == 0 && shownList.any { fits(it) })
+            shownList.filter { fits(it) } + shownList.filter { !fits(it) } else shownList, q), q)
         nearTown(list, q)?.let { t -> return listOf(t) + list.filter { it !== t } }
         val exact = list.filter { (SearchMerge.isTown(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && it.place.isNamed(q) }
         val (near, far) = exact.partition { it.distanceM <= NEAR_PLACE_M }
@@ -623,6 +623,19 @@ object SearchRanking {
         if (last < 0) return list
         val (far, near) = list.take(last + 1).partition { it.distanceM > NEAR_PLACE_M && !it.place.isNamed(q) }
         return if (far.isEmpty()) list else near + far + list.drop(last + 1)
+    }
+
+    /**
+     * The place called as typed goes before rows that have the text only with a typing mistake, also when it comes later and is
+     * far („Brocken“ from Hamburg: the peak before „Brockesstraße“, „Brückenstraße“; user-eye test 2026-12-27).
+     */
+    private fun typedFirst(list: List<SearchHit>, q: String): List<SearchHit> {
+        val words = q.split(' ')
+        val i = list.indexOfFirst { it.tier == 3 && !it.part && it.place.isNamed(q) }
+        if (i <= 0 || QueryMeaning(words).onlyKind) return list
+        fun asTyped(h: SearchHit) = h.via != null || (h.place.names + listOfNotNull(h.place.address, h.place.town)).flatMap { SearchText.tokens(it) }
+            .let { t -> words.all { w -> t.any { SearchText.matchWord(w, it) >= SearchText.Match.INFIX } } }
+        return if (list.take(i).any { asTyped(it) }) list else listOf(list[i]) + list.filterIndexed { k, _ -> k != i }
     }
 
     /**
