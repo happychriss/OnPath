@@ -27,6 +27,12 @@ internal class PlaceLoad(private val cells: () -> MapCells, private val routing:
     /** The window went by „OK“ or because all is there: what still loads is no longer its own. */
     fun kept() { if (!open) return; open = false; areas = emptySet(); routing().placeKept() }
 
+    /** What „Abbrechen“ stops when the window for [waited] is a place's; empty = it is not. */
+    fun own(waited: Set<CellId>): Set<CellId> = if (only(waited)) areas else emptySet()
+
+    /** The place's window comes again ([NewMapAgain]): it is about [own] once more. */
+    fun again(own: Set<CellId>) { open = own.isNotEmpty(); areas = own }
+
     /** All of [waited] is this window's own: a place looked at, nothing of a plan. */
     private fun only(waited: Set<CellId>) = open && areas.containsAll(waited)
 
@@ -36,7 +42,11 @@ internal class PlaceLoad(private val cells: () -> MapCells, private val routing:
      */
     fun stopWaited(waited: Set<CellId>, ways: Boolean, behind: MapBackgroundState, triggers: CellTriggers): Set<CellId> {
         val window = waited.isNotEmpty() || ways
-        if (window && only(waited)) { stop(); return emptySet() }
+        if (window && only(waited)) {
+            val back = areas.filterTo(HashSet()) { it in behind.areas } // the window came again: its areas were behind the sign
+            stop(); if (back.isNotEmpty()) behind.stopped(back)
+            return emptySet()
+        }
         return stopPlan(if (window) waited else behind.areas, triggers).also(behind::stopped)
     }
 

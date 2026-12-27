@@ -189,7 +189,16 @@ class OneMapSizeTest {
             assertEquals("$how: the second stops", CellState.None, cells.state(own(two)))
             assertTrue("$how: the first loads on", cells.state(own(one)) is CellState.Building && own(one) in data.background.areas)
         }
-        data.placeSearched(one, "Sal"); routing.cancel()
+        // back at the first one, still being built (Chriss 2026-12-27): its window comes again, once; after „OK“ not again while the map stays
+        first(); routing.cancel()
+        data.mapRests(own(one)); assertNull("never left: no window", ui())
+        data.mapRests(own(two)); assertNull("away", ui())
+        data.mapRests(own(one)); assertTrue("back: its window", ui()!!.let { it.newMap && it.stoppable })
+        data.cancelLoadModal(); data.mapRests(own(one)); assertNull("after „OK“ not again there", ui())
+        data.mapRests(own(two)); data.mapRests(own(one)); assertNotNull("the next time", ui())
+        data.stopMap(first = false)
+        assertTrue("its „Abbrechen“ stops it", cells.state(own(one)) == CellState.None && own(one) !in data.background.areas)
+        first(); data.placeSearched(one, "Sal"); routing.cancel()
         assertNull("asked for already: no window", ui())
         data.stopMap(first = false)
         assertEquals("the sign's window stops it", CellState.None, cells.state(own(one)))
