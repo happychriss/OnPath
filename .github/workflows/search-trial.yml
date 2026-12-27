@@ -314,6 +314,7 @@ jobs:
           wait $one $two
           { grep -h " · " hits-?.txt || true; }
           grep -hv " · " hits-?.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          ask tools/search-trial/questions-goals.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # lifts, stops, huts …
           if [ -f data/world.tsv ]; then # every country by itself, four lists side by side
             awk -F'\t' '{ cc = substr($1, index($1, ", ") + 2, 2); if (!(cc in at)) at[cc] = n++ % 4; print > ("world-" at[cc] ".tsv") }' data/world.tsv
             for k in 0 1 2 3; do ask world-$k.tsv near show > world-$k.txt & done; wait

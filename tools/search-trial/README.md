@@ -4,7 +4,7 @@ A place search for the world without a server of its own: a Cloudflare Worker re
 app only; it touches no planner, no map server and no production.
 
 **The index** (`build_index.py`): towns with their districts, other names and the map cells they reach; peaks, huts,
-stations, well-known sights, hamlets, named fields and farms, hills, ridges, saddles, islands and lakes; and per z10 map cell the streets, house numbers, hamlets, sights, and places to eat and stay (bakeries too).
+stations, well-known sights, hamlets, named fields and farms, hills, ridges, saddles, valleys, glaciers, lifts, viewpoints, waterfalls, caves, springs, ruins, shelters, parks, islands and lakes; and per z10 map cell the streets, house numbers, hamlets, sights, stops, car parks, shops, and places to eat and stay.
 The first two lists are cut into some 35,000 small pieces by the letters of their words ("shards"). The pieces for a word as it is written
 hold everything in the world that has a word beginning so; one with more than 12,000 names is cut by the next letter. The pieces for a typing
 mistake (by the first two letters, the first and third, the second and third) are kept for each of seven parts of the world, with all
@@ -59,7 +59,8 @@ under 50 ms of computing per question.
 and puts nothing online. `extract_osm.py` and `extract_cells.py` read Geofabrik's country extracts. The questions come from
 other sources: towns, villages, peaks, huts and stations from GeoNames (`questions.py`), addresses and restaurants from the
 open registers and business lists in Overture Maps (`questions_overture.py`), well-known sights and hotels from Wikidata
-(`questions-sights.tsv`, drawn once with `questions_sights.py`, so that two runs can be compared), also with a typing mistake and without the
+(`questions-sights.tsv`, drawn once with `questions_sights.py`, so that two runs can be compared), lifts, stops, huts, alps and other goals of a walk from Wikidata, GeoNames and the stops of
+Switzerland (`questions-goals.tsv`, drawn with `questions_goals.py`; a lift or stop counts only when the row is one, not the inn beside it), also with a typing mistake and without the
 town. `ask_questions.mjs` counts; with `before` = an earlier run its questions are asked again (a new list has other halves, because GeoNames changes daily). `countries` = ask puts the questions to the index of the run in `reuse` with the search as it is now, within minutes. Half of the questions ("dev") may be looked at while improving the search; the other half
 ("test") is only counted. "In the data" leaves out questions whose answer the index does not have.
 

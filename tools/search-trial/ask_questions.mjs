@@ -21,7 +21,9 @@ const store = {
     return { size: length, body: new Blob([b]).stream() };
   },
 };
-const FOUND_KM = { village: 3, town: 5, station: 1, address: 0.15, restaurant: 0.2, sight: 1, hotel: 0.5, known: 5 }, WRONG_KM = 10, STREET_KM = 1;
+const FOUND_KM = { village: 3, town: 5, station: 1, address: 0.15, restaurant: 0.2, sight: 1, hotel: 0.5, known: 5, lift: 1, bus: 0.5, ferry: 0.5, hut: 1, bivouac: 1, alp: 1, viewpoint: 1, spring: 1, cave: 1, park: 10, valley: 10 }, WRONG_KM = 10, STREET_KM = 1;
+// these are found only when the row is one: the inn "Sessellift" beside the lift is not
+const STOPS = ["train", "lift", "bus", "tram", "ferry"], IS = { station: ["train"], lift: STOPS, bus: STOPS, ferry: STOPS };
 const memory = new Map(), counts = new Map(), cost = { waits: [], reads: [], kB: [], ms: [] };
 await search("x", HILDEN, new Reader(store, memory)); // the lists of what lies where into memory
 const kept = [...memory].filter(([k]) => ["pieces", "cells"].includes(k));
@@ -43,14 +45,14 @@ function named(names, name, p, within) {
 
 /** Does the index hold the right answer near [p]? */
 async function known(kind, name, p, within) {
-  const poi = ["restaurant", "sight", "hotel"].includes(kind);
-  if (kind !== "address" && kind !== "restaurant" && tables.some((names) => named(names, name, p, within).some((i) => kind !== "station" || names.kindOf(i) === "train"))) return true;
+  const poi = !["village", "town", "peak", "station", "address", "known"].includes(kind);
+  if (kind !== "address" && kind !== "restaurant" && tables.some((names) => named(names, name, p, within).some((i) => IS[kind]?.includes(names.kindOf(i)) ?? true))) return true;
   if (kind !== "address" && !poi) return false;
   const { number, named: words } = parts(name), reader = new Reader(store, new Map(kept));
   for (const c of cellsAround(p.lat, p.lon)) {
     const names = await reader.area(c);
     if (!names) continue;
-    if (poi) { if (named(names, name, p, within).length) return true; continue; }
+    if (poi) { if (named(names, name, p, within).some((i) => IS[kind]?.includes(names.kindOf(i)) ?? true)) return true; continue; }
     for (const i of named(names, words.join(" "), p, 5)) {
       if (!names.houseLen[i]) continue;
       const from = at(names, i), house = houseIn(await reader.houses(c, names.houseOff[i], names.houseLen[i]), number);
@@ -79,7 +81,7 @@ for (const [group, half, text, ...n] of questions) {
     cost.waits.push(reader.steps.length);
     cost.reads.push(reader.reads);
     cost.kB.push(reader.bytes / 1e3);
-    const row = rows.findIndex((r) => km(r, p) < within && (kind !== "station" || r.kind === "train"));
+    const row = rows.findIndex((r) => km(r, p) < within && (IS[kind]?.includes(r.kind) ?? true));
     for (const set of inData ? ["all", "in the data"] : ["all"]) {
       const key = `${half.padEnd(5)}${set.padEnd(12)}${group.padEnd(24)}${from}`, c = counts.get(key) ?? { n: 0, first: 0, three: 0, ten: 0, wrong: 0, street: 0 };
       c.n++; c.first += row === 0; c.three += row >= 0 && row < 3; c.ten += row >= 0;
