@@ -724,7 +724,7 @@
     {
       "app": "tools/make_style.py",
       "why": "map style (the web copies the generated style). On purpose different (owner: big screen vs phone): the planner shows the signed routes further out – regional (net 2) from z10, every signed route from z11.5, 1.8–2.4 px, bikes and hiking (web/app/src/routezooms.ts overrides route_tiers()'s zooms and the overview widths; colours stay the app's); a change to route_tiers / the route layers' ids → check routezooms.ts",
-      "blob": "26b8cf176f21d3cec0458bd628e59f48d152350a"
+      "blob": "8644e10e5e7da152e155e75201913cd57a981d7b"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt",

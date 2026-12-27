@@ -175,6 +175,24 @@ class OneMapSizeTest {
         assertNull(ui())
         data.loadMissingMaps(t.line, Activity.BIKE_TREKKING, yes = true)
         assertTrue("„Laden“", ui() != null)
+        data.stopMap(first = false)
+
+        // two places one after the other, both built by the server (Chriss 2026-12-27): „Abbrechen“ at the second leaves the first,
+        // sent behind the sign with „OK“, alone; in the sign's window it stops what loads behind it – also back at the first place
+        val (one, two) = GeoPoint(16.60, -22.90) to GeoPoint(53.80, -1.55)
+        fun own(p: GeoPoint) = CellId.at(p)!!
+        fun first() { data.placeSearched(one, "Sal"); state(listOf(own(one))) { CellState.Building("", 0.2, 300) }; assertNotNull(ui()); data.cancelLoadModal() }
+        for ((how, ask) in listOf<Pair<String, () -> Unit>>("a point set" to { data.pointsSet(emptyList(), listOf(two)) }, "a search" to { data.placeSearched(two, "Leeds") })) {
+            first(); ask(); state(listOf(own(two))) { CellState.Building("", 0.2, 300) }
+            assertNotNull("$how: its window", ui())
+            data.stopMap(first = false)
+            assertEquals("$how: the second stops", CellState.None, cells.state(own(two)))
+            assertTrue("$how: the first loads on", cells.state(own(one)) is CellState.Building && own(one) in data.background.areas)
+        }
+        data.placeSearched(one, "Sal"); routing.cancel()
+        assertNull("asked for already: no window", ui())
+        data.stopMap(first = false)
+        assertEquals("the sign's window stops it", CellState.None, cells.state(own(one)))
     }
 
     /**

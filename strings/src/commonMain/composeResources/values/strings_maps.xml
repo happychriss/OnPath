@@ -116,8 +116,7 @@
     <string name="maps_sign_offline">Map is waiting for a connection</string>
     <string name="maps_sign_server">Map is waiting for the server</string>
     <string name="maps_sign_failed">Map not loaded</string>
-    <string name="maps_overview_load">Load detailed map</string>
-    <string name="maps_overview_load_size">Load detailed map · %1$s</string>
+    <string name="maps_overview_load">Load map here?</string>
     <string name="maps_update_loading">Loading the newer map…</string>
     <string name="maps_update_preparing">Newer map for this area being prepared</string>
     <string name="maps_update_preparing_min">Newer map for this area being prepared · about %1$d min</string>
