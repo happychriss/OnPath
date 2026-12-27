@@ -63,6 +63,25 @@ class TownFirstSearchTest {
                 if (query == "Meran" && s.ui.results.count { it.place.name == "Meran" && it.place.kind == "bus" } != 1) wrong += "the stop's two sides are not one row: ${rows()}"
                 if (query in setOf("Hilden", "Bozen") && s.ui.results.none { it.place.id == "hbf-$query" }) wrong += "„$query Bahnhof“ gone: ${rows()}"
             }
+
+            // no index yet (a new install, a damaged file – minutes with many areas): the town and the online row show at
+            // once, a place of the map joins them when the index is there; before, all of it waited for the index
+            val reading = java.util.concurrent.CountDownLatch(1)
+            val online = com.onpath.app.search.SearchProvider { _, _, _ -> listOf(com.onpath.app.search.Place("o:N1", "Meran Museum", "museum",
+                46.67, 11.16, source = com.onpath.app.search.Place.Source.ONLINE, cc = "IT", town = "Meran")) }
+            val fresh = SearchSession(scope, data, tmp.newFolder(), SearchStore(object : android.content.ContextWrapper(null) {
+                override fun getSharedPreferences(name: String?, mode: Int): android.content.SharedPreferences? = null
+            }), online, areaPlan = { reading.await(30, java.util.concurrent.TimeUnit.SECONDS); AreaPlan.of(data) },
+                openIndex = com.onpath.app.search.JdbcSearchDb.opener, towns = { list }, context = { SearchContext(51.17, 6.94, null) })
+            try {
+                for (text in listOf("Mera", "Meran")) runBlocking(main) { fresh.onQuery(text) } // typing on does not wait longer
+                waitFor("town and online row without the index") { fresh.ui.results.map { it.place.kind }.containsAll(listOf("place", "museum")) }
+                assertEquals("the view says that the offline search is still being prepared", true, fresh.ui.indexing)
+                assertEquals("the town first", "place IT", fresh.ui.results.first().place.let { "${it.kind} ${it.cc}" })
+            } finally { reading.countDown() }
+            waitFor("the station joins by itself, nothing on screen goes") {
+                !fresh.ui.indexing && fresh.ui.results.map { it.place.kind }.containsAll(listOf("place", "museum", "train"))
+            }
         } finally { scope.cancel(); main.close() }
         assertEquals("the town first, before station and stop", "", wrong.joinToString("\n"))
     }
