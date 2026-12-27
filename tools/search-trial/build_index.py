@@ -343,6 +343,7 @@ SMALL = {"saddle": 13, "valley": 13, "glacier": 13, "hill": 13, "ridge": 12, "ha
 GOALS = {"lift": 18, "ferry": 14, "waterfall": 13, "park": 13, "viewpoint": 11, "cave": 11, "ruins": 11, "spring": 8, "shelter": 8}
 
 
+STOP = 4
 ALPS = ("hut", "bivouac", "isolated_dwelling", "farm", "locality", "hamlet")
 
 
@@ -410,6 +411,19 @@ def build_peaks(out, files):
                 kind = "airport"
             items.append({"name": name if codes[0] in GERMAN_FIRST else beside(name, others.split("|")), "words": words, "imp": imp, "kind": kind, "area": codes[0], "osm": osm,
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
+    stops, once = os.path.join(out, "stops.tsv"), set()
+    for line in open(stops, encoding="utf-8") if os.path.exists(stops) else ():
+        kind, name, words, codes, lat, lon = line.rstrip("\n").split("\t")
+        here = normalize(name), int(lat) // 1000, int(lon) // 1000  # both sides of the road, about 1 km
+        if here in once:
+            continue
+        once.add(here)
+        codes, osm = codes.split("_"), f"stop{len(once)}"
+        seen[osm] = codes
+        count[kind, True] += 1
+        items.append({"name": name, "words": set(words.split()), "imp": STOP, "kind": kind, "area": codes[0], "osm": osm, "lat": int(lat), "lon": int(lon)})
+    if once:
+        os.remove(stops)
     for it in items:
         if len(seen[it["osm"]]) > 1:
             it["area"] = countries.of(it["lat"], it["lon"], seen[it["osm"]])
@@ -425,7 +439,8 @@ def cell_items(paths):
     """The names of one cell from all countries that share it, and what has none there, and the house numbers as one block."""
     items, nameless, houses = [], [], bytearray()
     for path in paths:
-        german_first = codes_of(os.path.dirname(path))[0] in GERMAN_FIRST
+        codes = codes_of(os.path.dirname(path))
+        german_first = codes[0] in GERMAN_FIRST
         for line in open(path, encoding="utf-8"):
             kind, name, others, area, imp, lat, lon, numbers = line.rstrip("\n").split("\t")
             words = words_of(name, *others.split("|"))
@@ -439,7 +454,7 @@ def cell_items(paths):
                 continue
             block = numbers.replace(":", "\t").replace("|", "\n").encode()
             items.append({"name": name if german_first else beside(name, others.split("|")), "words": words, "imp": int(imp), "kind": kind, "area": area, "lat": int(lat), "lon": int(lon),
-                          "houses": (len(houses), len(block))})
+                          "houses": (len(houses), len(block)), "codes": "_".join(codes)})
             houses += block
     return items, nameless, houses
 
@@ -452,10 +467,15 @@ def build_one(job):
         write_names(path + "+.bin.gz", nameless + huts, quiet=True)
         open(path + "+.houses", "wb").close()
     if not items:
-        return 0, 0, 0, []
+        return 0, 0, 0, [], []
     write_names(path + ".bin.gz", items, quiet=True)
     with open(path + ".houses", "wb") as f:
         f.write(houses)
+    # a stop is found from far away as well, unless it only has the name of its street: every town has a "Goethestraße"
+    streets, stops = {normalize(it["name"]) for it in items if it["kind"] == "street"}, []
+    for it in items:
+        if it["kind"] in ("bus", "tram") and normalize(it["name"]) not in streets:
+            stops.append((it["kind"], it["name"], " ".join(sorted(it["words"])), it["codes"], it["lat"], it["lon"]))
     towns = defaultdict(list)  # the town, and the one of the addresses, but not the nearest place, which comes first
     for it in items:
         if it["kind"] == "street":
@@ -463,7 +483,7 @@ def build_one(job):
             for name in a[1:] or a:
                 towns[name].append((it["lat"], it["lon"]))
     extent = [(name, cell, len(p), round(sum(a for a, _ in p) / len(p)), round(sum(o for _, o in p) / len(p))) for name, p in towns.items() if name and len(p) > 1]
-    return len(items), os.path.getsize(path + ".bin.gz"), len(houses), extent
+    return len(items), os.path.getsize(path + ".bin.gz"), len(houses), extent, stops
 
 
 def cell_of(lat, lon):
@@ -489,6 +509,8 @@ def build_cells(out, parts, files):
         done = pool.map(build_one, [(out, c, cells.get(c, []), huts.get(c, [])) for c in sorted({*cells, *huts})], chunksize=20)
     with open(os.path.join(out, "extent.tsv"), "w", encoding="utf-8") as f:
         f.writelines("\t".join(map(str, e)) + "\n" for d in done for e in d[3])
+    with open(os.path.join(out, "stops.tsv"), "w", encoding="utf-8") as f:  # for build_peaks
+        f.writelines("\t".join(map(str, s)) + "\n" for d in done for s in d[4])
     size = sorted(d[1] for d in done)
     print(f"{len(done)} cells: {sum(d[0] for d in done)} names, {sum(size) / 1e6:.0f} MB packed (median {size[len(size) // 2] / 1e3:.0f} kB, "
           f"9 of 10 under {size[len(size) * 9 // 10] / 1e3:.0f} kB, largest {size[-1] / 1e6:.1f} MB), house numbers {sum(d[2] for d in done) / 1e6:.0f} MB")

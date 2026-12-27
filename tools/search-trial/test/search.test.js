@@ -74,7 +74,6 @@ castle\\tw10\\tSchloss Gruiten\\t\\t51.191\\t7.011\\t3\\t1
 """)
 open(out + "/AT.sights.tsv", "w").write(open(out + "/DE.sights.tsv").read().splitlines()[0] + "\\n") # on the border: in both extracts
 open(out + "/countries.tsv", "w").write("DE\\t4757000\\t1074000\\nAT\\t4749000\\t1072000\\n")
-build_peaks(out, [out + "/AT.sights.tsv", out + "/AT.tsv", out + "/DE.stations.tsv", out + "/DE.sights.tsv"])
 houses = "40\\t0\\t0\\n40a\\t10\\t10".encode()
 far = "7\\t0\\t0".encode()
 piece = "90\\t0\\t0\\n12~30~2\\t0\\t0\\t180\\t-90".encode()
@@ -100,11 +99,13 @@ open(out + "/cells/543-361.houses", "wb").close()
 open(out + "/cells/531-342.houses", "wb").write(houses + far + piece + road)
 os.makedirs(out + "/parts/DE") # an area through the builder: the stop without a name, the hut from the other list
 open(out + "/parts/DE/531-341.tsv", "w").write("bus\\t\\t\\tHaan\\t5\\t5150000\\t690000\\t\\nbus\\tRathaus\\t\\tHaan\\t5\\t5151000\\t690000\\t\\n")
+open(out + "/parts/DE/540-341.tsv", "w").write("street\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151200\\t1000000\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151210\\t1000010\\t\\n")
 open(out + "/DE.tsv", "w").write("hut\\tn77\\tWaldhütte\\t\\t51.52\\t6.9\\t\\t0\\n")
 import shutil
 shutil.move(out + "/cells", out + "/kept")
 build_index.pack = lambda out: None
 build_index.build_cells(out, out + "/parts", [out + "/DE.tsv"])
+build_peaks(out, [out + "/AT.sights.tsv", out + "/AT.tsv", out + "/DE.stations.tsv", out + "/DE.sights.tsv"])
 for f in os.listdir(out + "/kept"): shutil.move(out + "/kept/" + f, out + "/cells/" + f)
 pack(out)
 build_shards(out)
@@ -141,6 +142,12 @@ test("a street at the far edge of a large town is found, also with a word nobody
 
 test("a station is the one of the town in the query, also with a mistake in the word station", async () => {
   for (const q of ["Hauptbahnhof Hilden", "Hilden Hbf", "Hautpbahnhof Hilden"]) assert.deepEqual((await ask(q, new Map(), { lat: 51.19, lon: 7.02 })).rows.filter((r) => r.kind === "train").map((r) => r.name), ["Hilden Hauptbahnhof"], q);
+});
+
+test("a stop is found from far away by its name, not one that is only called like its street", async () => {
+  const far = { lat: 48, lon: 11 };
+  for (const q of ["Juliette Dodu", "Haltestelle Juliette Dodu"]) assert.deepEqual((await ask(q, new Map(), far)).rows.map((r) => [r.name, r.kind, r.area]), [["Juliette Dodu", "bus", "DE"]], q);
+  assert.ok(!(await ask("Goetheweg", new Map(), far)).rows.some((r) => r.kind === "bus"));
 });
 
 test("exact rows stand alone, but a far more important town stays beside names that only begin like the query", async () => {

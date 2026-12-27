@@ -441,8 +441,9 @@ async function find(text, near, reader, strict = false) {
       const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
       // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
       const other = byOtherName(peaks.name(i), h, words);
-      const letter = LEADS.has(kind) && same(peaks.name(i)), own = letter ? 0 : peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
-      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (letter ? LEADS.get(kind) * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
+      const stop = STOPS.has(kind) && !kinds.some(Boolean) ? 1.5 : 0; // the last one meant of what is called so
+      const letter = !stop && LEADS.has(kind) && same(peaks.name(i)), own = letter ? 0 : peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
+      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - stop - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (letter ? LEADS.get(kind) * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
     }
 
     const areas = async (cells) => {
@@ -486,7 +487,7 @@ async function find(text, near, reader, strict = false) {
     rows.push(...await areas(cells));
     // "Greer Drive" is not yet the "Greer Road" that another Burlington has
     const ways = number ? words.reduce((m, w, b) => (WAY.has(w) && w.length > 3 ? m | 1 << b : m), 0) : 0; // shorter ones are written out on the map
-    if (strict || rows.some((r) => r.exact && (r.names.kindOf(r.i) !== "street" || (r.mask & ways) === ways))) return rows;
+    if (strict || rows.some((r) => r.exact && !STOPS.has(r.names.kindOf(r.i)) && (r.names.kindOf(r.i) !== "street" || (r.mask & ways) === ways))) return rows;
     // many towns are called so and none of those had it: the next ones, the more so when a journey is planned at home ("中興里" in Taiwan)
     const next = [];
     for (const p of places) {
