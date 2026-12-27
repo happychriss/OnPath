@@ -1,0 +1,86 @@
+// Words for kinds: "Bahnhof", "Pizzeria", "Sessellift" say what is looked for, not what it is called. The app's list and rule (core
+// QueryMeaning.kt, KindWords), and the words of more languages. Not here: words that are first of all a town ("Essen", "Zug") or a
+// usual part of names ("Berg", "Weg"; "Pass" and the like only alone: ALONE).
+import { tokens } from "./names.js";
+
+const plain = (s) => tokens(s).join(" ");
+const words = new Map(); // word or two words → { main: kinds it means, named: kinds whose name must say it or that fit less, narrow }
+const add = (list, main, named = "", narrow = 0) => {
+  const written = list.replace(/[äöü]/g, (c) => ({ ä: "ae", ö: "oe", ü: "ue" })[c]); // "Huette"
+  for (const w of new Set(`${list},${written}`.split(",").map(plain))) {
+    const o = words.get(w);
+    words.set(w, { main: new Set([...o?.main ?? [], ...main.split(" ")]), named: new Set([...o?.named ?? [], ...named.split(" ").filter(Boolean)]), narrow: narrow || o?.narrow || 0 });
+  }
+};
+add("bahnhof, bahnhöfe, bhf, hauptbahnhof, hbf, train station, railway station, stazione, stazione ferroviaria, treno, gare, station, estacion, estacao, gara, stanica, nadrazi, dworzec, stasjon, halt, zastavka, railway, jernbanestasjon, ferroviaria", "train");
+add("tram", "tram", "train");
+add("seilbahn, seilbahnen, bergbahn, bergbahnen, gondel, gondelbahn, kabinenbahn, luftseilbahn, umlaufbahn, lift, lifte, skilift, funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine", "lift");
+add("sessellift, sesselbahn, korblift, seggiovia, chairlift, chair lift, télésiège, standseilbahn, funicular", "lift", "", 0.07);
+add("bergstation, talstation, mittelstation", "lift", "", 0.15);
+add("fähre, schiffsanleger, schiffsanlegestelle, ferry, traghetto", "ferry");
+add("bus, bushaltestelle, bushaltestellen, haltestelle, haltestellen, busbahnhof, bus stop, bus station, stop, fermata, autobus, arrêt", "bus tram");
+add("hütte, hütten, berghütte, berghütten, alpenhütte, schutzhütte, schutzhaus, hut, huts, mountain hut, alpine hut, rifugio, rifugi, refuge, cabane", "hut bivouac", "shelter restaurant guest_house hostel");
+add("alm, almen, alpe, alp, malga, malghe, baita, jausenstation, almhütte", "hut", "restaurant guest_house cafe bar bivouac shelter isolated_dwelling locality farm hamlet", 0.15);
+add("biwak, biwakschachtel, bivacco, bivacchi, bivouac, bivak", "bivouac", "hut shelter");
+add("unterstand, unterstände, shelter, wetterschutz, riparo, abri", "shelter", "bivouac");
+add("aussicht, aussichtspunkt, aussichtspunkte, viewpoint, view point, lookout, belvedere, panorama, point de vue, mirador", "viewpoint", "peak restaurant attraction");
+add("trinkwasser, trinkbrunnen, brunnen, wasserstelle, drinking water, water fountain, fountain, acqua potabile, fontana, fontanella, eau potable, fontaine", "water", "spring attraction");
+add("quelle, quellen, spring, sorgente, source, fuente", "spring", "water");
+add("wasserfall, wasserfälle, waterfall, waterfalls, cascata, cascate, cascade", "waterfall", "viewpoint attraction");
+add("höhle, höhlen, cave, grotta, grotte, caverna, cueva", "cave", "attraction");
+add("gipfel, peak, summit, sommet, vetta", "peak");
+add("parkplatz, parkplätze, wanderparkplatz, parking, car park, parking lot, parcheggio, parcheggi", "parking");
+add("restaurant, restaurants, ristorante, ristoranti, restaurante, restoran, restorant, مطعم, رستوران, מסעדת, מסעדה, ռեստորան, რესტორანი", "restaurant", "cafe bar fast_food hotel guest_house hut bakery");
+add("gasthof, gasthaus, wirtshaus, berggasthof, berggasthaus, trattoria, osteria, auberge, buschenschank", "restaurant", "cafe bar fast_food hotel guest_house hut", 0.15);
+add("pizzeria, pizza", "restaurant", "fast_food cafe bar", 0.15);
+add("imbiss, fast food, snackbar", "fast_food", "restaurant cafe");
+add("cafe, kaffee, coffee, caffè, kafe, كافيه, مقهى, קפה", "cafe", "bar restaurant bakery fast_food");
+add("eisdiele, eiscafe, gelateria, ice cream, konditorei", "cafe", "bakery fast_food", 0.15);
+add("bar, pub, kneipe, biergarten, beer garden", "bar", "cafe restaurant");
+add("bäckerei, bäcker, bakery, boulangerie, panaderia, padaria, panetteria, panificio", "bakery", "cafe");
+add("camping, campingplatz, campingplätze, zeltplatz, campsite, camp site, campground, campeggio", "camping");
+add("hotel, hotels, motel, albergo, alberghi, فندق, מלון", "hotel", "guest_house hostel");
+add("unterkunft, unterkünfte, übernachtung, übernachten, lodging, accommodation, alloggio", "hotel guest_house hostel");
+add("pension, gästehaus, ferienhof, bed and breakfast, guesthouse, guest house, garni, pensione, affittacamere", "guest_house", "hotel");
+add("hostel, jugendherberge, herberge, ostello, youth hostel", "hostel", "hut");
+// "Schloss Rambouillet" is "Château de Rambouillet" on the map, "Flughafen Bologna" is "Aeroporto di Bologna"
+add("burg, schloss, castello, castel, château, castillo, castell, castelo, kasteel, zamek, hrad, slot, slott, palais, palast, palace, palazzo, palacio", "castle", "ruins museum hotel attraction", 0.07);
+add("castle, burgen, schlösser, festung, fortezza", "castle", "ruins museum attraction");
+add("ruine, burgruine, ruins, rovine, ruderi", "ruins", "castle attraction");
+add("kirche, kirchen, church, chiesa, église, dom, duomo, kloster, kathedrale, basilika, abtei, cathedral, basilica, abbey, monastery, cathédrale, basilique, abbaye, cattedrale, abbazia, catedral, iglesia, monasterio, kerk, katedra, kosciol", "church", "museum attraction");
+add("kapelle, chapel, cappella, chapelle", "church", "", 0.15);
+add("wc, toilette, toiletten, toilet, toilets, klo, bagno, bagni, restroom", "toilets");
+add("museum, museen, museo, musée, musee, muzeum", "museum", "attraction castle");
+add("attraktion, attraction, sehenswürdigkeit, sehenswürdigkeiten, sight", "museum attraction castle church");
+add("supermarkt, supermarket, supermercato, lebensmittel, alimentari, grocery", "shop");
+add("fahrradladen, fahrradwerkstatt, radwerkstatt, radladen, bike shop", "bike_shop");
+add("ladestation, charging station", "charging");
+add("tourismusbüro, touristinfo, tourist information, tourismusverein", "info");
+add("rastplatz, picknickplatz, picnic, area picnic", "picnic");
+add("flughafen, airport, aéroport, aeroporto, aeropuerto, lufthavn, flygplats, lotnisko, letiste, letisko", "airport");
+
+const ALONE = new Map(Object.entries({ berg: "peak", mountain: "peak", pass: "saddle", passo: "saddle", joch: "saddle", sattel: "saddle", saddle: "saddle", forcella: "saddle", scharte: "saddle", wasser: "water", water: "water",
+  information: "info", info: "info", supermarkets: "shop" }).map(([w, k]) => [w, { main: new Set([k]), named: new Set(), narrow: 0 }]));
+
+/** Every single word that names a kind. */
+export const KIND_WORDS = [...words.keys()].filter((w) => !w.includes(" "));
+/** Towns are called so as well. */
+export const alsoTown = (w) => ["castle", "church"].some((k) => words.get(w)?.main.has(k) && !words.get(w).main.has("museum"));
+
+/** For each word of a question the kind it names, also with its neighbour ("cable car"), or undefined. */
+export function kindsOf(asked) {
+  const out = asked.map((w) => words.get(w));
+  asked.forEach((w, i) => { const two = words.get(`${w} ${asked[i + 1]}`); if (two) out[i] = out[i + 1] = two; });
+  return out;
+}
+
+/** The whole question is words for one kind: the next one is meant. null: it is not. */
+export function onlyKind(asked) {
+  const all = kindsOf(asked).map((k, i) => k ?? (asked.length === 1 ? ALONE.get(asked[i]) : undefined));
+  if (!all.length || !all.every(Boolean)) return null;
+  const main = all.map((k) => k.main).reduce((a, b) => a.intersection(b));
+  return main.size ? { main, named: all.map((k) => k.named).reduce((a, b) => a.intersection(b)), narrow: Math.max(...all.map((k) => k.narrow)) } : null;
+}
+
+/** Does [name] say [w], by itself or at the end of a word ("Sauerlandhütte")? */
+export const says = (name, w) => tokens(name).some((t) => t === w || w.length > 2 && t.endsWith(w));

@@ -86,6 +86,14 @@ write_names(out + "/cells/531-342.bin.gz", [
     item("Mittelstraße", 51.169, 6.933, 5, "street", "Hilden", houses=(0, len(houses))),
     item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far))),
     item("Mittelstraße", 51.172, 6.937, 5, "street", "Hilden", houses=(len(houses) + len(far), len(piece)))])
+write_names(out + "/cells/543-361.bin.gz", [{**item(n, la, lo, 5, k, "Meran"), "words": build_index.peak_words(n)} for k, n, la, lo in [
+    ("train", "Meran", 46.6735, 11.1500), ("train", "Marling", 46.6560, 11.1390), ("train", "Untermais", 46.6590, 11.1620),
+    ("bus", "Rennweg", 46.6712, 11.1600), ("bus", "Bahnhof Marling", 46.6562, 11.1392), ("bus", "Haltestelle Vellau", 46.6880, 11.1200), ("bus", "Bahnhofstraße", 46.6720, 11.1510),
+    ("lift", "Korblift Vellau", 46.6950, 11.1180), ("lift", "Sessellift Vellau", 46.6880, 11.1210), ("lift", "Hirzer", 46.7000, 11.2000),
+    ("restaurant", "Gasthof Sessellift", 46.6890, 11.1220), ("restaurant", "Pizzeria Francesco", 46.6800, 11.1700), ("restaurant", "Pizzeria Mamma", 46.6720, 11.1580), ("restaurant", "Zum Francesco", 46.6716, 11.1596),
+    ("restaurant", "Forsterbräu", 46.6718, 11.1605), ("hut", "Meranerhütte", 46.6990, 11.2100), ("hut", "Leiteralm", 46.6980, 11.1150), ("street", "Bahnhofstraße", 46.6725, 11.1520),
+    ("castle", "Schloss Tirol", 46.6930, 11.1440), ("castle", "Landesfürstliche Burg", 46.6722, 11.1610)]])
+open(out + "/cells/543-361.houses", "wb").close()
 open(out + "/cells/531-342.houses", "wb").write(houses + far + piece + road)
 os.makedirs(out + "/parts/DE") # an area through the builder: the stop without a name, the hut from the other list
 open(out + "/parts/DE/531-341.tsv", "w").write("bus\\t\\t\\tHaan\\t5\\t5150000\\t690000\\t\\nbus\\tRathaus\\t\\tHaan\\t5\\t5151000\\t690000\\t\\n")
@@ -219,6 +227,21 @@ test("only the word for a kind means the next one, also without a name; with a n
   assert.deepEqual(await names("Hütte", { lat: 51.49, lon: 6.9 }), ["Waldhütte"]);
   assert.deepEqual(await names("Restaurant"), ["Restaurant Olive", "Prego Restaurant"]);
   assert.ok(!(await names("Rathaus Haan", { lat: 51.49, lon: 6.9 })).includes("Bushaltestelle"));
+});
+
+test("a word for a kind says what is looked for, the other words what it is called, in any order and with a typing mistake", async () => {
+  const MERAN = { lat: 46.6715, lon: 11.1595 }, rows = async (q) => (await ask(q, new Map(), MERAN)).rows, first = async (q) => { const [r] = await rows(q); return r && `${r.kind} ${r.name}`; };
+  for (const [q, want] of [
+    ["Bahnhof", "train Meran"], ["Banhof", "train Meran"], ["Bahnhof Marling", "train Marling"], ["Marling Bahnhof", "train Marling"], ["Banhof Marling", "train Marling"],
+    ["Korblift Vellau", "lift Korblift Vellau"], ["Sessellift Vellau", "lift Sessellift Vellau"], ["Vellau Sessellift", "lift Sessellift Vellau"], ["Sesellift Vellau", "lift Sessellift Vellau"],
+    ["Sessellift", "lift Sessellift Vellau"], ["Sesellift", "lift Sessellift Vellau"], ["Gasthof Sessellift", "restaurant Gasthof Sessellift"],
+    ["Meraner Hütte", "hut Meranerhütte"], ["Meraner Huette", "hut Meranerhütte"], ["Alm", "hut Leiteralm"], ["Schloss Tirol", "castle Schloss Tirol"], ["Schloss", "castle Landesfürstliche Burg"],
+    ["Bushaltestelle", "bus Rennweg"], ["Bushaltestele", "bus Rennweg"], ["Haltestelle Vellau", "bus Haltestelle Vellau"],
+    ["Pizzeria", "restaurant Pizzeria Mamma"], ["Pizzeria Francesco", "restaurant Pizzeria Francesco"], ["Francesco Pizzeria", "restaurant Pizzeria Francesco"], ["Pizeria Francesco", "restaurant Pizzeria Francesco"], ["Sessellift Velau", "lift Sessellift Vellau"], ["Meranner Hütte", "hut Meranerhütte"], ["Francesko Pizzeria", "restaurant Pizzeria Francesco"]]) assert.equal(await first(q), want, q);
+  for (const q of ["Seilbahn Vellau", "Gondel Vellau", "Korblift Vellau", "Sessellift Vellau"]) assert.deepEqual((await rows(q)).slice(0, 2).map((r) => r.kind), ["lift", "lift"], q);
+  assert.deepEqual((await rows("Bahnhof")).slice(0, 3).map((r) => r.kind), ["train", "train", "train"]);
+  assert.deepEqual((await rows("Gasthof Sessellift")).map((r) => r.name), ["Gasthof Sessellift"]);
+  assert.ok((await rows("Bahnhofstraße")).every((r) => r.kind !== "train"));
 });
 
 test("a slow or failed read from the storage is started once more, a missing file is not an error", async () => {
