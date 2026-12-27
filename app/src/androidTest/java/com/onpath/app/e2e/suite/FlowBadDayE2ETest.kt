@@ -420,7 +420,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val mark = System.currentTimeMillis()
         val l = line; val c = Geo.cumulative(l); val a = alongOf(l)
         walker.walk(l.filterIndexed { i, _ -> c[i] >= a }, WALK_STEP_M)
-        waitUntil("„${Txt.s(Res.string.nav_arrived_title)}“", 900_000, { state() }) { read { it.tour.arrivalAsk } }
+        waitUntil("„${Txt.s(Res.string.nav_arrived_title)}“", maxOf(900_000L, walker.limitMs()), { state() }) { read { it.tour.arrivalAsk } }
         if (traced("Newer routing data installed", since = mark))
             throw AssertionError("newer routing data was installed during the tour")
         if (findFresh(By.text(Txt.s(Res.string.msg_route_updated_newer_data)), 500) != null) throw AssertionError("„plan recalculated with newer data“ during the tour")
