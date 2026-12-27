@@ -462,9 +462,11 @@ object SearchRanking {
             val dc = if (centreLat == q.refLat && centreLon == q.refLon) d else Geo.distance(centreLat, centreLon, p.lat, p.lon)
             val named = p.isNamed(qFull)
             // only a kind: one near by or none; a part of the words: not from far away – never a place called as typed
-            // („Kneipe“, a hamlet 264 km away; „Brocken“ from Hamburg stays; captain 2026-12-27)
-            if (dc > FAR_ONLINE_M && (if (meaning.surelyKind) !(named && (SearchMerge.isTown(p) || meaning.tokens.size > 1)) /* „Essen“, „Schloss Burg“ */ else !named && (meaning.onlyKind || match == null && p.exact != true)))
+            // („Kneipe“, a hamlet 264 km away; „Brocken“ from Hamburg stays; captain 2026-12-27) nor one with most of the words
+            if (dc > FAR_ONLINE_M && (if (meaning.surelyKind) !(named && (SearchMerge.isTown(p) || meaning.tokens.size > 1)) /* „Essen“, „Schloss Burg“ */ else !named && (meaning.onlyKind || match == null && p.exact != true && !mostly(meaning, p))))
                 return@mapIndexedNotNull null
+            // far away, of another kind than typed, and we see none of the words („Fähre Helgoland“: a street 892 km away)
+            if (dc > FAR_ONLINE_M && judged == null && !named && meaning.kinds.isNotEmpty() && p.kind !in meaning.kinds && !mostly(meaning, p)) return@mapIndexedNotNull null
             var score = 100.0 * text + SearchKinds.boost(p.kind, p.sub) - distancePenalty(dc) - 1.5 * i - ONLINE_PENALTY
             if (p.town != null && SearchText.normalize(p.town) in queryTowns) score += QUERY_TOWN_BONUS
             // a town / city named exactly like the query is what was meant, however far – also over a nearby shop of that
@@ -477,7 +479,28 @@ object SearchRanking {
             if (farSlip) farOff += p
             // far away and none of our rules sees the words: a part, whatever the service says („Rheinseilbahn“ 731 km for „Seilbahn Vogel“)
             SearchHit(p, score, tier, d, false, part = if (full) false else if (farSlip || match == null && dc > FAR_ONLINE_M) true else p.exact?.not() ?: true)
+        }.let { all ->
+            // near by a place that fits: a far one of which we see no word goes („Alte Lieb“: the Alte Liebe, no lanes 870 km away)
+            if (all.none { !it.part && it.tier > 0 && it.distanceM <= FAR_ONLINE_M }) all
+            else all.filterNot { it.part && it.distanceM > FAR_ONLINE_M && !SearchMerge.isTown(it.place) && textMatch(meaning, onlineEntry(it.place)) == null && !mostly(meaning, it.place) }
         }.let { inOwnOrder(it, farOff) }
+    }
+
+    /**
+     * Most of what was typed (its letters, without words for a kind) is in the names of [p]: „STF Såmmarlappa Fjällstuga“ is the
+     * hut Såmmarlappa, „Hintere Krottnealpe“ the Hintere Krottenalm – „Huntloser Moor“ is not the town Moor, nor
+     * „Burg Kinshasa Hilden“ the city: a town of which only the name fits is where it would be, not what was typed.
+     */
+    private fun mostly(meaning: QueryMeaning, p: Place): Boolean {
+        if (SearchMerge.isTown(p)) return false
+        val asked = meaning.rest.filter { it.length > 2 }
+        val names = (listOfNotNull(p.name, p.town) + p.alt).flatMap { SearchText.tokens(it) }.filter { it.length > 2 }
+        if (p.exact == true && names.isNotEmpty() && names.none { n -> n.any { it in 'a'..'z' } }) return true // another script: only the service can read it
+        val found = asked.sumOf { q ->
+            if (names.any { SearchText.nearly(q, it) }) q.length
+            else names.filter { t -> t.length > 5 && (-1..1).any { SearchText.nearly(q.take(t.length + it), t) } }.maxOfOrNull { minOf(it.length, q.length) } ?: 0
+        }
+        return 2 * found > asked.sumOf { it.length }
     }
 
     /** Online rows that fit only a word for a kind, or only some words, stay within this distance of the search's centre. */
@@ -570,8 +593,8 @@ object SearchRanking {
         // rows of another kind stood only while nothing else was found: one of the kind typed (online, later) goes before them
         // („Gipfel Zugspitze“ from München: the peak before „Zugspitzblick“ and the stop „Zugspitzstraße“)
         fun fits(h: SearchHit) = h.tier > 0 && !h.part
-        val list = if (shownList.firstOrNull()?.tier == 0 && shownList.any { fits(it) })
-            shownList.filter { fits(it) } + shownList.filter { !fits(it) } else shownList
+        val list = typedFirst(nearFirst(if (shownList.firstOrNull()?.tier == 0 && shownList.any { fits(it) })
+            shownList.filter { fits(it) } + shownList.filter { !fits(it) } else shownList, q), q)
         nearTown(list, q)?.let { t -> return listOf(t) + list.filter { it !== t } }
         val exact = list.filter { (SearchMerge.isTown(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && it.place.isNamed(q) }
         val (near, far) = exact.partition { it.distanceM <= NEAR_PLACE_M }
@@ -586,6 +609,33 @@ object SearchRanking {
         val nearest = lead.minByOrNull { it.distanceM } ?: return list
         if (lead.indexOf(nearest) > 2) { lead.remove(nearest); lead.add(2, nearest) }
         return parksBeforeAreas(lead + list.filter { it !in lead }, query)
+    }
+
+    /**
+     * A row farther than [NEAR_PLACE_M] that is not called as typed stands behind the ones near by that are just what was typed:
+     * found at the place named („Bus Silbach“: the stops there, before „Hinternah, Abzweig Silbach“ 176 km away), or called so
+     * with other gaps („Leiter Alm“: the Leiteralm, before the Leiterhütte 204 km away; user-eye test 2026-12-27).
+     */
+    private fun nearFirst(list: List<SearchHit>, q: String): List<SearchHit> {
+        val joined = q.replace(" ", "")
+        fun typed(h: SearchHit) = h.via != null || SearchText.fullNames(h.place.names).any { SearchText.normalize(it).replace(" ", "") == joined }
+        val last = list.indexOfLast { it.distanceM <= NEAR_PLACE_M && it.tier > 0 && !it.part && typed(it) }
+        if (last < 0) return list
+        val (far, near) = list.take(last + 1).partition { it.distanceM > NEAR_PLACE_M && !it.place.isNamed(q) }
+        return if (far.isEmpty()) list else near + far + list.drop(last + 1)
+    }
+
+    /**
+     * The place called as typed goes before rows that have the text only with a typing mistake, also when it comes later and is
+     * far („Brocken“ from Hamburg: the peak before „Brockesstraße“, „Brückenstraße“; user-eye test 2026-12-27).
+     */
+    private fun typedFirst(list: List<SearchHit>, q: String): List<SearchHit> {
+        val words = q.split(' ')
+        val i = list.indexOfFirst { it.tier == 3 && !it.part && it.place.isNamed(q) }
+        if (i <= 0 || QueryMeaning(words).onlyKind) return list
+        fun asTyped(h: SearchHit) = h.via != null || (h.place.names + listOfNotNull(h.place.address, h.place.town)).flatMap { SearchText.tokens(it) }
+            .let { t -> words.all { w -> t.any { SearchText.matchWord(w, it) >= SearchText.Match.INFIX } } }
+        return if (list.take(i).any { asTyped(it) }) list else listOf(list[i]) + list.filterIndexed { k, _ -> k != i }
     }
 
     /**

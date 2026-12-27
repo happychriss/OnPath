@@ -6,16 +6,19 @@ import com.onpath.app.data.Geo
 object SearchMerge {
     const val SAME_PLACE_M = 100.0
 
-    /** Same place: one of the names matches (normalised) and they are less than 100 m apart. */
+    /**
+     * Same place: one of the names matches (normalised) and they are less than 100 m apart; of one kind also one language of a
+     * name with two („Marling“ on the map, „Marling - Marlengo“ online; user-eye test 2026-12-27).
+     */
     fun samePlace(a: Place, b: Place): Boolean {
         if (Geo.distance(a.lat, a.lon, b.lat, b.lon) >= SAME_PLACE_M) return false
-        return shareName(a, b)
+        return shareName(a.names, b.names) || a.kind == b.kind && shareName(SearchText.fullNames(a.names), SearchText.fullNames(b.names))
     }
 
     /** One of the names (normalised) is the same. */
-    private fun shareName(a: Place, b: Place): Boolean {
-        val an = a.names.map { SearchText.normalize(it) }.toSet()
-        return b.names.any { SearchText.normalize(it) in an }
+    private fun shareName(a: List<String>, b: List<String>): Boolean {
+        val an = a.map { SearchText.normalize(it) }.toSet()
+        return b.any { SearchText.normalize(it) in an }
     }
 
     /** The same first name (normalised). */
@@ -66,7 +69,7 @@ object SearchMerge {
      * (each source has its own centre). A station, a stop or a province is never the town.
      */
     fun sameTown(a: Place, b: Place): Boolean = isTown(a) && isTown(b) &&
-        Geo.distance(a.lat, a.lon, b.lat, b.lon) <= SAME_TOWN_M && shareName(a, b)
+        Geo.distance(a.lat, a.lon, b.lat, b.lon) <= SAME_TOWN_M && shareName(a.names, b.names)
 
     const val SAME_TOWN_M = 10_000.0
 

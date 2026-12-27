@@ -102,7 +102,9 @@ export interface Draft { code: string; savedId: string | null; savedTitle: strin
   /** The saved route's stored plan code when it was opened / last saved here (sync/SaveRule, review sync H3). */
   storedCode?: string | null;
   /** The plan link this plan came from while nobody changed it (main.ts state.linkCode): the same link again keeps nothing. */
-  linkCode?: string | null }
+  linkCode?: string | null;
+  /** The GPX track under this plan (its key in trackunder.ts); null = none, missing = a draft from before 2026-12-27. */
+  track?: string | null }
 
 /** The folder for planning without a phone (A-017 rule 1). */
 export const NONE = 'none';

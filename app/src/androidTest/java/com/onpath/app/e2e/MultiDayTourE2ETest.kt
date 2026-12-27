@@ -61,7 +61,7 @@ class MultiDayTourE2ETest : E2EBase() {
         val pts = (0..6).map { GeoPoint(MERAN_LAT - it * 0.008, MERAN_LON + it * 0.004) }
         val night = pts[2]
         val plan = PlanContent(pts, Activity.HIKE, 2, emptySet(), emptyMap(), days = 3, nights = mapOf(2 to NightMark.OVERNIGHT))
-        val t = DbTourStore(ctx, db) { com.onpath.app.time.Factors.ONE }.addPlan("E2E Drei Tage", plan)
+        val t = DbTourStore(ctx, db) { com.onpath.app.time.Factors.ONE }.addPlan("E2E Drei Tage", plan, System.currentTimeMillis())
         assertEquals(3, db.getTour(t.id)?.days?.days)
         try {
             // My routes: the row says "3 Tage · …" (and "Karten fehlen" while its map areas are not on the phone)

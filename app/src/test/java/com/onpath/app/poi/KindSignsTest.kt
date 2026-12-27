@@ -23,7 +23,7 @@ class KindSignsTest {
             assertNotNull(kindVector(k.key))
         }
         assertEquals("a store is a shop", KindSigns.path("shop"), KindSigns.path("store"))
-        assertNotNull("♣ is a dark emoji on some phones", kindVector("park"))
+        for (k in listOf("park", "ferry")) assertNotNull("♣ and ⛴ are emojis on some phones: $k", kindVector(k))
     }
 
     @Test fun aKindTheMapHasNoPictogramForKeepsItsCharacter() {

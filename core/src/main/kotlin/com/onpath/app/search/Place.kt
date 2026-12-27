@@ -119,6 +119,7 @@ object SearchKinds {
         PoiKind("attraction", PoiGroup.SIGHT, "★", Res.string.search_kind_attraction),
         PoiKind("lake", PoiGroup.WATER, "≈", Res.string.search_kind_lake),
         PoiKind("airfield", PoiGroup.OTHER, "✈", Res.string.search_kind_airfield),
+        PoiKind("ferry", PoiGroup.TRANSPORT, "⛴", Res.string.poi_kind_ferry),
     ).associateBy { it.key }
 
     private val placeSub: Map<String, StringResource> = mapOf(

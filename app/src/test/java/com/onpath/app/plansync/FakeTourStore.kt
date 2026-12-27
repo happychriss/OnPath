@@ -51,11 +51,11 @@ class FakeTourStore : TourStore {
     /** Like TourDb.deleteTour: one from the recycle bin leaves its note. */
     fun deleteForGood(t: Tour) { if (list.single { it.id == t.id }.deletedMs != null) gone += t.uuid; list.removeAll { it.id == t.id }; lines.remove(t.id) }
 
-    override fun addPlan(name: String, plan: PlanContent, uuid: String?): Tour {
+    override fun addPlan(name: String, plan: PlanContent, createdMs: Long, uuid: String?): Tour {
         write()
         // like DbTourStore.addPlan: the anchors and the marked-trails level are kept too
         val t = savePlanned(name, plan.points, plan.activity, plan.sac, plan.names, plan.pinned, plan.multiDay)
-        update(t) { it.copy(anchors = plan.anchors, trails = plan.trails, uuid = uuid ?: it.uuid) }
+        update(t) { it.copy(anchors = plan.anchors, trails = plan.trails, uuid = uuid ?: it.uuid, createdMs = createdMs) }
         stored(t, plan)
         return list.single { it.id == t.id }
     }
@@ -75,9 +75,9 @@ class FakeTourStore : TourStore {
         update(t) { it.copy(distanceM = n[0], ascentM = n[1], descentM = n[2], durationS = n[3]) }
     }
 
-    override fun addTrack(name: String, track: TrackContent, uuid: String?): Tour {
+    override fun addTrack(name: String, track: TrackContent, createdMs: Long, uuid: String?): Tour {
         write()
-        return saveImported(name, track.segments, track.waypoints, track.activity).also { t -> update(t) { it.copy(sac = track.sac, uuid = uuid ?: it.uuid) } }
+        return saveImported(name, track.segments, track.waypoints, track.activity).also { t -> update(t) { it.copy(sac = track.sac, uuid = uuid ?: it.uuid, createdMs = createdMs) } }
             .let { t -> list.single { it.id == t.id } }
     }
 
@@ -89,6 +89,7 @@ class FakeTourStore : TourStore {
     }
 
     override fun rename(t: Tour, name: String) { write(); update(t) { it.copy(name = name) } }
+    override fun setCreated(t: Tour, createdMs: Long) { write(); update(t) { it.copy(createdMs = createdMs) } }
     override fun setFavourite(t: Tour, favourite: Boolean) { write(); update(t) { it.copy(favourite = favourite) } }
     override fun toBin(t: Tour) { write(); update(t) { it.copy(deletedMs = now) } }
     override fun fromBin(t: Tour) { write(); update(t) { it.copy(deletedMs = null) } }

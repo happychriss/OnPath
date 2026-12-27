@@ -50,6 +50,11 @@ A phone that was offline for days syncs when it is back.
     mailbox keeps the tour, the other stays as "… (copy)"; every device makes the same copy, never twice.
 16. A delete applies only to the version it saw; an edit the deleter never saw stays.
 17. Moving tours or reading the mailbox again never makes them newer; a device's clock never wins anything.
+    A tour that is new on one side gets the other side's date, never the moment it arrived: the phone dates it by its last
+    change in the browser, the browser by its date on the phone. So a first pairing, which brings many tours at once, keeps
+    the order of Meine Touren on both sides. A date in the future becomes now.
+    Tours that came before 2026-12-27 were dated by their arrival; the phone corrects them once, only where its ledger
+    surely knows the browser's date, and nothing is sent.
 18. A star never makes a copy: a star meets a newer edit and both are kept.
 19. The same place kept on two devices is one place; when two devices set a new Zuhause at once, the first stays
     Zuhause and the other stays as a favourite.
