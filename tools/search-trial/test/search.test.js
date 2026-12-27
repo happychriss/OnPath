@@ -99,7 +99,7 @@ open(out + "/cells/543-361.houses", "wb").close()
 open(out + "/cells/531-342.houses", "wb").write(houses + far + piece + road)
 os.makedirs(out + "/parts/DE") # an area through the builder: the stop without a name, the hut from the other list
 open(out + "/parts/DE/531-341.tsv", "w").write("bus\\t\\t\\tHaan\\t5\\t5150000\\t690000\\t\\nbus\\tRathaus\\t\\tHaan\\t5\\t5151000\\t690000\\t\\n")
-open(out + "/parts/DE/540-341.tsv", "w").write("street\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151200\\t1000000\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151210\\t1000010\\t\\n")
+open(out + "/parts/DE/540-341.tsv", "w").write("street\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151200\\t1000000\\t\\nrestaurant\\tTurnerova chata\\t\\tHaan\\t5\\t5151210\\t1000010\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151210\\t1000010\\t\\n")
 open(out + "/DE.tsv", "w").write("hut\\tn77\\tWaldhütte\\t\\t51.52\\t6.9\\t\\t0\\n")
 import shutil
 shutil.move(out + "/cells", out + "/kept")
@@ -147,6 +147,7 @@ test("a station is the one of the town in the query, also with a mistake in the 
 test("a stop is found from far away by its name, not one that is only called like its street", async () => {
   const far = { lat: 48, lon: 11 };
   for (const q of ["Juliette Dodu", "Haltestelle Juliette Dodu"]) assert.deepEqual((await ask(q, new Map(), far)).rows.map((r) => [r.name, r.kind, r.area]), [["Juliette Dodu", "bus", "DE"]], q);
+  assert.equal((await ask("Turnerova chata", new Map(), far)).rows[0]?.name, "Turnerova chata", "a hut that is a restaurant on the map");
   assert.ok(!(await ask("Goetheweg", new Map(), far)).rows.some((r) => r.kind === "bus"));
 });
 

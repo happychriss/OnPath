@@ -17,13 +17,13 @@ add("bahnhof, bahnhöfe, bhf, train station, railway station, stazione, stazione
 add("tram, straßenbahn, tramway", "tram", "train");
 add("öffis, öpnv, nahverkehr, public transport", "bus tram train");
 add("postaja", "train bus");
-add("seilbahn, seilbahnen, bergbahn, bergbahnen, gondel, gondelbahn, kabinenbahn, luftseilbahn, umlaufbahn, lift, lifte, skilift, funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine, žičnica, gondola lift", "lift");
+add("seilbahn, seilbahnen, bergbahn, bergbahnen, gondel, gondelbahn, kabinenbahn, luftseilbahn, umlaufbahn, lift, lifte, skilift, funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine, žičnica, gondola lift, lanovka, lanová dráha, kabínková lanovka, kolej linowa, kolej krzesełkowa, wyciąg, teleférico, funiculaire, gondolbane", "lift");
 add("sessellift, sesselbahn, korblift, seggiovia, chairlift, chair lift, télésiège, standseilbahn, funicular, sedežnica", "lift", "", 0.07);
 add("bergstation, talstation, mittelstation", "lift", "", 0.15);
 add("fähre, schiffsanleger, schiffsanlegestelle, ferry, traghetto", "ferry");
 add("bus, bushaltestelle, bushaltestellen, haltestelle, haltestellen, busbahnhof, bus stop, bus station, stop, fermata, autobus, arrêt, holdeplass, hållplats, przystanek", "bus tram");
 add("hütte, hütten, berghütte, berghütten, alpenhütte, schutzhütte, schutzhaus, hut, huts, mountain hut, alpine hut, rifugio, rifugi, refuge, cabane, koča, chata, schronisko", "hut bivouac", "shelter restaurant guest_house hostel");
-add("alm, almen, alpe, alp, malga, malghe, baita, jausenstation, almhütte", "hut", "restaurant guest_house cafe bar bivouac shelter isolated_dwelling locality farm hamlet", 0.15);
+add("alm, almen, alpe, alp, alpage, malga, malghe, baita, jausenstation, almhütte", "hut", "restaurant guest_house cafe bar bivouac shelter isolated_dwelling locality farm hamlet", 0.15);
 add("biwak, biwakschachtel, bivacco, bivacchi, bivouac, bivak", "bivouac", "hut shelter");
 add("unterstand, unterstände, shelter, wetterschutz, riparo, abri", "shelter", "bivouac");
 add("aussicht, aussichtspunkt, aussichtspunkte, viewpoint, view point, lookout, belvedere, panorama, point de vue, mirador, miradouro, vyhlídka, utsiktspunkt", "viewpoint", "peak restaurant attraction");

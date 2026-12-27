@@ -29,6 +29,8 @@ import unicodedata
 from array import array
 from collections import Counter, defaultdict
 
+from extract_osm import is_hut
+
 OVERTURE = "overturemaps-us-west-2/release/2026-12-16.0/theme=divisions/type=division/"
 PACK = 200_000_000  # bytes; wrangler puts at most 300 MB at once
 LANGS = ("de", "en", "fr", "it", "es", "nl")
@@ -411,18 +413,20 @@ def build_peaks(out, files):
                 kind = "airport"
             items.append({"name": name if codes[0] in GERMAN_FIRST else beside(name, others.split("|")), "words": words, "imp": imp, "kind": kind, "area": codes[0], "osm": osm,
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
-    stops, once = os.path.join(out, "stops.tsv"), set()
+    where = lambda name, lat, lon, stop: (normalize(name), lat // 1000, lon // 1000, stop)  # both sides of the road, about 1 km
+    stops, once = os.path.join(out, "stops.tsv"), {where(it["name"], it["lat"], it["lon"], False) for it in items}
     for line in open(stops, encoding="utf-8") if os.path.exists(stops) else ():
         kind, name, words, codes, lat, lon = line.rstrip("\n").split("\t")
-        here = normalize(name), int(lat) // 1000, int(lon) // 1000  # both sides of the road, about 1 km
+        stop = kind in ("bus", "tram")
+        here = where(name, int(lat), int(lon), stop)
         if here in once:
             continue
         once.add(here)
         codes, osm = codes.split("_"), f"stop{len(once)}"
         seen[osm] = codes
         count[kind, True] += 1
-        items.append({"name": name, "words": set(words.split()), "imp": STOP, "kind": kind, "area": codes[0], "osm": osm, "lat": int(lat), "lon": int(lon)})
-    if once:
+        items.append({"name": name, "words": set(words.split()) if stop else set(words.split()) | peak_words(name), "imp": STOP if stop else 8 if kind == "attraction" else 14, "kind": kind, "area": codes[0], "osm": osm, "lat": int(lat), "lon": int(lon)})
+    if os.path.exists(stops):
         os.remove(stops)
     for it in items:
         if len(seen[it["osm"]]) > 1:
@@ -474,7 +478,9 @@ def build_one(job):
     # a stop is found from far away as well, unless it only has the name of its street: every town has a "Goethestraße"
     streets, stops = {normalize(it["name"]) for it in items if it["kind"] == "street"}, []
     for it in items:
-        if it["kind"] in ("bus", "tram") and normalize(it["name"]) not in streets:
+        # so is a hut that is an inn or a hotel on the map ("Turnerova chata"), and a sight that few know
+        far = it["kind"] in ("bus", "tram", "attraction") or it["kind"] in ("restaurant", "cafe", "bar", "hotel", "guest_house", "hostel") and is_hut(it["name"])
+        if far and normalize(it["name"]) not in streets:
             stops.append((it["kind"], it["name"], " ".join(sorted(it["words"])), it["codes"], it["lat"], it["lon"]))
     towns = defaultdict(list)  # the town, and the one of the addresses, but not the nearest place, which comes first
     for it in items:

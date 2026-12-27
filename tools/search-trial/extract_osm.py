@@ -20,17 +20,21 @@ KINDS = {"tourism": {"alpine_hut": "hut", "wilderness_hut": "bivouac"},
          "place": {**{k: k for k in ("hamlet", "isolated_dwelling", "farm", "locality", "neighbourhood")}, "island": "island", "islet": "island", "archipelago": "island"}}
 # Alps, huts and bivouacs that are only a building, a meadow or a shelter on the map, by a word of their name. With one of
 # the other tags they are a hut, a restaurant or a hotel already.
-HUT = re.compile(r"alm|alpe?|alpen?hütte|hütte|hytt[ae]|hütta|stuga|baita|malga|casera|capanna|cabane|rifugio|chata|koča|schronisko|bivacco|biva[ck]|biwak|bivouac", re.I)
+HUT = re.compile(r"alm|alpe?|alpen?hütte|hütte|hytt[ae]|hütta|stuga|baita|malga|casera|capanna|cabane|rifugio|chata|koča|schronisko|bivacco|biva[ck]|biwak|bivouac|refuge|refugio|schutzhaus", re.I)
 HUT_END = re.compile(r"\w{3,}(?:alm|alpe|hütte|hytt[ae]|stuga|stugan|biwak)$", re.I)
 BUILT = {"landuse": {"meadow": "locality", "grass": "locality", "farmyard": "isolated_dwelling"}, "natural": {"grassland": "locality"}}
 FILTER = [f"nwr/{k}={','.join(v for v in d if v != 'water')}" for k, d in KINDS.items()]
 MORE = ["nwr/building", "nwr/amenity=shelter", *(f"nwr/{k}={','.join(d)}" for k, d in BUILT.items())]
 
 
+def is_hut(name):
+    return any(HUT.fullmatch(w) or HUT_END.fullmatch(w) for w in re.split(r"[^\w]+", name))
+
+
 def alp(t):
     """What a named building, meadow or shelter is: a hut or bivouac to sleep in, a house on an alp, a place – or None."""
     name = t.get("name", "")
-    if not any(HUT.fullmatch(w) or HUT_END.fullmatch(w) for w in re.split(r"[^\w]+", name)):
+    if not is_hut(name):
         return None
     if t.get("amenity") == "shelter":
         return ("bivouac" if re.search("biva|biwak|bivouac", name, re.I) else "hut") if t.get("shelter_type") not in ("public_transport", "picnic_shelter", "sun_shelter") else None
