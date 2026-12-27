@@ -597,8 +597,13 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val points = pointsOf(tourId)
         if (!read { it.routes.open }) openMyTours(Res.string.routes_tab_done) else tab(Res.string.routes_tab_done)
         rowMenu(tour.name, Res.string.common_delete)
-        // the question before deleting, if any
-        findFresh(By.text(Txt.s(Res.string.common_delete)), 3_000)?.click()
+        // the question before deleting, if any. The closing menu's own „Delete“ is still found for a moment and gone at the
+        // click (Pixel 7, run 20261227-170756: the tour was deleted, the step red); the wait below proves the deletion.
+        try {
+            findFresh(By.text(Txt.s(Res.string.common_delete)), 3_000)?.click()
+        } catch (e: androidx.test.uiautomator.StaleObjectException) {
+            Log.i(TAG, "flow3 bin-restore: the menu closed before the click")
+        }
         waitUntil("the tour deleted (in the recycle bin)", 10_000) { db.listDeleted().any { it.id == tourId } }
         (findFresh(By.desc(Txt.s(Res.string.common_more)), 5_000) ?: throw AssertionError("⋮ of My tours not shown")).click()
         clickText(Txt.s(Res.string.common_recycle_bin))
