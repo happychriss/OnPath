@@ -702,8 +702,8 @@ class MapDataFlow(
     /** The wait window is on screen: the quiet map pill and the overview pill stay away (one notice, owner). */
     var loadWindowShown by mutableStateOf(false); var hereChecking by mutableStateOf(false); private set // the server is asked for the map here: it loads or a question follows
 
-    /** A large part of the visible box has no detailed map ([OverviewHintRule], any zoom): its areas; null = no. */
-    fun overviewOnly(south: Double, west: Double, north: Double, east: Double) = OverviewHintRule.without(south, west, north, east, cells::hasDetailedMap)
+    /** × on the overview pill, kept for this app run; a tap on the map or a point there still offers the map. */
+    val overviewClosed = OverviewClosed()
 
     /** Every fix: T3 (first usable fix after start / return in Plan). */
     private fun cellsForFix(loc: android.location.Location) {

@@ -20,6 +20,8 @@ import kotlin.math.abs
  *   (Hilden: the bend of Poststraße 18 m before the crossing).
  * - Within [STRAIGHT_DEG] of straight on: neither is worth a cue (no vibration, no voice).
  * - Else the step is one cue: the hint turning the step's way; the other is quiet (an offset crossroads, "left").
+ * - A hook ([unhook]): two hints within [HOOK_M] where the route goes over to the path beside it and doubles back there.
+ *   One turn, the way it ends in ("right"), not "left, then turn around".
  * - A roundabout is never part of a step (its own cue). Two turns the same way stay as they are ([JunctionCues] merges
  *   close cues).
  *
@@ -34,7 +36,7 @@ object JogRule {
     /** Bike: the router's class from which the piece between two turns is a street (CueRule.bikeKind: ≤ 4 path / footway). */
     const val STREET_PRIO = 5
 
-    /** Per hint of [line] (points with a turn, in line order): worth a cue. [hike] = the on-foot rules. */
+    /** Per hint of [line] after [approach] (points with a turn, in line order): worth a cue. [hike] = the on-foot rules. */
     fun needed(line: List<GeoPoint>, hike: Boolean): BooleanArray {
         val l = approach(line, hike)
         val cum = if (l.size >= 2) Geo.cumulative(l) else DoubleArray(l.size)
@@ -56,10 +58,12 @@ object JogRule {
      * [APPROACH_BIKE_M]) before the junction, never across the hint before it, and the junction's angles (the route's
      * and the other ways', all relative to that heading) turned by the difference – only when that makes the route's
      * turn larger the same way (a turn is never made smaller or quiet here; close opposite turns: [needed]). A turn grown
-     * past [TURN_DEG] becomes "left" / "right" (past [SHARP_DEG] "sharp"). Returns [line] with the hints corrected.
+     * past [TURN_DEG] becomes "left" / "right" (past [SHARP_DEG] "sharp"). Returns [given] with the hints corrected,
+     * hooks first ([unhook]).
      */
-    fun approach(line: List<GeoPoint>, hike: Boolean): List<GeoPoint> {
-        if (line.size < 3 || line.none { it.turn != null }) return line
+    fun approach(given: List<GeoPoint>, hike: Boolean): List<GeoPoint> {
+        if (given.size < 3 || given.none { it.turn != null }) return given
+        val line = unhook(given)
         val cum = Geo.cumulative(line)
         val reach = if (hike) APPROACH_HIKE_M else APPROACH_BIKE_M
         val out = line.toMutableList()
@@ -92,6 +96,58 @@ object JogRule {
         }
         return out
     }
+
+    /** Two hints this close can be a hook ([unhook]); nobody rides or sees 6 m as a way of its own. */
+    const val HOOK_M = 6.0
+
+    /**
+     * A hook is the turn it ends in (Meran, the station's forecourt, 2026-12-27): the route leaves the path by 91° left,
+     * goes 2.6 m over to the path beside it and doubles back there. BRouter gives "left" and "U-turn left" (−179°); the
+     * rider just turns right, but the card and the voice said "left, then turn around". The step rule ([needed]) joins
+     * only turns to opposite sides, and it keeps one of the two hints as it is.
+     *
+     * Two hints within [HOOK_M], no roundabout: turning the same side while the way on ends up on the other side (more
+     * than 180° in all), or one of them a U-turn although the way on does not go back. The first becomes the plain turn
+     * from the heading before to the heading after, the second goes. Net turns within [STRAIGHT_DEG] of straight on or of
+     * going back are left alone (a real U-turn, a hairpin of two lefts).
+     */
+    private fun unhook(line: List<GeoPoint>): List<GeoPoint> {
+        val idx = line.indices.filter { line[it].turn != null }
+        if (idx.size < 2) return line
+        val cum = Geo.cumulative(line)
+        var out: MutableList<GeoPoint>? = null
+        var k = 0
+        while (k + 1 < idx.size) {
+            val i = idx[k]; val j = idx[k + 1]
+            val a = line[i]; val b = line[j]
+            k++
+            if (cum[j] - cum[i] > HOOK_M || a.turn == JunctionCue.ROUNDABOUT || b.turn == JunctionCue.ROUNDABOUT) continue
+            val armIn = if (k > 1) minOf(ARM_M, (cum[i] - cum[idx[k - 2]]) * 0.9) else ARM_M
+            val armOut = if (k + 1 < idx.size) minOf(ARM_M, (cum[idx[k + 1]] - cum[j]) * 0.9) else ARM_M
+            if (cum[i] < 1.0 || armIn < 5.0 || armOut < 5.0 || cum.last() - cum[j] < 5.0) continue // no heading to measure
+            val net = Geo.angleDiff(Geo.bearing(at(line, cum, cum[i] - armIn), a), Geo.bearing(b, at(line, cum, cum[j] + armOut)))
+            if (abs(net) <= STRAIGHT_DEG || abs(net) >= 180.0 - STRAIGHT_DEG) continue
+            val sameSide = angleOf(a) * angleOf(b) > 0
+            val wrapped = sameSide && Math.signum(net) != Math.signum(angleOf(a).toDouble())
+            if (!wrapped && !isUTurn(a) && !isUTurn(b)) continue
+            val g = net.toFloat()
+            val cue = when {
+                abs(g) > SHARP_DEG -> if (g < 0) JunctionCue.SHARP_LEFT else JunctionCue.SHARP_RIGHT
+                abs(g) >= TURN_DEG -> if (g < 0) JunctionCue.LEFT else JunctionCue.RIGHT
+                else -> if (g < 0) JunctionCue.SLIGHT_LEFT else JunctionCue.SLIGHT_RIGHT
+            }
+            // the other ways of the first junction, without the one that runs the way the route ends up going
+            val shape = a.shape?.let { s -> s.copy(angle = g, outPrio = b.shape?.outPrio ?: s.outPrio,
+                others = s.others.filter { abs(wrap(it.angle - g)) > STRAIGHT_DEG }) }
+            val o = out ?: line.toMutableList().also { out = it }
+            o[i] = a.copy(turn = cue, turnAngle = g, shape = shape)
+            o[j] = b.copy(turn = null, turnAngle = 0f, shape = null)
+            k++ // the second is used up
+        }
+        return out ?: line
+    }
+
+    private fun isUTurn(p: GeoPoint) = p.turn == JunctionCue.U_TURN_LEFT || p.turn == JunctionCue.U_TURN_RIGHT
 
     private fun wrap(a: Float): Float = (((a + 540f) % 360f) - 180f)
 

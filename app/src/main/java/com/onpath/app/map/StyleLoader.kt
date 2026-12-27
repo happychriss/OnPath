@@ -185,7 +185,7 @@ object StyleLoader {
                 if (!json.trimStart().startsWith("{")) error("not JSON")
                 Log.i("OnPath", "Map style: $what")
                 lastLoaded = what
-                return withOverview(json.replace("{DATA_DIR}", dir).replace("{LANG}", Txt.language()), Overview.bundled(context), cover = cover, packages = packages)
+                return withOverview(json.replace("{DATA_DIR}", dir).replace("{LANG}", Txt.language()), Overview.bundled(context), cover = cover, packages = packages, regionView = RegionView.fits(context))
             } catch (e: Exception) {
                 Problems.warn("map", "Map style $what not usable, trying the next one", e)
             }
@@ -201,13 +201,14 @@ object StyleLoader {
      * no region package: the overview draws the low zooms, and MapLibre never tries to open a file that is not there,
      * which it would report as "path not found").
      * [cover]: areas with the detailed map (Overview.merge hides the overview there from zoom 10); [packages]: the
-     * installed region packages (the detailed map from zoom 7 there, map-cells.md).
+     * installed region packages (the detailed map from zoom 7 there, map-cells.md); [regionView]: their map goes on past zoom 9 ([RegionView]).
      * Pure apart from file checks ([exists]); unit-tested.
      */
     fun withOverview(styleJson: String, overviewFiles: Set<String>, cover: List<DoubleArray> = emptyList(),
-                     packages: List<DoubleArray> = emptyList(),
+                     packages: List<DoubleArray> = emptyList(), regionView: Boolean = true,
                      exists: (String) -> Boolean = { File(it).isFile }): String =
-        OptionalSources.strip(Overview.merge(styleJson, overviewFiles, cover, packages), standIn = { true }, exists = exists)
+        OptionalSources.strip(Overview.merge(styleJson, overviewFiles, cover, packages)
+            .let { if (regionView) RegionView.add(it, cover, packages) else it }, standIn = { true }, exists = exists)
 
     /** Small but usable style: base map basics + route overlays, if the data files exist. */
     fun fallback(dataDir: File): String {
