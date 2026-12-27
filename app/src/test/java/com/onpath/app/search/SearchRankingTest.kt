@@ -79,6 +79,9 @@ class SearchRankingTest {
         assertEquals(listOf("Bozn", "Bozner Eck", "Bozen"), list("bozn"))
         assertEquals(listOf("Bozen", "Bozner Eck"), list("bozn", towns.search(q("bozn")).drop(1)))
         assertEquals("still typed", "Bozner Eck", list("bozne").first())
+        val alike = OfflineIndex(listOf(place("Vellau", "parking", 46.80, 11.16), place("Velleu", "lift", 46.671, 11.161)).map { OfflineIndex.Entry(it) })
+        assertEquals("as typed before alike, of any kind", listOf("Vellau", "Velleu"), names(alike.search(q("vellau"))))
+        assertEquals("nothing as typed: alike leads", "Velleu", names(alike.search(q("vellew"))).first())
     }
 
     @Test fun categoryWithoutTextListsKindByDistance() {

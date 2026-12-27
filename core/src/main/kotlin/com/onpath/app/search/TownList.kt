@@ -26,12 +26,13 @@ class TownList private constructor(private val data: ByteArray) {
 
     /**
      * The towns one of whose names is [text] ([Town.exact]) or starts with it; from [MIN_LETTERS] letters on. None: those of
-     * [TOWN_PEOPLE] that it names but for a typing mistake ([Town.near], [SearchText.nearly]), the first letter right.
+     * [TOWN_PEOPLE] that it names but for a typing mistake ([Town.near], [SearchText.nearly]), the first letter right – never for a word for a
+     * kind („Gondel“ is no Gonder).
      */
     fun find(text: String, lang: String = com.onpath.strings.Txt.language()): List<Town> {
         val q = SearchText.normalize(text)
         if (q.length < MIN_LETTERS) return emptyList()
-        return scan(q, lang, false).ifEmpty { if (SearchText.slips(q) > 0) scan(q, lang, true) else emptyList() }
+        return scan(q, lang, false).ifEmpty { if (SearchText.slips(q) > 0 && !QueryMeaning(SearchText.tokens(text)).surelyKind) scan(q, lang, true) else emptyList() }
     }
 
     private fun scan(q: String, lang: String, near: Boolean): List<Town> {

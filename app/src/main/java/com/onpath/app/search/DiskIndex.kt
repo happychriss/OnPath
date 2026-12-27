@@ -216,7 +216,7 @@ class DiskIndex internal constructor(
     // ------------------------------------------------------------------------------------------- ranking
 
     /** A candidate: entry [i] (or an address, i = -1). */
-    private class Cand(val i: Int, var score: Double, val tier: Int, val d: Double, val addr: SearchHit?, val via: Int = -1) {
+    private class Cand(val i: Int, var score: Double, var tier: Int, val d: Double, val addr: SearchHit?, val via: Int = -1) {
         var nearRoute = false
         val lat: Double get() = addr!!.place.lat
         val lon: Double get() = addr!!.place.lon
@@ -269,6 +269,7 @@ class DiskIndex internal constructor(
             cand += Cand(i, score, tier, d, null, via)
             if (!meaning.onlyKind) when (nameAsTyped(w, i, nq, match, exactId)) { 2 -> calledSo += cand.last(); 1 -> begun += cand.last() }
         }
+        if (calledSo.isNotEmpty() || begun.isNotEmpty()) for (c in cand) if (c.tier == 3 && c !in calledSo) { c.score = SearchRanking.slipBehind(c.score); c.tier = 1 }
         // a name as typed before the names that only begin so ([SearchRanking.asTypedFirst])
         if (calledSo.isNotEmpty() && begun.isNotEmpty()) for (c in calledSo) {
             val over = begun.filter { it.tier == c.tier }.maxOfOrNull { it.score } ?: continue

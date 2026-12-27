@@ -399,6 +399,7 @@ object SearchRanking {
             if (!meaning.onlyKind && e.fullNames.any { it == meaning.full }) calledSo += cand.last()
             else if (!meaning.onlyKind && e.fullNames.any { it.startsWith(meaning.full) }) begun += cand.last()
         }
+        if (calledSo.isNotEmpty() || begun.isNotEmpty()) for (i in cand.indices) if (cand[i].tier == 3 && cand[i] !in calledSo) cand[i] = cand[i].let { it.copy(score = slipBehind(it.score), tier = 1) }
         asTypedFirst(cand, calledSo, begun)
         addresses.forEach { if (kinds == null || it.place.kind in kinds) cand += addressHit(it, q) }
         // Best few hundred by text, then the (more expensive) route check.
@@ -429,6 +430,12 @@ object SearchRanking {
             if (over >= h.score) cand[i] = h.copy(score = typedOver(over, h.score))
         }
     }
+
+    /**
+     * The score of a name with a typing mistake ([oneSlipFrom]) where another row has the text as typed: it does not lead there
+     * („Schali“, a car park: before „Schalb“ and „Chalais“ far away).
+     */
+    fun slipBehind(score: Double) = score - 100.0 * QueryMeaning.NAMED_SO
 
     /** The score of a name as typed lifted just over [over], the best name that only begins so: among each other they keep their order. */
     fun typedOver(over: Double, score: Double) = over + 0.001 / (1.0 + over - score)
