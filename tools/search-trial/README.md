@@ -54,7 +54,7 @@ and puts nothing online. `extract_osm.py` and `extract_cells.py` read Geofabrik'
 other sources: towns, villages, peaks, huts and stations from GeoNames (`questions.py`), addresses and restaurants from the
 open registers and business lists in Overture Maps (`questions_overture.py`), well-known sights and hotels from Wikidata
 (`questions-sights.tsv`, drawn once with `questions_sights.py`, so that two runs can be compared), also with a typing mistake and without the
-town. `ask_questions.mjs` counts; with `before` = an earlier run its index gets the same questions. Half of the questions ("dev") may be looked at while improving the search; the other half
+town. `ask_questions.mjs` counts; with `before` = an earlier run its questions are asked again (a new list has other halves, because GeoNames changes daily), and its index gets them too. Half of the questions ("dev") may be looked at while improving the search; the other half
 ("test") is only counted. "In the data" leaves out questions whose answer the index does not have.
 
 **Released by country.** Outside Europe every country gets its own questions (`questions_world.py`). The yardstick is Photon with the same
