@@ -52,8 +52,8 @@ trap end_of_flow EXIT
 ALL=(new-data-while-planning offline-off-route killed-and-reboot resume gps-gone-bus-battery end-save evening bin-restore update-cleanup restore-new-phone)
 wanted() { [ -z "$WANT" ] && return 0; [[ ",$WANT," == *",$1,"* ]]; }
 # GPS gone + bus + battery only on request (Chriss 2026-12-11: „mit gps und reboot machen wir nur auf anforderung“ – ask
-# him before a run): SUITE_GPS=1. Without it the step is a note row, end-save then expects no ride summary.
-on_request() { [ "$1" = gps-gone-bus-battery ] && [ "${SUITE_GPS:-0}" != 1 ]; }
+# him before a run): SUITE_GPS=1; SUITE_GPS=gone = only the lost GPS, no bus and no battery (Chriss 2026-12-27). Without it the step is a note row, end-save then expects no ride summary.
+on_request() { [ "$1" = gps-gone-bus-battery ] && [ "${SUITE_GPS:-0}" != 1 ] && [ "${SUITE_GPS:-0}" != gone ]; }
 RED=""
 mark() { echo "flow3 $*" >> "$STEPS"; log "flow3 $*"; }
 pic() { local p="/sdcard/e2e/FlowBadDayE2ETest-run-suite-flow3-$1.png"; "${A[@]}" shell screencap -p "$p" >/dev/null 2>&1; echo "$p"; }
@@ -74,7 +74,7 @@ group() { # name steps…
   # a person walking carries the phone: on the emulator its accelerometer moves (the app asks it whether the phone lies
   # still – StillSense; a still phone shows nothing about a lost GPS). The Pixel on the desk lies still.
   local shake=""
-  if [ "$DEVICE" = emulator ]; then
+  if [ "$DEVICE" = emulator ] && [ "${SUITE_STILL:-0}" != 1 ]; then
     "${A[@]}" emu sensor set proximity 5 >/dev/null 2>&1 # in the hand, not in a pocket (the app's pocket guard reads it)
     ( while :; do "${A[@]}" emu sensor set acceleration 1.8:9.6:0.6 >/dev/null 2>&1; sleep 0.25
                   "${A[@]}" emu sensor set acceleration -1.6:10.2:-0.4 >/dev/null 2>&1; sleep 0.25; done ) &
@@ -190,6 +190,11 @@ fi
 if on_request gps-gone-bus-battery && wanted gps-gone-bus-battery; then
   mark "gps-gone-bus-battery note | ausgelassen (nur auf Anforderung: SUITE_GPS=1, vorher Chriss fragen)"
   GROUP_ARGS="-e cfg_flow3.bus_ridden no" group evening resume gps-gone-bus-battery end-save evening bin-restore
+elif [ "${SUITE_GPS:-0}" = gone ]; then
+  # the Pixel lies still on the desk: the app then says nothing about a lost GPS (NoGpsShow); the emulator is shaken → it warns
+  still=no; { [ "$DEVICE" = pixel ] || [ "${SUITE_STILL:-0}" = 1 ]; } && still=yes
+  wanted gps-gone-bus-battery && mark "gps-gone-bus-battery note | nur GPS-Verlust, ohne Bus und Akku (SUITE_GPS=gone)"
+  GROUP_ARGS="-e cfg_flow3.bus_ridden no -e cfg_flow3.gps_only yes -e cfg_flow3.phone_still $still" group evening resume gps-gone-bus-battery end-save evening bin-restore
 else
   group evening resume gps-gone-bus-battery end-save evening bin-restore
 fi
