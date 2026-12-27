@@ -369,6 +369,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
             pause(60, "a double tap's pause")
             if (!seen && (box() || service.state.value != null)) { seen = true; end = SystemClock.uptimeMillis() + 360 }
         }
+        busyPhoneHandsTapsOnLate(::tap)
         pause(1_000, "proving the taps did nothing to the box")
         if (!box() || !service.waiting || service.state.value != null) { pic("double-tap"); fail("more taps on „Los geht's“ changed the box: there ${box()}, waiting ${service.waiting}, tour started ${service.state.value != null} – ${trail()}") }
         assertTrue("the plan stays", read { it.plan.points.toList() } == before)
@@ -378,6 +379,29 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         assertTrue("under the finger lies the box's own „Los geht’s“, never „Zurück zum Plan“ (finger $go, Los geht's $under, Zurück $back)",
             go.y in under.top - 60..under.bottom + 60 && go.x > back.right)
         android.util.Log.i("NewcomerE2E", "double tap: finger $go, Los geht's $under, Zurück $back; ${trail()}")
+    }
+
+    /**
+     * GitHub 2026-12-28: the phone was busy just when the box stood still, and the taps from before came in after the guard's half
+     * second – the tour started. Here the app is held up on purpose: a tap within that half second, handed on after it.
+     */
+    private fun busyPhoneHandsTapsOnLate(tap: () -> Unit) {
+        val still = java.util.concurrent.atomic.AtomicLong(0)
+        val held = java.util.concurrent.CountDownLatch(1)
+        val end = SystemClock.uptimeMillis() + 5_000
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        fun look() {
+            val since = com.onpath.app.ui.common.Floats.drawn?.stillSinceMs ?: Long.MAX_VALUE
+            if (since == Long.MAX_VALUE && SystemClock.uptimeMillis() < end) { main.postDelayed(::look, 10); return }
+            still.set(since); held.countDown()
+            if (since != Long.MAX_VALUE) SystemClock.sleep(900) // the app is busy
+        }
+        main.post(::look)
+        assertTrue("the box stands still", held.await(10, java.util.concurrent.TimeUnit.SECONDS) && still.get() != Long.MAX_VALUE)
+        val after = SystemClock.uptimeMillis() - still.get()
+        // later than that a tap may be meant: nothing to prove then
+        if (after < 350) tap()
+        android.util.Log.i("NewcomerE2E", "busy phone: the box stood still $after ms before the late tap" + if (after < 350) "" else " – too late, not tapped")
     }
 
     private fun trail() = Problems.events().filter { it.area == "tour" || it.area == "recording" || it.area == "cells" }.take(25).joinToString(" | ") { it.message }
