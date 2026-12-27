@@ -51,7 +51,7 @@ class FileSizeRuleTest {
         val TODAYS_LARGER_FILES = mapOf(
             "com/onpath/app/ui/AppViewModel.kt" to 1_286,
             "com/onpath/app/recording/RecordingService.kt" to 1_721,
-            "com/onpath/app/ui/NavigateScreen.kt" to 1_266,
+            "com/onpath/app/ui/NavigateScreen.kt" to 1_246,
             "com/onpath/app/cells/MapCells.kt" to 1_257,
             "com/onpath/app/map/MapController.kt" to 1_036,
             "com/onpath/app/ui/Screens.kt" to 896,

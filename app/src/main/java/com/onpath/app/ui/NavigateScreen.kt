@@ -90,7 +90,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.draw.rotate
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
-import com.onpath.app.routing.TurnDetector
 import com.onpath.app.routing.TurnKind
 import com.onpath.app.domain.tour.MinuteClock
 import com.onpath.app.domain.tour.NextStop
@@ -1008,7 +1007,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         else nav != null && (remaining == null || tt?.state == com.onpath.app.time.EstimateState.NOT_ON_ROUTE)
     // never on the route yet: the card counts from the START like the far-start box (its number while it shows)
     val known = here.takeIf { location != null && com.onpath.app.navigation.Provisional.known(location.hasAccuracy(), location.accuracy) }
-    val prompt = vm.farHint.shown(rec?.tourId, rec?.nav, known, prov)
+    val prompt = vm.tourFollow.farHint.shown(rec?.tourId, rec?.nav, known, prov)
     val startM = nav?.session?.takeIf { !it.reached }?.let { s ->
         (prompt as? com.onpath.app.navigation.NavPrompt.FarStart)?.distanceM
             ?: s.original.firstOrNull()?.let { st -> here?.let { com.onpath.app.data.Geo.distance(it, st) } }
@@ -1152,30 +1151,6 @@ internal fun paceNote(f: com.onpath.app.time.Factors): String? {
 
 /** A learned time factor this far from 1 is "clearly different" (paceNote). */
 internal const val PACE_CLEAR = 0.15
-
-/** Off the line by more than this: no turn hint (the off-route chip / warning takes over). */
-internal const val TURN_HIDE_OFF_M = 40.0
-
-/** The hint shown: the next roundabout when it comes before the next drawn turn (+ [ROUNDABOUT_SLACK_M]), else the turn. */
-internal fun turnHint(turn: Pair<TurnKind, Double>?, roundabout: Pair<Int, Double>?): TurnHint? = when {
-    roundabout != null && (turn == null || roundabout.second <= turn.second + ROUNDABOUT_SLACK_M) ->
-        TurnHint(turn?.first ?: TurnKind.RIGHT, roundabout.second, roundabout = roundabout.first)
-    turn != null -> TurnHint(turn.first, turn.second)
-    else -> null
-}
-
-/** A roundabout this little after the drawn turn is the same place (its entry bend). */
-internal const val ROUNDABOUT_SLACK_M = 40.0
-
-/** The next turn ahead and its distance, or null (no line, no fix, off route, or > 500 m away). */
-internal fun turnShown(offM: Double?, offRouteAlert: Boolean): Boolean = !offRouteAlert && (offM ?: 0.0) <= TURN_HIDE_OFF_M
-
-internal fun nextTurnHint(
-    turns: List<com.onpath.app.routing.Turn>, totalM: Double, remainingM: Double?, offM: Double?, offRouteAlert: Boolean,
-): Pair<com.onpath.app.routing.Turn, Double>? {
-    if (turns.isEmpty() || remainingM == null || !turnShown(offM, offRouteAlert)) return null
-    return TurnDetector.nextTurn(turns, (totalM - remainingM).coerceAtLeast(0.0))
-}
 
 /**
  * Shows [content] for a non-null [value] with a short expand + fade (≈220 ms, ease-out) and lets it leave the same
