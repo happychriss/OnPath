@@ -653,7 +653,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
     LaunchedEffect(c, nav?.uTurnAt) { c.setUTurn(nav?.uTurnAt) }
     val asked = com.onpath.app.navigation.OffRouteSteps.onMap(nav?.prompt, vm.tourSession.mode == AppMode.NAVIGATE, rec?.paused == true)
     val proposal = asked as? com.onpath.app.navigation.NavPrompt.Question
-    LaunchedEffect(c, proposal?.id) { c.setNavProposal(proposal?.line) }
+    QuestionView(vm.map, c, proposal, nav)
     LaunchedEffect(c, nav?.toRoute?.target, asked?.javaClass, location) {
         val guide = nav?.toRoute?.takeIf { asked != null && proposal == null }
         c.setNavGuide(location?.let { com.onpath.app.routing.GeoPoint(it.latitude, it.longitude) }, guide?.target)

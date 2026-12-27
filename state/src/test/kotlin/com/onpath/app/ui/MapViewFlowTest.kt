@@ -707,4 +707,48 @@ class MapViewFlowTest {
         app.detailed = true; app.map.mapLoaded()
         assertEquals(1, app.cameraCalls().size)
     }
+
+    // ---------------------------------------------------------------- „Neue Route nehmen?“ (Chriss 2026-12-27)
+
+    /** Riding, following at zoom 17, the question opened: the map shows [a]–[b]. */
+    private fun asked() = App().also {
+        it.modeNow = AppMode.NAVIGATE; it.activityNow = Activity.EBIKE; it.fix = here
+        it.map.followMe = true; it.map.cameraRests(17.0); it.advance(10_000)
+        it.map.showQuestion(listOf(a, b))
+        assertEquals(listOf("fit 2 [follow=false free=false]"), it.cameraCalls())
+    }
+    private val on = GeoPoint(here.lat + 0.0005, here.lon) // 55 m on
+
+    @Test fun afterTheAnswerTheMapFollowsAgainAtItsZoom() {
+        val app = asked()
+        app.map.showQuestion(listOf(a, c)) // its way computed again: shown too
+        assertEquals(2, app.cameraCalls().size)
+        app.map.questionGone()
+        assertTrue(app.map.followMe); assertEquals(17.0, app.navStartZoomNow!!, 0.0)
+    }
+
+    @Test fun ridingOnBeforeTheNextTurnTheMapComesBackStandingItStays() {
+        val app = asked()
+        app.map.questionTurn(60.0); assertFalse("standing at a junction", app.map.followMe)
+        app.fix = on
+        app.map.questionTurn(400.0); assertFalse("the turn is far", app.map.followMe)
+        app.map.questionTurn(110.0); assertTrue(app.map.followMe)
+        app.map.showQuestion(listOf(a, c)); assertEquals("not taken away again", 1, app.cameraCalls().size)
+    }
+
+    @Test fun movedByHandTheMapStaysAndFollowsAgainAfterWalkingOn() {
+        val app = asked()
+        app.advance(5_000); app.map.onMapTouch(); app.advance(5_000)
+        app.map.showQuestion(listOf(a, c)); app.fix = on; app.map.questionTurn(20.0); app.map.questionGone()
+        assertEquals(1, app.cameraCalls().size); assertFalse(app.map.followMe)
+        app.map.onFix(here.lat, here.lon); assertTrue("as any free look", app.map.followMe)
+    }
+
+    @Test fun thePhoneTakenOutShowsTheOpenQuestionAndNotInPlan() {
+        val app = asked()
+        app.map.onLeaveApp(); app.map.onReturnToApp()
+        assertEquals(2, app.cameraCalls().size); assertFalse(app.map.followMe)
+        app.modeNow = AppMode.PLAN; app.map.questionGone()
+        assertFalse("Plan keeps its map", app.map.followMe)
+    }
 }

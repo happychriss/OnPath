@@ -252,6 +252,7 @@
     <string name="nav_auto_longer">New route · %1$s longer</string>
     <string name="nav_auto_shorter">New route · %1$s shorter</string>
     <string name="nav_auto_same">New route · about as long</string>
+    <string name="nav_switch_same_way">%1$s · same route</string>
     <string name="nav_pause_no_gps">no GPS</string>
     <string name="nav_pause_no_progress">no progress</string>
     <string name="nav_tour_summary_times">On the way %1$s (%2$s–%3$s) · moving %4$s · breaks %5$s</string>
