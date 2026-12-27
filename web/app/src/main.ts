@@ -15,11 +15,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { EngineClient, encPoints as enc, decPoints as dec } from './engine/client';
-import type { Activity, PlanResult, SharedPlan, Hit } from './engine/types';
+import type { Activity, PlanResult, PointRow, SharedPlan, Hit } from './engine/types';
 import { shareDialog } from './share';
 import { RouteProfile, Terrain3D } from './terrainview';
 import { FlyOver } from './flyover';
-import { STEEP_COLOURS } from './profile';
+import { STEEP_COLOURS, type ProfileMark } from './profile';
 import { PACKED, usePacked, packedGlyphs } from './packed';
 import { Cells } from './cells';
 import { PIN_CHIP_HALF_W, placeItems, setupSearch, type PinRows, type PlaceCard, type PlaceRole } from './search';
@@ -1087,7 +1087,7 @@ const stopColor = (i: number, count: number) => (i === 0 ? COLORS.start : i === 
 /** Markers + the Points list (the app's PlanPoints rows: names, leg distances, a round trip shown once with ↺). */
 async function drawPoints() {
   // no points: nothing to ask the engine (it may still be busy with a plan that was just cleared)
-  const r = state.points.length ? await engine.rows(state.points, namesText()) : { roundTrip: false, rows: [] };
+  const r = state.points.length ? await engine.rows(state.points, namesText()) : { roundTrip: false, rows: [] as PointRow[] };
   // which points move together on a drag (the app's PlanPoints.movesWith): a round trip's start and end, also behind stops
   const moves: number[][] = state.points.length ? JSON.parse(await engine.call('planMovesWith', enc(state.points))) : [];
   state.roundTrip = r.roundTrip;
@@ -1147,6 +1147,20 @@ async function drawPoints() {
     });
     markers.push(m);
   });
+  // the same points on the elevation profile (the app's profileMarks): stops first, start and goal on top; a night of a tour
+  // is its moon / bed in the pill's colour; a round trip ends at the goal's flag. No line yet: the profile keeps its points
+  const onLine = r.rows.filter((row) => row.atM != null);
+  if (onLine.length) {
+    const of = (row: PointRow): ProfileMark => {
+      const night = multiDay?.nightOf(row.i) ?? null;
+      return { m: row.atM!, sign: night ? icon(night === 'HOTEL' ? 'bed' : 'moon', 11) : stopSign(row.i, n, false),
+        colour: night ? night === 'HOTEL' ? 'var(--go)' : 'var(--plan)' : stopColor(row.i, n) };
+    };
+    const rank = (row: PointRow) => (row.i === 0 ? 1 : row.i === last ? 2 : 0);
+    const marks = [...onLine].sort((a, b) => rank(a) - rank(b)).map(of);
+    if (r.roundTrip) marks.push({ m: routeProfile.routeLine.cum.at(-1) ?? 0, sign: FLAG, colour: COLORS.end });
+    routeProfile.marks(marks);
+  }
   // the row texts come from the app's PlanPoints.roleText / legText (shared, web review M15) – the page only renders them
   $('points').innerHTML = r.rows.map((row) => {
     const color = row.loop ? COLORS.end : stopColor(row.i, n);

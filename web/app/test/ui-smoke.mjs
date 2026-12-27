@@ -84,12 +84,14 @@ const colours = await page.evaluate(async () => ({
   line: [...new Set((await window.__map.getSource('profile-steep').getData()).features.map((f) => f.properties.colour))],
   fills: [...new Set([...document.querySelectorAll('#bigProfile .profplot > svg path:not(.pfline)')].map((p) => p.getAttribute('fill')))],
   strokes: [...new Set([...document.querySelectorAll('#bigProfile .profplot > svg path.pfline')].map((p) => p.getAttribute('stroke')))],
+  // the plan's points on the line (Chriss 2026-12-27): start and goal at its two ends, as on the map
+  marks: [...document.querySelectorAll('#bigProfile .profmark')].map((n) => (n.querySelector('svg') ? 'flag' : n.textContent) + '@' + Math.round(parseFloat(n.style.left))),
 }));
 const APP = ['#D3E5D5', '#A3CBAD', '#5A9C74', '#17492F']; // OnPathColors.ProfileFlat … ProfileVerySteep
 tcheck(JSON.stringify(colours.legend) === JSON.stringify(['rgb(211, 229, 213)', 'rgb(163, 203, 173)', 'rgb(90, 156, 116)', 'rgb(23, 73, 47)'])
   && colours.line.every((c) => APP.includes(c)) && colours.fills.length > 0 && colours.fills.every((c) => APP.includes(c))
-  && JSON.stringify(colours.strokes) === '["#17492F"]',
-  `profile = the app's look: the fill in the four greens, one dark green line (${JSON.stringify(colours)})`);
+  && JSON.stringify(colours.strokes) === '["#17492F"]' && JSON.stringify(colours.marks) === '["1@0","flag@100"]',
+  `profile = the app's look: the fill in the four greens, one dark green line, start and goal on it (${JSON.stringify(colours)})`);
 // a marked range (owner 2026-11-06): press and drag in the big profile → length · time · climb, the stretch on the map;
 // a click clears it
 const bigSvg = await page.locator('#bigProfile .profplot > svg').boundingBox();

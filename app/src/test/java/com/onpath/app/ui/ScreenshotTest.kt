@@ -408,7 +408,7 @@ class ScreenshotTest {
 
 
     /** Route details (tap the profile or the difficulty badge): summary, large profile, way types / surfaces. */
-    @Test fun routeDetails() = paparazzi.snapshot { OnPathTheme { RouteDetailsScreen(route, Activity.HIKE, onBack = {}) } }
+    @Test fun routeDetails() = paparazzi.snapshot { OnPathTheme { RouteDetailsScreen(route, Activity.HIKE, onBack = {}, points = pointRows()) } }
 
     /** A short hike with a T3 section: "Moderate · T3" and why, though 4.2 km / 280 m is Easy. */
     private val t3Route = PlannedRoute(listOf(PlannedLeg(routePts.mapIndexed { i, p ->
