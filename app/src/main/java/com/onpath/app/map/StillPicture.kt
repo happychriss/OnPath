@@ -32,9 +32,7 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
     private var laid: Laid? = null
 
     /** A phone with little memory gets no picture as large as its screen: the change is there at once. */
-    private val littleMemory by lazy {
-        view.context.getSystemService(ActivityManager::class.java)?.let { it.isLowRamDevice || it.memoryClass <= LITTLE_MB } == true
-    }
+    private val littleMemory by lazy { littleMemory(view.context) }
 
     /** Lays the picture, then runs [under]; one that still waits for its map stays and serves this change too. */
     fun lay(under: () -> Unit) {
@@ -120,10 +118,14 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
         map.addOnCameraMoveListener(w)
     }
 
-    private companion object {
+    companion object {
         const val PICTURE_MS = 500L
         /** [ActivityManager.getMemoryClass] (MB an app may use) of small phones; larger ones have 192 and more. */
         const val LITTLE_MB = 128
+
+        /** A phone with little memory: no still picture, no region map past zoom 9 ([RegionView]). */
+        internal fun littleMemory(context: android.content.Context): Boolean =
+            context.getSystemService(ActivityManager::class.java)?.let { it.isLowRamDevice || it.memoryClass <= LITTLE_MB } == true
         const val MAX_MS = 6_000L
     }
 }
