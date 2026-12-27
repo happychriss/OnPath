@@ -31,7 +31,7 @@ add("trinkwasser, trinkbrunnen, brunnen, wasserstelle, drinking water, water fou
 add("quelle, quellen, spring, sorgente, source, fuente", "spring", "water");
 add("wasserfall, wasserfälle, waterfall, waterfalls, cascata, cascate, cascade", "waterfall", "viewpoint attraction");
 add("höhle, höhlen, cave, grotta, grotte, caverna, cueva", "cave", "attraction");
-add("gipfel, peak, summit, sommet, vetta", "peak");
+add("gipfel", "peak");
 add("parkplatz, parkplätze, wanderparkplatz, parking, car park, parking lot, parcheggio, parcheggi", "parking");
 add("restaurant, restaurants, ristorante, ristoranti, restaurante, restoran, restorant, مطعم, رستوران, מסעדת, מסעדה, ռեստորան, რესტორანი", "restaurant", "cafe bar fast_food hotel guest_house hut bakery");
 add("einkehr, jause, essen gehen, was essen, etwas essen, place to eat", "restaurant cafe hut fast_food", "guest_house hotel bar");
@@ -65,7 +65,7 @@ add("tourismusbüro, touristinfo, tourist information, tourismusverein", "info")
 add("rastplatz, picknickplatz, picnic, area picnic", "picnic");
 add("flughafen, airport, aéroport, aeroporto, aeropuerto, lufthavn, flygplats, lotnisko, letiste, letisko", "airport");
 
-const ALONE = new Map(Object.entries({ berg: "peak", mountain: "peak", pass: "saddle", passo: "saddle", joch: "saddle", sattel: "saddle", saddle: "saddle", forcella: "saddle", scharte: "saddle", wasser: "water", water: "water",
+const ALONE = new Map(Object.entries({ peak: "peak", peaks: "peak", summit: "peak", sommet: "peak", vetta: "peak", berg: "peak", mountain: "peak", pass: "saddle", passo: "saddle", joch: "saddle", sattel: "saddle", saddle: "saddle", forcella: "saddle", scharte: "saddle", wasser: "water", water: "water",
   information: "info", info: "info", supermarkets: "shop" }).map(([w, k]) => [w, { main: new Set([k]), named: new Set(), narrow: 0 }]));
 
 /** Every single word that names a kind. */

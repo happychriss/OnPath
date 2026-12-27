@@ -28,6 +28,8 @@ export const KIND = new Set([...KIND_WORDS, ...WAY]); // words that need not mat
 const AND = new Set("und and e et y".split(" "));
 const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island".split(" "));
 // where to eat, sleep and shop: many have the same name, the near one is meant, not the one that is called so to the letter
+// what is called just so, to the letter, leads; a summit before the lift and the viewpoint of its name. Not stations and hamlets: a town may have the name
+const LEADS = new Map([["peak", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
 const NEAR_ONES = new Set("restaurant cafe bar fast_food bakery shop bike_shop hotel guest_house hostel charging parking".split(" "));
 const STOPS = new Set(["bus", "tram"]);
 const LONG_KINDS = KIND_WORDS.filter((w) => w.length > 6 && !alsoTown(w));
@@ -215,16 +217,24 @@ export function houseIn(list, number) {
   return undefined;
 }
 
-const CITY = 44; // 25,000 people: a town that is called like a kind ("Burg") and stands before the next one of the kind
+const CITY = 50; // 100,000 people: a town that is called like a kind ("Burg") and stands before the next one of the kind
 const NEARBY_KM = 50; // who asks only for a kind means one near by
-const reach = (r) => (r.imp >= CITY ? 9 : r.kind === "peak" || r.kind === "saddle" ? 2.5 : r.kind === "place" && r.imp >= 30 ? 5 : r.kind === "place" ? 3.5 : 2); // how far a place is still "at" a town or peak
+const reach = (r) => (r.imp >= 44 ? 9 : r.kind === "peak" || r.kind === "saddle" ? 2.5 : r.kind === "place" && r.imp >= 30 ? 5 : r.kind === "place" ? 3.5 : 2); // how far a place is still "at" a town or peak
 
 /** The rows for [text]; [near]: the rough position. A question that is only the word for a kind means the next one, with or without a name. */
 export async function search(text, near, reader) {
   const all = stations(queryWords(text)), typed = all.filter((w) => !JOIN.has(w) && (!AND.has(w) || all.length < 3)), words = typed.map((w) => shortKind(kindMeant(w))), kind = onlyKind(words);
-  const [rows, next] = await Promise.all([named(text, near, reader), kind ? nextOnes(kind, words, near, reader) : []]);
+  let [rows, next] = await Promise.all([named(text, near, reader), kind ? nextOnes(kind, words, near, reader) : []]);
   // "Sesellift" is the kind with a mistake, unless something is called just so
-  if (!kind || words.some((w, i) => w !== typed[i] && rows.some((r) => tokens(r.name).includes(typed[i])))) return (kind ? rows : await atTown(rows, words, near, reader)).map(({ imp, ...row }) => row);
+  if (!kind || words.some((w, i) => w !== typed[i] && rows.some((r) => tokens(r.name).includes(typed[i])))) {
+    if (!kind) rows = await atTown(rows, words, near, reader);
+    // "Eibseeseilbahn": none is called so, but there are some at the Eibsee
+    if (!kind && !rows.some((r) => r.exact)) for (const other of otherways(words.join(" "))) {
+      const there = await atTown(await named(other, near, reader), other.split(" "), near, reader);
+      if (there.some((r) => r.exact)) { rows = there; break; }
+    }
+    return rows.map(({ imp, ...row }) => row);
+  }
   const towns = rows.filter((r) => r.kind === "place" && r.exact && r.imp >= 15 && r.name.split(" / ").some((n) => tokens(n).join(" ") === words.join(" ")));
   const city = towns.filter((r) => r.imp >= CITY), here = (r) => km(near.lat, near.lon, r.lat, r.lon) < NEARBY_KM;
   if (!next.length) return [...city, ...rows.filter((r) => !city.includes(r) && here(r))].map(({ imp, ...row }) => row);
@@ -236,7 +246,7 @@ async function atTown(rows, words, near, reader) {
   const kinds = kindsOf(words), sort = words.filter((w, b) => kinds[b]), kind = sort.length ? onlyKind(sort) : null;
   const rest = words.filter((w, b) => !kinds[b]).sort().join(" ");
   if (!kind || !rest || /\d/.test(rest)) return rows;
-  const at = rows.find((r) => !r.number && (r.kind === "place" || r.kind === "peak" || r.kind === "saddle" || SMALL_PLACES.has(r.kind)) && !kind.main.has(r.kind)
+  const at = rows.find((r) => !r.number && (r.kind === "place" || r.kind === "peak" || r.kind === "saddle" || SMALL_PLACES.has(r.kind) || r.kind === "lake") && !kind.main.has(r.kind)
     && r.name.split(" / ").some((n) => tokens(n).filter((t) => !JOIN.has(t)).sort().join(" ") === rest));
   if (!at) return rows;
   const so = rows.filter((r) => r.exact && (kind.main.has(r.kind) || kind.named.has(r.kind)));
@@ -273,12 +283,27 @@ async function nextOnes({ main, named, narrow }, words, near, reader, within = I
   return out;
 }
 
+/** A name with a word for a kind that is called so by nobody, written otherwise: "Eibseeseilbahn" → "Eibsee Seilbahn", "Drei Zinnen Hütte" → "Dreizinnen Hütte". */
+function otherways(text) {
+  const words = queryWords(text).filter((w) => !JOIN.has(w)), kinds = kindsOf(words), out = [];
+  words.forEach((w, i) => {
+    const k = kinds[i] ? null : KIND_WORDS.filter((k) => k.length > 3 && w.endsWith(k) && w.length > k.length + 2).sort((a, b) => b.length - a.length)[0];
+    if (k) out.push(words.toSpliced(i, 1, w.slice(0, -k.length), k).join(" "));
+    if (kinds.some(Boolean) && !kinds[i] && i + 1 < words.length && !kinds[i + 1] && !/\d/.test(w + words[i + 1])) out.push(words.toSpliced(i, 2, w + words[i + 1]).join(" "));
+  });
+  return out.slice(0, 2);
+}
+
 async function named(text, near, reader) {
   let rows = await find(text, near, reader);
   if (!rows.some((r) => r.exact)) {
     const all = queryWords(text), meant = all.map(shortKind);
     const other = all.length > 1 && meant.some((w, i) => w !== all[i]) ? await find(meant.join(" "), near, reader) : [];
     if (other.some((r) => r.exact)) rows = other;
+  }
+  if (!rows.some((r) => r.exact)) for (const other of otherways(text)) {
+    const found = (await find(other, near, reader)).filter((r) => r.exact);
+    if (found.length) { rows = [...found, ...rows].slice(0, ROWS); break; }
   }
   const comma = text.lastIndexOf(",");
   return (comma > 0 && rows.every((r) => r.part && r.kind === "place") ? await withoutTown(rows, text.slice(0, comma), near, reader) : rows)
@@ -383,7 +408,7 @@ async function find(text, near, reader, strict = false) {
       const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
       const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
       // a place that is called just so, above all near by, stands before bigger ones that only begin so ("Forest" before "Forest Hills")
-      const said = kinds.some(Boolean) || h.begun || h.typos || (h.mask & full) !== full || unsaid(towns.name(i), words) ? 0 : km(near.lat, near.lon, lat, lon) < 50 ? 3 : 1;
+      const said = kinds.some(Boolean) && !same(towns.name(i)) || h.begun || h.typos || (h.mask & full) !== full || unsaid(towns.name(i), words) ? 0 : km(near.lat, near.lon, lat, lon) < 50 ? 3 : 1;
       // "Brocken" is also one of Schierke's names
       const { value: sort, alien } = fit("town", towns.name(i), h.mask);
       if ((h.mask & full) === full && !island) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + sort - noStreet(towns.name(i)) - (byOtherName(towns.name(i), h, words) ? 2 : 0) + said, exact: exact(h, h.mask) && !alien, begun: h.begun, town: true });
@@ -415,7 +440,7 @@ async function find(text, near, reader, strict = false) {
       // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
       const other = byOtherName(peaks.name(i), h, words);
       const own = peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
-      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (!NEAR_ONES.has(kind) && same(peaks.name(i)) ? (words.length > 1 && (right || !kinds.some(Boolean)) ? 3 : 1.5) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
+      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (LEADS.has(kind) && same(peaks.name(i)) ? LEADS.get(kind) * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
     }
 
     const areas = async (cells) => {
@@ -427,6 +452,7 @@ async function find(text, near, reader, strict = false) {
           return words.reduce((m, w, b) => (t.includes(w) ? m | 1 << b : m), 0);
         });
         for (const [i, h] of hits(words.map(() => [names]), words, last)) {
+          if (!names.name(i)) continue; // it only has another name
           const lat = names.lat[i] / 1e5, lon = names.lon[i] / 1e5, kind = names.kindOf(i), own = h.mask | kindMask(kind), said = inArea[names.area[i]] & ~own;
           const { value: sort, alien, right } = fit(kind, names.name(i), h.mask), whole2 = (own & full) === full; // the name says it all: no town is meant, only the distance to the person counts
           let best = null;
@@ -438,7 +464,7 @@ async function find(text, near, reader, strict = false) {
             if (missing && (h.typos || h.begun || !(own2 & must) || bits(full) < 3 && !number || bits(missing) > (s.mask && !s.typos && bits(full) > 4 ? 2 : 1))) continue;
             const dist = km(s.lat, s.lon, lat, lon);
             const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask | right) + Math.max(0, s.value) * 0.3 - (!s.mask ? 0.8 * Math.log10(1 + dist) : (s.mask & said) === s.mask ? Math.min(1, 0.03 * dist) : 0.12 * dist)
-              + (said ? 1 : 0) + sort - (s.unsaid && !(own2 & must) ? 2 : 0) - (kind === "street" ? 0 : noStreet(names.name(i)));
+              + (said ? 1 : 0) + sort - (s.unsaid && !(own2 & must) ? 5 : 0) - (kind === "street" ? 0 : noStreet(names.name(i)));
             if (!best || v > best.value) best = { value: v, mask, begun: Boolean(s.begun), similar: s.typos > 0 };
           }
           if (!best) continue;
@@ -446,7 +472,7 @@ async function find(text, near, reader, strict = false) {
           if (part && extra) continue;
           // a name that the query says completely, close by, stands before famous names that only begin like it
           const complete = whole2 && (!extra || NEAR_ONES.has(kind)) && !h.begun && !h.typos ? (km(near.lat, near.lon, lat, lon) < 10 ? 3 : 1) : 0;
-          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete + (!NEAR_ONES.has(kind) && same(names.name(i)) ? (words.length > 1 && (right || !kinds.some(Boolean)) ? 3 : 0.3) : 0), exact: !part && !alien && exact(h, best.mask) && !best.similar, begun: h.begun || best.begun, cell: c, whole: whole2, part, mask: best.mask });
+          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete + (LEADS.has(kind) && same(names.name(i)) ? (words.length > 1 && (right || !kinds.some(Boolean)) ? 3 : 0.3) : 0), exact: !part && !alien && exact(h, best.mask) && !best.similar, begun: h.begun || best.begun, cell: c, whole: whole2, part, mask: best.mask });
         }
       }
       return rows;
