@@ -11,7 +11,7 @@
 #
 #   tools/build_overview.sh [OUT_DIR]          default ./overview-assets  ->  OUT_DIR/overview/*.pmtiles
 #   then build the app with  ./gradlew assembleDebug -Ponpath.overviewAssets=OUT_DIR
-#   release builds: upload OUT_DIR/overview/{base,hillshade}.pmtiles + OUT_DIR/SHA256SUMS to a new R2 folder overview/<date>/
+#   release builds: upload OUT_DIR/overview/{base,hillshade}.pmtiles + OUT_DIR/{SHA256SUMS,SOURCES.txt} to a new R2 folder overview/<date>/
 #   and point the repository variable ONPATH_OVERVIEW_URL at it (.github/workflows/release.yml downloads them)
 #
 # Needs Java 21 and python3 with mapbox-vector-tile, shapely, pmtiles, osmium, numpy, pillow (the pipeline venv).
@@ -59,6 +59,8 @@ rm -f "$OUT/overview/terrain.pmtiles"  # the raster-dem of older overviews: no l
 python3 "$TOOLS/build_hillshade.py" "$OUT/overview/hillshade.pmtiles" --maxzoom "$HILLSHADE_MAXZOOM" \
   --quality "$HILLSHADE_QUALITY" --cache "$WORK/terrarium"
 
+# what the map was built from: the coast is OpenStreetMap data (ODbL), so its date is kept beside the files
+python3 "$TOOLS/overview_sources.py" "$PLANETILER_SOURCES" "$PLANETILER_VERSION" "$OUT/SOURCES.txt"
 ( cd "$OUT/overview" && sha256sum base.pmtiles hillshade.pmtiles > ../SHA256SUMS )  # outside overview/: not an APK asset
 du -h "$OUT"/overview/*.pmtiles
 log "OK – build the app with -Ponpath.overviewAssets=$OUT"

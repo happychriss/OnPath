@@ -1,0 +1,16 @@
+OnPath map data
+
+(c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+
+base.pmtiles, overlays.pmtiles, pois.geojson, addresses/*.sqlite and suggest.bin in the folders beside this file are
+derived from OpenStreetMap and are available under the Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+
+base.pmtiles uses the schema of (c) OpenMapTiles, https://openmaptiles.org/ (CC BY 4.0).
+
+terrain.pmtiles, contours.pmtiles and hillshade.pmtiles are made from the Terrain Tiles of Mapzen / AWS Open Data and are
+not under the ODbL. Sources: https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+How to get or build these files: https://github.com/happychriss/OnPath/blob/main/DATA-LICENSE.md
+The OpenStreetMap extracts of an area and their date: "sources" and "osm_date" in its manifest.json.
+Questions: info@onpath.earth
