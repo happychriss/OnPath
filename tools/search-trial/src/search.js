@@ -179,7 +179,7 @@ export function parts(asked) {
   if (at !== 0 && /^\s*\d{4,5}\s.*\b(street|st|road|rd|avenue|ave|drive|dr|lane|ln|court|ct|circle|cir|way|boulevard|blvd|parkway|pkwy|highway|hwy|place|pl|terrace|ter|trail|trl)\b/i.test(text)) at = 0;
   // of several numbers before the comma one is the house, the others belong to the street: "10458 147 St, Edmonton", "Straße des 17. Juni 135, Berlin"
   const street = text.split(",", 1)[0], cut = house ? all.length : text.includes(",") && !/\d\s*[-–/]\s*\d/.test(street) ? queryWords(street).length : 0;
-  const several = all.flatMap((t, i) => (i < cut && /^\d{1,3}[a-z]?$/.test(t) || i < cut && (i === 0 || i === cut - 1) && /^\d{4,5}$/.test(t) ? [i] : []));
+  const several = [...all.keys()].filter((i) => i < cut && (/^\d{1,3}[a-z]?$/.test(all[i]) || i === 0 && /^\d{4,5}$/.test(all[i]) || i === cut - 1 && /^\d{4}$/.test(all[i])));
   if (several.length > 1 && !house) at = several[0] === 0 && !JOIN.has(all[1]) ? 0 : several.at(-1);
   const names = new Set(several.length > 1 ? several.filter((i) => i !== at && all[i].length < 5) : []);
   let number = at >= 0 ? all[at] : null, skip = at;
