@@ -148,7 +148,7 @@ class SearchSession(
      */
     fun prepare() {
         scope.launch {
-            try { rebuild() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            try { keepStored(); rebuild() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
                 Problems.warn("search", "Offline search index not updated after a map change; updated when searching", e)
             }
         }
@@ -166,7 +166,14 @@ class SearchSession(
     private suspend fun ensureIndex(force: Boolean = false): PlaceIndex {
         val cur = (index ?: areas.latest)?.takeIf { !it.broken }
         if (cur != null) { index = cur; refresh(force); return cur }
+        keepStored()?.let { refresh(true); return it }
         return rebuild()
+    }
+
+    /** The first index of this process: what the file has from before ([SearchAreas.stored]), or null. It never waits for a build. */
+    private suspend fun keepStored(): PlaceIndex? = indexLock.withLock {
+        (index ?: areas.latest)?.takeIf { !it.broken }?.let { return it }
+        withContext(Dispatchers.IO) { if (areas.file.isFile && storageReady()) areas.stored(areaPlan()) else null }?.also { index = it }
     }
 
     /** Checks the map areas (at most every few seconds while typing) and rebuilds in the background when they changed. */

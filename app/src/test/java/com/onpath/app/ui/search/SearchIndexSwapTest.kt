@@ -45,13 +45,15 @@ class SearchIndexSwapTest {
         val gate = CountDownLatch(0)
         val block = java.util.concurrent.atomic.AtomicReference(gate)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val s = SearchSession(scope, data, tmp.newFolder("files"), SearchStore(object : android.content.ContextWrapper(null) {
+        val files = tmp.newFolder("files")
+        fun session(cache: File, areaPlan: () -> AreaPlan) = SearchSession(scope, data, cache, SearchStore(object : android.content.ContextWrapper(null) {
             // no Android in a JVM test: recents are not used here
             override fun getSharedPreferences(name: String?, mode: Int): android.content.SharedPreferences? = null
         }), null,
-            areaPlan = { block.get().await(30, TimeUnit.SECONDS); AreaPlan.of(data) },
+            areaPlan = areaPlan,
             openIndex = com.onpath.app.search.JdbcSearchDb.opener,
             context = { SearchContext(46.5, 10.9, null) })
+        val s = session(files) { block.get().await(30, TimeUnit.SECONDS); AreaPlan.of(data) }
         try {
             // first build: nothing to answer with yet → "Preparing offline search…" until it is ready
             val first = CountDownLatch(1); block.set(first)
@@ -78,6 +80,26 @@ class SearchIndexSwapTest {
             waitFor("new index swapped in") { runBlocking { s.offlineIndex() }.places().any { it.name == "Zonsalm Neu" } }
             s.onQuery("zonsalm")
             waitFor("new results") { s.ui.hits.any { it.place.name == "Zonsalm Neu" } }
+
+            // an app update with the released app's index (schema 1): it answers while the areas are read again – with 100
+            // areas that takes minutes (HP 2026-12-27), before the search stood at "Preparing offline search…"
+            val updated = tmp.newFolder("updated")
+            files.walk().filter { it.name.startsWith(com.onpath.app.search.SearchAreas.FILE) }.forEach { it.copyTo(File(updated, it.relativeTo(files).path)) }
+            val old = updated.walk().first { it.name == com.onpath.app.search.SearchAreas.FILE }
+            com.onpath.app.search.JdbcSearchDb(old).use { d ->
+                d.exec("ALTER TABLE entry DROP COLUMN second"); d.exec("UPDATE meta SET v = '1' WHERE k = 'schema'")
+                d.exec("UPDATE area SET version = 'without the language'"); d.exec("UPDATE entry SET name = 'Monte Uno / Einserberg', full = 'monte uno einserberg' WHERE pid = 'n1'")
+            }
+            val plans = java.util.concurrent.atomic.AtomicInteger(); val reading = CountDownLatch(1)
+            val after = session(updated) { if (plans.incrementAndGet() > 1) reading.await(30, TimeUnit.SECONDS); AreaPlan.of(data) }
+            try {
+                after.onQuery("einserberg")
+                waitFor("the old index answers after the update") { after.ui.hits.isNotEmpty() }
+                assertEquals("Monte Uno / Einserberg", after.ui.hits.first().place.name)
+                assertEquals("called so, in either language", 2, after.ui.hits.first().tier)
+                assertFalse(after.ui.indexing)
+            } finally { reading.countDown() }
+            waitFor("the areas read again") { runBlocking { after.offlineIndex() }.places().any { it.name == "Zonser Alm" } }
         } finally {
             block.set(gate)
             scope.cancel()
