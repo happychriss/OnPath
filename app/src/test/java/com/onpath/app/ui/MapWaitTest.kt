@@ -17,6 +17,8 @@ import org.junit.Test
  * in the same window, offline / failed, the rows. The bar's movement itself: [PercentStallTest].
  */
 class MapWaitTest {
+    /** Other tests teach the process another download and join speed. */
+    @get:org.junit.Rule val speeds = com.onpath.app.ui.progress.StartSpeeds()
     private val mb = 1_048_576L
     private val a = CellId(543, 361)
     private val b = CellId(544, 361)
@@ -56,6 +58,22 @@ class MapWaitTest {
         val tour = MapWait()
         tour.update(listOf(a), mapOf(a to CellState.Downloading(5 * mb, 9 * mb)), emptyMap(), null, null, 0)
         assertEquals("held for the tour: downloaded is the end", 100, tour.update(listOf(a), mapOf(a to CellState.Downloaded), emptyMap(), null, null, 1_000, held = true)!!.percent)
+        // ready on the server, 40 s loaded, 15 s joined in: one bar, no jump over a build that never was, the line says the megabytes
+        val r = MapWait()
+        val uis = (0 until 57).map { t -> r.update(listOf(a), mapOf(a to when { t < 2 -> CellState.Requested; t < 42 -> CellState.Downloading((t - 2) * mb, 40 * mb)
+            else -> CellState.Installing }), mapOf(b to 300 * mb), null, null, t * 1000L)!! }
+        val seen = uis.map { drawn(it.window) }
+        assertOneBar("a ready map", seen)
+        assertTrue("no jump: $seen", seen[3] <= 0.1f && seen.zipWithNext().all { (x, y) -> y - x <= 0.06f })
+        assertTrue("half the bytes, not more than half the bar: ${seen[22]}", seen[22] in 0.3f..0.5f)
+        assertEquals("20 of 40 MB", uis[22].window.count)
+        // of a larger load the bar and the line say the one sum ([LoadSum]), not only the area waited for
+        val l = MapWait()
+        val large = (0..40).map { t -> l.update(listOf(a), mapOf(a to CellState.Downloading(t.coerceAtMost(10) * mb, 10 * mb)), emptyMap(), null, null, t * 1000L,
+            whole = LoadAmount(100 * mb, t * mb))!! }
+        assertOneBar("the whole load", large.map { drawn(it.window) })
+        assertEquals("40 of 100 MB", large.last().window.count)
+        assertTrue("its own area is long here: ${large.last().percent}", large.last().percent in 25..45)
     }
 
     /** The area is there when the 1 s is over (Chriss 2026-12-11): nothing comes, also not the wait's last picture at 100 %. */
@@ -95,6 +113,14 @@ class MapWaitTest {
         assertEquals("the bar stands, grey, with its number", off.percent, still.percent)
         assertEquals(MapLoadUi.OFFLINE_TEXT, off.line)
         assertTrue(off.paused)
+        // in the middle of a build: it stands where it was and goes on from there
+        val n = MapWait()
+        fun at(t: Int, s: CellState) = n.update(listOf(a), mapOf(a to s), emptyMap(), null, null, t * 1000L)!!.window
+        val before = (0..60).map { drawn(at(it, newMapAt(it))) }.last()
+        val gone = at(61, CellState.Offline("x"))
+        assertEquals(before, drawn(gone), 1e-6f)
+        assertNull(gone.runningPiece)
+        assertTrue(drawn(at(62, newMapAt(62))) >= before)
     }
 
     /** Field bug 2026-11-27: Madrid on Wi-Fi while the map server rebuilt (429) – the window said „Keine Internetverbindung“. */
