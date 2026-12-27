@@ -7,7 +7,7 @@
 // The empty search (owner 2026-11-15, „Orte merken“ – the app's SearchScreen.recentSection, compact sketch): „⌂ Zuhause“,
 // „★ Favoriten“ (five, then „Alle Favoriten ›“), „Zuletzt gesucht“ without the places shown above – one-line rows;
 // a row is picked like a search hit (keptplaces.ts, the lists from the engine's WebKept = the app's SavedPlaces.start).
-import { esc } from './html';
+import { esc, kindSign } from './html';
 import * as maplibregl from 'maplibre-gl';
 import { ONLINE_TIMEOUT_MS, type EngineClient } from './engine/client';
 import type { Hit } from './engine/types';
@@ -178,7 +178,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     results.hidden = false; results.removeAttribute('aria-busy');
     results.innerHTML = chipRow() + (hits.length ? hits.map((h, i) => `
       <button class="hit" data-i="${i}" data-kind="${esc(h.kind)}">
-        <span class="glyph" style="background:${h.color}">${esc(h.glyph)}</span>
+        <span class="glyph" style="background:${h.color}">${kindSign(h)}</span>
         <span class="txt"><b>${esc(h.title)}</b><span class="muted">${esc(h.subtitle)}</span>
         ${h.address ? `<span class="muted small">${esc(addressLine(h))}</span>` : ''}</span>
       </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : nothing ?? t('search_nothing_on_map'))}</div>`) +

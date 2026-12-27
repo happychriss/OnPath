@@ -81,6 +81,7 @@ import com.onpath.app.data.Format
 import com.onpath.app.domain.PinMenuItems
 import com.onpath.app.search.Place
 import com.onpath.app.search.SearchHit
+import com.onpath.app.poi.KindSign
 import com.onpath.app.search.SearchKinds
 import com.onpath.app.ui.OnPathColors
 import androidx.compose.ui.semantics.heading
@@ -425,15 +426,9 @@ private fun Hint(text: String) {
     }
 }
 
-/** Round kind icon in the POI group colour. */
+/** Round kind icon in the POI group colour, drawn like the map's ([KindSign]). */
 @Composable
-fun KindIcon(place: Place, size: Int = 36) {
-    val k = place.kindInfo
-    Box(Modifier.size(size.dp).background(Color(SearchKinds.argb(place.kind)), CircleShape), contentAlignment = Alignment.Center) {
-        Text(k.glyph, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
-            fontSize = if (k.glyph.length > 1) (size * 0.3).sp else (size * 0.42).sp)
-    }
-}
+fun KindIcon(place: Place, size: Int = 36) = KindSign(place.kind, place.kindInfo.glyph, Color(SearchKinds.argb(place.kind)), size.dp)
 
 /** "Mountain hut · 2 325 m · 3.4 km", "Town · Hohenelbe · 1.2 km" (second name), "Address · Lana · 1.2 km" (municipality of a village address), "… · online". */
 fun resultSubtitle(h: SearchHit): String = buildString {

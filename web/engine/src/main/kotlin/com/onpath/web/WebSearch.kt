@@ -5,6 +5,7 @@ package com.onpath.web
 import com.onpath.app.data.Format
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.poi.KindSigns
 import com.onpath.app.search.BaseMapPlaces
 import com.onpath.app.search.OfflineIndex
 import com.onpath.app.search.OwnSearchProvider
@@ -218,7 +219,7 @@ object WebSearch {
         "{\"id\":" + s(p.id) + ",\"title\":" + s(p.title()) + ",\"name\":" + (p.name?.let { s(it) } ?: "null") +
             ",\"kind\":" + s(p.kind) + ",\"lat\":" + p.lat + ",\"lon\":" + p.lon +
             ",\"subtitle\":" + s(subtitle) + ",\"address\":" + (p.address?.let { s(it) } ?: "null") +
-            ",\"glyph\":" + s(p.kindInfo.glyph) + ",\"color\":" + s(color(p.kind)) +
+            ",\"glyph\":" + s(p.kindInfo.glyph) + (KindSigns.path(p.kind)?.let { ",\"sign\":" + s(it) } ?: "") + ",\"color\":" + s(color(p.kind)) +
             ",\"online\":" + (p.source == Place.Source.ONLINE) + ",\"code\":" + s(WebKept.encode(p)) +
             // a park's area [west, south, east, north]: picking it shows the whole park (captain 2026-12-11)
             (p.extent?.let { e -> ",\"extent\":" + e.joinToString(",", "[", "]") } ?: "") + "}"
