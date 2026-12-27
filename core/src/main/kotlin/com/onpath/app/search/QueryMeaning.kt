@@ -32,7 +32,7 @@ class QueryMeaning(val tokens: List<String>) {
             if (word[i] == null && (tokens[i].length > 1 || n > 1 && i == n - 1)) word[i] = KindWords.of(tokens[i])
         }
         begun = tokens.indices.map { if (word[it] == null && it == n - 1) KindWords.begunBy(tokens[it]) else emptySet() }
-        for (i in 0 until n) if (word[i] == null && begun[i].isEmpty()) KindWords.near(tokens[i])?.let { word[i] = it; slip[i] = true }
+        for (i in 0 until n) if (word[i] == null && begun[i].isEmpty()) KindWords.near(tokens[i], n == 1)?.let { word[i] = it; slip[i] = true }
         val some = tokens.indices.any { tokens[it] !in JOINS && word[it] == null } || tokens.indices.any { word[it] != null }
         joins = BooleanArray(n) { some && tokens[it] in JOINS }
     }
@@ -112,7 +112,7 @@ class QueryMeaning(val tokens: List<String>) {
         var text = sum / count
         val named = named()
         if (onlyKind) {
-            if (named == 2 && kind in SearchRanking.EXACT_NAME_LEADS) return Fit(text, 2, false) // „Burg“: a village, but no more than a castle
+            if (surelyKind && named == 2 && kind in SearchRanking.EXACT_NAME_LEADS) return Fit(text, 2, false) // „Burg“: a village, but no more than a castle
             text -= plain
             if ((landscape || n > 1) && named > 0) text += NAME_BEGINS // „Cascata del“ is still being typed
             if (!hasName && kind in NAMED_KINDS) text -= PLAIN
@@ -274,7 +274,8 @@ object KindWords {
     private val REAL_WORDS = ("ponte ponti conte baden faden alpen sasso butte steil malta basta plage moste mente monde " +
         "hotte halle stelle porte forte fonts rouge").split(' ').map { SearchText.normalize(it) }.toSet()
 
-    /** The word (5+ letters) that [q] is but for one typing mistake. Not two: a „Kidergarten“ is no „Biergarten“. */
-    fun near(q: String): KindWord? = if (q.length < 5 || q in REAL_WORDS) null
+    /** The word (5+ letters) that [q] is but for one typing mistake. Not two: a „Kidergarten“ is no „Biergarten“. With 4 letters
+     * only beside other words („Hüte Europahütte“), [alone] „Hotl“ is still being typed. */
+    fun near(q: String, alone: Boolean = true): KindWord? = if (q.length < (if (alone) 5 else 4) || q in REAL_WORDS) null
         else words.keys.filter { it.length >= 5 && ' ' !in it && SearchText.osaAtMostOne(q, it) }.minOrNull()?.let { words[it] }
 }
