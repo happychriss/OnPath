@@ -75,7 +75,8 @@ How the server builds and serves the areas: `map-hosting.md`. File formats and h
     Nothing is updated while the app is idle.
 25. A newer version already built loads in the background; the map is veiled for those seconds, then switches. A
     version that must be built first shows a small hint with the time; planning goes on with the current map.
-26. During a tour the map is never switched; new areas at the tour's edge still load. The switch happens after the tour.
+26. During a tour an area that was missing appears by itself, softly, as soon as it is loaded; following, voice and recording go
+    on untouched (Chriss 2026-12-27). A newer version of an area that is there, and a removal, wait for the tour's end.
 27. Routing data is checked after a route, at most twice a day; data older than about a month is fetched again when a
     newer one exists, also on mobile data. Then the plan is computed again, with a note only when the way changed. Not
     during a tour.

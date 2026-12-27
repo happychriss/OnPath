@@ -729,7 +729,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         val zoomed = c.setCamera(vm.map.followMe, vm.tourSession.mode == AppMode.NAVIGATE, vm.map.headingUp, startZoom) { vm.map.onMapGesture() }
         if (startZoom != null && zoomed) { if (vm.tourSession.mode == AppMode.NAVIGATE) vm.tourSession.navStartZoom = null else vm.map.followZoomTaken() }
     }
-    LaunchedEffect(c, vm.map.northTick) { if (vm.map.northTick > 0) c.northUp() }
+    LaunchedEffect(c, vm.map.northTick) { if (vm.map.takeNorth()) c.northUp() }
     LaunchedEffect(c, vm.navTurn) { c.setTurnArrow(vm.navTurn) }
     LaunchedEffect(c, vm.events.size) {
         val pending = vm.events.toList()
