@@ -1,14 +1,13 @@
 package com.onpath.app.ui.tour
 
 import com.onpath.app.ui.MapLoadUi
-import com.onpath.strings.*
 
 /**
  * What the box before „Los geht’s“ shows while the route's maps load (owner, variant 1A): the bar and
  * the count of the map wait behind the orange sign ([MapLoadUi]), the time left at the bar's
- * right end only when it is known (not while a step is late), without a network a grey bar and [offlineTitle] in place of the box's sentence.
+ * right end only when it is known (not while a step is late); [offline]: no network, nothing moves – the box says what is missing instead.
  */
-data class StartBoxLoad(val percent: Int, val line: String?, val paused: Boolean, val offlineTitle: String?,
+data class StartBoxLoad(val percent: Int, val line: String?, val paused: Boolean, val offline: Boolean = false,
                         /** The time left at the bar's right end, „7 Min.“ (owner, Fassung C) – never in [line]. */
                         val barLabel: String? = null,
                         /** „Mobilfunk“ beside the amount; null = not on it. */
@@ -22,10 +21,9 @@ data class StartBoxLoad(val percent: Int, val line: String?, val paused: Boolean
             ui ?: return null
             // the bar says what the line under it says: „117 von 242 MB“ is not quite half
             val percent = ui.loaded ?: ui.loadedMin
-            if (ui.kind == MapLoadUi.Kind.OFFLINE) return StartBoxLoad(percent, null, true,
-                Txt.s(Res.string.plan_maps_offline_count, ui.regionsDone.coerceIn(0, ui.regions), ui.regions))
+            if (ui.kind == MapLoadUi.Kind.OFFLINE) return StartBoxLoad(percent, null, true, offline = true)
             val paused = ui.paused || ui.kind == MapLoadUi.Kind.FAILED
-            return StartBoxLoad(percent, ui.count, paused, null, barLabel = ui.barLabel, network = ui.window.mobileLine, loading = !paused && ui.failed == 0,
+            return StartBoxLoad(percent, ui.count, paused, barLabel = ui.barLabel, network = ui.window.mobileLine, loading = !paused && ui.failed == 0,
                 running = ui.loaded == null && !paused)
         }
     }

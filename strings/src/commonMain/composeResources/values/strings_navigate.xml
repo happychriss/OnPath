@@ -273,6 +273,8 @@
 
     <!-- rest view while cycling (smart screen) -->
     <string name="nav_rest_destination">Destination</string>
+    <string name="nav_rest_time">to go</string>
+    <string name="nav_rest_climb">to climb</string>
     <string name="nav_rest_tap">Tap for the map</string>
     <string name="nav_rest_cd">%1$s in %2$s. Tap for the map</string>
     <string name="nav_no_route_ahead">No route to point %1$d found. The tour goes on.</string>

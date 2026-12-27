@@ -272,6 +272,8 @@
 
     <!-- Ruheansicht beim Radfahren (smarter Bildschirm) -->
     <string name="nav_rest_destination">Ziel</string>
+    <string name="nav_rest_time">noch</string>
+    <string name="nav_rest_climb">noch hoch</string>
     <string name="nav_rest_tap">Tippen für die Karte</string>
     <string name="nav_rest_cd">%1$s in %2$s. Tippen für die Karte</string>
     <string name="nav_no_route_ahead">Keine Route zu Punkt %1$d gefunden. Die Tour läuft weiter.</string>
