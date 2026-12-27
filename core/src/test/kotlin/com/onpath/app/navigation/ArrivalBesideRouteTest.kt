@@ -73,6 +73,11 @@ class ArrivalBesideRouteTest {
         r.feed(walk(0.0 to 0.0, 500.0 to 0.0, 0.0 to 0.0))
         assertEquals(1, r.nav.session.openStops)
         assertFalse(r.arrived)
+        // the plan edited on the way: the turnaround is the first point ahead (stop 0, map number 2) – no arrival either
+        val e = Ride(plan(outAndBack, pt(1000.0, 0.0), pt(0.0, 0.0)).copy(firstNumber = 2, reached = true))
+        e.feed(walk(0.0 to 0.0, 500.0 to 0.0, 0.0 to 0.0))
+        assertEquals(1, e.nav.session.openStops)
+        assertFalse(e.arrived)
     }
 
     @Test fun theSameOutAndBackWalkedToItsEndArrives() {
@@ -81,6 +86,15 @@ class ArrivalBesideRouteTest {
         r.feed(walk(0.0 to 0.0, 1000.0 to 0.0, 0.0 to 0.0))
         assertEquals(0, r.nav.session.openStops)
         assertTrue(r.arrived)
+        // edited on the way: all reached; the first point ahead 40 m beside the way; left out on purpose – all arrive
+        val ahead = plan(outAndBack, pt(1000.0, 0.0), pt(0.0, 0.0)).copy(firstNumber = 2, reached = true)
+        val beside = plan(straight, pt(1000.0, 0.0), pt(2000.0, 0.0)).copy(firstNumber = 2, reached = true)
+        val all = Ride(ahead).apply { feed(walk(0.0 to 0.0, 1000.0 to 0.0, 0.0 to 0.0)) }
+        val by = Ride(beside).apply { feed(walk(0.0 to 0.0, 900.0 to 40.0, 1100.0 to 40.0, 2000.0 to 0.0)) }
+        val out = Ride(beside.copy(visited = setOf(0), skipped = setOf(0))).apply { feed(walk(0.0 to 0.0, 2000.0 to 0.0)) }
+        assertTrue("all reached", all.arrived && 0 in all.nav.session.visited)
+        assertTrue("40 m beside", by.arrived && by.nav.session.passedBy == setOf(0))
+        assertTrue("left out", out.arrived)
     }
 
     /** A restart of the service after passing it: the session file keeps it. */
