@@ -259,7 +259,7 @@ class ScreenshotTest {
     fun planLocateFar() = paparazzi.snapshot {
         Frame(controls = {
             MapControls(CompassSpec(null, 0f) {}, showEye = true, onPeek = {}, gps = GpsStatus.GOOD, following = false, onLocate = {},
-                onFitRoute = {}, plan = true, locateLabel = LocateDistance.text(59_200.0))
+                onFitRoute = {}, plan = true, locateLabel = LocateDistance.text(4_133_000.0)) // whole over the round button's rim (captain 2026-12-27: „4133 km“ was cut off)
             UndoPill(onUndo = {}, onRedo = null)
         }) { PlanPanel(planUi(), PlanCallbacks()) }
     }
