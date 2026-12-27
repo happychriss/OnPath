@@ -29,7 +29,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [cloud] **planner typeface Roboto, like the app** (Chriss 2026-12-26, captain C3): branch `feat/planner-roboto`: web/app/src/fonts, style.css, live.css, main.ts, live/main.ts, web_credit_font. Parity: planner only, the app has Android's Roboto; the website stays Manrope – since 2026-12-26
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **search note only with the own search** (captain 2026-12-26, after train 16): branch `fix/search-note-own-only`: SearchSession, OnlineSearch, OwnSearch, strings_search; at a large font the note's text scrolls and OK stays in sight (MessageCard scrollText, SearchScreen). Parity: app only (reason 1, the note is for the own search, which only the app has; font scale is Android) – since 2026-12-26
 - [cloud] **own search for the world** (Chriss 2026-12-26): the service tells the app what it covers (feat/search-coverage), small index pieces, regions freed one by one, only on search-test – since 2026-12-26
