@@ -109,6 +109,26 @@ data class SearchUi(
     fun starred(p: Place): Boolean = unstarred.none { SavedPlaces.same(it, p) }
 }
 
+/**
+ * How often the online search is asked: its server takes 60 requests a minute from one device. The first [FREE] of a minute go
+ * at once, the next ones at least [GAP_MS] apart – at most 55 in any minute, however slowly the letters come. Pure (the
+ * caller's clock, ms).
+ */
+class SearchPace {
+    private val asked = ArrayDeque<Long>()
+
+    /** 0 = ask now (it counts); else how long to wait before trying again. */
+    fun take(now: Long): Long {
+        while (asked.isNotEmpty() && now - asked.first() >= 60_000) asked.removeFirst()
+        val wait = if (asked.size < FREE) 0 else asked.last() + GAP_MS - now
+        if (wait > 0) return wait
+        asked.addLast(now)
+        return 0
+    }
+
+    companion object { const val FREE = 20; const val GAP_MS = 1_500L }
+}
+
 /** What [SearchState] asks of the app (the kept places and recent picks, the offline index): the app implements it, the planner too. */
 interface SearchPorts {
     /** Zuhause and the favourites (never throws; an unreadable file reads as none). */

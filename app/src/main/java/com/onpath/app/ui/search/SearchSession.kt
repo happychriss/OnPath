@@ -278,16 +278,21 @@ class SearchSession(
         askOnline(s, DEBOUNCE_MS)
     }
 
-    /** The online search for [s], after [waitMs] without a newer keystroke. */
+    private val pace = SearchPace()
+    private suspend fun turn() { while (true) { val wait = pace.take(System.nanoTime() / 1_000_000); if (wait <= 0) return; delay(wait) } }
+
+    /** The online search for [s], after [waitMs] without a newer keystroke. A refusal (HTTP 429) is a failure like any other. */
     private fun askOnline(s: Search, waitMs: Long) {
         onlineJob = scope.launch {
             delay(waitMs)
             if (!onlineLoading(s)) return@launch
+            turn()
             val asked = System.nanoTime()
             var res = ask(s, online!!, "Online search failed (offline or server unreachable)")
             // failed at once (a refused or broken connection): once more after a moment, by itself
             if (res == null && System.nanoTime() - asked < QUICK_FAIL_MS * 1_000_000 && withContext(Dispatchers.IO) { networkUp() }) {
                 delay(RETRY_MS)
+                turn()
                 if (current(s)) res = ask(s, online, "Online search failed again")
             }
             if (!current(s)) return@launch

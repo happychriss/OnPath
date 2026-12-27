@@ -23,7 +23,7 @@ import java.util.concurrent.Executors
 
 /**
  * Owner 2026-12-27: a search sends nothing to a foreign server – typed, submitted and pasted, with our search answering,
- * finding nothing and down, in Europe and outside it, in any script. An app without our search's address asks nobody.
+ * finding nothing and down, in Europe and outside it, in any script. The release asks our production address, „OnPath Test“ the test one.
  */
 class SearchOwnServerOnlyTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -53,19 +53,16 @@ class SearchOwnServerOnlyTest {
             override fun resolve(base: String, loc: String): String? = null
         }
         try {
-            for (at in listOf(51.17 to 6.94, 35.68 to 139.76, -22.9 to -43.2)) for (isDown in listOf(false, true)) {
+            for (app in listOf("com.onpath.app.test", "com.onpath.app")) for (at in listOf(51.17 to 6.94, 35.68 to 139.76, -22.9 to -43.2)) for (isDown in listOf(false, true)) {
                 down = isDown
-                val s = session("com.onpath.app.test", at)
+                val s = session(app, at)
                 asked.clear()
                 s.run { onQuery("Restaurant Olive Hilden") }
                 s.run { submit() }
                 s.run { onPaste("東京タワー") }
                 assertTrue("our own search is asked", asked.isNotEmpty())
-                assertEquals("$at, down $isDown", setOf(URI(OwnSearch.url("com.onpath.app.test")!!).host), asked.toSet())
+                assertEquals("$app, $at, down $isDown", setOf(if (app.endsWith(".test")) "search-test.free-your-pictures.org" else "search.onpath.earth"), asked.toSet())
             }
-            asked.clear()
-            session("com.onpath.app", 51.17 to 6.94).run { onPaste("Restaurant Olive Hilden") }
-            assertEquals("no address: nobody is asked", emptyList<String>(), asked.toList())
         } finally { Http.driver = real; scope.cancel(); main.shutdown() }
     }
 }

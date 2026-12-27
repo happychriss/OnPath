@@ -780,6 +780,7 @@ export class MultiDay {
       if (s.length < 3) return;
       let mixed: Hit[] | null = null;
       try {
+        if (!await this.h.engine.onlineTurn(() => my === gen)) return;
         mixed = await this.h.engine.searchOnlineFetch(s);
       } catch { /* expected: offline or the online search unreachable – the offline rows stay */ }
       if (my !== gen) return;

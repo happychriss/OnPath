@@ -17,6 +17,7 @@ import com.onpath.app.search.SearchRanking
 import com.onpath.app.search.TownList
 import com.onpath.app.ui.search.Search
 import com.onpath.app.ui.search.SearchContext
+import com.onpath.app.ui.search.SearchPace
 import com.onpath.app.ui.search.SearchPorts
 import com.onpath.app.ui.search.SearchState
 import com.onpath.app.ui.search.SearchUi
@@ -182,6 +183,9 @@ object WebSearch {
         return json(State.ui.results)
     }
 
+    /** When the next request may go out ([SearchPace.take]). */
+    val pace = SearchPace()
+
     /**
      * The request's parameters for the last [search]: the shared code's own ([OwnSearchProvider.query]), with the rough
      * position only. The page sends it to its own host, which passes it on (web/host/src/search.js).
@@ -255,6 +259,8 @@ object WebSearch {
 @JSExport fun searchHasArea(key: String): Boolean = WebSearch.hasArea(key)
 @JSExport fun search(text: String, lat: Double, lon: Double, route: String, category: String): String =
     WebSearch.search(text, lat, lon, route, category)
+/** May the online search be asked now (0, it counts) or in how many ms ([SearchPace.take]); [now] = the page's clock. */
+@JSExport fun onlineWait(now: Double): Int = WebSearch.pace.take(now.toLong()).toInt()
 /** The online search's request for the last [search]: its parameters ([WebSearch.onlineQuery]). */
 @JSExport fun onlineQuery(text: String): String = WebSearch.onlineQuery(text)
 @JSExport fun searchOnline(text: String, answer: String, category: String): String = WebSearch.online(text, answer, category)

@@ -305,6 +305,16 @@ export class EngineClient {
     return this.townsAsk;
   }
 
+  /** Waits until the online search may be asked again (the shared SearchPace); false = no longer [wanted] meanwhile. */
+  async onlineTurn(wanted: () => boolean): Promise<boolean> {
+    while (wanted()) {
+      const wait = Number(await this.call('onlineWait', Date.now()));
+      if (!(wait > 0)) return wanted();
+      await new Promise((ok) => setTimeout(ok, wait));
+    }
+    return false;
+  }
+
   /**
    * The online search: OnPath's own, through the page's own host (search/v1/places, web/host/src/search.js), with the shared
    * code's request – the rough position only – and the app's 6 s; read, merged and ranked in the engine. null = no answer.

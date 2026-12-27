@@ -117,7 +117,7 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
 
         override fun request(req: HttpRequest): HttpResponse {
             val q = Regex("[?&]q=([^&]*)").find(req.url)?.let { URLDecoder.decode(it.groupValues[1], "UTF-8") }.orEmpty()
-            if (OwnSearch.url()?.let { req.url.startsWith(it) } != true) { unknown += req.url; throw IOException("test: no local answer for ${req.url}") }
+            if (!req.url.startsWith(OwnSearch.url())) { unknown += req.url; throw IOException("test: no local answer for ${req.url}") }
             return when {
                 !up -> throw IOException("test: connection refused")
                 q == "Restaurant Olive Hilden" -> ok("olive-hilden-rebuilt")

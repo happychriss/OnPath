@@ -96,7 +96,7 @@ namespace_id = "7307"
 simple = { limit = 120, period = 60 }
 
 [env.test.vars]
-# OnPath's own search (tools/search-trial). Production has none yet: its address needs the owner's word
+# OnPath's own search (tools/search-trial); the app's addresses: app search/OwnSearch.kt
 SEARCH_HOST = "search-test.free-your-pictures.org"
 # Search engines: "off" = X-Robots-Tag noindex on every answer + the page's meta robots (until launch);
 # "on" at launch (the one switch: the header goes and the host removes the meta tag).
@@ -145,7 +145,7 @@ database_id = "__SYNC_D1_ID_PRODUCTION__"
 migrations_dir = "migrations"
 
 # Rate-limit namespace ids are per account and must not be shared with test (7301–7307) or the doorman (7311/7312):
-# production uses 7321–7326, in the same order as test.
+# production uses 7321–7327, in the same order as test.
 [[env.production.ratelimits]]
 name = "SYNC_RATE"
 namespace_id = "7321"
@@ -185,7 +185,17 @@ name = "SEGMENTS_RATE"
 namespace_id = "7325"
 simple = { limit = 300, period = 60 }
 
+[[env.production.ratelimits]]
+name = "SEARCH_RATE"
+namespace_id = "7327"
+simple = { limit = 120, period = 60 }
+
 [env.production.vars]
+# OnPath's own search in production, the host name alone (set up only with the owner's word; until it answers the page says
+# that the online search is not answering). The app's address: PRODUCTION_URL in app search/OwnSearch.kt.
+# The service counts requests per device: it must be bound here as the service SEARCH (as DOORMAN above) once it exists, or
+# it sees every visitor of the planner as one device.
+SEARCH_HOST = "search.onpath.earth"
 # "off" until the launch day (owner 2026-12-05) – "on" is the one switch for search engines (see env.test)
 INDEXING = "off"
 # quotas as test (owner 2026-12-05)

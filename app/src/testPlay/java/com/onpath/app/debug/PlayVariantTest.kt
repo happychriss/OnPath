@@ -38,8 +38,6 @@ class PlayVariantTest {
         assertEquals("plan.onpath.earth", BuildConfig.PLANNER_HOST)
         assertEquals("https://plan.onpath.earth/segments/", com.onpath.app.data.SegmentDownloader.BASE_URL)
         assertEquals("production", BuildConfig.MAP_SERVER_ENV)
-        // OnPath's own search is on trial in „OnPath Test“ only: this app asks no online search
-        assertEquals(null, com.onpath.app.search.OwnSearch.url())
-        assertEquals(null, com.onpath.app.search.OwnSearch.provider())
+        assertEquals("https://search.onpath.earth/api/", com.onpath.app.search.OwnSearch.url())
     }
 }

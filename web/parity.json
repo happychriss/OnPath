@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "7e445d1c19c8137dd5552e7497f31dfeeb321abe"
+      "blob": "3041c128be5cfd7399b0a47cc5770083d076cc64"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -451,7 +451,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "7e445d1c19c8137dd5552e7497f31dfeeb321abe"
+      "blob": "3041c128be5cfd7399b0a47cc5770083d076cc64"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -3956,10 +3956,13 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "7e445d1c19c8137dd5552e7497f31dfeeb321abe",
+      "blob": "3041c128be5cfd7399b0a47cc5770083d076cc64",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",
+        "* at once, the next ones at least [GAP_MS] apart – at most 55 in any minute, however slowly the letters come. Pure (the",
+        "val wait = if (asked.size < FREE) 0 else asked.last() + GAP_MS - now",
+        "companion object { const val FREE = 20; const val GAP_MS = 1_500L }",
         "const val DEBOUNCE_MS = 350L",
         "const val PART_WAIT_MS = 2_000L",
         "/** The online search failed at once ([QUICK_FAIL_MS] at most): it is asked once more after this (ms). */",

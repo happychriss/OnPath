@@ -103,7 +103,7 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   // the most points a plan code holds (PlanCode.MAX_POINTS): over it the page saves, shares and keeps nothing
   'planMaxPoints',
   // the online search's request (the app's OwnSearchProvider.query – the page sends exactly this)
-  'onlineQuery', 'searchSubmitted',
+  'onlineQuery', 'onlineWait', 'searchSubmitted',
   // the app's map look per activity (map/ActivityLayers.kt): layer visibility + hiking band filter
   'activityLayers',
   // the app's pace setting (WebPace.kt): set the two levels, the drop-down's pace section, the last plan's time again

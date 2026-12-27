@@ -5,13 +5,16 @@ import com.onpath.app.debug.BuildName
 import com.onpath.app.net.UserAgent
 
 /**
- * Where OnPath's own place search ([OwnSearchProvider]) answers – the only online search there is. Its server is a test one
- * so far, for „OnPath Test“ only (owner): every other build has no address, asks nobody and finds what the phone knows.
+ * Where OnPath's own place search ([OwnSearchProvider]) answers – the only online search there is. „OnPath Test“ asks the test
+ * server, every other build the production one. The planner's addresses: SEARCH_HOST in web/host/wrangler.toml.
  */
 object OwnSearch {
     private const val TEST_URL = "https://search-test.free-your-pictures.org/api/"
 
-    fun url(applicationId: String = BuildConfig.APPLICATION_ID): String? = TEST_URL.takeIf { BuildName.isTest(applicationId) }
+    /** The production service (set up only with the owner's word). While it does not answer, the app shows what the phone knows and says so. */
+    private const val PRODUCTION_URL = "https://search.onpath.earth/api/"
 
-    fun provider(url: String? = url()): SearchProvider? = url?.let { OwnSearchProvider(UserAgent.of(BuildConfig.VERSION_NAME), it) }
+    fun url(applicationId: String = BuildConfig.APPLICATION_ID): String = if (BuildName.isTest(applicationId)) TEST_URL else PRODUCTION_URL
+
+    fun provider(url: String = url()): SearchProvider = OwnSearchProvider(UserAgent.of(BuildConfig.VERSION_NAME), url)
 }

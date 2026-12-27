@@ -164,4 +164,12 @@ class SearchSpinnerRulesTest {
         d.offlineDone(d.last!!, emptyList(), emptyList())
         assertEquals("online never ran for 2 letters: not „noch online“", NothingFound.ON_MAP, d.ui.nothingFound)
     }
+
+    /** The server's limit is 60 requests a minute: letters typed slower than the wait before the search never reach it. */
+    @Test fun typingNeverReachesTheServersLimit() {
+        val pace = SearchPace(); val asked = ArrayList<Long>()
+        for (now in 0L..600_000L step SearchState.DEBOUNCE_MS) if (pace.take(now) == 0L) asked += now
+        assertTrue("the most in a minute", asked.all { a -> asked.count { it >= a && it < a + 60_000 } < 60 })
+        assertEquals("a pause: at once again", 0L, pace.take(700_000L))
+    }
 }

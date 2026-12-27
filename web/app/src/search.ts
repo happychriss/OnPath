@@ -300,10 +300,11 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
           new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS + 1000))]);
       } catch { return null; } // expected: offline or the search unreachable – the offline rows stay, with the line below
     };
+    if (!await host.engine.onlineTurn(() => my === gen)) return null;
     const asked = Date.now(), first = await once();
     if (first || my !== gen || Date.now() - asked >= QUICK_FAIL_MS) return first;
     await new Promise((ok) => setTimeout(ok, RETRY_MS));
-    return my === gen ? once() : null;
+    return await host.engine.onlineTurn(() => my === gen) ? once() : null;
   };
   const done = (my: number, offline: Hit[], mixed: Hit[] | null) => { spin(false); if (mixed) answered = my; end(offline, mixed); };
 
