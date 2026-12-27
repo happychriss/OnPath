@@ -65,6 +65,8 @@ class SearchRankingTest {
         fun first(text: String, n: Int = 1) = names(goals.search(q(text))).take(n)
         assertEquals(listOf("Meran", "Marling"), first("bahnhof", 2))
         for (text in listOf("bahnhof marling", "marling bahnhof", "marling s", "marling s-bahn")) assertEquals(text, "train", goals.search(q(text)).first().place.kind)
+        val martino = OfflineIndex(listOf(place("Martino", "train", 46.671, 11.161), place("S. Martino", "peak", 46.70, 11.10)).map { OfflineIndex.Entry(it) })
+        assertEquals("an „s“ in front is a name", "S. Martino", names(martino.search(q("s martino"))).first())
         for (text in listOf("seilbahn vellau", "vellau gondel", "korblift vellau")) assertEquals(text, listOf("Korblift Vellau", "Sessellift Vellau (Bergstation)"), first(text, 2))
         assertEquals(listOf("Sessellift Vellau (Bergstation)", "Korblift Vellau"), first("sessellift vellau", 2))
         assertEquals(3, goals.search(q("lift")).count { it.place.kind == "lift" })
