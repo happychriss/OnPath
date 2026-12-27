@@ -88,6 +88,8 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
 
     /** A planned tour named [name] arrives (from the browser by the plan sync): My tours open, it polls every 15 s. */
     fun waitForTour(name: String, timeoutMs: Long): Tour {
+        // an empty phone shows „Karte für deine Gegend“ first, ☰ comes after its „OK“ (Pixel 7, run 20261227-215020)
+        settle()
         openMyTours(Res.string.routes_tab_planned)
         var t: Tour? = null
         h.waitUntil("„$name“ arrives from the browser", timeoutMs, { "tours: ${db.listTours().map { it.name }}" }) {

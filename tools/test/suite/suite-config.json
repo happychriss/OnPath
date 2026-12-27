@@ -114,6 +114,48 @@
           137.85
         ],
         "t2Path": null
+      },
+      {
+        "name": "Whistler",
+        "country": "Kanada",
+        "near": [
+          50.1163,
+          -122.9574
+        ],
+        "start": [
+          50.1163,
+          -122.956
+        ],
+        "goal": [
+          50.129,
+          -122.937
+        ],
+        "offWay": [
+          50.1225,
+          -122.947
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Boulder",
+        "country": "USA",
+        "near": [
+          40.0,
+          -105.28
+        ],
+        "start": [
+          39.999,
+          -105.2813
+        ],
+        "goal": [
+          39.988,
+          -105.293
+        ],
+        "offWay": [
+          39.993,
+          -105.287
+        ],
+        "t2Path": null
       }
     ],
     "friendLink": "the area's start → goal, Wandern T2, made by the page's own code (no link kept here: it would age with the format)",
