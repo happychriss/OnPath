@@ -60,5 +60,11 @@ else
   fi
   if [ -z "$RED" ]; then browser_start ablauf4-browser.mjs 4; browser_wait; browser_rows 4
   else mark "browser-4 skip"; fi
+  # a long GPX made into a trip in the browser, every day of it opened on the phone (Chriss 2026-12-27, a crash there)
+  if [ -z "$RED" ]; then browser_start ablauf4-browser.mjs 5; browser_wait; browser_rows 5
+  else mark "browser-5 skip"; fi
+  if [ -z "$RED" ] && [ -f "$HAND/ablauf4-gpx.json" ]; then
+    phone gpx gpx-every-day -e cfg_flow4.gpx_name "$(json_get "$HAND/ablauf4-gpx.json" title)" -e cfg_flow4.gpx_days "$(json_get "$HAND/ablauf4-gpx.json" days)"
+  else mark "gpx-every-day skip"; fi
 fi
 [ -z "$RED" ]

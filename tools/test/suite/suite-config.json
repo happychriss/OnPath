@@ -131,8 +131,8 @@
           -122.937
         ],
         "offWay": [
-          50.1225,
-          -122.947
+          50.1145,
+          -122.982
         ],
         "t2Path": null
       },
@@ -152,8 +152,8 @@
           -105.293
         ],
         "offWay": [
-          39.993,
-          -105.287
+          39.985,
+          -105.296
         ],
         "t2Path": null
       }
@@ -282,6 +282,37 @@
     "_minutes": "measured 2026-12-11: the 520 km plan ≈ 85 s → 3; pair 43 s → 2; the phone days 47 min → 95 (longest measured × 2, at least 15 s – captain)",
     "waits": {
       "syncRound": 15000
+    },
+    "_gpx": "step 5 (Chriss 2026-12-27): an invented track from Brixen over the Brenner to the Walchensee, then free over the lake (freeEnd: no way, no heights)",
+    "gpx": {
+      "tourName": "Suite GPX Brixen–Walchensee",
+      "lastWayM": 5000,
+      "points": [
+        [
+          46.715,
+          11.656
+        ],
+        [
+          46.893,
+          11.431
+        ],
+        [
+          47.2833,
+          11.508
+        ],
+        [
+          47.4431,
+          11.2648
+        ],
+        [
+          47.6065,
+          11.3455
+        ]
+      ],
+      "freeEnd": [
+        47.588,
+        11.344
+      ]
     }
   }
 }
