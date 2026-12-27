@@ -140,6 +140,8 @@
     <string name="maps_bytes_count">%1$d von %2$d MB</string>
     <string name="maps_bytes">%1$d MB</string>
     <string name="maps_bytes_under">unter %1$d MB</string>
+    <string name="maps_bytes_about">etwa %1$d MB</string>
+    <string name="maps_bytes_count_about">%1$d von etwa %2$d MB</string>
     <string name="maps_bytes_got">%1$d MB geladen, insgesamt unter %2$d MB</string>
     <string name="maps_bg_chip_click">Anzeigen, was gerade lädt</string>
     <string name="maps_bg_dialog_title">Wird gerade geladen</string>

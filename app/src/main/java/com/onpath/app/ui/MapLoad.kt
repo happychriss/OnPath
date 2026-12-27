@@ -82,6 +82,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         known: (CellId) -> Long? = { null }, besideLeft: Long = 0L, held: Boolean = false,
         /** Everything that loads beside [focus], the routing data too ([MapBeside.loads]): counted in the sum the window says. */
         beside: List<BesideLoad> = listOf(MapBeside.routing(routing)),
+        /** The one sum of all that loads for the user ([LoadSum]): the window says it instead of its own; null = its own. */
+        whole: LoadAmount? = null,
     ): MapLoadUi? {
         if (ended) return null
         // a gap (the screen was off, the window was hidden): the rates start their measuring afresh
@@ -97,7 +99,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
             // the end: the last picture at 100 % (the window does not linger at 97–99 %), and as much is here
             focus.forEach { c -> (MapLoads.knownBytes(states[c], sizes[c]) ?: known(c))?.let { seen[c] = it } }
             val bytes = focus.sumOf { seen[it] ?: 0L }
-            return last?.copy(amount = LoadAmount(bytes, bytes, focus.count { it !in seen }) + besideSum.next(beside), kind = MapLoadUi.Kind.FINISHING, percent = bar.next(1.0, 1.0, null, now, finished = true),
+            return last?.copy(amount = whole ?: (LoadAmount(bytes, bytes, focus.count { it !in seen }) + besideSum.next(beside)), kind = MapLoadUi.Kind.FINISHING, percent = bar.next(1.0, 1.0, null, now, finished = true),
                 secondsLeft = null, late = false, at = null)
         }
         val map = focus.isNotEmpty()
@@ -245,7 +247,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         val failed = openStates.filterIsInstance<CellState.Failed>()
         // how much it is (owner): only sizes the server named; an area without one counts as the most it can be
         val sizable = focus.filter { st(it) !is CellState.Failed }
-        val amount = LoadAmount(sizable.sumOf { seen[it] ?: 0L }, mapGot, sizable.count { it !in seen }) + besideSum.next(beside)
+        val own = LoadAmount(sizable.sumOf { seen[it] ?: 0L }, mapGot, sizable.count { it !in seen }) + besideSum.next(beside)
+        val amount = whole ?: own
         // past its time: „dauert etwas länger…“ – with several areas too (S10: a 38 s join stood at „noch etwa
         // 15 Sekunden“); only from facts ([told]): areas not known yet show no line (8a39c690d, München → Hilden)
         return MapLoadUi(kind, pct, left,

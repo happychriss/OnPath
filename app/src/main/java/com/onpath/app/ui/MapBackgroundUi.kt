@@ -88,19 +88,18 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
         while (green) { kotlinx.coroutines.delay(500); green = d.green(android.os.SystemClock.uptimeMillis()) }
     }
     val loads = vm.offlineReady?.loads
-    // which load the amount is of goes with it: the margin never shows the route's last megabytes
-    var amount by remember { mutableStateOf<Pair<OfflineReady.Loads?, String?>?>(null) }
-    LaunchedEffect(loading, loads) {
+    // one sum of the whole load: „Route lädt“ turns into „Umgebung lädt“, its number goes on (captain 2026-12-27)
+    var amount by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(loading) {
         while (loading) {
-            val of = data.lastOffline
-            amount = loads to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { data.background.amount(loads, of?.first, of?.second) }
+            amount = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { data.background.amount()?.signText }
             kotlinx.coroutines.delay(1_000)
         }
         amount = null
     }
     // the box before „Los geht’s“ shows the loading itself (owner, V1A): never two wait signs at once
     if (vm.tourSession.startBox != null) return null
-    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green, held, loads ?: data.background.around, amount?.takeIf { it.first == loads }?.second) ?: return null
+    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green, held, loads ?: data.background.around, amount) ?: return null
     return { MapBackgroundLabel(label, { data.background.tapped("Plan") }) }
 }
 

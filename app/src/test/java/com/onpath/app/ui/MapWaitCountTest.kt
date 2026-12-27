@@ -113,6 +113,11 @@ class MapWaitCountTest {
         assertEquals("a known size beside it", under(105), LoadAmount(18 * mb, unknownAreas = 2).text)
         assertEquals(Txt.s(Res.string.maps_bytes, 23), LoadAmount(22 * mb + 1).text)
         assertNull(LoadAmount(0).text)
+        // a route the question said „about 370 MB“ of: that goes on, never less than what is known, until every size is
+        val asked = LoadAmount(100 * mb, unknownAreas = 20, about = 370 * mb)
+        assertEquals(listOf("about 370 MB", "8 of about 370 MB", "8 of about 400 MB", "8 of 350 MB"), listOf(asked, asked.copy(got = 8 * mb),
+            asked.copy(known = 400 * mb, got = 8 * mb), LoadAmount(350 * mb, 8 * mb, about = 370 * mb)).flatMap { listOf(it.text, it.signText).distinct() })
+        assertEquals("the bar follows it", 50, asked.copy(got = 185 * mb).percent)
     }
 
     @Test fun theTitleSaysTheRouteOnlyForItsMaps() {
