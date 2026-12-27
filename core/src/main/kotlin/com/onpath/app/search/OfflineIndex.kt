@@ -304,11 +304,15 @@ object SearchRanking {
         if (words.size != tokens.size) return false
         var slips = 0
         for (k in words.indices) if (words[k] != tokens[k]) {
-            if (++slips > 1 || tokens[k].length < SLIP_NAME || !SearchText.osaAtMostOne(tokens[k], words[k])) return false
+            if (++slips > 1 || !slipOf(tokens[k], words[k])) return false
         }
         return slips == 1
     }
     const val SLIP_NAME = 6
+
+    /** [typed] is the name's word [word] with one typing mistake – not a word still being typed („Kreuzeckb“ is no „Kreuzeck“). */
+    fun slipOf(typed: String, word: String): Boolean = typed.length >= SLIP_NAME && !typed.startsWith(word) && !word.startsWith(typed) &&
+        SearchText.osaAtMostOne(typed, word)
 
     /** How [p], a place that is not of the index, fits every typed word, or null. */
     private fun fits(meaning: QueryMeaning, p: Place) = textMatch(meaning, onlineEntry(p))?.takeIf { it.tier > 0 }
@@ -360,7 +364,7 @@ object SearchRanking {
     const val FAR_TOWN = 0.3
 
     /** The kinds whose name equal to the query leads over every other hit ([textMatch]): places to go to, not shops. */
-    val EXACT_NAME_LEADS = setOf("place", "peak", "saddle", "spring", "waterfall", "hut", "castle", "viewpoint", "lift")
+    val EXACT_NAME_LEADS = setOf("place", "peak", "saddle", "spring", "waterfall", "hut", "castle", "lift")
 
     /** Distance penalty in score points: 0 next to you, ~18 at 5 km, ~30 at 20 km. */
     fun distancePenalty(m: Double) = 10.0 * ln(1.0 + m / 1000.0)
@@ -436,12 +440,16 @@ object SearchRanking {
             // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first); not for a word for a kind
             if (p.kind == "place" && named && !meaning.surelyKind) score += OnlineRanking.EXACT_PLACE_BONUS
             // every typed word fits by our rule: a full match, also where the service did not see a word for the kind („Gipfel Zugspitze“)
-            SearchHit(p, score, tier, d, false, part = if (match != null) false else p.exact?.not() ?: true)
+            // far away it must fit well: „Plouvien“ 1071 km is no „Plönlien“
+            val full = match != null && (dc <= FAR_ONLINE_M || match.text >= SURE_FAR)
+            SearchHit(p, score, tier, d, false, part = if (full) false else p.exact?.not() ?: true)
         }.let { inOwnOrder(it) }
     }
 
     /** Online rows that fit only a word for a kind, or only some words, stay within this distance of the search's centre. */
     const val FAR_ONLINE_M = 50_000.0
+    /** The least text match of a far online row that counts as a full match: every word whole or begun, no typing mistake. */
+    const val SURE_FAR = 0.8
 
     /**
      * OnPath's own search ([OwnSearchProvider]) has weighed town, distance and house number already: its rows keep their order

@@ -111,7 +111,6 @@ class QueryMeaning(val tokens: List<String>) {
         var text = sum / count
         val named = named()
         if (onlyKind) {
-            if (named == 2 && right) return Fit(text + NAMED_SO, 2, false) // „Biergarten“: the one called so before the other bars
             if (named == 2 && kind in SearchRanking.EXACT_NAME_LEADS) return Fit(text, 2, false) // „Burg“: a village, but no more than a castle
             text -= plain
             if ((landscape || n > 1) && named > 0) text += NAME_BEGINS // „Cascata del“ is still being typed
@@ -157,7 +156,7 @@ class QueryMeaning(val tokens: List<String>) {
         const val PLAIN = 0.15
 
         /** Kinds whose places have a name: one without comes after them. */
-        private val NAMED_KINDS = setOf("hut", "restaurant", "cafe", "bar", "hotel", "guest_house", "hostel", "castle", "peak", "camping", "museum", "lift", "viewpoint", "spring")
+        private val NAMED_KINDS = setOf("hut", "restaurant", "cafe", "bar", "hotel", "guest_house", "hostel", "castle", "peak", "camping", "museum", "lift", "viewpoint")
 
         /** A word of a name that says its kind or only joins the others: the name is said without it. */
         fun isExtra(word: String) = word in JOINS || KindWords.of(word) != null

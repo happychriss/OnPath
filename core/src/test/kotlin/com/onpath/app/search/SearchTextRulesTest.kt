@@ -139,6 +139,11 @@ class SearchTextRulesTest {
             pl("Matterhorn Glacier Ride", "lift", 47.51, 11.0))
         assertEquals("Matterhorn", hits.first().place.name)
         assertEquals(3, hits.first().tier)
+        // a word still being typed is no mistake: „Kreuzeckb“ is the Kreuzeckbahn, not the peak Kreuzeck
+        assertEquals("Kreuzeckbahn", rank("Kreuzeckb", pl("Kreuzeck", "peak", 47.45, 11.06), pl("Kreuzeckbahn", "lift", 47.47, 11.06)).first().place.name)
+        // far online rows fit well or count as a part: „Plouvien“ 1071 km is no „Plönlien“
+        val far = SearchRanking.onlineHits(listOf(pl("Plouvien", "place", 48.53, -4.43, sub = "village", online = true)), SearchQuery("Plönlien", null, 49.37, 10.18))
+        assertTrue(far.all { it.part })
     }
 
     @Test fun moreWordsForKinds() {
@@ -155,9 +160,10 @@ class SearchTextRulesTest {
         assertEquals(listOf("Biergarten Seehaus", "Zum Hirsch"), beer.map { it.place.name })
         val hbf = rank("Hauptbahnhof", pl("Ostbahnhof", "train", 47.5, 11.0), pl("München Hauptbahnhof", "train", 47.55, 11.0))
         assertEquals("München Hauptbahnhof", hbf.first().place.name)
-        // a name exactly as typed never loses to the word for its kind
+        // a place called as typed is still found by the new word – a kind alone means the nearest ones („Pizzeria“ is no
+        // name to jump ahead with: „Le Fayet - Gare“ 13 km stood before the station next door)
         val named = rank("Einkehr", pl("Gasthof Post", "restaurant", 47.5, 11.0), pl("Einkehr", "restaurant", 47.6, 11.0))
-        assertEquals("Einkehr", named.first().place.name)
+        assertEquals(listOf("Gasthof Post", "Einkehr"), named.map { it.place.name })
     }
 
     @Test fun aWordForAKindInsideAnotherWordIsNoneOfIt() {

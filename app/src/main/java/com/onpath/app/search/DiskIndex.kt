@@ -299,7 +299,7 @@ class DiskIndex internal constructor(
             if (len == nq) { // one typing mistake from the whole name: as if typed right ([SearchRanking.oneSlipFrom])
                 var slips = 0
                 for (t in 0 until nq) { val id = w.tokens[s + t]; if (id != exactId[t]) { val q = qTokens[t]
-                    slips = if (slips == 0 && q.length >= SearchRanking.SLIP_NAME && SearchText.osaAtMostOne(q, w.vocab[id])) 1 else 2 } }
+                    slips = if (slips == 0 && SearchRanking.slipOf(q, w.vocab[id])) 1 else 2 } }
                 if (slips == 1) return 2
             }
             var same = true
