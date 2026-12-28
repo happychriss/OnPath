@@ -1089,7 +1089,7 @@ def route_tiers():
     Layer roles (keep them, other work builds on them): "routes-<kind>-major-low" = the long-distance tier (net >= 3,
     every zoom from its minzoom – region / overview data below z10 may extend it); "routes-<kind>-regional" = net 2 from
     route.tier.regional; the merged band layers = the local tier. Nothing here touches zooms below 10."""
-    regional, local = T("route.tier.regional", 11), T("route.tier.local", 12.5)
+    regional, local = T("route.tier.regional", 10), T("route.tier.local", 12.5)
     net = ["coalesce", ["get", "net"], 0]
     for lyr in list(L):
         i = lyr["id"]

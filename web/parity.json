@@ -759,7 +759,7 @@
     },
     {
       "app": "tools/make_style.py",
-      "why": "map style (the web copies the generated style). On purpose different (owner: big screen vs phone): the planner shows the signed routes further out – regional (net 2) from z10, every signed route from z11.5, 1.8–2.4 px, bikes and hiking (web/app/src/routezooms.ts overrides route_tiers()'s zooms and the overview widths; colours stay the app's); a change to route_tiers / the route layers' ids → check routezooms.ts",
+      "why": "map style (the web copies the generated style). On purpose different (owner: big screen vs phone): regional routes (net 2) start at z10 in both; the planner shows every signed route from z11.5 (the app z12.5), 1.8–2.4 px, bikes and hiking (web/app/src/routezooms.ts overrides route_tiers()'s zooms and the overview widths; colours stay the app's); a change to route_tiers / the route layers' ids → check routezooms.ts",
       "blob": "6d2b002a988eb4e78058fe665ea7e72c8fa4430d"
     },
     {

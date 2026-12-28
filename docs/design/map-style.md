@@ -185,7 +185,7 @@ Gravelbike = trekking, Bike and E-bike = touring, MTB and E-MTB = mtb.
 56. In the overview paths, tracks, trails and closed-way dashes are faint for hiking (35 %) and hidden for bikes; the
     green ways are faint (35 %). From z11 to z13 every path and track is a thin solid dark line from the overlay, town
     paths left out.
-57. Routes by zoom, hiking and bikes alike: below z11 only long-distance routes, from z11 also regional ones (net 2),
+57. Routes by zoom, hiking and bikes alike: below z10 only long-distance routes, from z10 also regional ones (net 2),
     from z12.5 every signed route; close in nothing changes (guard `StyleFormatTest.routeTiersByZoom`).
 
 **Labels**

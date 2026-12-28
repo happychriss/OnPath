@@ -3943,7 +3943,7 @@
    "id": "routes-hike-regional",
    "type": "line",
    "source": "routes",
-   "minzoom": 11,
+   "minzoom": 10,
    "filter": [
     "all",
     [
@@ -4572,7 +4572,7 @@
    "id": "routes-bike-regional",
    "type": "line",
    "source": "routes",
-   "minzoom": 11,
+   "minzoom": 10,
    "maxzoom": 12.5,
    "filter": [
     "all",
