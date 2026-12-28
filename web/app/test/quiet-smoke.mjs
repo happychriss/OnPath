@@ -97,6 +97,11 @@ check(farAsked.length === 0, `the far track: no routing data asked for (${farAsk
 // worked out again quietly where the data is here – the length only, the rest of the row stays
 {
   const now = await kept(codes.keyNear);
+  // „Geplant ändert sich nur beim Speichern“ (captain 2026-12-28): the whole ledger – what is saved here and goes to the phone, with
+  // its times – and the tour's own code and time stay as they were
+  const saved = () => P.evaluate(async () => { const s = window.__sync, p = (await s.list()).find((x) => x.title === 'Ifinger Steig');
+    return { ledger: await s.store.get(`fach:${s.dir.open}:ledger`), code: p.plan, at: p.updatedAt ?? null, tour: JSON.stringify(p) }; });
+  const savedBefore = await saved();
   await P.keyboard.press('Escape');
   await P.waitForSelector('dialog.plans[open]', { state: 'detached', timeout: 10_000 }).catch(() => {});
   await P.evaluate((k) => { const all = JSON.parse(localStorage.getItem('onpath.planStats')); all[k].m *= 1.05; delete all[k].ln; localStorage.setItem('onpath.planStats', JSON.stringify(all)); }, codes.keyNear);
@@ -107,6 +112,9 @@ check(farAsked.length === 0, `the far track: no routing data asked for (${farAsk
   const after = await kept(codes.keyNear), row = await rowOf('Ifinger Steig');
   check(Math.abs(after.m - now.m) < 0.5 && after.up === now.up && after.s === now.s && row.stats === near.stats, `an old length is put right in the list (${JSON.stringify(after)}, "${row.stats}" / "${near.stats}")`);
   await P.waitForFunction(() => document.getElementById('planList')?.dataset.quiet === 'done', null, { timeout: 60_000 }).catch(() => {});
+  const savedAfter = await saved();
+  check(!!savedBefore.ledger && savedBefore.at != null && JSON.stringify(savedBefore) === JSON.stringify(savedAfter),
+    `the saved plan and its time stay as they were, nothing new for the phone (${savedBefore.at} / ${savedAfter.at}, ledger ${savedBefore.ledger?.length} / ${savedAfter.ledger?.length} characters)`);
 }
 
 // 3. opened: nothing is routed again, and the numbers are the very ones the row showed
