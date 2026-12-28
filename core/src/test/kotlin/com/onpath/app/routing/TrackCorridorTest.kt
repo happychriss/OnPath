@@ -95,11 +95,12 @@ class TrackCorridorTest {
     @Test fun theImportKeepsADayToursCornerAndAParallelWayOnlyOnALongTour() {
         val day = TrackCorridor.thinned(line(0.0 to 0.0, 3000.0 to 0.0, 3000.0 to 3000.0), Straight(), Activity.HIKE)
         assertEquals(3, day.points.size)
-        // 100 m beside the track: a day tour (≤ 100 km, 40 m) keeps its points, a long one (150 m) does without
+        // 100 m beside the track: a day tour (≤ 100 km, 40 m) keeps its points, a long one (150 m) does without – but where the
+        // track itself can be taken it is (TrackMendTest, Chriss 2026-12-27); here no way is nearer, so hardly a point more
         assertEquals(TrackToPlan.DEVIATION_M, TrackCorridor.thinCorridor(90_000.0), 0.0)
         assertEquals(TrackCorridor.THIN_LONG_M, TrackCorridor.thinCorridor(200_000.0), 0.0)
         val long = TrackCorridor.thinned(line(0.0 to 0.0, 200_000.0 to 0.0, stepM = 25.0), Straight(offsetM = 100.0), Activity.BIKE_TOURING)
-        assertEquals(2, long.points.size)
+        assertTrue("${long.points.size} points", long.points.size <= 3)
     }
 
     @Test fun theImportsProgressRunsOnceAndNeverPastItsEnd() {

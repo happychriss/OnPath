@@ -119,7 +119,7 @@ fun kmText(km: Double): String =
 
 /** Ascent text of the wish: „etwa 400 m“, „egal“, the first + „möglichst eben“ (owner 2026-12-26). */
 fun ascentText(up: Double): String =
-    if (up < 0.0) Txt.s(Res.string.suggest_ui_ascent_flat) else if (up == 0.0) Txt.s(Res.string.suggest_ui_ascent_any) else Txt.s(Res.string.suggest_ui_about_ascent, up.roundToInt().toString())
+    if (up < 0.0) Txt.s(Res.string.suggest_ui_ascent_flat) else if (up == 0.0) Txt.s(Res.string.suggest_ui_ascent_any) else Txt.s(Res.string.suggest_ui_about_ascent, Format.whole(up))
 
 /** The wish in one line for the panel's head: „Wandern · T2 · etwa 2 h · ↑ etwa 400 m“ – the time or the length; „egal“ says nothing. */
 fun wishSummary(w: SuggestWish): String =
@@ -462,7 +462,7 @@ private fun Note(text: String) {
 
 /** „8,4 km · 2:10 h · ↑ 180 m“ */
 fun cardStats(c: SuggestCard): String =
-    "${Format.number(c.km, 1)} km · ${Format.durationShort(c.hours * 3600)} · ↑ ${c.ascent} m"
+    "${Format.number(c.km, 1)} km · ${Format.durationShort(c.hours * 3600)} · ↑ ${Format.meters(c.ascent.toDouble())}"
 
 /**
  * One compact card (sketch 8): badge and „Im Plan öffnen“ on top (filled on the chosen card, outlined on the others), the

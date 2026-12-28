@@ -257,8 +257,8 @@
     <string name="plan_err_set_start_end">Set a start point and a destination.</string>
     <string name="plan_err_no_route_for">No route found between these points for %1$s.</string>
     <string name="plan_err_no_route_for_try">No route found between these points for %1$s. Set a point elsewhere or add a stop in between.</string>
-    <string name="plan_err_too_far">%1$s is too far (%2$d m) from any path or road usable for %3$s. Delete it and set it again closer to a path.</string>
-    <string name="plan_err_not_mapped">%1$s is more than %2$d m from any path or road usable for %3$s. Delete it and set it again closer to a path.</string>
+    <string name="plan_err_too_far">%1$s is too far (%2$s m) from any path or road usable for %3$s. Delete it and set it again closer to a path.</string>
+    <string name="plan_err_not_mapped">%1$s is more than %2$s m from any path or road usable for %3$s. Delete it and set it again closer to a path.</string>
     <string name="plan_err_timeout_hike">No route found within %1$d s. The destination may only be reachable via paths harder than SAC T%2$d - try a higher difficulty limit, set the point elsewhere or add a stop in between.</string>
     <string name="plan_err_timeout">Route calculation took too long (over %1$d s). Try points closer together or add a stop.</string>
     <string name="plan_err_island">No route found: a point lies on an isolated path network not usable for %1$s. Delete it and set it again on a connected path.</string>
@@ -297,7 +297,7 @@
     <string name="plan_slow_wait">Keep waiting</string>
     <string name="plan_menu_record_without_plan">Go on without a route</string>
     <string name="plan_menu_help">Help</string>
-    <string name="plan_start_approx">Approximate start (±%1$d m)</string>
+    <string name="plan_start_approx">Approximate start (±%1$s m)</string>
     <!-- A leg under 20 m without a way (Planner MINI_LEG_M): counted with its metres as a direct line, red to check (Chriss 2026-12-05 21:55 / 21:56, captain's proposal, not released yet). %1$d/%2$d = points, %3$s = metres, %4$s = height difference -->
     <string name="plan_leg_direct">Point %1$d → %2$d: no path found, %3$s direct line. Please check.</string>
     <string name="plan_leg_direct_height">Point %1$d → %2$d: no path found, %3$s direct line, %4$s elevation difference. Please check.</string>

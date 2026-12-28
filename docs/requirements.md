@@ -144,6 +144,7 @@ The activities are exactly these six (names, profiles: `.claude/rules/routing.md
 | F-GPX-06 | Export planned routes and recorded tracks as valid GPX 1.1; share via the system share sheet. | Must |
 | F-GPX-07 | Warn if an imported track lies outside downloaded map regions and offer to download them. | Should |
 | F-GPX-08 | Read GPX files exported from Komoot (planned tours and recorded activities) correctly, keeping tour name and waypoints, so users can bring their Komoot tours over. | Should |
+| F-GPX-09 | A GPX made into a plan follows its track wherever the activity may ride or walk there – also on a long tour. A gap (a closed or missing way) is gone round closely on allowed ways and the plan is back on the track behind it; a closed way is never taken; without any way round, the leg stays without a route. The planner lists every deviation, extra ways of the plan too, with the reason where the routing data has one (building site, blocked, not allowed, private, one-way, no way on the map) and none where it has not. Reliable goes before fast. (Chriss 2026-12-27) | Must |
 
 ### 3.7 Offline regions
 

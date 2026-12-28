@@ -75,6 +75,11 @@ class TrimBaseTest(unittest.TestCase):
                 text = json.dumps(ly.get("filter"))
                 if ly["id"] == "road-label":
                     self.assertIn('["!", ["in", ["get", "class"], ["literal", ["path", "track"', text, (p, ly["id"]))
+                    self.assertIn('"ferry"', text, (p, ly["id"]))
+                elif ly["id"] == "ferry-label":  # its line starts at the pier: placed after every sign, the landing's too
+                    self.assertEqual(ly["filter"], ["==", ["get", "class"], "ferry"], p)
+                    ids = [x["id"] for x in s["layers"]]
+                    self.assertLess(ids.index("ferry-label"), min(i for i, x in enumerate(ids) if x.startswith("poi-")), p)
                 else:  # road shields: only motorway / trunk / primary
                     self.assertNotIn('"path"', text, (p, ly["id"]))
                     self.assertNotIn('"track"', text, (p, ly["id"]))

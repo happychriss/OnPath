@@ -51,8 +51,9 @@ class RoutesFlowTest : RoutesFlowBase() {
         planned("One"); recorded("Two")
         app.slice.refreshTours()
         app.settle()
-        // the times first (io), the rows through the model time (io), then main: shown, the pictures kicked – in this order
-        assertEquals(listOf("io: store.tourTimes", "io: withMaps", "io: withMaps", "main: kickThumbs"),
+        // the times first (io), the rows through the model time (io), then main: shown, the pictures kicked – in this order; the
+        // planned route's line is measured after that (io), the list never waits for it
+        assertEquals(listOf("io: store.tourTimes", "io: withMaps", "io: withMaps", "main: kickThumbs", "io: store.loadSegments ${app.routes.tours.single { it.name == "One" }.id}"),
             app.log.filter { !it.contains("planPoints") }.map { if (it.contains("withMaps")) it.substringBefore(" withMaps") + " withMaps" else it })
         // only the done tours: a recorded tour in progress is not a row
         assertEquals(setOf("One", "Two"), app.routes.tours.map { it.name }.toSet())
@@ -78,6 +79,16 @@ class RoutesFlowTest : RoutesFlowBase() {
         assertTrue("the model time of the line, not the stored 0", modelS > 0)
         assertEquals(modelS, app.routes.tours.single().durationS, 0.001)
         assertTrue("the host got the tour WITH its model time: ${app.log}", app.log.contains("io: withMaps ${t.id} duration=${modelS.toLong()}"))
+        // saved before 2026-12-28 with the router's metres (4000): the list says the length of the stored line, as the opened plan does
+        val row = app.routes.tours.single()
+        app.slice.openTour(t); app.settle()
+        val engine = object : com.onpath.app.routing.RoutingEngine { // the way again, the router counting a little more than its line
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int) = com.onpath.app.routing.RouteResult(waypoints,
+                com.onpath.app.data.Geo.length(waypoints) * 1.003, 0.0, 0.0, 60.0)
+        }
+        val opened = com.onpath.app.routing.Planner(engine).plan(app.plan.points.toList(), Activity.HIKE, 2)
+        assertEquals("one length in the list and in the opened plan", opened.distanceM, row.shownDistanceM, 0.01)
+        assertEquals("the row itself stays as stored (its times and its picture hang on it)", 4_000.0, row.distanceM, 0.0)
     }
 
     @Test fun ridesTakenOutLeaveTheAverageToTheOverviewAndPlannedToursHaveNoneAndNoFollowedPlan() {

@@ -20,7 +20,7 @@
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "567b1c54284f9b9b3e184baeee6633b08829121b"
+      "blob": "ed2be9da421d16672a9a64c524c963e06f7e03e5"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -45,7 +45,7 @@
         "web/app/src/search.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "7388d4737657858df02a44cac40197e42cb7171e"
+      "blob": "6ea8f811f42d189d34e14c6d80b4884a91cd4662"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapFooter.kt",
@@ -138,7 +138,7 @@
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "44424702a0d3d39da2a2a76c30da122d0e9c4317"
+      "blob": "1479379d7efaf93c2944d25010c0f79b3dd5fc07"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
@@ -274,11 +274,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
-      "what": "Format.number / Format.distance – numbers the page writes itself (leg distances, profile axis): decimal comma in German",
+      "what": "Format.number / Format.distance – numbers the page writes itself (leg distances, profile axis): decimal comma in German; Format.whole / Format.meters = whole / meters: metres and whole km with grouped thousands everywhere („1.128 m“ / “1,128 m”, 2026-12-28). A plan's length is its line's in both (Planner.lineNumbers in :core, as the profile's axis, the points and the days count it)",
       "web": [
         "web/app/src/i18n.ts"
       ],
-      "blob": "233e5d2901d69aaf35820b6b8ca4ed5ca248a577"
+      "blob": "538457dd4e8c658ac6c80427c626a056259d2b0b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RoutesHead.kt",
@@ -368,7 +368,7 @@
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "07374bcc91bc72e5032b280ab5255537c844e1ee"
+      "blob": "78714636df9615492aacedaf76534edd45e88f5d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -463,12 +463,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RouteRowActions.kt",
-      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration) and each action in one place (plans.ts)",
+      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration), the length = the route's line also for a tour saved before 2026-12-28 (app: Tour.shownDistanceM, the stored line measured when the list is read; planner: it keeps no whole line, so such a row is worked out again quietly where the routing data is in the page, else at its opening – planstats.ts oldLength), and each action in one place (plans.ts)",
       "web": [
         "web/app/src/planstats.ts",
         "web/app/src/plans.ts"
       ],
-      "blob": "4a84357b13960e88046feeeffbeb2c4f7c5e5a41"
+      "blob": "90df17eea014c40ee0306e184d54ebc0f1b75bb4"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/PointMarkSize.kt",
@@ -508,7 +508,7 @@
       "web": [
         "web/app/src/routeshape.ts"
       ],
-      "blob": "1a89ef9c575df624ef02a5feb2153e6122c6bfe4"
+      "blob": "97f0c8fef23b92f275dd0fa1804169075868bd0f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",
@@ -1069,7 +1069,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/Format.kt": {
-      "blob": "233e5d2901d69aaf35820b6b8ca4ed5ca248a577",
+      "blob": "538457dd4e8c658ac6c80427c626a056259d2b0b",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/Geo.kt": {
@@ -3095,8 +3095,9 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/NetReader.kt": {
-      "blob": "e5357355a06bc2f2b906cfd9d0f5ffe04d4198e7",
+      "blob": "891fe75f7ee98f82d5d04a3337e6c9ba281b6b23",
       "perf": [
+        "if (m < (best[key]?.m ?: Double.MAX_VALUE)) best[key] = Under(tags,",
         "private inner class Tiles(val rc: RoutingContext, private val budget: Long) {",
         "if (bytes > budget) evict(key)",
         "/** Least recently used tiles first, those without queued nodes; tiles with queued nodes only above 4 × budget. */",
@@ -4283,7 +4284,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
-      "blob": "aab84c18519165b46ab864bbcd32374eee083fc8",
+      "blob": "cd03a7b1d96414f86d0a9e0fadbfc296ad2ac6ad",
       "perf": [
         "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
         "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",
@@ -4294,7 +4295,7 @@
         "// a day tour has no call budget that could run out before the tour does (owner: „lieber länger",
         "val budget = if (total <= THIN_EXACT_UP_TO_M) Int.MAX_VALUE / 8",
         "else maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0 * perKm).toInt())",
-        "else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))",
+        "else engine.route(listOf(pts[i], pts[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))",
         "finally { progress(calls, budget) }",
         "val out = { calls - start >= budget * 2 || stopped() }",
         "idx = greedy(t, along, fixed.sorted(), corridor, ::route, { calls - start >= budget * 2 || stopped() }, stepM, exactM)",
@@ -4689,6 +4690,18 @@
     },
     "core/src/main/kotlin/com/onpath/app/map/NameLines.kt": {
       "blob": "179eee345cdaa9f9828b37f9b079543066b768bc",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/TrackMend.kt": {
+      "blob": "e640301c7138ad5803e396f2b7faedcd4af387e8",
+      "perf": [
+        "const val MAX_PROBES = 400",
+        "val step = maxOf(PROBE_M, (along[b] - along[a]) / MAX_PROBES)",
+        "if (c < (enter[q][f]?.first ?: Double.MAX_VALUE)) enter[q][f] = c to Step(p, came.key, e)"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/TrackReasons.kt": {
+      "blob": "21daa380c98f8b3740decf499d1afb076d41153b",
       "perf": []
     }
   },

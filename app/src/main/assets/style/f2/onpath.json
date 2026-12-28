@@ -20999,6 +20999,406 @@
    }
   },
   {
+   "id": "ferry-label",
+   "type": "symbol",
+   "source": "base",
+   "source-layer": "transportation_name",
+   "minzoom": 14,
+   "filter": [
+    "==",
+    [
+     "get",
+     "class"
+    ],
+    "ferry"
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "text-field": [
+     "case",
+     [
+      "has",
+      "name:nonlatin"
+     ],
+     [
+      "concat",
+      [
+       "case",
+       [
+        "any",
+        [
+         "!",
+         [
+          "has",
+          "name:latin"
+         ]
+        ],
+        [
+         "any",
+         [
+          "in",
+          [
+           "concat",
+           " - ",
+           [
+            "coalesce",
+            [
+             "get",
+             "name_{LANG}"
+            ],
+            [
+             "get",
+             "name"
+            ]
+           ],
+           " - "
+          ],
+          [
+           "concat",
+           " - ",
+           [
+            "get",
+            "name"
+           ],
+           " - "
+          ]
+         ],
+         [
+          "in",
+          [
+           "concat",
+           " – ",
+           [
+            "coalesce",
+            [
+             "get",
+             "name_{LANG}"
+            ],
+            [
+             "get",
+             "name"
+            ]
+           ],
+           " – "
+          ],
+          [
+           "concat",
+           " – ",
+           [
+            "get",
+            "name"
+           ],
+           " – "
+          ]
+         ],
+         [
+          "in",
+          [
+           "concat",
+           " / ",
+           [
+            "coalesce",
+            [
+             "get",
+             "name_{LANG}"
+            ],
+            [
+             "get",
+             "name"
+            ]
+           ],
+           " / "
+          ],
+          [
+           "concat",
+           " / ",
+           [
+            "get",
+            "name"
+           ],
+           " / "
+          ]
+         ],
+         [
+          "in",
+          [
+           "concat",
+           "/",
+           [
+            "coalesce",
+            [
+             "get",
+             "name_{LANG}"
+            ],
+            [
+             "get",
+             "name"
+            ]
+           ],
+           "/"
+          ],
+          [
+           "concat",
+           "/",
+           [
+            "get",
+            "name"
+           ],
+           "/"
+          ]
+         ],
+         [
+          "in",
+          [
+           "concat",
+           ";",
+           [
+            "coalesce",
+            [
+             "get",
+             "name_{LANG}"
+            ],
+            [
+             "get",
+             "name"
+            ]
+           ],
+           ";"
+          ],
+          [
+           "concat",
+           ";",
+           [
+            "get",
+            "name"
+           ],
+           ";"
+          ]
+         ]
+        ]
+       ],
+       [
+        "coalesce",
+        [
+         "get",
+         "name_{LANG}"
+        ],
+        [
+         "get",
+         "name"
+        ]
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ],
+      " · ",
+      [
+       "get",
+       "name:latin"
+      ]
+     ],
+     [
+      "case",
+      [
+       "any",
+       [
+        "!",
+        [
+         "has",
+         "name:latin"
+        ]
+       ],
+       [
+        "any",
+        [
+         "in",
+         [
+          "concat",
+          " - ",
+          [
+           "coalesce",
+           [
+            "get",
+            "name_{LANG}"
+           ],
+           [
+            "get",
+            "name"
+           ]
+          ],
+          " - "
+         ],
+         [
+          "concat",
+          " - ",
+          [
+           "get",
+           "name"
+          ],
+          " - "
+         ]
+        ],
+        [
+         "in",
+         [
+          "concat",
+          " – ",
+          [
+           "coalesce",
+           [
+            "get",
+            "name_{LANG}"
+           ],
+           [
+            "get",
+            "name"
+           ]
+          ],
+          " – "
+         ],
+         [
+          "concat",
+          " – ",
+          [
+           "get",
+           "name"
+          ],
+          " – "
+         ]
+        ],
+        [
+         "in",
+         [
+          "concat",
+          " / ",
+          [
+           "coalesce",
+           [
+            "get",
+            "name_{LANG}"
+           ],
+           [
+            "get",
+            "name"
+           ]
+          ],
+          " / "
+         ],
+         [
+          "concat",
+          " / ",
+          [
+           "get",
+           "name"
+          ],
+          " / "
+         ]
+        ],
+        [
+         "in",
+         [
+          "concat",
+          "/",
+          [
+           "coalesce",
+           [
+            "get",
+            "name_{LANG}"
+           ],
+           [
+            "get",
+            "name"
+           ]
+          ],
+          "/"
+         ],
+         [
+          "concat",
+          "/",
+          [
+           "get",
+           "name"
+          ],
+          "/"
+         ]
+        ],
+        [
+         "in",
+         [
+          "concat",
+          ";",
+          [
+           "coalesce",
+           [
+            "get",
+            "name_{LANG}"
+           ],
+           [
+            "get",
+            "name"
+           ]
+          ],
+          ";"
+         ],
+         [
+          "concat",
+          ";",
+          [
+           "get",
+           "name"
+          ],
+          ";"
+         ]
+        ]
+       ]
+      ],
+      [
+       "coalesce",
+       [
+        "get",
+        "name_{LANG}"
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ],
+      [
+       "get",
+       "name"
+      ]
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "exponential",
+      1.2
+     ],
+     [
+      "zoom"
+     ],
+     14,
+     10,
+     17,
+     12.5
+    ],
+    "symbol-spacing": 300,
+    "text-padding": 4
+   },
+   "paint": {
+    "text-color": "#4a443e",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.5,
+    "text-halo-blur": 0.3
+   }
+  },
+  {
    "id": "poi-rescue",
    "type": "symbol",
    "source": "pois",
@@ -26410,7 +26810,8 @@
        "path",
        "track",
        "rail",
-       "transit"
+       "transit",
+       "ferry"
       ]
      ]
     ]

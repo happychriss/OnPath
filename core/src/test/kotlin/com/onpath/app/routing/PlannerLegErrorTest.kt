@@ -97,7 +97,7 @@ class PlannerLegErrorTest {
             assertEquals(listOf(false, false), r.legs.map { it.straight })
             assertEquals(null, r.error)
             assertTrue("no leg kept as no route / not worked out", r.noRoute.isEmpty() && r.notWorkedOut.isEmpty())
-            assertTrue("its metres count (${r.distanceM})", r.distanceM > 1000.0 + 10.0 && r.distanceM < 1000.0 + 13.0)
+            assertTrue("its metres count (${r.distanceM})", r.distanceM - com.onpath.app.data.Geo.distance(b, c) in 10.0..13.0)
         }
         // a stop or missing data on a short leg stays what it is (no answer about this leg)
         val e = object : RoutingEngine {
@@ -168,7 +168,7 @@ class PlannerLegErrorTest {
         assertEquals("not straight: numbers stay", listOf(false, false), r.legs.map { it.straight })
         assertNull(r.error)
         assertNull("no red sentence", com.onpath.app.domain.DirectLegs.text(r))
-        assertTrue("its metres count (${r.distanceM})", r.distanceM > 1000.0 + 14.0 && r.distanceM < 1000.0 + 17.0)
+        assertTrue("its metres count (${r.distanceM})", r.distanceM - com.onpath.app.data.Geo.distance(b, c) in 14.0..17.0)
     }
 
     /** The river case: two different spots the router ran between and found no way – it stays a direct line, said in red. */

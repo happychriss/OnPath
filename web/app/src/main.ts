@@ -56,7 +56,7 @@ import { appHint } from './apphint';
 import { setupSheetSteps } from './sheetstep';
 import { installDiag, addDiagSection, problem } from './diag';
 import { watchVersion, BUILD } from './version';
-import { keepStats, planKey, trackKey, statsText } from './planstats';
+import { keepStats, planKey, statsOf, trackKey, statsText } from './planstats';
 import { keepShape, lineOnly } from './routeshape';
 import { RouteReveal } from './routereveal';
 import { poiFeatureAt } from './poipin';
@@ -2255,7 +2255,7 @@ function keepPlanStats(code: string) {
   if (p.legs.some((l) => l.straight)) return;
   // a trip: the sums of its shown days, as its head and „Gesamt“ (PlannedNumbers.trip) – when its days are worked out
   const trip = multiDay?.tripNumbers() ?? null;
-  keepStats(planKey(code), { m: p.distanceM, up: trip?.upM ?? p.ascentM, down: p.descentM, s: p.timeS, ...(trip ? { st: trip.timeS } : {}), lv: p.level });
+  keepStats(planKey(code), { m: p.distanceM, up: trip?.upM ?? p.ascentM, down: p.descentM, s: p.timeS, ...(trip ? { st: trip.timeS } : {}), lv: p.level, ln: 1 });
   keepShape(planKey(code), p.legs.map((l) => l.points.map(([la, lo]) => [la, lo] as [number, number])));
 }
 /**
@@ -2278,7 +2278,10 @@ async function quietLine(code: string): Promise<'kept' | 'later' | 'never'> {
   if (!p || p.missing) return 'later'; // dropped by the user's own plan, or the data is not here
   if (p.slow || p.failed || p.error || p.notice || p.gaps?.gaps.length || !p.legs?.length || p.legs.some((l) => l.straight)) return 'never';
   const tour = !!shared.tour;
-  keepStats(planKey(code), { m: p.distanceM, up: p.ascentM, down: p.descentM, ...(tour ? {} : { s: p.timeS }), lv: p.level });
+  // numbers kept with the router's metres: only the length is put right, a trip's time and climb stay the sums of its days
+  const old = statsOf(planKey(code));
+  keepStats(planKey(code), old ? { ...old, m: p.distanceM, ln: 1 }
+    : { m: p.distanceM, up: p.ascentM, down: p.descentM, ...(tour ? {} : { s: p.timeS }), lv: p.level, ln: 1 });
   keepShape(planKey(code), p.legs.map((l) => l.points.map(([la, lo]) => [la, lo] as [number, number])));
   return 'kept';
 }
@@ -3773,11 +3776,12 @@ const plansHost = {
   importGpx: () => gpxImport.pick(),
   live: () => {
     if (!state.points.length) return null;
+    const trip = multiDay?.tripNumbers() ?? null; // a trip: the sums of its shown days, as „Gesamt“
     const p = state.plan, routed = !!p && !state.planning && planFor === enc(state.points) && !p.error && !p.failed;
     return {
       title: state.title || null, points: state.points.length, savedId: state.savedId, savedFolder: state.savedFolder,
       recentId: state.recentId, pointsKey: enc(state.points), unsaved: state.savedId ? planUnsaved : state.points.length >= 2, canSave: state.points.length >= 2,
-      stats: routed ? { m: p!.distanceM, up: p!.ascentM, down: p!.descentM, s: p!.timeS } : null,
+      stats: routed ? { m: p!.distanceM, up: trip?.upM ?? p!.ascentM, down: p!.descentM, s: p!.timeS, ...(trip ? { st: trip.timeS } : {}) } : null,
       segs: routed ? p!.legs.map((l) => l.points.map(([la, lo]) => [la, lo] as [number, number])) : null,
     };
   },
@@ -3980,6 +3984,10 @@ async function appendRoute(points: LatLon[]) {
 
 // the multi-day tour UI (multiday.ts): guide, days box, overview, day ends, night menus, hotel dialog
 multiDay = new MultiDay({
+  daysShown: () => {
+    const code = state.savedCode; // the saved trip's row says the sums of its days, known only now
+    if (code) void savedPlanChanged().then((changed) => { if (!changed && state.savedCode === code) keepPlanStats(code); });
+  },
   map, engine,
   points: () => state.points,
   pinned: () => state.meta.flatMap((m, i) => (m.pinned ? [i] : [])),

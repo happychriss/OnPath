@@ -131,7 +131,19 @@ data class Tour(
      * Set when the row is read (TourDb); false = a routed line or not known. Not stored.
      */
     val lineOfPoints: Boolean = false,
+    /**
+     * Planned: the length of its stored line ([com.onpath.app.data.Geo.length]), what the opened plan, its profile and its days say. A row
+     * saved before 2026-12-28 stores the router's own metres in [distanceM], a little more. Set when My routes reads the list; null = not
+     * read yet, or the line is none of this phone's ([lengthFromLine]). Not stored, and never a key: [distanceM] stays what the row says.
+     */
+    val lineM: Double? = null,
 ) {
+    /** The length the lists show and sort by. */
+    val shownDistanceM: Double get() = lineM ?: distanceM
+
+    /** Its stored line is a route worked out by this phone: its length counts – not the planner's thinned overview line, nor its points alone. */
+    val lengthFromLine: Boolean get() = kind == TourKind.PLANNED && !numbersUnknown && days?.overviewLine != true
+
     /**
      * Planned: its km / ascent / descent / time are not known – the stored 0 of [distanceM]..[durationS] means „unknown“,
      * never „0 km“ (captain, two states: numbers or being routed). True while a trip waits to be routed

@@ -256,8 +256,8 @@
     <string name="plan_err_set_start_end">Setze einen Start- und einen Endpunkt.</string>
     <string name="plan_err_no_route_for">Keine Route zwischen diesen Punkten für %1$s gefunden.</string>
     <string name="plan_err_no_route_for_try">Keine Route zwischen diesen Punkten für %1$s gefunden. Setze einen Punkt an anderer Stelle oder füge einen Stopp ein.</string>
-    <string name="plan_err_too_far">%1$s ist zu weit (%2$d m) von jedem Weg entfernt, der für %3$s nutzbar ist. Lösche ihn und setze ihn näher an einem Weg neu.</string>
-    <string name="plan_err_not_mapped">%1$s ist mehr als %2$d m von jedem Weg entfernt, der für %3$s nutzbar ist. Lösche ihn und setze ihn näher an einem Weg neu.</string>
+    <string name="plan_err_too_far">%1$s ist zu weit (%2$s m) von jedem Weg entfernt, der für %3$s nutzbar ist. Lösche ihn und setze ihn näher an einem Weg neu.</string>
+    <string name="plan_err_not_mapped">%1$s ist mehr als %2$s m von jedem Weg entfernt, der für %3$s nutzbar ist. Lösche ihn und setze ihn näher an einem Weg neu.</string>
     <string name="plan_err_timeout_hike">Keine Route in %1$d s gefunden. Das Ziel ist evtl. nur über Wege schwerer als SAC T%2$d erreichbar – wähle eine höhere Stufe, setze den Punkt an anderer Stelle oder füge einen Stopp ein.</string>
     <string name="plan_err_timeout">Die Berechnung hat zu lange gedauert (über %1$d s). Wähle näher liegende Punkte oder setze einen Stopp.</string>
     <string name="plan_err_island">Keine Route gefunden: Ein Punkt liegt auf einem abgeschlossenen Wegenetz, das für %1$s nicht nutzbar ist. Lösche ihn und setze ihn auf einem verbundenen Weg neu.</string>
@@ -296,7 +296,7 @@
     <string name="plan_slow_wait">Weiter warten</string>
     <string name="plan_menu_record_without_plan">Nur aufzeichnen</string>
     <string name="plan_menu_help">Hilfe</string>
-    <string name="plan_start_approx">Start ungefähr (±%1$d m)</string>
+    <string name="plan_start_approx">Start ungefähr (±%1$s m)</string>
     <!-- Ein Abschnitt unter 20 m ohne Weg (Planner MINI_LEG_M): mit seinen Metern als direkte Linie gerechnet, rot zum Prüfen (Chriss 2026-12-05 21:55 / 21:56, Wortlaut Vorschlag des Captains, noch nicht freigegeben). %1$d/%2$d = Punkte, %3$s = Meter, %4$s = Höhenunterschied -->
     <string name="plan_leg_direct">Punkt %1$d → %2$d: kein Weg gefunden, %3$s direkte Linie. Bitte prüfen.</string>
     <string name="plan_leg_direct_height">Punkt %1$d → %2$d: kein Weg gefunden, %3$s direkte Linie, %4$s Höhenunterschied. Bitte prüfen.</string>

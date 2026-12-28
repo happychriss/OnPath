@@ -60,7 +60,7 @@ class PaceLevelsTest {
             assertEquals(5, texts.distinct().size) // e-bikes: same flat speed from Average up, but climbs differ
         }
         // e-bikes climb faster than the same bike without motor
-        fun up(a: Activity) = Pace.AVERAGE.meaning(a).substringAfter("· ").substringBefore(" m").toInt()
+        fun up(a: Activity) = Pace.AVERAGE.meaning(a).substringAfter("· ").substringBefore(" m").replace(",", "").toInt()
         assertTrue(up(Activity.EBIKE) > up(Activity.BIKE_TREKKING))
     }
 
@@ -117,7 +117,7 @@ class PaceLevelsTest {
             // slower levels stay slower on the flat; Fit / Very fit = the capped speed, still faster uphill
             assertTrue(TimeEstimate.planFactors(a, AppSettings(bikePace = Pace.RELAXED)).flat > 1.0)
             assertEquals("about 25 km/h", Pace.VERY_FIT.meaning(a).substringBefore(" ·"))
-            fun up(p: Pace) = p.meaning(a).substringAfter("· ").substringBefore(" m").toInt()
+            fun up(p: Pace) = p.meaning(a).substringAfter("· ").substringBefore(" m").replace(",", "").toInt()
             assertTrue(up(Pace.VERY_FIT) > up(Pace.FIT) && up(Pace.FIT) > up(Pace.AVERAGE))
         }
         // other bikes are not capped

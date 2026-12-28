@@ -1541,6 +1541,14 @@ def boundaries():
                  "line-dasharray": [3, 2]})
 
 
+def road_names(id_, which):
+    layer(id_=id_, type="symbol", source="base", **{"source-layer": "transportation_name"}, minzoom=14,
+          filter=which,
+          layout={"symbol-placement": "line", "text-field": LINE_NAME, "text-font": T("font.minor-label"),
+                  "text-size": interp(14, 10, 17, 12.5), "symbol-spacing": 300, "text-padding": 4},
+          paint={"text-color": T("label.road.color"), **halo()})
+
+
 def labels():
     REG, MED, ITA, MINOR = T("font.regular"), T("font.medium"), T("font.italic"), T("font.minor-label")
     h = halo()
@@ -1555,11 +1563,7 @@ def labels():
                   "text-max-width": 7},
           paint={"text-color": T("label.water.color"), **h})
     # road names
-    layer(id_="road-label", type="symbol", source="base", **{"source-layer": "transportation_name"}, minzoom=14,
-          filter=["!", ["in", ["get", "class"], ["literal", ["path", "track", "rail", "transit"]]]],
-          layout={"symbol-placement": "line", "text-field": LINE_NAME, "text-font": MINOR,
-                  "text-size": interp(14, 10, 17, 12.5), "symbol-spacing": 300, "text-padding": 4},
-          paint={"text-color": T("label.road.color"), **h})
+    road_names("road-label", ["!", ["in", ["get", "class"], ["literal", ["path", "track", "rail", "transit", "ferry"]]]])
     layer(id_="road-shield", type="symbol", source="base", **{"source-layer": "transportation_name"},
           minzoom=10, maxzoom=14,
           filter=["all", ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary"]]],
@@ -1837,6 +1841,8 @@ def build(theme=DEFAULT_THEME, fmt=1, out=None):
     L.extend(style_trail_names.layers())
     # POIs above the trail names: MapLibre places the upper layer's symbols first, so a route number ("40") that repeats
     # along its line must give way to a POI, or the inn vanishes at some zooms (owner field test).
+    # a ferry line's name starts at its pier: below the signs, so the landing's sign keeps its place (Santander 2026-12-28)
+    road_names("ferry-label", ["==", ["get", "class"], "ferry"])
     pois()
     labels()
     # bike route names on top of the label order (placed first): below the street and POI labels they lost nearly every

@@ -45,7 +45,7 @@ object WebSuggest {
     /** Where the page puts the cells' suggest files: suggest/10-x-y/suggest.bin. */
     private const val CELLS = "suggest"
 
-    private fun root(): File = android.content.res.AssetManager.root?.parentFile ?: File("/onpath")
+    internal fun root(): File = android.content.res.AssetManager.root?.parentFile ?: File("/onpath")
 
     private var settings: SuggestSettings? = null
     private var settingsText: String? = null

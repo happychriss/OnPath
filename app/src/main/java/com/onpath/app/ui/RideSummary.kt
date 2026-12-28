@@ -131,8 +131,8 @@ private fun TimelineRow(r: RideView.Row, zone: ZoneId) {
             Text("${str(r.kind.res)} · ${t(r.startMs)}–${t(r.endMs)}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             val parts = buildList {
                 add(Format.distance(r.distanceM))
-                if (r.ascentM >= 1) add("↑ ${r.ascentM.toInt()} m")
-                if (r.descentM >= 1) add("↓ ${r.descentM.toInt()} m")
+                if (r.ascentM >= 1) add("↑ ${Format.meters(r.ascentM)}")
+                if (r.descentM >= 1) add("↓ ${Format.meters(r.descentM)}")
                 r.speedKmh?.let { add("Ø ${it.toInt()} km/h") }
             }
             Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -282,7 +282,7 @@ enum class Pace(private val res: org.jetbrains.compose.resources.StringResource,
             val tenths = Math.round(kmh * 10)
             if (tenths % 10 == 0L) "${tenths / 10}" else Format.number(tenths / 10.0, 1)
         } else "${Math.round(kmh)}"
-        return Txt.s(Res.string.nav_pace_meaning, speedText, (Math.round(upMh / 10) * 10).toInt())
+        return Txt.s(Res.string.nav_pace_meaning, speedText, com.onpath.app.data.Format.whole(Math.round(upMh / 10) * 10.0))
     }
 
     companion object {

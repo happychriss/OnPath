@@ -500,14 +500,20 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
   check(q.devs > 0 && q.pct < 95 && q.shown, `a stretch across country: drawn in the GPX colour after the real fit (${JSON.stringify(q)})`);
   // the list of deviations (Chriss 2026-12-10 22:03, field B): in the sheet under the difficulty, no heading – the line,
   // then one row per stretch, longest first, „km X · L off the track · up to M away“; a click shows that stretch
-  const rows = await page.$$eval('#gpxDevs .devrow', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  const rows = await page.$$eval('#gpxDevs .devrow', (r) => r.map((x) => x.firstChild.textContent.replace(/\s+/g, ' ').trim()));
   const head = await page.textContent('#gpxDevs').catch(() => '');
   check(await page.isVisible('#gpxDevs') && /follows the track for \d+%\./.test(head) && /\d+\sdeviations?:/.test(head),
     `the sheet lists the deviations under the line (${head.replace(/\s+/g, ' ').trim().slice(0, 90)})`);
-  check(rows.length >= 1 && rows.every((r) => /^km [\d.,]+ · [\d.,]+ (k?m) off the track · up to [\d.,]+ (k?m) away$/.test(r)),
+  check(rows.length >= 1 && rows.every((r) => /^km [\d.,]+ · [\d.,]+ (k?m) (off the track|detour) · up to [\d.,]+ (k?m) away$/.test(r)),
     `each row: km · length · how far (${JSON.stringify(rows.slice(0, 3))})`);
-  const lenOf = (r) => { const m = r.match(/· ([\d.,]+) (k?m) off/); return parseFloat(m[1].replace(',', '.')) * (m[2] === 'km' ? 1000 : 1); };
+  const lenOf = (r) => { const m = r.match(/· ([\d.,]+) (k?m) /); return parseFloat(m[1].replace(',', '.')) * (m[2] === 'km' ? 1000 : 1); };
   check(rows.every((r, i) => i === 0 || lenOf(rows[i - 1]) >= lenOf(r)), 'longest first');
+  // … and under it the reason from the routing data (Chriss 2026-12-27): there is no way across the country
+  const why = await page.waitForSelector('#gpxDevs .why', { timeout: 30_000 }).then(() => page.$$eval('#gpxDevs .why', (w) => w.map((x) => x.textContent)), () => []);
+  const noWay = await page.evaluate(() => window.__engine.call('trackReasons', '46.6700,11.1300;46.6700,11.1300|', 'HIKE', 2).then((r) => JSON.parse(r)));
+  // the page's word from its source (the CI smoke job has the checkout and the built page, not src/gen/texts.ts)
+  const noWayText = /<string name="web_gpx_why_no_way">([^<]*)</.exec(fs.readFileSync(path.join(here, '../../strings/values/strings_web.xml'), 'utf8'))[1];
+  check(why.includes(noWayText) && noWay.length === 2 && !noWay[1], `the longest stretch says why (${JSON.stringify(why)}, an empty one nothing: ${JSON.stringify(noWay)})`);
   const cam0 = await page.evaluate(() => JSON.stringify([window.__map.getCenter(), window.__map.getZoom()]));
   await page.click('#gpxDevs .devrow');
   await page.waitForTimeout(1500);

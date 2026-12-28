@@ -5,8 +5,8 @@
 #                      (SUITE_DEVICE=pixel + SUITE_REBOOT=1: adb reboot – only with the owner beside it, the PIN locks the
 #                      app out after it; otherwise and on the emulator: a cold start – force-stop, no reboot)
 #   update-cleanup     the older build (suite-config flow3.old_apk, or SUITE_OLD_APK): installed on a cleared app before the
-#                      flow, its own data made (plan links with days → tours in My tours), then the current build over it
-#                      (`install -r`); no such file → the step says `skip` with the reason
+#                      flow, its own data made (two trips from links, a day walked and saved, maps), the current build over it
+#                      and both compared (tools/test/update_check.py); no such file → the step says `skip` with the reason
 #   restore-new-phone  `pm clear` (a new phone) before its group; the tour to come back is read before that
 # Called by tools/test/full-suite.sh with SUITE_ADB, SUITE_DIR, SUITE_STEPS (comma list, empty = all), SUITE_PKG,
 # SUITE_DEVICE; writes $SUITE_DIR/steps.txt (the ONPATH_STEP lines: `flow3 <step> ok|fail | expected … | seen … | <pic>|skip`).
@@ -27,7 +27,7 @@ CFG=()
 while IFS='=' read -r k v; do
   [[ -z "$k" || "$k" == \#* ]] && continue
   k=$(echo "$k" | xargs)
-  [[ "$k" == flow3.old_apk || "$k" == flow3.old_link_* ]] && continue # for this script only (a link's # and the path stay out of am)
+  [[ "$k" == flow3.old_apk ]] && continue # for this script only
   v=$(echo "$v" | sed -E 's/^[[:space:]]+|[[:space:]]+$//g'); CFG+=(-e "cfg_$k" "'${v//\'/\'\\\'\'}'") # quoted: adb shell joins the words again
 done < "$CONFIG"
 conf() { sed -n "s/^$1=//p" "$CONFIG" | head -1; }
@@ -122,22 +122,12 @@ booted() { for _ in $(seq 1 60); do [ "$("${A[@]}" shell getprop sys.boot_comple
 OLD_TOURS=0
 if wanted update-cleanup && [ -n "$OLD_APK" ]; then
   log "older build $OLD_APK first"
-  "${A[@]}" shell pm clear "$PKG" >/dev/null 2>&1
-  if "${A[@]}" install -r -d -t "$OLD_APK" >/dev/null; then
-    "${A[@]}" shell am start -n "$PKG/com.onpath.app.MainActivity" >/dev/null
-    # the older build up and on top (was a fixed 15 s): its links go to the running app
-    for _ in $(seq 1 15); do d=$("${A[@]}" shell dumpsys activity activities 2>/dev/null); grep -qE "(mResumedActivity|topResumedActivity).*$PKG" <<< "$d" && break; sleep 1; done
-    for n in 1 2; do # as a person opens a link (a multi-day tour from the browser): saved in My tours at once
-      link=$(conf "flow3.old_link_$n")
-      "${A[@]}" shell "am start -a android.intent.action.VIEW -d '$link' -p $PKG" >/dev/null; sleep 8
-      OLD_TOURS=$((OLD_TOURS + 1))
-    done
-    pic old-build-data >/dev/null
-    "${A[@]}" shell am force-stop "$PKG"
-    "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/debug/app-debug.apk" >/dev/null || { mark "update-cleanup fail | expected the new build installs over the older one | seen install -r failed | "; RED=update-cleanup; }
-    log "older build: $OLD_TOURS tours from links, then the current build over it"
+  # what the user made there must be the same after the update: tours with their points, plans, map areas (update_check.py)
+  if /usr/bin/python3 "$ROOT/tools/test/update_check.py" --serial "$("${A[@]}" get-serialno | tr -d '\r')" --old "$OLD_APK" \
+      --new "$ROOT/app/build/outputs/apk/debug/app-debug.apk" --out "$DIR/update" > "$DIR/update-check.txt" 2>&1; then
+    OLD_TOURS=2; log "$(tail -1 "$DIR/update-check.txt")"
   else
-    mark "update-cleanup fail | expected the older build $OLD_APK installs | seen install -d failed | "; RED=update-cleanup
+    mark "update-cleanup fail | expected the older build's tours, points, plans and maps after the update | seen $(grep '^RED' "$DIR/update-check.txt" | tr '\n|' ' /' | cut -c1-400) | "; RED=update-cleanup
   fi
 fi
 
