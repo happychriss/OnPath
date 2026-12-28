@@ -112,8 +112,9 @@ class QueryMeaning(val tokens: List<String>) {
                     // „Burg“ no „RothenburgMuseum“)
                     onlyKind && m != Match.NONE && (m < Match.PREFIX || tokens[i] in WHOLE && !says) -> return null
                     kind in w.named -> { s = maxOf(s, KIND_SCORE); if (m < Match.PREFIX) sure = false }
-                    // not of the kind, and its name does not say it: a word that only looks like it says nothing („Fähre“ is no „Favre“)
-                    !says && (m < Match.INFIX || tokens[i] in WHOLE) -> { if (onlyKind) return null; s = UNSAID_KIND; other = true }
+                    // not of the kind, and its name does not say it: a word that only looks like it says nothing („Fähre“ is no „Favre“);
+                    // for an island only a goal called so without the word: the village „Helgoland“, no „Mainaustraße“, no „Bella Pizza“
+                    !says && (m < Match.INFIX || tokens[i] in WHOLE) -> { if (onlyKind || landmark[i] && !(kind in SearchRanking.EXACT_NAME_LEADS && soCalled())) return null; s = UNSAID_KIND; other = true }
                 }
             } else if (s < BEGUN_KIND && kind in begun[i]) { s = BEGUN_KIND; own = true }
             if (s > 0.0 && (w == null || right)) own = true
@@ -146,8 +147,8 @@ class QueryMeaning(val tokens: List<String>) {
         return when {
             // goals called as typed lead; a shop of that name does not jump ahead of nearer ones (owner's „Olive“, 2026-11-28)
             // a word for a kind says what is looked for: a waterfall called „Meraner Hütte“ does not lead „Meraner Hütte“
-            // – beside „Insel“ or „See“ every goal called so does, but for the landing „Insel Capri“
-            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS && (right || word.indices.all { word[it] == null || slip[it] || landmark[it] && kind != "ferry" }) -> Fit(text + NAMED_SO, 3, false)
+            // – beside „Insel“ or „See“ every goal called so does: the landing „Isola Bella“
+            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS && (right || word.indices.all { word[it] == null || slip[it] || landmark[it] }) -> Fit(text + NAMED_SO, 3, false)
             named > 0 || exact && n > 1 -> Fit(text + NAME_BEGINS, 2, missing > 0)
             else -> Fit(text, if (sure) 2 else 1, missing > 0)
         }
