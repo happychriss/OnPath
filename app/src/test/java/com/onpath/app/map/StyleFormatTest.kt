@@ -401,7 +401,7 @@ class StyleFormatTest {
         val byId = byId(f2)
         for (id in listOf("routes-hike", "routes-bike", "routes-bike-low")) assertTrue(id, byId.getValue(id).getDouble("minzoom") >= 12.5)
         for (id in listOf("routes-hike-regional", "routes-bike-regional")) {
-            assertEquals(id, 11.0, byId.getValue(id).getDouble("minzoom"), 0.0)
+            assertEquals(id, 10.0, byId.getValue(id).getDouble("minzoom"), 0.0)
             assertTrue(id, byId.getValue(id).get("filter").toString().contains("\"net\""))
         }
         assertTrue(byId.getValue("routes-bike-major-low").getDouble("minzoom") < 11)

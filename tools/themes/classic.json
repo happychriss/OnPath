@@ -524,7 +524,7 @@
  "route.low.opacity": 1,
  "route.bike.low.color": "#1f7a5a",
  "// route.tier": "route lines by zoom, hiking and bikes (owner, region view): long distance (net >= 3) always, regional (net 2) from route.tier.regional, every signed route from route.tier.local",
- "route.tier.regional": 11,
+ "route.tier.regional": 10,
  "route.tier.local": 12.5,
  "// forbidden.service": "owner: a private service road / yard is never louder than a street: thin muted dash, no tint, sign only close in",
  "forbidden.service.color": "#b85c5c",

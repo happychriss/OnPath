@@ -8239,7 +8239,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "routes",
-   "minzoom": 11,
+   "minzoom": 10,
    "filter": [
     "all",
     [
@@ -8876,7 +8876,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "routes",
-   "minzoom": 11,
+   "minzoom": 10,
    "maxzoom": 12.5,
    "filter": [
     "all",
