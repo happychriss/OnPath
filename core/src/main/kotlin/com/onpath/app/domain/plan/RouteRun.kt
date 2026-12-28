@@ -28,7 +28,7 @@ import com.onpath.app.routing.SlowPlan
  * - [Event.Slow]: the newest run takes a while → the sheet offers Cancel.
  * - [Event.Returned]: the router came back. Not the newest run (or its job stopped): [Effect.Superseded], nothing else.
  * - [Event.Succeeded] → [Effect.TakeRoute] with its decisions: the sheet rises once per plan (owner,
- *   2a54f2e4), the first route is fitted, map data along it is freshened only for a plain plan run, the plan baseline
+ *   2a54f2e4), the first route is fitted, map data along it is freshened for a route of the plan as it is now (an edited one too, but not during a tour), the plan baseline
  *   is adopted; then the tour follows it ([Effect.FollowNewRoute] for "Continue navigation", else
  *   [Effect.FollowEditedPlan] for an edit during a tour – not for an adopted baseline).
  * - [Event.TimeLimit] (Plan only, [Effect.StartRouting.askAtLimit]; other runs keep the straight legs) →
@@ -140,8 +140,12 @@ data class RouteRun(
         data class Slow(val gen: Int) : Event
         /** The router came back for the run [gen]; [active]: its job was not stopped meanwhile. */
         data class Returned(val gen: Int, val active: Boolean) : Event
-        /** … with a route. [sheetCanRise]: the sheet would rise for a first route now (`SheetRise.rises` for a plan not risen). */
-        data class Succeeded(val gen: Int, val planMode: Boolean, val sheetCanRise: Boolean) : Event
+        /**
+         * … with a route. [sheetCanRise]: the sheet would rise for a first route now (`SheetRise.rises` for a plan not risen);
+         * [recording]: a tour runs; [planCurrent]: no newer change of the plan waits for its own run.
+         */
+        data class Succeeded(val gen: Int, val planMode: Boolean, val sheetCanRise: Boolean, val recording: Boolean = false,
+                             val planCurrent: Boolean = true) : Event
         /** … at its time limit after [rounds] period(s), asking. */
         data class TimeLimit(val gen: Int, val rounds: Int) : Event
         /** … with any other failure. */
@@ -242,7 +246,7 @@ data class RouteRun(
         }
         is Event.Succeeded -> runs(e.gen)?.let { run ->
             val take = Effect.TakeRoute(rises = !sheetRisen && e.sheetCanRise, fit = fitNext,
-                freshen = e.planMode && !followNext && !editPending && !run.viaData, viaData = run.viaData, adoptBaseline = adoptBaseline)
+                freshen = e.planMode && e.planCurrent && !followNext && !(e.recording && editPending) && !run.viaData, viaData = run.viaData, adoptBaseline = adoptBaseline)
             val follow = when {
                 followNext -> Effect.FollowNewRoute
                 editPending && !adoptBaseline -> Effect.FollowEditedPlan

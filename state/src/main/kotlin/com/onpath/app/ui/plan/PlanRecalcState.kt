@@ -513,7 +513,8 @@ open class PlanRecalcState(
             // the plan's first route: the sheet rises once to its middle step (owner, [SheetRise] – once per
             // plan is the run's: [RouteRun.sheetRisen])
             after = routeEvent(RouteRun.Event.Succeeded(gen, planMode = mode == AppMode.PLAN,
-                sheetCanRise = SheetRise.rises(risen = false, planSize, mode == AppMode.PLAN, tour.recording)))
+                sheetCanRise = SheetRise.rises(risen = false, planSize, mode == AppMode.PLAN, tour.recording),
+                recording = tour.recording, planCurrent = waypoints.toList().let { now -> now == pts || now == res.points }))
             val take = after.filterIsInstance<RouteRun.Effect.TakeRoute>().firstOrNull() ?: return@onSuccess
             takenRes = res
             if (take.rises) {

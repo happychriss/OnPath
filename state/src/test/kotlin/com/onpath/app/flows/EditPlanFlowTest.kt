@@ -1,6 +1,9 @@
 package com.onpath.app.flows
 
 import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellReason
+import com.onpath.app.cells.CellSource
+import com.onpath.app.cells.CellTriggers
 import com.onpath.app.data.AppSettings
 import com.onpath.app.data.Geo
 import com.onpath.app.data.MultiDay
@@ -219,6 +222,23 @@ class EditPlanFlowTest {
         val planStore = MemoryPlanStore()
         val plan = PlanDocument(planStore)
 
+        /** The map areas asked for a newer version (the server has one for the installed area along the route), and the clock of the hour. */
+        val newerAsked = ArrayList<List<CellId>>()
+        var areaClock = 1_000_000L
+        private val areas = CellTriggers(object : CellSource {
+            override fun cellsAround(p: GeoPoint, radiusM: Double) = listOf(CellId(1, 1))
+            override fun cellsAlong(line: List<GeoPoint>, corridorM: Double) = listOf(CellId(1, 1))
+            override fun missing(cells: List<CellId>) = emptyList<CellId>()
+            override fun hasDetailedMap(p: GeoPoint) = true
+            override fun request(cells: List<CellId>, reason: CellReason, ownPoint: Boolean): List<CellId> {
+                if (reason == CellReason.REFRESH) newerAsked += cells
+                return cells
+            }
+            override fun installedAmong(cells: List<CellId>) = cells
+            override fun markUsed(cells: Collection<CellId>) = Unit
+            override val downloadsAvailable = true
+        }) { areaClock }
+
         val mapData = object : MapDataPort {
             override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?) = MapDataPort.PostRoute(listOf("E9_N50"), tilesMissing, listOf(CellId(1, 1)))
             override fun routingForLine(keys: List<String>) = Unit
@@ -226,7 +246,7 @@ class EditPlanFlowTest {
             override val routingComing: Boolean get() = false
             override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) = Unit
             override fun routeComputed(line: List<GeoPoint>, corridor: List<CellId>?, dest: GeoPoint?, activity: Activity?) = Unit
-            override fun freshenAlong(line: List<GeoPoint>, corridor: List<CellId>?, activity: Activity?) = Unit
+            override fun freshenAlong(line: List<GeoPoint>, corridor: List<CellId>?, activity: Activity?) { areas.freshenAlong(line, corridor, activity) }
         }
 
         lateinit var planRoute: PlanRouteSlice
@@ -1010,6 +1030,31 @@ class EditPlanFlowTest {
             }
             phone.saveAndCheck(listed, where, if (redo) "Nach Wiederholen" else "Nach Rückgängig")
         }
+    }
+
+    /**
+     * Field bug, Pixel 7 2026-12-28 (0.18.25): the areas on the phone kept their old map – a point set by hand and its route asked
+     * the server for nothing (every edit looked like one a tour may follow). No tour: the route of the plan as it is now asks once for
+     * the area along it; more edits within the hour ask nothing, the next one after it does. A point put in while the router still
+     * computes adds no second ask.
+     */
+    @Test fun aRouteAfterAnEditAsksForNewerMapsAlongItOncePerHour() {
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        val area = listOf(CellId(1, 1))
+        fun goal(n: Int) = phone.add.addPlace(Place("goal-m$n", "Ziel $n", "place", 50.585 + n * 0.005, 9.350 + n * 0.01), AddRole.DESTINATION)
+        phone.add.addPoint(p1); phone.add.addPoint(p2)
+        phone.tap = phone.Tap(phone.asked + 1, before = true) { assertEquals("not while it is calculated", emptyList<List<CellId>>(), phone.newerAsked); goal(1) }
+        phone.untilTapped(w, "a new destination while it computes")
+        phone.settle(w, "the edited plan")
+        assertEquals("the route of the edited plan asks once", listOf(area), phone.newerAsked)
+        goal(2)
+        phone.settle(w, "another edit within the hour")
+        assertEquals("within the hour: not again", listOf(area), phone.newerAsked)
+        phone.areaClock += CellTriggers.FRESH_CHECK_MS
+        goal(3)
+        phone.settle(w, "an edit after the hour")
+        assertEquals("after the hour: again", listOf(area, area), phone.newerAsked)
     }
 
     /**

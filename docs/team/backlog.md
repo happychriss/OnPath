@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-28, fix/freshen-after-route, captain): parity reason (1) app only – after a route in Plan the app asks for newer versions of the map areas on the phone; the planner keeps no maps. RouteRun.kt is shared, its new fields have defaults. Nothing to do.
 - → [hp] (donald 2026-12-28, feat/search-kind-before-name, captain): parity reason (3) shared code – „Insel“, „See“, „Tal“, „Gletscher“ and more words for a mountain say what is looked for beside a name („Insel Helgoland“), as in the search service (QueryMeaning.kt, KindWords.beside); the planner takes the same core. Nothing to do.
 - → [hp] (donald 2026-12-28, fix/search-no-online, Chriss): parity reason (3) shared code – a search result no longer says „online“ in its second line, app and planner (SearchLines.subtitleParts, WebSearch takes it); distance and „near your route“ stay. search-smoke no longer looks for the word. Nothing to do.
 - → [hp] (donald 2026-12-27, feat/search-understands, Chriss): parity reason (3) shared code – what a typed text means (QueryMeaning.kt) ranks the planner's search too, with typing mistakes; the row of a place without a name no longer says its kind twice (WebSearch.subtitle, done here). Nothing to do.
@@ -34,6 +35,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **newer maps after an edited plan's route** (field bug Pixel 7 2026-12-28, for 0.18.26, captain), branch `fix/freshen-after-route`: RouteRun.kt, PlanRecalcState.kt, EditPlanFlowTest – since 2026-12-28
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
