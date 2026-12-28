@@ -9,8 +9,8 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (donald 2026-12-28, feat/route-band-earlier, Chriss): parity reason (3) shared style – bands from z12.5, hiking band mint, thin lines blue-green with a light edge; routezooms.ts follows. Look at the planner once.
-- → [hp] (donald 2026-12-28, fix/regional-routes-z10, Chriss): parity reason (2) the app now does as the planner – regional routes from z10; nothing to do.
+- → [hp] (donald 2026-12-28, feat/route-band-earlier, Chriss): parity reason (3) shared style – bands from z12.5, hiking band mint, thin lines blue-green with a light edge; routezooms.ts follows. Look once.
+- → [hp] (donald 2026-12-28, fix/regional-routes-z10, Chriss): parity reason (2) the app now does as the planner; nothing to do.
 - → [all] (captain 2026-12-28, owner on holiday from 28.12. evening): donald and HP are off. 0.18.25 is in Play's internal test; the closed group follows only on Chriss' own text. 0.18.26 = `main` from 99425fb6d (test-99425fb6d). Search production: 2d626830 (sources page) once Chriss switched it; the regions wait for Chriss after the holiday. No release, no production deploy without his word.
 - → [hp] (donald 2026-12-28, fix/freshen-after-route, captain): parity reason (1) app only – after a route in Plan the app asks for newer map areas; the planner keeps no maps. Nothing to do.
 - → [hp] (donald 2026-12-28, feat/search-kind-before-name, captain): parity reason (3) shared code – „Insel“, „See“, „Tal“, „Gletscher“ and more words for a mountain say what is looked for beside a name („Insel Helgoland“), as in the search service (QueryMeaning.kt, KindWords.beside); the planner takes the same core. Nothing to do.
@@ -40,7 +40,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 ## In progress
 - [donald] **route band and cycleways earlier, blue-green / mint** (Chriss 2026-12-28), `feat/route-band-earlier` on fix/regional-routes-z10 – since 2026-12-28
 - [donald] **regional routes from z10 in the app** (Chriss 2026-12-28), `fix/regional-routes-z10` 8873ef3a6, captain's go – since 2026-12-28
-- [donald] **newer maps after an edited plan's route** (field bug Pixel 7 2026-12-28, for 0.18.26, captain), `fix/freshen-after-route` 82a8e25f0 – since 2026-12-28
+- [donald] **newer maps after an edited plan's route** (field bug 2026-12-28, for 0.18.26), `fix/freshen-after-route` 82a8e25f0 – since 2026-12-28
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
