@@ -62,6 +62,11 @@ import kotlin.concurrent.thread
  */
 @RunWith(AndroidJUnit4::class)
 class CoreFieldE2ETest : E2EBase() {
+    private val started = System.currentTimeMillis()
+
+    /** The log lines of this test only: the log lives as long as the process, an earlier test's lines are still in it. */
+    private fun traced(): List<String> = com.onpath.app.debug.Problems.events().filter { it.time >= started }.map { it.message }
+
     @Volatile private var walking = true
     @Volatile private var lat = 46.6714
     @Volatile private var lon = 11.1700
@@ -230,7 +235,7 @@ class CoreFieldE2ETest : E2EBase() {
         waitUntil("the route is followed again", 30_000) { guided() }
         assertTrue(recording())
         // every step is in the event trace (Undo / Clear / tour start must not have to be guessed)
-        val trace = com.onpath.app.debug.Problems.events().map { it.message }
+        val trace = traced()
         for (step in listOf("Tour start", "All points deleted during the tour", "Undo: plan 0 → 1 points",
                 "Undo: plan 1 → 2 points", "Plan points back during the tour")) {
             assertTrue("\"$step\" traced: ${trace.take(30)}", trace.any { it.startsWith(step) })
@@ -297,7 +302,7 @@ class CoreFieldE2ETest : E2EBase() {
             waitUntil("the plan from before is followed again", 20_000) { guided() }
             assertEquals("still Navigate", AppMode.NAVIGATE, mode())
             assertEquals("still recording, not ended", "active", db.getTour(tourId)?.state)
-            val trace = com.onpath.app.debug.Problems.events().map { it.message }
+            val trace = traced()
             for (step in listOf("Plan \"$name\" tapped during the tour: followed at once", "Rückgängig on \"Neuer Plan\"")) {
                 assertTrue("\"$step\" traced: ${trace.take(30)}", trace.any { it.startsWith(step) })
             }
@@ -596,7 +601,7 @@ class CoreFieldE2ETest : E2EBase() {
                 assertFalse("My routes closed", vm(it).routes.open)
                 assertFalse("nothing records", vm(it).recState.value != null)
             }
-            val trace = com.onpath.app.debug.Problems.events().map { it.message }
+            val trace = traced()
             assertTrue("traced: ${trace.takeLast(20)}", trace.any { it.startsWith("Planen on tour \"$name\": its followed plan from the tour's copy") })
         } finally {
             scenario.onActivity { vm(it).routes.open = false }
@@ -643,7 +648,7 @@ class CoreFieldE2ETest : E2EBase() {
         scenario.onActivity { vm(it).planEdit.undoStep() }
         waitUntil("Undo: the two points from before", 10_000) { waypointList() == plan }
         waitUntil("Undo: the old guidance again", 30_000) { var ok = false; scenario.onActivity { ok = vm(it).tourFollow.followLine == oldLine }; ok }
-        val trace = com.onpath.app.debug.Problems.events().map { it.message }
+        val trace = traced()
         assertTrue("traced: ${trace.take(30)}", trace.any { it.startsWith("One point left during the tour") })
     }
 
@@ -681,6 +686,7 @@ class CoreFieldE2ETest : E2EBase() {
         scenario.onActivity { reached = vm(it).recState.value?.nav?.session?.reached ?: true }
         assertFalse("700 km away the route was never reached", reached)
 
+        scenario.onActivity { vm(it).tourSession.switchToPlan() } // the activity changes in Plan only (Chriss 2026-12-28)
         scenario.onActivity { vm(it).activityCheckSlice.openActivityCheck() }
         var rows: List<com.onpath.app.ui.ActivityRowState> = emptyList()
         scenario.onActivity { rows = vm(it).activityCheckSlice.activityCheck?.rows?.map { r -> r.state }.orEmpty() }
@@ -704,7 +710,7 @@ class CoreFieldE2ETest : E2EBase() {
         }
         assertTrue("recording goes on", recording())
         assertTrue("one routing of the plan, not six 15 s timeouts ($took ms)", took < 40_000)
-        val trace = com.onpath.app.debug.Problems.events().map { it.message }
+        val trace = traced()
         assertTrue("routed from the route's start: ${trace.takeLast(30)}",
             trace.any { it.startsWith("Activity check: routing the rest for HIKE T5 from the route's start") })
         assertFalse("never routed from the position", trace.any { it.startsWith("Activity check: routing the rest") && it.endsWith("from the position") })
@@ -808,7 +814,7 @@ class CoreFieldE2ETest : E2EBase() {
         val measuredMs = waitHoldMeasured()
         var menuOpen = false
         scenario.onActivity { menuOpen = vm(it).placeAdd.holdAddMenu != null }
-        val trace = com.onpath.app.debug.Problems.events().map { it.message }
+        val trace = traced()
         val line = trace.firstOrNull { it.contains("paths: ") || it.contains("paths failed") }
         android.util.Log.i("OnPathE2E", "hold beside the plan: call $callMs ms, main answered $answerMs ms, decided after " +
             "$measuredMs ms, realRouting $realRouting: $line")
@@ -1288,7 +1294,7 @@ class CoreFieldE2ETest : E2EBase() {
         val db = TourDb.get(InstrumentationRegistry.getInstrumentation().targetContext)
         assertEquals("the tour records on", "active", db.getTour(tourId)?.state)
         assertTrue("the recording service still runs", com.onpath.app.recording.RecordingService.state.value != null)
-        val trace = com.onpath.app.debug.Problems.events().map { it.message }
+        val trace = traced()
         assertTrue(trace.any { it.startsWith("Back in Navigate while recording: stays in the app") })
     }
 
@@ -1688,7 +1694,7 @@ class CoreFieldE2ETest : E2EBase() {
             ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             waitUntil("back on screen the notification is quiet again", 30_000, { "channel ${alertChannel()}" }) {
                 alertChannel() == com.onpath.app.recording.TourChannels.NAVIGATION }
-            val trace = com.onpath.app.debug.Problems.events().map { it.message }
+            val trace = traced()
             assertTrue("both steps traced: ${trace.take(20)}", trace.any { it.startsWith("Navigate: off the route (step 1) + question") })
             // back onto the line and along it: the card goes
             path = densify(listOf(GeoPoint(lat, lon), turnAt) + line.filterIndexed { i, _ -> cum[i] in 150.0..450.0 }, 2.5)

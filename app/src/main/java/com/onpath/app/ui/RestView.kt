@@ -152,7 +152,7 @@ object ScreenTouch {
  * navigation states (off route, arrival question, GPS) are added by NavigateMode.
  */
 internal fun AppViewModel.restBlocked(): Boolean = tour.arrivalAsk || tour.endAsk != null || planEdit.routeBackAsk || planRun.longRouteAsk != null ||
-    selectedPoi != null || activityCheckSlice.activityCheck != null || errorCard != null ||
+    selectedPoi != null || errorCard != null ||
     updates.askUpdateDuringTour || tour.unfinished != null || tour.finishedTour != null || setup.setupOpen || settingsSlice.showSettings || routes.open ||
     planRoute.timeDetails != null
 

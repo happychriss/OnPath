@@ -7,8 +7,8 @@ import java.io.File
 
 /**
  * Owner's Pixel 7 2026-11-27 23:52 (Plan during a bike tour): a tap on the activity opened „ein komplett anderes Menü“ –
- * the old list with T chips – not the new picker (variant C). Every way to the activity during a tour (Plan's sheet and
- * Navigate's icon both open [ActivitySwitchSheet]) now shows the picker's look: Rad | Wandern, the cards, T1–T5.
+ * the old list with T chips – not the new picker (variant C). The one way to the activity during a tour (Plan's sheet;
+ * Navigate only shows it, Chriss 2026-12-28) opens [ActivitySwitchSheet] with the picker's look: Rad | Wandern, the cards, T1–T5.
  */
 class ActivitySwitchLookTest {
     private val sheet = File("src/main/java/com/onpath/app/ui/ActivitySwitchSheet.kt").readText()
@@ -23,10 +23,10 @@ class ActivitySwitchLookTest {
         assertTrue("the cards are the picker's", sheet.contains("ChoiceCard(current, enabled = shown && row?.choosable == true"))
     }
 
-    @Test fun everyWayDuringATourOpensThisSheet() {
+    @Test fun onlyPlanOpensThisSheetDuringATour() {
         val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
         val nav = File("src/main/java/com/onpath/app/ui/NavigateScreen.kt").readText()
         assertTrue(map.contains("ActivitySwitchSheet(it, vm.activityCheckSlice::chooseActivity"))
-        assertTrue(nav.contains("ActivitySwitchSheet(it, onChooseActivity, onKeepActivity"))
+        assertFalse("Navigate only shows the activity", nav.contains("ActivitySwitchSheet(") || nav.contains("openActivityCheck"))
     }
 }

@@ -716,8 +716,8 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivitySwitchSheet.kt",
-      "why": "activity picker during a tour (Plan + Navigate) – app only, the planner has no tours (owner)",
-      "blob": "560cd72e89e70adb40658094d0d9683cda55af65"
+      "why": "activity picker during a tour (only in Plan, Navigate just shows the activity – Chriss 2026-12-28) – reason (1) app only: the planner has no running tour",
+      "blob": "4b388c0056f3bbf91c9b5db0c6c5706895c7f353"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PointsDeleteGuard.kt",

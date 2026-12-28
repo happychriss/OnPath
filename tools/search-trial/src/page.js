@@ -43,7 +43,16 @@ ${part("Orte schon im Speicher", r.warm, 500)}
 Frisch gestartet: ${r.fresh}, Fehler: ${r.failed}${r.failed ? ` (${Object.entries(r.why).map(([k, n]) => `${n} × ${k}`).join(", ")})` : ""}`;
 }
 
-const LICENCE = `<p><small lang="en">The search index is a derivative of OpenStreetMap data under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. <a href="https://github.com/happychriss/OnPath/tree/main/tools/search-trial">Build it yourself with this code</a>, or ask us for the files: <a href="mailto:info@onpath.earth">info@onpath.earth</a>. <a href="/sources">Its map extracts and their dates</a></small></p>`;
+const LICENCE = `<p><small lang="en">The search index is a derivative of OpenStreetMap data under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. <a href="https://github.com/happychriss/OnPath/tree/main/tools/search-trial">Build it yourself with this code</a>, or ask us for the files: <a href="mailto:info@onpath.earth">info@onpath.earth</a>. <a href="/sources">All sources, with the dates of the map extracts</a></small></p>`;
+
+/** Beside the extracts at /sources: who else is in Overture's towns (https://docs.overturemaps.org/attribution/). Plain text. */
+export const TOWNS_FROM = `
+The towns come from Overture Maps divisions: © OpenStreetMap contributors, Overture Maps Foundation (ODbL), https://docs.overturemaps.org/attribution/
+Among them, changed for this index:
+Land Information New Zealand (LINZ), CC BY 4.0, https://www.linz.govt.nz/
+Esri Community Maps contributors, CC BY 4.0, https://communitymaps.arcgis.com/home/
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+`;
 
 /** What production says at its address. */
 export const ABOUT = `<!DOCTYPE html>

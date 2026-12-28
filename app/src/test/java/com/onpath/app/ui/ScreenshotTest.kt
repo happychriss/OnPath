@@ -647,7 +647,7 @@ class ScreenshotTest {
         }
     }
 
-    // --- Activity while navigating (owner: a wrong activity is a disaster) ---
+    // --- Activity during a tour, changed in Plan (owner: a wrong activity is a disaster) ---
     // owner 2026-11-07: nothing is routed before a row is chosen – E-bike tapped (no route found), then MTB (routing)
     private val checkUi = ActivityCheckUi(Activity.HIKE, 3, listOf(
         ActivityRow(Activity.BIKE_TOURING, 3, ActivityRowState.Idle),
@@ -657,17 +657,26 @@ class ScreenshotTest {
         ActivityRow(Activity.EMTB, 3, ActivityRowState.Idle),
     ))
 
-    /** Tap the activity icon, then a row: only the tapped row is routed (spinner); one found no route. */
-    fun navigateActivitySheet() = paparazzi.snapshot { NavFrame(navUi.copy(activityCheck = checkUi)) }
+    /** The sheet over Plan during a tour, as MapScreen draws it. */
+    @Composable
+    private fun TourActivityFrame(ui: ActivityCheckUi) = Box {
+        Frame(editing = true, act = ui.current) {
+            PlanPanel(planUi(size = PlanSize.MINI, tourRunning = true).copy(activity = ui.current, tour = TourState(1_700.0, 878, paused = false)), PlanCallbacks())
+        }
+        OnPathTheme { ActivitySwitchSheet(ui, {}, {}, Modifier.align(Alignment.BottomCenter)) }
+    }
+
+    /** Tap the activity in Plan, then a row: only the tapped row is routed (spinner); one found no route. */
+    fun planTourActivitySheet() = paparazzi.snapshot { TourActivityFrame(checkUi) }
 
     /** Riding a bike during a tour: Hike's T1–T5 under its row (owner 2026-11-06, flow map K1). */
-    fun navigateActivitySheetHikeLevels() = paparazzi.snapshot {
+    fun planTourActivitySheetHikeLevels() = paparazzi.snapshot {
         // T3 tapped: the Hike row alone is routed for it
-        NavFrame(navUi.copy(activity = Activity.BIKE_TREKKING, activityCheck = ActivityCheckUi(Activity.BIKE_TREKKING, 3, listOf(
+        TourActivityFrame(ActivityCheckUi(Activity.BIKE_TREKKING, 3, listOf(
             ActivityRow(Activity.BIKE_TOURING, 3, ActivityRowState.Idle),
             ActivityRow(Activity.MTB, 3, ActivityRowState.Idle),
             ActivityRow(Activity.HIKE, 3, ActivityRowState.Checking),
-        ))))
+        )))
     }
 
 
