@@ -93,6 +93,22 @@ await P.waitForTimeout(1000); // stays off: no map picture of the far one comes 
 check((await rowOf('Track Hilden'))?.thumb !== 'map', 'the far track keeps the drawn line: no map loaded unasked');
 check(farAsked.length === 0, `the far track: no routing data asked for (${farAsked.length} requests)`);
 
+// 2c. numbers kept before 2026-12-28 say the router's metres (a little more than the line, on which the opened plan counts):
+// worked out again quietly where the data is here – the length only, the rest of the row stays
+{
+  const now = await kept(codes.keyNear);
+  await P.keyboard.press('Escape');
+  await P.waitForSelector('dialog.plans[open]', { state: 'detached', timeout: 10_000 }).catch(() => {});
+  await P.evaluate((k) => { const all = JSON.parse(localStorage.getItem('onpath.planStats')); all[k].m *= 1.05; delete all[k].ln; localStorage.setItem('onpath.planStats', JSON.stringify(all)); }, codes.keyNear);
+  await P.click('#menuPlans');
+  await P.waitForSelector('dialog.plans[open] #planList li[data-id]', { timeout: 60_000 });
+  await P.waitForFunction(([k, m]) => Math.abs(JSON.parse(localStorage.getItem('onpath.planStats'))[k].m - m) < 0.5, [codes.keyNear, now.m], { timeout: 60_000 }).catch(() => {});
+  await P.waitForTimeout(500);
+  const after = await kept(codes.keyNear), row = await rowOf('Ifinger Steig');
+  check(Math.abs(after.m - now.m) < 0.5 && after.up === now.up && after.s === now.s && row.stats === near.stats, `an old length is put right in the list (${JSON.stringify(after)}, "${row.stats}" / "${near.stats}")`);
+  await P.waitForFunction(() => document.getElementById('planList')?.dataset.quiet === 'done', null, { timeout: 60_000 }).catch(() => {});
+}
+
 // 3. opened: nothing is routed again, and the numbers are the very ones the row showed
 const quiet = await kept(codes.keyNear);
 await P.click('#planList li[data-id]:has(.name:text-is("Ifinger Steig")) .open');

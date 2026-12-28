@@ -35,7 +35,7 @@ object RouteSort {
         return tours.sortedWith(when (c.key) {
             Key.NEWEST -> newest
             Key.OLDEST -> compareBy<Tour> { it.createdMs }.thenBy { it.id }
-            Key.LENGTH -> by { it.distanceM }
+            Key.LENGTH -> by { it.shownDistanceM }
             Key.DURATION -> by { it.durationS }
             Key.ASCENT -> by { it.ascentM }
         })

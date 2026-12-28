@@ -598,6 +598,11 @@ async function run(lang, viewport, shotPrefix) {
   // (the imported GPX tracks are saved routes too – one day, no „N Tage“)
   const savedStats = await statsOf('#planList li.saved:not([data-zuletzt])');
   check(savedStats.filter((s) => daysRe(3).test(s)).length === 1 && savedStats.filter((s) => !daysRe(3).test(s)).every((s) => !/ (Tage|days)/.test(s)), `the saved multi-day route's row: „3 ${lang === 'de' ? 'Tage' : 'days'} · …“ (${savedStats.join(' | ')})`);
+  // one climb for one trip (2026-12-28): the row says the sum of the shown days, as „Gesamt“ under them
+  const upOf = (x) => (x ?? '').match(/↑\s*([\d.,]+)/)?.[1];
+  const sumUp = await page.evaluate(() => window.__days.tripNumbers()?.upM ?? null);
+  const rowUp = upOf(savedStats.find((s) => daysRe(3).test(s)));
+  check(sumUp != null && Number(rowUp?.replace(/[.,]/g, '')) === sumUp, `the trip's row counts the climb of its days (↑ ${rowUp} m / ${sumUp} m)`);
   const badges = await page.$$eval('#planList li.saved:not([data-zuletzt]) .daysbadge', (b) => b.map((x) => x.textContent));
   check(badges.length === 1 && daysRe(3).test(badges[0]), `the app's badge „3 ${lang === 'de' ? 'Tage' : 'days'}“ on the multi-day route's picture, none on the others (${badges.join(' | ')})`);
   // only the words, no calendar sign (the app's DaysBadge since dbeaf787a, Meine Touren V1 2026-11-30)

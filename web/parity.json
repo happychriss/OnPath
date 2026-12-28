@@ -463,12 +463,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RouteRowActions.kt",
-      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration) and each action in one place (plans.ts)",
+      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration), the length = the route's line also for a tour saved before 2026-12-28 (app: Tour.shownDistanceM, the stored line measured when the list is read; planner: it keeps no whole line, so such a row is worked out again quietly where the routing data is in the page, else at its opening – planstats.ts oldLength), and each action in one place (plans.ts)",
       "web": [
         "web/app/src/planstats.ts",
         "web/app/src/plans.ts"
       ],
-      "blob": "4a84357b13960e88046feeeffbeb2c4f7c5e5a41"
+      "blob": "90df17eea014c40ee0306e184d54ebc0f1b75bb4"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/PointMarkSize.kt",
@@ -508,7 +508,7 @@
       "web": [
         "web/app/src/routeshape.ts"
       ],
-      "blob": "1a89ef9c575df624ef02a5feb2153e6122c6bfe4"
+      "blob": "97f0c8fef23b92f275dd0fa1804169075868bd0f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",

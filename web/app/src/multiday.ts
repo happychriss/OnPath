@@ -48,6 +48,8 @@ interface DaysView {
 }
 
 export interface DaysHost {
+  /** The trip's days are worked out for the shown route (main.ts keeps the saved row's sums of them). */
+  daysShown?(): void;
   map: maplibregl.Map;
   engine: EngineClient;
   points(): LatLon[];
@@ -317,6 +319,7 @@ export class MultiDay {
       if (my !== this.viewAsk) return;
       this.view = v; this.viewFor = v ? key : ''; this.viewPlan = plan;
       this.overview(); this.symbols(); this.borders(); this.nightTitles();
+      if (v) this.h.daysShown?.();
     }, (e) => console.warn('[Problems] WARN days: the days were not worked out', e));
   }
 

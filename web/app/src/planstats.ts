@@ -11,7 +11,9 @@ import { prefJson, prefSet } from './prefs';
 /** [s] = the model time in seconds (Meine Touren's sort by Dauer), [lv] = the rating's level (the app stores it at saving,
  * 362459fc – for a later sort by difficulty); both missing in numbers kept before 2026-11-13. */
 /** [st] = a trip's time as shown: the sum of its shown days (WebDays tripTimeS, PlannedNumbers.trip) – never rounded again. */
-export interface PlanStats { m: number; up: number; down: number; s?: number; st?: number; lv?: string }
+export interface PlanStats { m: number; up: number; down: number; s?: number; st?: number; lv?: string;
+  /** A plan's [m] is its line's length (since 2026-12-28); without it the router's own metres, a little more ([oldLength]). */
+  ln?: 1 }
 
 const KEY = 'onpath.planStats';
 /** The newest entries are kept; old ones go (a plan changed many times leaves its older codes behind). */
@@ -41,12 +43,15 @@ export function statsOf(key: string): PlanStats | null {
   return s && Number.isFinite(s.m) && s.m > 0 ? s : null;
 }
 
+/** The plan [key]'s kept length is from before 2026-12-28: put right quietly while the list is open (plans.ts quietFill). */
+export const oldLength = (key: string): boolean => { const s = statsOf(key); return key.startsWith('p') && !!s && !s.ln; };
+
 export function keepStats(key: string, s: PlanStats) {
   if (!(Number.isFinite(s.m) && s.m > 0)) return;
   const all = load();
   delete all[key]; // re-inserted last = newest
   all[key] = { m: s.m, up: s.up || 0, down: s.down || 0, ...(Number.isFinite(s.s) && s.s! > 0 ? { s: s.s } : {}),
-    ...(Number.isFinite(s.st) && s.st! > 0 ? { st: s.st } : {}), ...(s.lv ? { lv: s.lv } : {}) };
+    ...(Number.isFinite(s.st) && s.st! > 0 ? { st: s.st } : {}), ...(s.lv ? { lv: s.lv } : {}), ...(s.ln ? { ln: 1 as const } : {}) };
   const keys = Object.keys(all);
   for (const k of keys.slice(0, Math.max(0, keys.length - MAX))) delete all[k];
   prefSet(KEY, JSON.stringify(all)); // storage blocked: numbers not kept
