@@ -331,6 +331,12 @@ test("a word for a kind says what is looked for, the other words what it is call
   assert.deepEqual((await rows("Bahnhof")).slice(0, 3).map((r) => r.kind), ["train", "train", "train"]);
   assert.deepEqual((await rows("Gasthof Sessellift")).map((r) => r.name), ["Gasthof Sessellift"]);
   assert.ok((await rows("Bahnhofstraße")).every((r) => r.kind !== "train"));
+  // words that are a part of names as well: the kind, unless something is called as typed
+  for (const [q, want] of [["Insel Kleinholm", "island Kleinholm"], ["Kleinholm island", "island Kleinholm"], ["Insel Santo Antao", "island Santo Antão"], ["Isola di Santo Antao", "island Santo Antão"], ["Berg Santo Antao", "peak Santo Antão"], ["Insel Santo Antao Österreich", "island Santo Antão"],
+    ["Berg Kuhnock", "hill Kuhnock"], ["See Ouray", "lake Ouray"], ["Gletscher Rotkees", "glacier Rotkees - Vedretta Lilla"], ["Lago Bruno", "lake Braunsee - Lago Bruno"], ["Lac Violet", "lake Lac Violet"], ["Monte Vacca", "hill Kuhnock - Monte Vacca"], ["Green Mountain", "restaurant Green Mountain"]]) {
+    const [r] = (await ask(q)).rows;
+    assert.equal(r && `${r.kind} ${r.name}`, want, q);
+  }
 });
 
 test("a slow or failed read from the storage is started once more, a missing file is not an error", async () => {

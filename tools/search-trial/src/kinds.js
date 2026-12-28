@@ -69,14 +69,29 @@ add("flughafen, airport, aéroport, aeroporto, aeropuerto, lufthavn, flygplats, 
 const ALONE = new Map(Object.entries({ peaks: "peak", berg: "peak", mountain: "peak", pass: "saddle", passo: "saddle", joch: "saddle", sattel: "saddle", saddle: "saddle", forcella: "saddle", scharte: "saddle", wasser: "water", water: "water",
   information: "info", info: "info", supermarkets: "shop" }).map(([w, k]) => [w, { main: new Set([k]), named: new Set(), narrow: 0 }]));
 
+// a usual part of names as well ("Zell am See", "Monte Rosa", "Rhode Island"): such a word means the kind only when nothing is called as typed
+const LANDSCAPE = new Map(Object.entries({
+  island: "insel inseln eiland island isle islet isola isole ile iles isla islas ilha ilhas",
+  lake: "see bergsee stausee weiher lake lago laghetto lac jezero",
+  peak: "berg cima monte mont piz mountain mount montagna montagne pico",
+  valley: "tal valley val valle vallee",
+  glacier: "gletscher ferner glacier ghiacciaio vedretta glaciar",
+}).flatMap(([kind, list]) => list.split(" ").map((w) => [w, { main: new Set([kind]), named: new Set(kind === "peak" ? ["hill", "ridge"] : []), narrow: 0 }])));
+
+/** The kind that a word before or behind the name says ("Insel Helgoland", "Berg Brocken"), when the question has no other word for a kind. */
+export const landscapeOf = (asked) => {
+  const kinds = kindsOf(asked, true);
+  return asked.length > 1 && !kindsOf(asked).some(Boolean) && kinds.filter(Boolean).length === 1 ? kinds.find(Boolean) : null;
+};
+
 /** Every single word that names a kind. */
 export const KIND_WORDS = [...words.keys()].filter((w) => !w.includes(" "));
 /** Towns are called so as well. */
 export const alsoTown = (w) => ["castle", "church"].some((k) => words.get(w)?.main.has(k) && !words.get(w).main.has("museum"));
 
-/** For each word of a question the kind it names, also with its neighbour ("cable car"), or undefined. */
-export function kindsOf(asked) {
-  const out = asked.map((w) => words.get(w));
+/** For each word of a question the kind it names, also with its neighbour ("cable car"), or undefined. [landscape]: also "Insel", "Berg". */
+export function kindsOf(asked, landscape = false) {
+  const out = asked.map((w) => words.get(w) ?? (landscape ? LANDSCAPE.get(w) : undefined));
   asked.forEach((w, i) => { const two = words.get(`${w} ${asked[i + 1]}`); if (two) out[i] = out[i + 1] = two; });
   return out;
 }

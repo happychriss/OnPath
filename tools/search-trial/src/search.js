@@ -1,7 +1,7 @@
 // The search of the trial (README.md): the pieces of the index for the query's words, then the names of the areas it may mean, all at once.
 import { Names, nearPieces, oneMistake, plain, queryWords, tokens, unpack, Where } from "./names.js";
 import { landIn, landNamed } from "./lands.js";
-import { alsoTown, KIND_WORDS, kindsOf, onlyKind, says } from "./kinds.js";
+import { alsoTown, KIND_WORDS, kindsOf, landscapeOf, onlyKind, says } from "./kinds.js";
 
 const PIECES = "pieces", CELLS = "cells"; // towns, peaks, huts, stations and well-known sights by the letters of their words; the names of each area
 const LISTS = [PIECES, CELLS], MEMORY = 60e6; // bytes of names kept, of the 128 MB a worker has
@@ -303,8 +303,20 @@ function otherways(text) {
   return out.slice(0, 2);
 }
 
+/** "Insel Helgoland", "Berg Brocken": the word says what is looked for, the others what it is called. Only when nothing of that kind and no town or region is
+ *  called as typed ("Isola Bella", "Zell am See", "Rhode Island"); a little known one far away does not stand before what is called so. */
+async function meant(text, near, reader, land = null) {
+  const rows = await find(text, near, reader, false, land), asked = queryWords(text), rest = asked.filter((w) => !JOIN.has(w)), kind = landscapeOf(rest);
+  if (!kind || rest.some((w) => WAY.has(w)) || parts(text).number) return rows;
+  const whole = asked.join(" "), called = (r) => [r.name, ...r.name.split(" / "), ...r.name.split(TWO_SCRIPTS), ...r.name.split(/ [–-] /)].some((n) => queryWords(n).join(" ") === whole);
+  if (rows.some((r) => r.exact && called(r) && (kind.main.has(r.kind) || r.kind === "place" || SMALL_PLACES.has(r.kind))) || rows[0]?.exact && kind.main.has(rows[0].kind)) return rows;
+  const said = rows.some((r) => r.exact), found = (await find(text, near, reader, false, land, true)).filter((r) => r.exact && (kind.main.has(r.kind) || kind.named.has(r.kind))
+    && (!said || r.imp >= KNOWN_ISLAND || km(near.lat, near.lon, r.lat, r.lon) < AROUND_KM));
+  return [...found, ...rows.filter((r) => said ? r.exact && !found.some((f) => f.name === r.name && f.kind === r.kind) : !found.length)].slice(0, ROWS);
+}
+
 async function named(text, near, reader) {
-  let rows = await find(text, near, reader);
+  let rows = await meant(text, near, reader);
   if (!rows.some((r) => r.exact)) {
     const all = queryWords(text), meant = all.map(shortKind);
     const other = all.length > 1 && meant.some((w, i) => w !== all[i]) ? await find(meant.join(" "), near, reader) : [];
@@ -328,7 +340,7 @@ async function inLand(text, rows, near, reader) {
   if (!rest || rest.every((w) => KIND.has(w))) return rows;
   if (exact.length && rest.some((w) => KIND.has(w))) return rows;
   const whole = [...rest, ...land.said.split(" ")], own = exact.filter((r) => whole.every((w) => tokens(r.name).includes(w)));
-  const there = (await find(land.rest, near, reader, false, land.codes)).filter((r) => !r.part && (r.exact || !exact.length));
+  const there = (await meant(land.rest, near, reader, land.codes)).filter((r) => !r.part && (r.exact || !exact.length));
   if (!there.length || own.length && there[0].kind !== "place") return rows;
   return [...there.slice(0, ROWS - Math.min(2, own.length)), ...own.slice(0, 2)];
 }
@@ -342,7 +354,7 @@ async function withoutTown(rows, name, near, reader) {
 }
 
 /** [strict]: only what is called just so near by – no mistakes, no further towns. [land]: only in the country with these codes. */
-async function find(text, near, reader, strict = false, land = null) {
+async function find(text, near, reader, strict = false, land = null, landscape = false) {
   const abroad = (names, i) => land && !land.includes(names.areaOf(i));
   const { number, named } = parts(text);
   let core = (number ? named : stations(named)).filter((t) => !JOIN.has(t));
@@ -353,7 +365,7 @@ async function find(text, near, reader, strict = false, land = null) {
   const words = core.length ? core : named;
   if (!words.length) return [];
   const last = words.length - 1, whole = (1 << words.length) - 1;
-  const kinds = kindsOf(words), isKind = (w, b) => Boolean(kinds[b]) || KIND.has(w);
+  const kinds = kindsOf(words, landscape), isKind = (w, b) => Boolean(kinds[b]) || KIND.has(w);
   // what has to match: every word but the kinds, unless there is nothing else
   const must = words.reduce((m, w, i) => (isKind(w, i) ? m : m | 1 << i), 0) || whole;
   // a short word is too short for typing mistakes ("Puy dde Gourdièges"): beside a longer one it may be missing, the row is then approximate
