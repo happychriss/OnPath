@@ -43,6 +43,8 @@ class HillshadeEdgesProbe : E2EBase() {
     }
 
     @Test fun reliefOnTileEdges() {
+        val version = runCatching { Class.forName("org.maplibre.android.BuildConfig").getField("MAPLIBRE_VERSION_STRING").get(null) }
+        Log.i(TAG, "EDGE|maplibre|${version.getOrElse { "not readable: $it" }}")
         launch(extraData = ::heights)
         scenario.onActivity { a -> vm(a).map.followMe = false; vm(a).planRoute.selectActivity(com.onpath.app.routing.Activity.BIKE_TOURING) }
         // the map tests' default place first, then the jump: the four tiles come in while the map is shown

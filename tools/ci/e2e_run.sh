@@ -40,4 +40,17 @@ if [ $R != 0 ]; then
   adb logcat -d > e2e-out/logcat.txt || true
   python3 "$(dirname "$0")/e2e_failures.py" e2e-out || true
 fi
+# probe branch only (never on main): the version in the build, the measured lines and the pictures into the job log
+./gradlew --no-daemon -q :app:dependencyInsight --configuration debugRuntimeClasspath --dependency org.maplibre.gl:android-sdk-opengl 2>&1 | sed 's/^/DEP|/' | head -30
+adb logcat -d -s ONPATH_EDGES | grep 'EDGE|'
+pip install -q pillow >/dev/null 2>&1 || pip install -q --break-system-packages pillow >/dev/null 2>&1
+adb pull /sdcard/e2e /tmp/e2e-pics >/dev/null 2>&1
+python3 - <<'P'
+import glob,base64,io
+from PIL import Image
+for f in sorted(glob.glob('/tmp/e2e-pics/**/edges-*.png',recursive=True)):
+    b=io.BytesIO(); Image.open(f).convert('RGB').save(b,'JPEG',quality=93,subsampling=0)
+    d=base64.b64encode(b.getvalue()).decode()
+    for i in range(0,len(d),60000): print('PIC|'+f.split('/')[-1]+'|%03d|'%(i//60000)+d[i:i+60000],flush=True)
+P
 exit $R
