@@ -1,5 +1,6 @@
 """Offline tests for the POI placement priority: cd tools && python3 -m unittest -v test_extract_pois
-(no pyosmium / shapely needed – stubbed, only the pure helpers are tested)."""
+(no pyosmium / shapely needed – stubbed, only the pure helpers are tested; the
+one test that measures distances runs where shapely is, else it is skipped)."""
 import os
 import sys
 import types
@@ -78,6 +79,7 @@ class Names(unittest.TestCase):
         self.assertIsNone(ep.classify({"place": "locality", "name": "Kreuzacker"}))
         self.assertEqual("hut", ep.classify({"place": "locality", "name": "Stiegalm", "tourism": "alpine_hut"}))
 
+    @unittest.skipUnless(ep.LineString, "shapely not installed")
     def test_motorway_phones_go(self):
         f = lambda lat: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.0, lat]}, "properties": ep.props("n", 1, "rescue", {})}
         fs = [f(47.0001), f(47.01)]
