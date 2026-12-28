@@ -1,12 +1,12 @@
 // The planner shows the signed routes wider, and the local ones further out, than the app (owner 2026-11-20, Ulm /
 // Langenau: "the green lines help planning"; a big screen is not a phone). Regional routes (net 2) start in both at the
 // cells' first zoom (z10 – below it no tile has them: region packages carry net >= 3 only). The app's style
-// (make_style.py route_tiers) starts every signed route at z12, as a 1–2 px line; here it is z11.5, a bit wider. Bikes and hiking alike; colours, the pink long-distance tier and the close-in bands stay the app's.
+// (make_style.py route_tiers) starts every signed route at z12, as a 2 px line; here it is z11.5, a bit wider. Bikes and hiking alike; colours, the pink long-distance tier and the close-in bands stay the app's.
 import type { StyleSpecification } from 'maplibre-gl';
 
 export const REGIONAL_FROM = 10;
 export const LOCAL_FROM = 11.5;
-/** The overview line's width up to z12.5 (the app: 1.0 @ z9 … 2.0 @ z12); above, the layer's own stops (the band grows there). */
+/** The overview line's width up to z12.5 (the app: regional 1.8 @ z10 … 2.0 @ z12); above, the layer's own stops (the band grows there). */
 const LOW_STOPS = [10, 1.8, 12.5, 2.2];
 const UNTIL = 12.5;
 /** The lines' thin light edge (make_style.py line_halos): this much wider than its line (2 × route.line.halo.width). */

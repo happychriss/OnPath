@@ -1120,7 +1120,8 @@ def route_tiers():
             reg = copy.deepcopy(lyr) | {"id": f"routes-{kind}-regional", "minzoom": regional, "maxzoom": local,
                                         "filter": ["all", ["==", ["get", "kind"], kind], ["==", net, 2]]}
             if kind == "hike":
-                reg["paint"] = {"line-color": T("route.low.color", T("route.band.color")), "line-width": Z("route.low.width")}
+                reg["paint"] = {"line-color": T("route.low.color", T("route.band.color"))}
+            reg["paint"]["line-width"] = Z("route.regional.width")
             L.insert(L.index(lyr), reg)
 
 
@@ -1228,7 +1229,8 @@ def line_halos():
         op = T("route.line.halo.opacity", 1)
         halo["paint"] = {"line-color": T("route.line.halo.color"),
                          "line-opacity": ["interpolate", ["linear"], ["zoom"], band_from(), op, band_to(), 0],
-                         "line-width": _plus(Z("route.low.width"), 2 * T("route.line.halo.width"))}
+                         "line-width": _plus(Z("route.regional.width" if "regional" in lid else "route.low.width"),
+                                             2 * T("route.line.halo.width"))}
         L.insert(L.index(lyr), halo)
 
 
