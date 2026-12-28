@@ -193,3 +193,5 @@ Insel Helgoland @ 53.87,8.70
 Insel Capri @ 40.63,14.38
 See Braies
 Pragser Wildsee
+Lake Garda @ 45.60,10.63
+Pully (lac)

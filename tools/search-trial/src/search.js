@@ -316,7 +316,7 @@ async function meant(text, near, reader, land = null) {
   if (called.some((r) => ofKind(r) || r.kind === "place" || SMALL_PLACES.has(r.kind) && r.kind !== "island")) return rows;
   // the name itself says it all: "Gletscher Aletsch" is the Aletschgletscher
   if (rows[0]?.exact && ofKind(rows[0]) && rest.every((w) => says(rows[0].name, w) || tokens(rows[0].name).some((t) => t.startsWith(w)))) return rows;
-  const found = (await find(text, near, reader, false, land, true)).filter((r) => r.exact && ofKind(r) && (!called.length || r.imp >= KNOWN_ISLAND || km(near.lat, near.lon, r.lat, r.lon) < AROUND_KM));
+  const found = (await find(text, near, reader, false, land, true)).filter((r) => r.exact && ofKind(r) && (r.imp >= KNOWN_ISLAND || km(near.lat, near.lon, r.lat, r.lon) < (called.length ? AROUND_KM : FAR.km)));
   return [...found, ...rows.filter((r) => (r.exact ? !found.some((f) => f.name === r.name && f.kind === r.kind) : !found.length))].slice(0, ROWS);
 }
 
@@ -485,7 +485,7 @@ async function find(text, near, reader, strict = false, land = null, landscape =
       // "Schweiz" is Switzerland, whatever language it writes its name in; the Vatican lies in the data of Italy
       const isCountry = kind === "country" && country && (peaks.areaOf(i) === country || country === "VA" && peaks.areaOf(i) === "IT") && exact(h, mask);
       const letter = !stop && LEADS.has(kind) && (kind !== "island" || imp >= KNOWN_ISLAND) && (same(peaks.name(i)) || isCountry || half(peaks.name(i)) && 0.5), own = letter ? 0 : peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
-      rows.push({ land: isCountry, names: peaks, i, lat, lon, imp, value: 2 + near2 - (landscape && town ? NEAR_NAMED : 0) + sort - stop - noStreet(peaks.name(i)) - (other && !isCountry ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (isCountry ? COUNTRY : letter ? LEADS.get(kind) * letter * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun), lake: kind === "lake" && (same(peaks.name(i)) || half(peaks.name(i))) });
+      rows.push({ land: isCountry, beside: Boolean(town), names: peaks, i, lat, lon, imp, value: 2 + near2 - (landscape && town ? NEAR_NAMED : 0) + sort - stop - noStreet(peaks.name(i)) - (other && !isCountry ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (isCountry ? COUNTRY : letter ? LEADS.get(kind) * letter * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun), lake: kind === "lake" && (same(peaks.name(i)) || half(peaks.name(i))) });
     }
 
     const areas = async (cells) => {
@@ -565,16 +565,21 @@ function lakesFirst(rows, near) {
 }
 
 /** "Isola Bella", "Lago di Braies": what is called as typed leads when it is of the kind that the name says, or a town; then the others of the name, then what
- *  only lies near a town of it. A little known one far away stays behind those that are near by. */
+ *  only lies near a town of it. Near the person the island itself stands before its landing stage; a little known one far away stays behind what is near by. */
 function calledFirst(rows, text, near) {
   const asked = queryWords(text), kind = landscapeOf(asked.filter((w) => !JOIN.has(w)));
   if (!kind) return;
-  const right = (r) => { const k = r.names.kindOf(r.i); return r.town || kind.main.has(k) || kind.named.has(k) || SMALL_PLACES.has(k) && k !== "island"; };
-  const called = new Set(rows.filter((r) => r.exact && r.names.kindOf(r.i) !== "street" && isCalled(r.names.name(r.i), asked.join(" "))));
-  if (![...called].some(right)) return;
-  const known = (r) => km(near.lat, near.lon, r.lat, r.lon) < AROUND_KM || right(r) && (r.imp >= KNOWN_ISLAND || r.town);
-  const rank = new Map(rows.map((r) => [r, !called.has(r) ? 3 : known(r) ? 0 : right(r) ? 1 : 2]));
-  rows.sort((a, b) => rank.get(a) - rank.get(b));
+  const kindOf = (r) => r.names.kindOf(r.i), meant = (r) => kind.main.has(kindOf(r)) || kind.named.has(kindOf(r)) || r.town || kindOf(r) === "region" || kindOf(r) === "country";
+  const called = new Set(rows.filter((r) => r.exact && kindOf(r) !== "street" && isCalled(r.names.name(r.i), asked.join(" "))));
+  if (![...called].some((r) => meant(r) || SMALL_PLACES.has(kindOf(r)) && kindOf(r) !== "island")) return;
+  const close = (r) => km(near.lat, near.lon, r.lat, r.lon) < AROUND_KM;
+  const rank = (r) => {
+    // "Lake Garda" is the Lago di Garda, by another of its names
+    if (!called.has(r)) return r.exact && !r.beside && meant(r) && !r.town && r.imp >= KNOWN_ISLAND ? 0 : 4;
+    return meant(r) ? (close(r) || r.imp >= KNOWN_ISLAND ? 0 : 2) : close(r) ? 1 : SMALL_PLACES.has(kindOf(r)) ? 2 : 3;
+  };
+  const ranks = new Map(rows.map((r) => [r, rank(r)]));
+  rows.sort((a, b) => ranks.get(a) - ranks.get(b));
 }
 
 /** A region stands behind the towns of its name when one of them is the town it is called after, unless it is much better known than that town, and so does

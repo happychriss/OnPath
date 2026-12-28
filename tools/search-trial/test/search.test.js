@@ -93,6 +93,8 @@ lake\tr908\tLago Grande I\t\t46.78\t12.18\t40\t2
 lake\tr909\tLago Grande J\t\t46.79\t12.19\t40\t2
 island\tw72\tSeeau\t\t47.70\t9.19\t1\t2
 island\tw73\tCrusoe-Insel\t\t47.71\t9.20\t1\t2
+lake\tr910\tLago di Gronda\tLake Gronda\t45.6\t10.7\t40\t2
+lake\tr911\tLake Gronda\t\t41.6\t-73.0\t1\t1
 lake\tr66\tOuray\t\t38.3\t-107.0\t3\t2
 hill\tn67\tKuhnock\t\t47.10\t11.00\t1500\t0
 hill\tn68\tKuhnock - Monte Vacca\t\t47.00\t11.10\t1900\t0
@@ -359,10 +361,11 @@ test("a word for a kind says what is looked for, the other words what it is call
   assert.ok((await rows("Bahnhofstraße")).every((r) => r.kind !== "train"));
   // words that are a part of names as well: the kind, unless something is called as typed
   for (const [q, want] of [["Insel Kleinholm", "island Kleinholm"], ["Kleinholm island", "island Kleinholm"], ["Insel Santo Antao", "island Santo Antão"], ["Isola di Santo Antao", "island Santo Antão"], ["Berg Santo Antao", "peak Santo Antão"], ["Insel Santo Antao Österreich", "island Santo Antão"],
-    ["Berg Kuhnock", "hill Kuhnock"], ["See Ouray", "lake Ouray"], ["Gletscher Rotkees", "glacier Rotkees - Vedretta Lilla"], ["Lago Bruno", "lake Braunsee - Lago Bruno"], ["See Bruno", "lake Braunsee - Lago Bruno"], ["Isola Bella", "island Isola Bella"], ["Insel Seeau", "island Seeau"], ["Lac Violet", "lake Lac Violet"], ["Monte Vacca", "hill Kuhnock - Monte Vacca"], ["Green Mountain", "place Green Mountain"]]) {
+    ["Berg Kuhnock", "hill Kuhnock"], ["See Ouray", "lake Ouray"], ["Gletscher Rotkees", "glacier Rotkees - Vedretta Lilla"], ["Lago Bruno", "lake Braunsee - Lago Bruno"], ["Lake Gronda", "lake Lago di Gronda"], ["See Bruno", "lake Braunsee - Lago Bruno"], ["Isola Bella", "island Isola Bella"], ["Insel Seeau", "island Seeau"], ["Lac Violet", "lake Lac Violet"], ["Monte Vacca", "hill Kuhnock - Monte Vacca"], ["Green Mountain", "place Green Mountain"]]) {
     const [r] = (await ask(q)).rows;
     assert.equal(r && `${r.kind} ${r.name}`, want, q);
   }
+  assert.equal((await ask("Isola Bella", new Map(), { lat: 45.88, lon: 8.51 })).rows[0].kind, "island", "also at its landing stage");
 });
 
 test("a slow or failed read from the storage is started once more, a missing file is not an error", async () => {
