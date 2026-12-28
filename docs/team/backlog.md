@@ -49,6 +49,15 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [hp] **GPX → plan: the bar's share for mending by the length of the gaps found** (captain 2026-12-28): today a fixed 45 % (TrackCorridor FIRST_SHARE / THIN_SHARE), so a track almost without gaps creeps 2 minutes from 20 to 50 %. App and planner share the code.
+- [donald] **islands, lakes, valleys and glaciers also offline** (captain 2026-12-28): BaseMapPlaces reads only towns, peaks and passes, so „Insel Helgoland“ offline shows the village.
+- [cloud] **own search: a typing mistake in a kind word online too** (captain 2026-12-28): the app understands „Insle Helgoland“, the service not yet. Parity with core QueryMeaning.
+- [cloud] **own search, regions still wrong**: Provence, Elsass, Burgund, Istrien, Dalmatien, Patagonien, Alentejo (near), Tessin (from Hilden); „Altenbruch Bahnhof“ shows streets, „Lac Blanc“ near Chamonix shows two lifts first.
+- [app] **new kinds of places after an update** (captain 2026-12-28, on Chriss' list): who hid a whole group or „Alle ausblenden“ sees rescue points, via ferratas, tram stops and ferries after the update; once at the first start: a group hidden entirely hides its new kinds too.
+- [app] **App and planner: a link „Quellen“ to the search service's /sources** (captain 2026-12-28, Chriss' word on the text): instead of naming each source in the search's line.
+- [ci] **maps-deploy: install shapely** (captain 2026-12-28): test_extract_pois skips without it today; a workflow PR, Chriss' word only if it touches a deploy target.
+- [donald] **a GPS fix still in flight at the end of a tour is in its track** (captain 2026-12-28): a step in an existing tracking test.
+- [donald] **Pixel 7 findings 2026-12-27**: the MB estimate before a download, a trip of 4133 km cut off in the list.
 - [donald] **app: remove dead code of the cellular / long-route questions** (captain 2026-12-27): „Mobilfunk: Nur WLAN / Laden“ and „Route ist lang“ are no longer asked (askSlow = false, AppViewModel.kt:428) – prove it in the code first, then remove.
 - [cloud] **own search, next index: alms, alps, bivouacs** (captain 2026-12-27, after release 0.18.25): huts trail Photon 61 % (named alm buildings, meadows, signposts, amenity=shelter, „Alpe“ = „Alm“); check whether the 12 hits lost to the 40-read cap (6 villages, 3 peaks) come back. Rule stays: no row −2, sum not lower.
 - [donald] **turn cue at a small jog: sign says „Links“, arrow nearly straight** (Pixel 7 2026-12-27, Lazagsteig, test-118796cf5): at a small offset in the way the text and the map arrow disagree; one rule for both (JogRule).
