@@ -20,7 +20,7 @@
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "58619a998e90c1de8c8c9461343258bd8ea1f107"
+      "blob": "567b1c54284f9b9b3e184baeee6633b08829121b"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -379,7 +379,7 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "126c29fc06dfbff2330506024b064f8d64bb1efd"
+      "blob": "a5438bb11ac54530f06aa9ebabe435e4ab841572"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
@@ -500,7 +500,7 @@
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "74802fd9636587b3c02611192e809fc057da0855"
+      "blob": "6f492c1649058b082166219033d70fb37183abdd"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
