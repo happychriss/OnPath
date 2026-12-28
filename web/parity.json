@@ -376,7 +376,7 @@
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "78714636df9615492aacedaf76534edd45e88f5d"
+      "blob": "013f1fc52588b3ab26fa59fe8f298855cd6e4071"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -2936,7 +2936,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "826d19753c782596acce4c1a50b69794f2a4740a",
+      "blob": "8d5be9c3efa8986519da90d04a51be6ba36e3dec",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
@@ -2951,7 +2951,7 @@
         "return withRoute.sortedWith(ORDER).take(q.limit)",
         "return out.sortedWith(ORDER).take(q.limit)",
         "fun withTowns(hits: List<SearchHit>, towns: List<SearchHit>, limit: Int): List<SearchHit> {",
-        "return (map + towns.filter { t -> map.none { SearchMerge.sameTown(it.place, t.place) } }).sortedWith(ORDER).take(limit)"
+        "return if (near.isEmpty()) own.take(limit) else (own.take(limit) + near).sortedWith(ORDER) // nearly named like the text: [nearTown]"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
@@ -2989,7 +2989,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SearchLines.kt": {
-      "blob": "3bb93ef359b91b72235d6f0e9bcfecc29d673817",
+      "blob": "d9846492b51940505349cbca295dbe8870fea111",
       "perf": [
         "const val MAX_RECENT = 20",
         "* [p] first, the same place not twice, at most [MAX_RECENT]. Picked again from „Zuletzt gesucht“ (no text typed) it keeps",
@@ -4144,7 +4144,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_search.xml": {
-      "blob": "8225d655aa3ff9e5d7354d4ff3336aabb8400896",
+      "blob": "d094d37a6741bf1a4165c150be24ff9c4e4ed59d",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_settings.xml": {
@@ -4216,7 +4216,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_search.xml": {
-      "blob": "d1f5a80f0bf3fe27bdae02c90021ab7e08601eab",
+      "blob": "acfe42a80e26ee8fc0e48963e91427408656241a",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_settings.xml": {

@@ -52,7 +52,7 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
     await p.fill('#q', ''); await p.fill('#q', query);
     await isDown();
     const list = await rows();
-    check(list[0]?.startsWith(`● ${shown} `) && /Italien/.test(list[0]) && !/online/.test(list[0]), `the online search down, ${query}: the town first, from the town list („${list[0]}“)`);
+    check(list[0]?.startsWith(`● ${shown} `) && /Italien/.test(list[0]), `the online search down, ${query}: the town first, from the town list („${list[0]}“)`);
     await picture(`${query}-1-down`);
     up = true;
     await p.press('#q', 'Enter');
@@ -84,7 +84,7 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
     await p.fill('#q', 'amilc');
     await p.waitForSelector(FOUND, { timeout: 20_000 }).catch(() => {});
     const again = await rows();
-    check(again[0]?.includes(title) && !/online/.test(again[0]), `picked once: found again while typing (${again[0]})`);
+    check(again[0]?.includes(title), `picked once: found again while typing (${again[0]})`);
     await picture('picked-again');
     await p.fill('#q', ''); await p.click('#results .clearrecent');
     await p.fill('#q', 'amilcar cabral'); // („amilc“ alone is one letter from the map's „Milchbar“)

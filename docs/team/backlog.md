@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-28, fix/search-no-online, Chriss): parity reason (3) shared code – a search result no longer says „online“ in its second line, app and planner (SearchLines.subtitleParts, WebSearch takes it); distance and „near your route“ stay. search-smoke no longer looks for the word. Nothing to do.
 - → [hp] (donald 2026-12-27, feat/search-understands, Chriss): parity reason (3) shared code – what a typed text means (QueryMeaning.kt) ranks the planner's search too, with typing mistakes; the row of a place without a name no longer says its kind twice (WebSearch.subtitle, done here). Nothing to do.
 - → [hp] (donald 2026-12-27, feat/own-search-only, owner): parity reason (4) changed the same – the planner asks only OnPath's own search, through its own host (`web/host/src/search.js`, SEARCH_HOST); Photon, Nominatim and the row „Search online again“ are gone on both sides; Enter asks again. Production: search.onpath.earth, set up with the owner's word.
 - → [hp] (donald 2026-12-27, fix/one-location-sentence, Chriss): parity reason (4) changed the same – OwnSearch.kt (cells ≥ 3 × 3 km) and SearchState (no note) are shared code; the planner never showed the note and does not ask the own search yet, the sentence is on the phone's first map sheet only. Nothing to do.
