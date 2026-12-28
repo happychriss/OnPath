@@ -32,6 +32,7 @@ const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neig
 const KNOWN_ISLAND = 25; // its name is written in about eight languages
 const LEADS = new Map([["region", 1.5], ["country", 1.5], ["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
 const COUNTRY = 3; // what a country gets when the question is its name
+const REGION_KM = 150; // from the middle of a region to the town it is called after
 const TWO_SCRIPTS = /(?<=[^\p{Script=Latin}\P{L}]) +(?=\p{Script=Latin})|(?<=\p{Script=Latin}) +(?=[^\p{Script=Latin}\P{L}])/u; // "鳳凰山 Lantau Peak"
 // where to eat, sleep and shop: many have the same name, the near one is meant, not the one that is called so to the letter
 const WIDE = new Set(["glacier", "ridge"]); // often drawn in several pieces
@@ -548,12 +549,27 @@ function lakesFirst(rows, near) {
   }
 }
 
+/** A region stands behind the towns of its name when one of them is the town it is called after, unless it is much better known than that town, and so does
+ *  one that the map has a second time (emirate, district, outline): "Fujairah", "Najran", "Córdoba". */
+function regionsBehind(rows) {
+  const called = (r) => new Set([...r.names.name(r.i).split(" / "), ...r.names.name(r.i).split(TWO_SCRIPTS)].map((n) => tokens(n).join(" ")).filter(Boolean));
+  const some = rows.slice(0, 3 * ROWS).filter((r) => r.exact && (r.town || r.names.kindOf(r.i) === "region")).map((r) => ({ r, called: called(r) }));
+  const like = (a, b) => [...a.called].some((n) => b.called.has(n));
+  const near = (a, b) => a.r.names.areaOf(a.r.i) === b.r.names.areaOf(b.r.i) && km(a.r.lat, a.r.lon, b.r.lat, b.r.lon) < REGION_KM && like(a, b);
+  for (const a of some.filter((a) => !a.r.town)) {
+    const at = rows.indexOf(a.r), own = some.some((b) => near(a, b) && (b.r.town ? b.r.imp >= a.r.imp : rows.indexOf(b.r) < at));
+    const last = own ? Math.max(...some.filter((b) => b.r.town && like(a, b)).map((b) => rows.indexOf(b.r))) : -1;
+    if (last > at) rows.splice(last, 0, ...rows.splice(at, 1));
+  }
+}
+
 /** Exact matches alone; without one the approximate ones; a far more important town always stays (README.md "Which rows"). */
 async function finish(rows, number, reader, near) {
   if (rows.some((r) => !r.part)) rows = rows.filter((r) => !r.part);
   rows.sort((a, b) => b.value - a.value);
   nearOnes(rows, near);
   lakesFirst(rows, near);
+  regionsBehind(rows);
   const exact = rows.filter((r) => r.exact);
   let shown = rows;
   if (exact.length) {
