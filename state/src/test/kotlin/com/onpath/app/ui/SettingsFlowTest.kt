@@ -30,9 +30,6 @@ import java.io.File
  * the routing info of Diagnostics. Fakes only at the edges: the preferences ([SettingsStore] over a map-like holder that
  * survives a new slice = the process), the files, and the host that records what the view model would do. Each test asserts
  * what is STORED and the state the user is left in.
- *
- * Replaces the source pins of the view model's `updateSettings` / `mapGestureMeasured` wiring (ReliefAutoTest.wiring), of
- * the `showSettings` setter (NoticesTest.noDarkBarAnyMore) and of `devToolsShown` (SettingsPagesTest.developerTools).
  */
 class SettingsFlowTest {
     @get:Rule val composeState = OwnComposeSnapshot()

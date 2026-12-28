@@ -14,11 +14,11 @@ import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedLeg
 import com.onpath.app.routing.PlannedRoute
-import com.onpath.app.routing.RouteCancel
 import com.onpath.app.routing.RoutingException
 import com.onpath.app.search.Place
 import com.onpath.app.search.SavedPlaces
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.ui.search.PlaceCardUi
@@ -59,8 +59,7 @@ import kotlin.coroutines.CoroutineContext
  * do (PlaceMenusAdaptersTest pins those). The store records each call with the stored places at that moment, so "written, then
  * backed up, then sent to the browser" is read from the log; values read on one branch only count their reads.
  *
- * Replaces the source pins on the view model's menu functions (FoundPlacePinTest's "closing a menu keeps the pin" and "Nadel
- * entfernen removes it", PlanEditsTest's "Start here of the point menu is the add's edit"). What has no behaviour test here:
+ * What has no behaviour test here:
  * the view model's own adapters (PlaceMenusAdaptersTest reads them), the screens' menus, the search flow's pin and picked place
  * themselves (the host's), `wayThereFrom` and `tourPassed` (tour code) – scripted answers here, and the stored FORMAT of the
  * kept places (`SearchStore`, SavedPlacesTest).
@@ -106,14 +105,6 @@ class PlaceMenusFlowTest {
             }
             now = to
         }
-    }
-
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
     }
 
     private fun place(id: String, name: String?, kind: String = "hut", at: GeoPoint = b, address: String? = null) =

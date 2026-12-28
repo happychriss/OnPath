@@ -6,20 +6,19 @@ import com.onpath.app.data.TourKind
 import com.onpath.app.debug.Problems
 import com.onpath.app.domain.SaveAsk
 import com.onpath.app.gpx.PlanGpx
-import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedLeg
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.ui.NoticeBoard
 import com.onpath.app.ui.NoticeKind
 import com.onpath.app.ui.NoticePlace
 import com.onpath.app.ui.plan.PlanDocument
-import com.onpath.app.ui.plan.PlanStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -87,13 +86,6 @@ class SaveFlowTest {
     }
 
     /** What survives the process: the plan's preferences. */
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
-    }
 
     private val planStore = MemoryPlanStore()
 

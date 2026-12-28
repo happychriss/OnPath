@@ -3,7 +3,6 @@ package com.onpath.app.ui.plan
 import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.NotRouted
 import com.onpath.app.domain.RouteSpot
-import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.domain.plan.RunCause
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.AnchorSet
@@ -11,8 +10,7 @@ import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.LegCache
 import com.onpath.app.routing.PlannedRoute
-import com.onpath.app.routing.RouteCancel
-import com.onpath.app.testkit.FakeRoutingEngine
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.ui.Background
 import com.onpath.app.ui.PlanSize
@@ -35,20 +33,14 @@ class PlanDetourPointsTest {
     private val b = GeoPoint(46.610, 11.130)
     private val rome = GeoPoint(41.90, 12.50)
 
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
+    private class AnchorsPlanStore : MemoryPlanStore() {
         override var anchorsJson: String? = null
         override var savedAnchorsJson: String? = null
     }
 
-    private val plan = PlanDocument(MemoryPlanStore())
+    private val plan = PlanDocument(AnchorsPlanStore())
     private val causes = RunCause()
     private val legs = LegCache()
-    private val engine = FakeRoutingEngine()
     private val said = ArrayList<String>()
     private val did = ArrayList<String>()
 
@@ -153,7 +145,7 @@ class PlanDetourPointsTest {
     }
 
     @Test fun theClearAndItsUndoAreStored() {
-        val store = MemoryPlanStore()
+        val store = AnchorsPlanStore()
         val d = PlanDocument(store)
         withAnchors(d, listOf(a, b, rome))
         assertTrue(store.anchorsJson != null)
@@ -165,7 +157,7 @@ class PlanDetourPointsTest {
     }
 
     @Test fun aClearedSavedPlanIsUnsavedUntilSavedAgainAndItsUndoIsSavedAgain() {
-        val store = MemoryPlanStore()
+        val store = AnchorsPlanStore()
         val d = PlanDocument(store)
         val pts = listOf(a, b, rome)
         withAnchors(d, pts)
@@ -184,7 +176,7 @@ class PlanDetourPointsTest {
     }
 
     @Test fun aSavedPlanWithoutDetourPointsIsUnsavedAsBefore() {
-        val d = PlanDocument(MemoryPlanStore())
+        val d = PlanDocument(AnchorsPlanStore())
         d.edit { addAll(listOf(a, b)) }
         d.setSaved("Tour", 5L, listOf(a, b))
         assertFalse(d.unsaved)
@@ -201,7 +193,7 @@ class PlanDetourPointsTest {
     }
 
     @Test fun aSnapAfterAClearKeepsTheSavedPlanUnsaved() {
-        val d = PlanDocument(MemoryPlanStore())
+        val d = PlanDocument(AnchorsPlanStore())
         val pts = listOf(a, b, rome)
         withAnchors(d, pts)
         d.setSaved("Tour", 5L, pts)
@@ -212,7 +204,7 @@ class PlanDetourPointsTest {
     }
 
     @Test fun aNormalSnapOfASavedStitchedRouteIsNotUnsaved() {
-        val d = PlanDocument(MemoryPlanStore())
+        val d = PlanDocument(AnchorsPlanStore())
         val pts = listOf(a, b, rome)
         withAnchors(d, pts)
         d.setSaved("Tour", 5L, pts)
@@ -221,7 +213,7 @@ class PlanDetourPointsTest {
     }
 
     @Test fun aRenameOfAClearedSavedPlanKeepsItUnsaved() {
-        val d = PlanDocument(MemoryPlanStore())
+        val d = PlanDocument(AnchorsPlanStore())
         val pts = listOf(a, b, rome)
         withAnchors(d, pts)
         d.setSaved("Tour", 5L, pts)
@@ -232,7 +224,7 @@ class PlanDetourPointsTest {
     }
 
     @Test fun theSavedDetourPointsSurviveARestart() {
-        val store = MemoryPlanStore()
+        val store = AnchorsPlanStore()
         val d = PlanDocument(store)
         val pts = listOf(a, b, rome)
         withAnchors(d, pts)

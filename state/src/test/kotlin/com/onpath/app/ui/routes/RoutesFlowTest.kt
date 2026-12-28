@@ -1,6 +1,5 @@
 package com.onpath.app.ui.routes
 
-import com.onpath.app.data.AppSettings
 import com.onpath.app.data.MultiDay
 import com.onpath.app.data.Tour
 import com.onpath.app.data.TourKind
@@ -12,39 +11,18 @@ import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedLeg
 import com.onpath.app.routing.PlannedRoute
-import com.onpath.app.routing.Rd5Parts
 import com.onpath.app.routing.RouteResult
-import com.onpath.app.routing.RoutingEngine
-import com.onpath.app.routing.StoredLine
-import com.onpath.app.testkit.FakeRoutingEngine
 import com.onpath.app.testkit.JdbcTours
-import com.onpath.app.testkit.ManualExecutor
 import com.onpath.app.testkit.OwnComposeSnapshot
-import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.time.TourTimes
-import com.onpath.app.ui.Camera
-import com.onpath.app.ui.NoticeBoard
 import com.onpath.app.ui.NoticeKind
 import com.onpath.app.ui.NoticePlace
 import com.onpath.app.ui.ShownTrack
 import com.onpath.app.ui.TrackThen
 import com.onpath.app.ui.plan.PlanDocument
-import com.onpath.app.ui.plan.PlanRouteHost
-import com.onpath.app.ui.plan.PlanRoutePrefs
 import com.onpath.app.ui.plan.PlanRouteSlice
-import com.onpath.app.ui.plan.PlanStore
-import com.onpath.app.ui.plan.RouterPort
-import com.onpath.app.ui.plan.RoutingThreads
-import com.onpath.app.ui.plan.TimesStore
 import com.onpath.app.ui.tour.TourController
-import com.onpath.app.ui.tour.TourRecorder
 import com.onpath.strings.*
-import kotlinx.coroutines.ExecutorCoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.launch
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -53,9 +31,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule as JRule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
-import java.io.File
-import java.util.concurrent.AbstractExecutorService
 
 /**
  * Routes I and II (rebuild phase 2 pieces 13 and 14: the second half at the end of the file) as flows of the REAL [RoutesSlice] / [RoutesGoSlice]: My routes' list read again, a tapped route or tour

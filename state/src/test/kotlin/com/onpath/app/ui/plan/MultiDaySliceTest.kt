@@ -22,7 +22,6 @@ import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.PlanGpx
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.navigation.TourSplit
-import com.onpath.app.rides.RideRecord
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.Hotel
@@ -35,7 +34,9 @@ import com.onpath.app.search.Place
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
 import com.onpath.app.testkit.MemoryMultiDayPrefs
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.ProblemsRule
+import com.onpath.app.testkit.dispatcher
 import com.onpath.app.testkit.held
 import com.onpath.app.time.TourTimes
 import kotlinx.coroutines.launch
@@ -63,7 +64,6 @@ import com.onpath.strings.multiday_own_tour_trails
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -134,13 +134,6 @@ class MultiDaySliceTest {
     private val cellsAll = listOf(CellId(543, 361), CellId(543, 362), CellId(544, 362))
     private val cellsDay = listOf(CellId(543, 362))
 
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
-    }
 
     private class MemoryRoutePrefs(private val plan: PlanStore) : PlanRoutePrefs {
         override var activity: Activity = Activity.BIKE_TOURING
@@ -182,14 +175,7 @@ class MultiDaySliceTest {
     }
 
     /** A routing thread nothing ever runs on (the multi-day slice routes nothing). */
-    private fun exec(): kotlinx.coroutines.ExecutorCoroutineDispatcher = object : java.util.concurrent.AbstractExecutorService() {
-        override fun execute(command: Runnable) = error("nothing routes here")
-        override fun shutdown() = Unit
-        override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
-        override fun isShutdown() = false
-        override fun isTerminated() = false
-        override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
-    }.asCoroutineDispatcher()
+    private fun exec(): kotlinx.coroutines.ExecutorCoroutineDispatcher = dispatcher { error("nothing routes here") }
 
     private fun <T> ui(f: () -> T): T = Snapshot.withMutableSnapshot { f() }
 

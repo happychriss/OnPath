@@ -65,9 +65,6 @@ class StopSkipTest {
     /** True when [l] passes within 30 m of [p]. */
     private fun passes(l: List<GeoPoint>, p: GeoPoint) = l.any { Geo.distance(it, p) < 30.0 }
 
-    /** True when [p] lies on the plan between x = [from] and [to] (local metres east). */
-    private fun inX(p: GeoPoint, from: Double, to: Double) = p.lon in pt(from, 0.0).lon..pt(to, 0.0).lon
-
     /**
      * Bike plan 10 km east (y = 0): route point 2 at 3 km, stop 3 at 6 km, destination at 10 km. The rider left the plan
      * at ~1.5 km and is on a street 380 m south of it at x = 2 km. [behind] = how much longer a way into the stretch

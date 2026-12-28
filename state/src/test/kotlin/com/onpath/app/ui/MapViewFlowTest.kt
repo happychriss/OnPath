@@ -32,9 +32,6 @@ import org.junit.Test
  * the order the test sees, not what the test says), the position, the host (what the view model answers and is told) and
  * the clock: the slice's scope runs on a virtual-time dispatcher (inline like Main.immediate; the waits are advanced by the
  * test). Every fake checks that it is called on the thread the slice runs on.
- *
- * Replaces the source pins of the view model's `fitFirstRoute` (WholeRouteTest.firstRouteIsFitted: following stopped before
- * the fit, a touch since the ask wins).
  */
 class MapViewFlowTest {
     @get:Rule val composeState = OwnComposeSnapshot()

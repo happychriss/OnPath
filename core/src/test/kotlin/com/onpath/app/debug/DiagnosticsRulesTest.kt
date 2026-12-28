@@ -14,12 +14,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Diagnostics rules of :core (converted from MainStallTest, MapJankTallyTest, MapLibreLogLevelTest, ScreenLifecycleTest –
- * test audit G17, in git history): stall classification, jank tally, an old ERROR entry is not announced again, the event log names each
+ * Diagnostics rules of :core: stall classification, jank tally, an old ERROR entry is not announced again, the event log names each
  * screen. They guard diagnostics, not features.
  */
 class DiagnosticsRulesTest {
-    // ---- from MainStallTest.kt ----
+    // ---- MainStall ----
     // Main-thread stall classification and wording (MainStall; Pixel 2026-11-07: 11 of 13 stalls were first frames).
     private fun f(cls: String, method: String, line: Int = 10) = StackTraceElement(cls, method, "${cls.substringAfterLast('.')}.kt", line)
 
@@ -91,7 +90,7 @@ class DiagnosticsRulesTest {
         assertEquals("MessageQueue.nativePollOnce", MainStall.short(StackTraceElement("android.os.MessageQueue", "nativePollOnce", null, -2)))
     }
 
-    // ---- from MapJankTallyTest.kt ----
+    // ---- MapJankTally ----
     // The problem report's "mapJank": janky share per gesture kind and relief state; the recent gestures for ReliefAuto.
     @Test fun sumsPerKindAndReliefState() {
         val t = MapJankTally()
@@ -121,7 +120,7 @@ class DiagnosticsRulesTest {
 
     @Test fun emptyWithoutGestures() = assertEquals(0, MapJankTally().json().length())
 
-    // ---- from MapLibreLogLevelTest.kt ----
+    // ---- MapLibreLogLevel ----
     private fun lvl(p: Priority, msg: String, t: Boolean = false) = MapLibreLogLevel.of(p, "Mbgl", msg, t)
 
     /** The routes' map pictures are too small for MapLibre's own credit line; the app shows the credit itself (E2E 2026-12-03). */
@@ -199,7 +198,7 @@ class DiagnosticsRulesTest {
         Problems.clear()
     }
 
-    // ---- from ScreenLifecycleTest.kt ----
+    // ---- ScreenLifecycle ----
     // Two MainActivity instances at a cold start: the event log must name each screen and why it went.
     @Test fun secondScreenWhileFirstAliveIsCounted() {
         val (a, before) = ScreenLifecycle.created()
