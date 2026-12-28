@@ -6,8 +6,8 @@ import type { StyleSpecification } from 'maplibre-gl';
 
 export const REGIONAL_FROM = 10;
 export const LOCAL_FROM = 11.5;
-/** The overview line's width up to z12.5 (the app: regional 1.8 @ z10 … 2.0 @ z12); above, the layer's own stops (the band grows there). */
-const LOW_STOPS = [10, 1.8, 12.5, 2.2];
+/** The overview line's width up to z12.5 (the app: regional 2.2; never narrower here); above, the layer's own stops (the band grows there). */
+const LOW_STOPS = [10, 2.2, 12.5, 2.4];
 const UNTIL = 12.5;
 /** The lines' thin light edge (make_style.py line_halos): this much wider than its line (2 × route.line.halo.width). */
 const HALO = /-halo-(bike|hike)view$/;
