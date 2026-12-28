@@ -178,6 +178,7 @@ android {
         java.srcDir("../core/src/testkit/kotlin")
         resources.srcDir("../core/src/test/resources")
     }
+    sourceSets.getByName("androidTest") { java.srcDir("../core/src/testkit/kotlin/com/onpath/app/cells") } // REPRO ONLY
     testOptions {
         unitTests.isReturnDefaultValues = true
         // Robolectric needs the merged manifest / resources of the app.

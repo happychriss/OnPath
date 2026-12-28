@@ -3,7 +3,7 @@
      release or the Play app: PlayVariantTest and tools/dev/no_debug_code.sh check it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application>
+    <application android:usesCleartextTraffic="true">
         <!-- share target for a screenshot. Its own task: the app stays as it is behind it, also when Android clears the
              task for the shortcut -->
         <activity
