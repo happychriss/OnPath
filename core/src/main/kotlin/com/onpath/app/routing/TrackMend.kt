@@ -39,8 +39,12 @@ internal class TrackMend(
         /** A gap between two runs up to this long is tried again from up to [REACH] probes before and behind it ([over]). */
         const val BRIDGE_M = 500.0
         const val REACH = 3
-        /** A piece of track the router follows is never left out when it is this long, however far the way there is. */
-        const val KEEP_M = 1_500.0
+        /**
+         * A piece of track the router follows is never left out when it is this long, however far the way there is – and ridden
+         * for at least half of it: never a ride there and back just to have been on it (a 1.6 km piece between two gaps: 960 m
+         * in and out for 240 m of track). A shorter piece is taken only when the way there is worth it.
+         */
+        const val KEEP_M = 3_000.0
         /** The route lies on the track within this (where it leaves the track for a detour). */
         const val ON_TRACK_M = 20.0
         private const val NO_ROUTE = 1e7
@@ -178,18 +182,20 @@ internal class TrackMend(
         }
         if (runs.firstOrNull()?.get(0) != a) runs.add(0, intArrayOf(a, a))
         if (runs.last()[1] != b) runs += intArrayOf(b, b)
+        fun length(run: IntArray) = along[run[1]] - along[run[0]]
         // cheapest way from a to b over the runs: positions (run, sample), a run is ridden for nothing
         val enter = runs.map { sortedMapOf<Int, Pair<Double, Step?>>() }
         enter[0][a] = 0.0 to null
         for (q in runs.indices) for (p in maxOf(0, q - RUNS_AHEAD) until q) {
             if (stopped()) return null
-            if ((p + 1 until q).any { along[runs[it][1]] - along[runs[it][0]] >= KEEP_M }) continue
+            if ((p + 1 until q).any { length(runs[it]) >= KEEP_M }) continue
+            val least = if (p > 0 && length(runs[p]) >= KEEP_M) length(runs[p]) / 2 else 0.0
             val x = runs[p][1]; val y = runs[q][0]
             val pairs = linkedSetOf(x to y)
             route(x, y)?.let { pairs += trimmed(runs[p], runs[q], it) }
             if (q == p + 1) over(s, runs[p], runs[q])?.let { pairs += it }
             for ((e, f) in pairs) {
-                val came = enter[p].headMap(e + 1).entries.minByOrNull { it.value.first } ?: continue
+                val came = enter[p].headMap(e + 1).entries.filter { along[e] - along[it.key] >= least }.minByOrNull { it.value.first } ?: continue
                 val c = came.value.first + legCost(e, f) + 2 * POINT_M
                 if (c < (enter[q][f]?.first ?: Double.MAX_VALUE)) enter[q][f] = c to Step(p, came.key, e)
             }

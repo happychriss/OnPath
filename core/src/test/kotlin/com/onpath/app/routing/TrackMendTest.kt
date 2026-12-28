@@ -95,6 +95,16 @@ class TrackMendTest {
         assertTrue("${r.points.size} points", r.points.size <= 4)
     }
 
+    /** A 1.6 km piece between two gaps, only reached by a 1 km side road: not visited for a few metres of track and left again. */
+    @Test fun aPieceBetweenTwoGapsIsNoRideInAndOut() {
+        val net = Net(Way(1.0, false, 0.0 to 0.0, 4000.0 to 0.0), Way(1.0, false, 4200.0 to 0.0, 4500.0 to 0.0, 5800.0 to 0.0), Way(1.0, false, 6200.0 to 0.0, 12_000.0 to 0.0),
+            Way(1.0, false, 4000.0 to 0.0, 4000.0 to 1000.0, 4500.0 to 1000.0, 6200.0 to 1000.0, 6200.0 to 0.0), Way(1.0, false, 4500.0 to 1000.0, 4500.0 to 0.0),
+            Way(0.5, false, 1000.0 to 0.0, 1000.0 to 2000.0, 6200.0 to 2000.0, 6200.0 to 1000.0)) // a quicker road all the way round
+        val r = TrackCorridor.thinned(line(0.0 to 0.0, 12_000.0 to 0.0), net, Activity.BIKE_TOURING)
+        assertTrue("${r.points}", r.points.none { it.lon > p(4100.0, 0.0).lon && it.lon < p(6100.0, 0.0).lon })
+        assertTrue("${Geo.length(routed(r, net))} m", Geo.length(routed(r, net)) < 14_300)
+    }
+
     /** Where no way leads round the gap at all, the plan keeps both sides and the leg between them stays without a route. */
     @Test fun aGapWithoutAnyWayRoundItStaysOpen() {
         val net = Net(Way(1.0, false, 0.0 to 0.0, 5000.0 to 0.0), Way(1.0, false, 6000.0 to 0.0, 12_000.0 to 0.0))
