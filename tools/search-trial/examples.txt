@@ -69,3 +69,87 @@ Hotel Adlon Berlin
 Schloss Neuschwanstein
 Hild
 Mittelstr
+Pizzeria Francesco
+Francesco Pizzeria
+Pizzeria Francesco Hilden
+Francesco Pizzeria Hilden
+Bahnhof
+Bahnhof Hilden
+Hilden Bahnhof
+Gasthof Sessellift
+Sessellift
+Seilbahn
+Bushaltestelle
+Restaurant
+Pizzeria
+Hütte
+Hotel
+Olive Restaurant Hilden
+Restaurant Olive Hilden
+Gasthof Post Hilden
+Post Gasthof Hilden
+Eibseeseilbahn @ 47.49,11.10
+Eibsee @ 47.49,11.10
+Alm @ 47.49,11.10
+Bahnhof @ 47.49,11.10
+was essen @ 47.49,11.10
+Öffis @ 47.49,11.10
+Hütte bei Mittenwald @ 47.49,11.10
+Grainau Gasthof @ 47.49,11.10
+Brocken @ 53.55,9.99
+Kneipe @ 53.55,9.99
+Fähre @ 53.55,9.99
+Burg @ 53.55,9.99
+Restaurant Blankenese @ 53.55,9.99
+Seilbahn Koblenz @ 53.55,9.99
+Hauptbahnhof @ 48.137,11.575
+U-Bahn @ 48.137,11.575
+Biergarten @ 48.137,11.575
+Gipfel Zugspitze @ 48.137,11.575
+Seilbahn Tegelberg @ 48.137,11.575
+Tegelberg @ 48.137,11.575
+Pasing S-Bahn @ 48.137,11.575
+Wasser @ 48.137,11.575
+Matterhron @ 46.02,7.75
+Restaurant Findeln @ 46.02,7.75
+Sessellift @ 46.02,7.75
+Bergstation @ 46.02,7.75
+Quelle @ 46.02,7.75
+Bahnhof @ 46.6715,11.1595
+Bahnhof Marling @ 46.6715,11.1595
+Korblift Vellau @ 46.6715,11.1595
+Vellau Sessellift @ 46.6715,11.1595
+Seilbahn Vellau @ 46.6715,11.1595
+Meraner Hütte @ 46.6715,11.1595
+Schloss Tirol @ 46.6715,11.1595
+Dorf Tirol @ 46.6715,11.1595
+Bushaltestelle @ 46.6715,11.1595
+Haltestelle Vellau @ 46.6715,11.1595
+Gasthof Sessellift @ 46.6715,11.1595
+Pizzeria Francesco @ 46.6715,11.1595
+Einkehr @ 46.6715,11.1595
+Sesellift Vellau @ 46.6715,11.1595
+Marling S @ 46.6715,11.1595
+Alm @ 46.6715,11.1595
+Mont Blanc @ 45.923,6.87
+Café Les Houches @ 45.923,6.87
+Aiguile du Midi @ 45.923,6.87
+gare @ 45.923,6.87
+Lac Blanc @ 45.923,6.87
+Seilbahn Vogel @ 46.37,14.11
+koča @ 46.37,14.11
+žičnica @ 46.37,14.11
+Restaurant Bohinj @ 46.37,14.11
+Burg @ 49.377,10.179
+Biergarten @ 49.377,10.179
+Plönlein @ 49.377,10.179
+Kaffee und Kuchen @ 51.195,8.53
+Ruhrquelle @ 51.195,8.53
+Schutzhütte @ 51.195,8.53
+Skilift @ 51.195,8.53
+Altenbruch Bahnhof @ 53.82,8.77
+Bahnhof Altenbruch @ 53.82,8.77
+Toskana
+Kap Verden
+Südtirol
+Nordkette @ 47.27,11.39

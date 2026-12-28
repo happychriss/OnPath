@@ -86,7 +86,18 @@ case "$DEVICE" in
     # a test's end turns stayon off): a 30-min screen timeout, the phone's own value back at the end
     TMO0=$("${A[@]}" shell settings get system screen_off_timeout 2>/dev/null | tr -d '\r')
     "${A[@]}" shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
-    trap '[ -n "${VOL0:-}" ] && "${A[@]}" shell cmd audio set-volume 3 "$VOL0" >/dev/null 2>&1
+    # silent for people nearby (Chriss 2026-12-27: voice and vibration irritate while the suite runs): the voice engine and
+    # the app may not play sound (Android mutes the track; the volume stays 5, so the app still speaks by its rule and
+    # traces „Said: …“, which the steps read) and the phone's vibration switch is off (the app's vibration traces stay).
+    # A run that was cut off leaves both set: vibration off together with the muted engine is that, not the phone's own value.
+    VIB0=$("${A[@]}" shell settings get system vibrate_on 2>/dev/null | tr -d '\r')
+    TTS=$("${A[@]}" shell settings get secure tts_default_synth 2>/dev/null | tr -d '\r'); case "$TTS" in ""|null) TTS=com.google.android.tts ;; esac
+    ops=$("${A[@]}" shell cmd appops get "$TTS" PLAY_AUDIO 2>/dev/null); [[ "$ops" == *"PLAY_AUDIO: deny"* ]] && VIB0=null
+    "${A[@]}" shell settings put system vibrate_on 0 >/dev/null 2>&1
+    for p in "$TTS" "$PKG"; do "${A[@]}" shell cmd appops set "$p" PLAY_AUDIO deny >/dev/null 2>&1; done
+    trap 'for p in "$TTS" "$PKG"; do "${A[@]}" shell cmd appops set "$p" PLAY_AUDIO default >/dev/null 2>&1; done
+          case "${VIB0:-null}" in 0|1) "${A[@]}" shell settings put system vibrate_on "$VIB0" >/dev/null 2>&1 ;; *) "${A[@]}" shell settings delete system vibrate_on >/dev/null 2>&1 ;; esac
+          [ -n "${VOL0:-}" ] && "${A[@]}" shell cmd audio set-volume 3 "$VOL0" >/dev/null 2>&1
           case "${ROT0:-}" in 0|1) "${A[@]}" shell settings put system accelerometer_rotation "$ROT0" >/dev/null 2>&1 ;; esac
           [[ "${TMO0:-}" =~ ^[0-9]+$ ]] && "${A[@]}" shell settings put system screen_off_timeout "$TMO0" >/dev/null 2>&1' EXIT
     # a PIN / fingerprint lock: Android's permission dialog (flow1) wants it unlocked, a test cannot (run 20261211-150625)

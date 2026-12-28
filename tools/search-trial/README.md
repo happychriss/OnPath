@@ -4,7 +4,7 @@ A place search for the world without a server of its own: a Cloudflare Worker re
 app only; it touches no planner, no map server and no production.
 
 **The index** (`build_index.py`): towns with their districts, other names and the map cells they reach; peaks, huts,
-stations, well-known sights, hamlets, named fields and farms, hills, ridges, saddles, islands and lakes; and per z10 map cell the streets, house numbers, hamlets, sights, and places to eat and stay (bakeries too).
+stations, well-known sights, hamlets, named fields and farms, hills, ridges, saddles, valleys, glaciers, lifts, viewpoints, waterfalls, caves, springs, ruins, shelters, parks, islands and lakes; and per z10 map cell the streets, house numbers, hamlets, sights, stops, car parks, shops, and places to eat and stay.
 The first two lists are cut into some 35,000 small pieces by the letters of their words ("shards"). The pieces for a word as it is written
 hold everything in the world that has a word beginning so; one with more than 12,000 names is cut by the next letter. The pieces for a typing
 mistake (by the first two letters, the first and third, the second and third) are kept for each of seven parts of the world, with all
@@ -20,6 +20,11 @@ Latin letters as well (`src/letters.js`, read by both sides), marked so that the
 **House numbers.** Beside single ones a street has lines of numbers between two known points (`addr:interpolation`; most of Canada), and in
 Japan the house in its block and quarter. Outside Europe a district that has no town of its name is known with its busiest map cells, for
 addresses that say only that ("Yuen Long District").
+
+**Words for a kind** (`src/kinds.js`, the app's rule in core `QueryMeaning.kt`). "Bahnhof", "Sessellift", "Pizzeria" say what is looked for,
+the other words what it is called, in any order. Alone, such a word shows the nearest ones, also without a name, within about 50 km or none.
+With a name, a row of another kind that does not say the word never counts as exact; where nothing of the kind is called so, the ones at the
+town, hamlet or peak of that name appear ("Café Les Houches"). A mistyped kind word is read as the kind, unless many names have the typed word.
 
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
 property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) around the asking person and kinds that the
@@ -42,6 +47,12 @@ for about a minute: it asks fixed questions, sends no position, stores nothing, 
 Or Actions → Search trial → time, with `reuse` = the run that holds the questions: a GitHub machine asks the service as the
 app does (`time_service.mjs`). Those machines mostly stand in America, so a phone in Europe is faster.
 
+**On a computer of our own** (`local_build.py`): it keeps the extracts (85 GB) and afterwards loads only the changes, reads each country once and
+builds the index, only to count. What goes online still comes from GitHub. `load`, `update`, `read`, `index`: see the file.
+
+**Regions and countries.** `extract_osm.py` takes countries, states, regions and mountain groups with a point of their own, else by their outline (levels 3 and 4);
+counties and provinces (5 and 6) when Wikidata knows them and one of their names says no town near by: "Südtirol", "Cornwall", not "Provincia di Siena".
+
 **Production.** search.onpath.earth is a worker and a bucket of its own (`onpath-search-production`, `wrangler.toml`) for the published app and
 planner. Actions → Search production, from main only, waits for the owner's approval. First: deploy with `reuse` = the quality run whose
 index the test service has proven; there is no version before it, so it goes online at once. Later: deploy, `time` twice with `version`,
@@ -59,7 +70,8 @@ under 50 ms of computing per question.
 and puts nothing online. `extract_osm.py` and `extract_cells.py` read Geofabrik's country extracts. The questions come from
 other sources: towns, villages, peaks, huts and stations from GeoNames (`questions.py`), addresses and restaurants from the
 open registers and business lists in Overture Maps (`questions_overture.py`), well-known sights and hotels from Wikidata
-(`questions-sights.tsv`, drawn once with `questions_sights.py`, so that two runs can be compared), also with a typing mistake and without the
+(`questions-sights.tsv`, drawn once with `questions_sights.py`, so that two runs can be compared), lifts, stops, huts, alps and other goals of a walk from Wikidata, GeoNames and the stops of
+Switzerland (`questions-goals.tsv`, drawn with `questions_goals.py`; a lift or stop counts only when the row is one, not the inn beside it), also with a typing mistake and without the
 town. `ask_questions.mjs` counts; with `before` = an earlier run its questions are asked again (a new list has other halves, because GeoNames changes daily). `countries` = ask puts the questions to the index of the run in `reuse` with the search as it is now, within minutes. Half of the questions ("dev") may be looked at while improving the search; the other half
 ("test") is only counted. "In the data" leaves out questions whose answer the index does not have.
 

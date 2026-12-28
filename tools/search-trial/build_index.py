@@ -6,7 +6,8 @@
                                                   # and the map cells in which a town has streets
   build_index.py OUT_DIR peaks COUNTRY.tsv …      # peaks and huts, from extract_osm.py; stations and well-known sights; after
                                                   # "towns", which say on which side of a border a place lies
-  build_index.py OUT_DIR cells PARTS_DIR          # every map cell, from extract_cells.py's output
+  build_index.py OUT_DIR cells PARTS_DIR [COUNTRY.tsv …]  # every map cell, from extract_cells.py's output; and by itself what only
+                                                  # "the next one" is asked for: goals without a name, and the huts of extract_osm.py
 
   build_index.py OUT_DIR shards                   # after "towns" and "peaks": both lists cut into small pieces by the letters
                                                   # of their words, so that a question reads only the pieces of its own words
@@ -28,8 +29,11 @@ import unicodedata
 from array import array
 from collections import Counter, defaultdict
 
+from extract_osm import is_hut
+
 OVERTURE = "overturemaps-us-west-2/release/2026-12-16.0/theme=divisions/type=division/"
 PACK = 200_000_000  # bytes; wrangler puts at most 300 MB at once
+JOBS = int(os.environ.get("JOBS", 0)) or None  # processes side by side; every one needs memory of its own
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 CLASS_IMP = {"city": 50, "town": 40, "village": 25}
 # countries where a town with a German name shows that first ("Bozen / Bolzano"); elsewhere the local name stands first ("京都市 / Kyoto")
@@ -303,7 +307,21 @@ def add_cells(items, path):
     print(f"{len(items) - first} names only from addresses, {sum(len(i.get('cells', ())) > 1 for i in items)} towns in several cells")
 
 
-TAIL = re.compile("(.{3,})(hutte|haus|spitze|horn|kogel|kopf)$")
+TAIL = re.compile("(.{3,}?)(hutte|haus|spitze|horn|kogel|kopf|biwak|quelle|hohle|wasserfall|(?:seil|sessel|gondel|berg)?bahn|(?:sessel|korb|ski|schlepp)?lift)$")
+
+
+ALP = re.compile("(.{3,})(alm|alpe|alp)$")
+
+
+def alp_words(words):
+    """"Kohleralpe" is on the map as "Kohleralm", "Stiegel Alpe" as "Stiegel-Alm": one word in Bavaria, Tyrol and Vorarlberg."""
+    out = set(words)
+    for w in words:
+        if m := ALP.match(w):
+            out |= {m[1], *(m[1] + end for end in ("alm", "alpe"))}
+    if out & {"alm", "alpe"} or any(ALP.match(w) for w in words):
+        out |= {"alm", "alpe"}
+    return out
 
 
 def peak_words(*names):
@@ -323,21 +341,40 @@ AIRPORT = set("flughafen airport aeroport aeroporto aeropuerto lufthavn flygplat
 
 
 # small places and heights: many, so without the pieces for a mistake in the first letters (RARELY)
-SMALL = {"saddle": 13, "hill": 13, "ridge": 12, "hamlet": 12, "neighbourhood": 10, "isolated_dwelling": 6, "farm": 6, "locality": 5}
+SMALL = {"saddle": 13, "valley": 13, "glacier": 13, "hill": 13, "ridge": 12, "hamlet": 12, "neighbourhood": 10, "isolated_dwelling": 6, "farm": 6, "locality": 5}
+# goals of a walk, known far away by the languages of their names
+GOALS = {"lift": 18, "ferry": 14, "waterfall": 13, "park": 13, "viewpoint": 11, "cave": 11, "ruins": 11, "spring": 8, "shelter": 8}
+
+
+STOP = 4
+ALPS = ("hut", "bivouac", "isolated_dwelling", "farm", "locality", "hamlet")
 
 
 def worth(kind, ele, known):
     """How important a peak, hut, station or sight is; None: a sight too little known to be found from far away."""
     if kind in SMALL:
         return SMALL[kind] + 4 * int(known)
+    if kind in GOALS:
+        return GOALS[kind] + min(26, round(5 * math.log2(1 + int(ele)))) + 2 * int(known)
+    if kind == "county":
+        return 7 + min(20, round(4 * math.log2(1 + int(ele))))
+    if kind in ("region", "country"):  # behind the city of that name: Luxembourg, Salzburg
+        return 9 + min(28, round(5 * math.log2(1 + int(ele)))) + 3 * int(known)
     if kind in ("island", "lake"):  # by the languages of their names
         return 9 + min(32, round(5 * math.log2(1 + int(ele)))) + 3 * int(known)
     if kind not in SIGHTS:
-        return ({"hut": 28, "train": 22}[kind] if kind != "peak" else 15 + min(int(ele or 0), 4800) // 250) + 4 * int(known)
+        return ({"hut": 28, "bivouac": 28, "train": 22}[kind] if kind != "peak" else 15 + min(int(ele or 0), 4800) // 250) + 4 * int(known)
     languages = int(ele)
     if languages + (known == "2") < {"church": 3, "hotel": 0}.get(kind, 1):
         return None
     return 14 + min(32, round(5 * math.log2(1 + languages))) + 2 * int(known)
+
+
+def spoken():
+    """The names people also use for a country, from src/lands.js. Not Great Britain's: England, Scotland and Wales are goals of their own."""
+    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "lands.js"), encoding="utf-8").read()
+    rows = re.findall(r'([A-Z]{2}): "([^"]*)"', text[text.index("const ALSO"):text.index("};")])
+    return [names.split(", ") for code, names in rows if code != "GB"]
 
 
 class Countries:
@@ -354,17 +391,67 @@ class Countries:
         return min(near)[1] if near else among[0]
 
 
+class Towns:
+    """The towns of one extract, for the counties and provinces: most are called like their town, and then the town is meant."""
+    def __init__(self, path):
+        self.at = defaultdict(list)
+        path = re.sub(r"(\.regions)?\.tsv$", ".places.tsv", path)
+        for line in open(path, encoding="utf-8") if os.path.exists(path) else ():
+            kind, name, others, lat, lon, _ = line.rstrip("\n").split("\t")
+            if kind in ("city", "town"):
+                for words in {normalize(n) for n in (name, *others.split("|"))} - {""}:
+                    self.at[words.split()[0]].append((words.split(), float(lat), float(lon)))
+
+    def own_names(self, names, lat, lon):
+        """The names that say no town within about 100 km: "Osttirol" of "Bezirk Lienz", none of "Provincia di Siena"."""
+        def says(name):
+            w = normalize(name).split()
+            return any(w[i:i + len(t)] == t for i in range(len(w)) for t, a, o in self.at.get(w[i], ()) if abs(a - lat) < 1 and abs(o - lon) < 1.5)
+        return [n for n in names if len(n) > 3 and not says(n)]
+
+
+def few(words):
+    """In little memory: ten million names have to fit into a machine of 16 GB."""
+    return tuple(map(sys.intern, words))
+
+
 def build_peaks(out, files):
-    items, seen, count, countries = [], {}, defaultdict(int), Countries(os.path.join(out, "countries.tsv"))
+    items, seen, alps, count, countries = [], {}, set(), defaultdict(int), Countries(os.path.join(out, "countries.tsv"))
+    lands, regions = spoken(), []
+    more = set()  # a summit or hut that is a viewpoint as well is the summit or the hut
     for path in files:
+        if not re.search(r"\.(sights|stations)\.tsv$", path):
+            more.update(l.split("\t", 2)[1] for l in open(path, encoding="utf-8") if l.startswith(("peak\t", "saddle\t", "hut\t", "bivouac\t")))
+    for path in files:
+        towns = None
         for line in open(path, encoding="utf-8"):
             kind, osm, name, others, lat, lon, ele, known = line.rstrip("\n").split("\t")
+            if kind in ("viewpoint", "shelter") and osm in more:
+                continue
+            if kind == "county":
+                towns = towns or Towns(path)
+                own = towns.own_names([name, *others.split("|")], float(lat), float(lon))
+                if not own:
+                    count[kind, False] += 1
+                    continue
+                name, others = own[0], "|".join(own[1:])
+            if kind in ("region", "county"):
+                name = name.replace(" - ", " / ")  # two languages, each is what it is called: "Alto Adige / Südtirol"
+            if kind == "country":
+                says = {normalize(n) for n in (name, *others.split("|"))}
+                others = "|".join([others, *(n for names in lands if says & set(map(normalize, names)) for n in names)])
             words, codes = peak_words(name, *others.split("|")), codes_of(path)
             if kind != "train" and osm in seen:  # near a border it stands in both countries' extracts
                 seen[osm] += [c for c in codes if c not in seen[osm]]
                 continue
             if not words:
                 continue
+            if kind in ALPS:
+                words = alp_words(words)
+                here = normalize(name), round(float(lat) * 50), round(float(lon) * 50)
+                if here in alps and kind in ("isolated_dwelling", "locality"):  # the building, the meadow and the place of one alp, about 2 km
+                    continue
+                alps.add(here)
             seen[osm] = codes
             imp = worth(kind, ele, known)
             if kind == "peak":  # a peak with names in many languages is known far away
@@ -374,10 +461,34 @@ def build_peaks(out, files):
                 continue
             if kind == "attraction" and words & AIRPORT:
                 kind = "airport"
-            items.append({"name": name if codes[0] in GERMAN_FIRST else beside(name, others.split("|")), "words": words, "imp": imp, "kind": kind, "area": codes[0], "osm": osm,
+            if kind in ("region", "county", "country"):  # its point and its outline, written in two ways: "Friuli Venezia Giulia", "Friuli-Venezia Giulia"
+                kind = "region" if kind == "county" else kind
+                called, y, x = {normalize(n) for n in name.split(" / ")}, float(lat), float(lon)
+                if any(kind == k and called & c and abs(a - y) < 1 and abs(o - x) < 1.5 for k, c, a, o in regions):
+                    continue
+                regions.append((kind, called, y, x))
+            items.append({"name": name if codes[0] in GERMAN_FIRST else beside(name, others.split("|")), "words": few(words), "imp": imp, "kind": kind, "area": codes[0], "osm": osm,
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
+    where = lambda name, lat, lon, stop: hash((normalize(name), lat // 1000, lon // 1000, stop))  # both sides of the road, about 1 km
+    stops = os.path.join(out, "stops.tsv")
+    once = {where(it["name"], it["lat"], it["lon"], False) for it in items if it["kind"] not in SMALL and it["kind"] not in ("peak", "train", "lake", "island", "region", "country")}
+    for line in open(stops, encoding="utf-8") if os.path.exists(stops) else ():
+        kind, name, words, codes, lat, lon = line.rstrip("\n").split("\t")
+        stop = kind in ("bus", "tram")
+        here = where(name, int(lat), int(lon), stop)
+        if here in once:
+            continue
+        once.add(here)
+        codes, osm = codes.split("_"), f"stop{len(once)}" if "_" in codes else ""
+        if osm:
+            seen[osm] = codes
+        count[kind, True] += 1
+        items.append({"name": name, "words": few(words.split() if stop else {*words.split(), *peak_words(name)}), "imp": STOP if stop else 8 if kind == "attraction" else 14, "kind": kind, "area": codes[0], "osm": osm, "lat": int(lat), "lon": int(lon)})
+    if os.path.exists(stops):
+        os.remove(stops)
+    seen = {osm: codes for osm, codes in seen.items() if len(codes) > 1}
     for it in items:
-        if len(seen[it["osm"]]) > 1:
+        if len(seen.get(it["osm"], ())) > 1:
             it["area"] = countries.of(it["lat"], it["lon"], seen[it["osm"]])
     items.sort(key=lambda i: (-i["imp"], i["name"], i["lat"]))
     print("peaks file: " + ", ".join(f"{n} {k}{'' if kept else ' left out'}" for (k, kept), n in sorted(count.items())))
@@ -388,13 +499,16 @@ STREET_TAIL = re.compile("(.{3,})(strasse|gasse|weg|platz|allee|steig|promenade|
 
 
 def cell_items(paths):
-    """The names of one cell from all countries that share it, and their house numbers as one block."""
-    items, houses = [], bytearray()
+    """The names of one cell from all countries that share it, and what has none there, and the house numbers as one block."""
+    items, nameless, houses = [], [], bytearray()
     for path in paths:
-        german_first = codes_of(os.path.dirname(path))[0] in GERMAN_FIRST
+        codes = codes_of(os.path.dirname(path))
+        german_first = codes[0] in GERMAN_FIRST
         for line in open(path, encoding="utf-8"):
             kind, name, others, area, imp, lat, lon, numbers = line.rstrip("\n").split("\t")
             words = words_of(name, *others.split("|"))
+            if not name:
+                nameless.append({"name": "", "words": (), "imp": int(imp), "kind": kind, "area": area, "lat": int(lat), "lon": int(lon)})
             if kind == "street":
                 for w in list(words):
                     if m := STREET_TAIL.match(w):
@@ -403,20 +517,30 @@ def cell_items(paths):
                 continue
             block = numbers.replace(":", "\t").replace("|", "\n").encode()
             items.append({"name": name if german_first else beside(name, others.split("|")), "words": words, "imp": int(imp), "kind": kind, "area": area, "lat": int(lat), "lon": int(lon),
-                          "houses": (len(houses), len(block))})
+                          "houses": (len(houses), len(block)), "codes": "_".join(codes)})
             houses += block
-    return items, houses
+    return items, nameless, houses
 
 
 def build_one(job):
-    out, cell, paths = job
-    items, houses = cell_items(paths)
-    if not items:
-        return 0, 0, 0, []
+    out, cell, paths, huts = job
+    items, nameless, houses = cell_items(paths)
     path = os.path.join(out, "cells", cell)
+    if nameless or huts:
+        write_names(path + "+.bin.gz", nameless + huts, quiet=True)
+        open(path + "+.houses", "wb").close()
+    if not items:
+        return 0, 0, 0, [], []
     write_names(path + ".bin.gz", items, quiet=True)
     with open(path + ".houses", "wb") as f:
         f.write(houses)
+    # a stop is found from far away as well, unless it only has the name of its street: every town has a "Goethestraße"
+    streets, stops = {normalize(it["name"]) for it in items if it["kind"] == "street"}, []
+    for it in items:
+        # so is a hut that is an inn or a hotel on the map ("Turnerova chata"), and a sight that few know
+        far = it["kind"] in ("bus", "tram", "attraction") or it["kind"] in ("restaurant", "cafe", "bar", "hotel", "guest_house", "hostel") and is_hut(it["name"])
+        if far and normalize(it["name"]) not in streets:
+            stops.append((it["kind"], it["name"], " ".join(sorted(it["words"])), it["codes"], it["lat"], it["lon"]))
     towns = defaultdict(list)  # the town, and the one of the addresses, but not the nearest place, which comes first
     for it in items:
         if it["kind"] == "street":
@@ -424,20 +548,34 @@ def build_one(job):
             for name in a[1:] or a:
                 towns[name].append((it["lat"], it["lon"]))
     extent = [(name, cell, len(p), round(sum(a for a, _ in p) / len(p)), round(sum(o for _, o in p) / len(p))) for name, p in towns.items() if name and len(p) > 1]
-    return len(items), os.path.getsize(path + ".bin.gz"), len(houses), extent
+    return len(items), os.path.getsize(path + ".bin.gz"), len(houses), extent, stops
 
 
-def build_cells(out, parts):
+def cell_of(lat, lon):
+    """The z10 map cell, as in extract_cells.py."""
+    return f"{int((lon + 180) / 360 * 1024)}-{int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * 1024)}"
+
+
+def build_cells(out, parts, files):
     from glob import glob
     from multiprocessing import Pool
     os.makedirs(os.path.join(out, "cells"), exist_ok=True)
     cells = defaultdict(list)
     for path in sorted(glob(os.path.join(parts, "*", "*.tsv"))):
         cells[os.path.basename(path)[:-4]].append(path)
-    with Pool() as pool:
-        done = pool.map(build_one, [(out, c, p) for c, p in sorted(cells.items())], chunksize=20)
+    huts, seen = defaultdict(list), set()
+    for path in files:
+        for line in open(path, encoding="utf-8"):
+            kind, osm, name, _, lat, lon, _, _ = line.rstrip("\n").split("\t")
+            if kind in ("hut", "bivouac") and osm not in seen:
+                seen.add(osm)
+                huts[cell_of(float(lat), float(lon))].append({"name": name, "words": (), "imp": 28, "kind": kind, "area": codes_of(path)[0], "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
+    with Pool(JOBS) as pool:
+        done = pool.map(build_one, [(out, c, cells.get(c, []), huts.get(c, [])) for c in sorted({*cells, *huts})], chunksize=20)
     with open(os.path.join(out, "extent.tsv"), "w", encoding="utf-8") as f:
         f.writelines("\t".join(map(str, e)) + "\n" for d in done for e in d[3])
+    with open(os.path.join(out, "stops.tsv"), "w", encoding="utf-8") as f:  # for build_peaks
+        f.writelines("\t".join(map(str, s)) + "\n" for d in done for s in d[4])
     size = sorted(d[1] for d in done)
     print(f"{len(done)} cells: {sum(d[0] for d in done)} names, {sum(size) / 1e6:.0f} MB packed (median {size[len(size) // 2] / 1e3:.0f} kB, "
           f"9 of 10 under {size[len(size) * 9 // 10] / 1e3:.0f} kB, largest {size[-1] / 1e6:.1f} MB), house numbers {sum(d[2] for d in done) / 1e6:.0f} MB")
@@ -477,7 +615,7 @@ def write_list(path, packs, sections, **more):
 def pack(out):
     """The names of all cells, then their house numbers."""
     folder, packs = os.path.join(out, "cells"), Packs(out, "cells")
-    number = lambda name: (lambda x, y: x << 10 | y)(*map(int, name.split("-")))
+    number = lambda name: (lambda x, y: x << 10 | y)(*map(int, name.rstrip("+").split("-"))) | name.endswith("+") << 20
     names = sorted((f[:-7] for f in os.listdir(folder) if f.endswith(".bin.gz")), key=number)
     place, length = {}, array("I")
     for ending in (".bin.gz", ".houses"):
@@ -611,7 +749,7 @@ def build_shards(out):
     known, towns = Counter(w for it in ITEMS if it["imp"] >= RARELY for w in it["words"]), {normalize(n) for it in ITEMS if it["imp"] >= 30 and it["kind"] in CLASS_IMP for n in it["name"].split(" / ")}
     heavy = {w: c for w, c in COUNT.items() if c > HEAVY and w not in JOIN and (known[w] > HEAVY or w not in towns)}
     keys, packs, place, length = sorted(pieces), Packs(out, "pieces"), array("I"), array("I")
-    with get_context("fork").Pool(maxtasksperchild=40) as pool:
+    with get_context("fork").Pool(JOBS, maxtasksperchild=40) as pool:
         for data in pool.imap(write_piece, ((os.path.join(out, k + ".tmp"), k, pieces[k]) for k in keys), chunksize=8):
             place.append(packs.add(data))
             length.append(len(data))
@@ -634,6 +772,6 @@ if __name__ == "__main__":
     elif sys.argv[2] == "shards":
         build_shards(sys.argv[1])
     elif sys.argv[2] == "cells":
-        build_cells(sys.argv[1], sys.argv[3])
+        build_cells(sys.argv[1], sys.argv[3], sys.argv[4:])
     else:
         sys.exit(__doc__)
