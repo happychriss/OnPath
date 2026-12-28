@@ -2,7 +2,7 @@
 """The index on a computer of our own that keeps the OpenStreetMap extracts and afterwards loads only the changes. Puts nothing online.
 
   local_build.py DATA load              # every extract of extracts.txt that is not there yet, two at a time, 20 MB/s together, md5 checked
-  local_build.py DATA update            # the changes since then, extract by extract (pyosmium-up-to-date, from Geofabrik's own updates)
+  local_build.py DATA update [KEY …]    # the changes since then, extract by extract (pyosmium-up-to-date, from Geofabrik's own updates)
   local_build.py DATA read [KEY …]      # extract_osm.py and extract_cells.py for every country whose extract is newer than its names
   local_build.py DATA index OUT_DIR     # build_index.py; OUT_DIR must be new
 
@@ -58,7 +58,9 @@ def load_one(data, path, refused):
             refused.append(path)
             say(path, "refused", code)
             return False
-        if md5 and out_of(["md5sum", to + ".part"])[:32] == md5:
+        # now and then the server has no md5 for a file: then every block of it has to be readable
+        whole = out_of(["md5sum", to + ".part"])[:32] == md5 if md5 else code == "200" and subprocess.run(["osmium", "fileinfo", "-e", "-F", "pbf", to + ".part"], capture_output=True).returncode == 0
+        if whole:
             os.rename(to + ".part", to)
             say(path, os.path.getsize(to))
             return True
@@ -76,10 +78,10 @@ def load(data):
     sys.exit(None if all(done) else f"{done.count(False)} extracts are missing: run it again later")
 
 
-def update(data):
+def update(data, only):
     """One after the other: every day is a small file of its own for every extract. An extract that is up to date stays untouched."""
     bad = 0
-    for path in dict.fromkeys(p for _, p, _ in countries()):
+    for path in dict.fromkeys(p for key, p, _ in countries() if not only or key in only):
         f = extract(data, path)
         new = f + ".new.osm.pbf"
         done = subprocess.run(["pyosmium-up-to-date", "--size", "500", "-o", new, f], capture_output=True, text=True)
@@ -126,7 +128,7 @@ def read(data, only):
         if only and key not in only or not os.path.exists(pbf):
             continue
         if only or not os.path.exists(done) or os.path.getmtime(done) < os.path.getmtime(pbf):
-            todo.append((2.5 + 3.0 * os.path.getsize(pbf) / 1e9, key, path, box))  # GB of memory at most, measured with whole countries
+            todo.append((2.2 + 1.0 * os.path.getsize(pbf) / 1e9, key, path, box))  # GB of memory at most, measured with whole countries
     todo.sort(key=lambda t: t[:2], reverse=True)
     free = lambda: int(re.search(r"MemAvailable:\s+(\d+)", open("/proc/meminfo").read())[1]) / 1e6
     running, failed, started = {}, [], time.time()
@@ -137,8 +139,8 @@ def read(data, only):
                 need, key, t0 = running.pop(f)
                 say(key, f"{time.time() - t0:.0f} s", f.exception() or "ok")
                 failed += [key] if f.exception() else []
-            # what the running ones may still take counts as taken
-            room = free() - RESERVE - sum(need for need, _, t0 in running.values()) * 0.7
+            # half of what the running ones need may still be to come
+            room = free() - RESERVE - sum(need for need, _, t0 in running.values()) * 0.5
             job = next((t for t in todo if t[0] < room), None) if len(running) < JOBS else None
             if job:
                 todo.remove(job)
@@ -169,9 +171,11 @@ def index(data, out):
 
 if __name__ == "__main__":
     data, what, more = os.path.abspath(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else "", sys.argv[3:]
-    if what in ("load", "update"):
+    if what == "load":
         os.makedirs(os.path.join(data, "osm"), exist_ok=True)
-        {"load": load, "update": update}[what](data)
+        load(data)
+    elif what == "update":
+        update(data, more)
     elif what == "read":
         read(data, more)
     elif what == "index" and more:

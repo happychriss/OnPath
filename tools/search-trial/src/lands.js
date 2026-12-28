@@ -39,3 +39,9 @@ export function landIn(text) {
   }
   return null;
 }
+
+/** The code of the country that is all of [text]: "Schweiz" is CH. null: no country is called so. */
+export function landNamed(text) {
+  names ??= all();
+  return names.get(plain(text)) ?? null;
+}

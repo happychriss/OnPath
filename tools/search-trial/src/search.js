@@ -1,6 +1,6 @@
 // The search of the trial (README.md): the pieces of the index for the query's words, then the names of the areas it may mean, all at once.
 import { Names, nearPieces, oneMistake, plain, queryWords, tokens, unpack, Where } from "./names.js";
-import { landIn } from "./lands.js";
+import { landIn, landNamed } from "./lands.js";
 import { alsoTown, KIND_WORDS, kindsOf, onlyKind, says } from "./kinds.js";
 
 const PIECES = "pieces", CELLS = "cells"; // towns, peaks, huts, stations and well-known sights by the letters of their words; the names of each area
@@ -31,6 +31,8 @@ const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neig
 // what is called just so, to the letter, leads; a summit before the lift and the viewpoint of its name. Not stations and hamlets: a town may have the name
 const KNOWN_ISLAND = 25; // its name is written in about eight languages
 const LEADS = new Map([["region", 1.5], ["country", 1.5], ["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
+const COUNTRY = 3; // what a country gets when the question is its name
+const REGION_KM = 150; // from the middle of a region to the town it is called after
 const TWO_SCRIPTS = /(?<=[^\p{Script=Latin}\P{L}]) +(?=\p{Script=Latin})|(?<=\p{Script=Latin}) +(?=[^\p{Script=Latin}\P{L}])/u; // "鳳凰山 Lantau Peak"
 // where to eat, sleep and shop: many have the same name, the near one is meant, not the one that is called so to the letter
 const WIDE = new Set(["glacier", "ridge"]); // often drawn in several pieces
@@ -383,7 +385,7 @@ async function find(text, near, reader, strict = false, land = null) {
   const tail = words.reduce((m, w, b) => (b < from ? m : m | 1 << b), 0) & full, isTail = (h) => from > 0 && tail > 0 && !h.typos && !h.begun && (h.mask & tail) === tail;
   // the stops of Switzerland are written the other way round: "Bergün/Bravuogn, posta"; "81A Ranfurly Road, Epsom" is not in Ranfurly
   const front = from > 0 && !number && !words.some((w) => WAY.has(w)) ? full & ~tail : 0;
-  const asked = tokens(text).join(" "), same = (name) => [...name.split(" / "), ...name.split(TWO_SCRIPTS)].some((n) => tokens(n).join(" ") === asked); // to the letter: "Brandstadl I", "Kalthäusern, Dorf"
+  const country = landNamed(text), asked = tokens(text).join(" "), same = (name) => [...name.split(" / "), ...name.split(TWO_SCRIPTS)].some((n) => tokens(n).join(" ") === asked); // to the letter: "Brandstadl I", "Kalthäusern, Dorf"
   const half = (name) => name.split(/ [–-] /).some((n) => tokens(n).join(" ") === asked); // "Pragser Wildsee - Lago di Braies": a little less than the whole name
   const rare = words.map((w, b) => (dull[b] || !(full & 1 << b) ? Infinity : common.get(w) ?? 0)), leastOf = (some) => some.reduce((m, v, b) => (v < (some[m] ?? Infinity) ? b : m), -1);
   const least = new Set([leastOf(rare), leastOf(rare.map((v, b) => (b < from ? Infinity : v)))]);
@@ -463,8 +465,10 @@ async function find(text, near, reader, strict = false, land = null) {
       // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
       const other = byOtherName(peaks.name(i), h, words);
       const stop = STOPS.has(kind) && !kinds.some(Boolean) ? 1.5 : 0; // the last one meant of what is called so
-      const letter = !stop && LEADS.has(kind) && (kind !== "island" || imp >= KNOWN_ISLAND) && (same(peaks.name(i)) || half(peaks.name(i)) && 0.5), own = letter ? 0 : peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
-      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - stop - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (letter ? LEADS.get(kind) * letter * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun), lake: kind === "lake" && (same(peaks.name(i)) || half(peaks.name(i))) });
+      // "Schweiz" is Switzerland, whatever language it writes its name in; the Vatican lies in the data of Italy
+      const isCountry = kind === "country" && country && (peaks.areaOf(i) === country || country === "VA" && peaks.areaOf(i) === "IT") && exact(h, mask);
+      const letter = !stop && LEADS.has(kind) && (kind !== "island" || imp >= KNOWN_ISLAND) && (same(peaks.name(i)) || isCountry || half(peaks.name(i)) && 0.5), own = letter ? 0 : peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
+      rows.push({ land: isCountry, names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - stop - noStreet(peaks.name(i)) - (other && !isCountry ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (isCountry ? COUNTRY : letter ? LEADS.get(kind) * letter * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun), lake: kind === "lake" && (same(peaks.name(i)) || half(peaks.name(i))) });
     }
 
     const areas = async (cells) => {
@@ -543,12 +547,30 @@ function lakesFirst(rows, near) {
   }
 }
 
+/** A region stands behind the towns of its name when one of them is the town it is called after, unless it is much better known than that town, and so does
+ *  one that the map has a second time (emirate, district, outline): "Fujairah", "Najran", "Córdoba". */
+function regionsBehind(rows) {
+  const called = (r) => new Set([...r.names.name(r.i).split(" / "), ...r.names.name(r.i).split(TWO_SCRIPTS)].map((n) => tokens(n).join(" ")).filter(Boolean));
+  const some = rows.slice(0, 3 * ROWS).filter((r) => r.exact && (r.town || r.names.kindOf(r.i) === "region")).map((r) => ({ r, called: called(r) }));
+  const like = (a, b) => [...a.called].some((n) => b.called.has(n));
+  const near = (a, b) => a.r.names.areaOf(a.r.i) === b.r.names.areaOf(b.r.i) && km(a.r.lat, a.r.lon, b.r.lat, b.r.lon) < REGION_KM && like(a, b);
+  for (const a of some.filter((a) => !a.r.town)) {
+    const at = rows.indexOf(a.r), own = some.some((b) => near(a, b) && (b.r.town ? b.r.imp >= a.r.imp : rows.indexOf(b.r) < at));
+    const last = own ? Math.max(...some.filter((b) => b.r.town && like(a, b)).map((b) => rows.indexOf(b.r))) : -1;
+    if (last > at) rows.splice(last, 0, ...rows.splice(at, 1));
+  }
+}
+
 /** Exact matches alone; without one the approximate ones; a far more important town always stays (README.md "Which rows"). */
 async function finish(rows, number, reader, near) {
   if (rows.some((r) => !r.part)) rows = rows.filter((r) => !r.part);
   rows.sort((a, b) => b.value - a.value);
   nearOnes(rows, near);
   lakesFirst(rows, near);
+  regionsBehind(rows);
+  // "Luxemburg", asked in the town itself: the country, and the town below it
+  const land = rows.findIndex((r) => r.land);
+  if (land > 0) rows.unshift(...rows.splice(land, 1));
   const exact = rows.filter((r) => r.exact);
   let shown = rows;
   if (exact.length) {
