@@ -1470,7 +1470,7 @@ class ScreenshotTest {
     fun planSaveDialog() = paparazzi.snapshot {
         OnPathTheme {
             Frame { PlanPanel(planUi().copy(unsaved = true), PlanCallbacks()) }
-            OnFloat { SaveNameCard(SaveAsk.Kind.NEW, "Vellau → Leiteralm", {}, {}) }
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true) { OnFloat { SaveNameCard(SaveAsk.Kind.NEW, "Vellau → Leiteralm", {}, {}) } }
         }
     }
 
