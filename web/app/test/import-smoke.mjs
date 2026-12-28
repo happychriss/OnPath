@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { waitUntil } from './waittrue.mjs';
 import { answerReplace, replacing, gotoLink } from './replaceask.mjs';
-import { segmentsDir, start, t, watchErrors } from './harness.mjs';
+import { segmentsDir, start, watchErrors } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = segmentsDir(process.argv[2]);
@@ -511,7 +511,9 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
   // … and under it the reason from the routing data (Chriss 2026-12-27): there is no way across the country
   const why = await page.waitForSelector('#gpxDevs .why', { timeout: 30_000 }).then(() => page.$$eval('#gpxDevs .why', (w) => w.map((x) => x.textContent)), () => []);
   const noWay = await page.evaluate(() => window.__engine.call('trackReasons', '46.6700,11.1300;46.6700,11.1300|', 'HIKE', 2).then((r) => JSON.parse(r)));
-  check(why.includes(t('web_gpx_why_no_way')) && noWay.length === 2 && !noWay[1], `the longest stretch says why (${JSON.stringify(why)}, an empty one nothing: ${JSON.stringify(noWay)})`);
+  // the page's word from its source (the CI smoke job has the checkout and the built page, not src/gen/texts.ts)
+  const noWayText = /<string name="web_gpx_why_no_way">([^<]*)</.exec(fs.readFileSync(path.join(here, '../../strings/values/strings_web.xml'), 'utf8'))[1];
+  check(why.includes(noWayText) && noWay.length === 2 && !noWay[1], `the longest stretch says why (${JSON.stringify(why)}, an empty one nothing: ${JSON.stringify(noWay)})`);
   const cam0 = await page.evaluate(() => JSON.stringify([window.__map.getCenter(), window.__map.getZoom()]));
   await page.click('#gpxDevs .devrow');
   await page.waitForTimeout(1500);
