@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-28, fix/regional-routes-stronger, Chriss): parity reason (4) changed the same – regional routes 2.6 px at z10, in routezooms.ts too (thin local lines with them). Look once.
 - → [hp] (donald 2026-12-28, feat/route-band-earlier, Chriss): parity reason (3) shared style – bands from z12.5, hiking band mint, thin lines blue-green with a light edge; routezooms.ts follows. Look once.
 - → [hp] (donald 2026-12-28, fix/regional-routes-z10, Chriss): parity reason (2) the app now does as the planner; nothing to do.
 - → [hp] (donald 2026-12-28, fix/search-over-wait, Chriss): parity reason (4) changed the same – no wait window over the open search, app (PlanWait blocked) and planner (loadoverlay.ts searching); the map loads on, the window comes after the search. App only: „Google Maps“ above the system buttons. Nothing to do.
@@ -34,6 +35,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **regional routes stronger far out** (Chriss 2026-12-28), `fix/regional-routes-stronger` – since 2026-12-28
 - [donald] **route band and cycleways earlier, blue-green / mint** (Chriss 2026-12-28), `feat/route-band-earlier` on fix/regional-routes-z10 – since 2026-12-28
 - [donald] **regional routes from z10 in the app** (Chriss 2026-12-28), `fix/regional-routes-z10` 8873ef3a6, captain's go – since 2026-12-28
 - [donald] **newer maps after an edited plan's route** (field bug 2026-12-28, for 0.18.26), `fix/freshen-after-route` 82a8e25f0 – since 2026-12-28
