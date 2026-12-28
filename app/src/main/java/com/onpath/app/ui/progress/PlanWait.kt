@@ -94,7 +94,7 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
         else -> {
             val m = shown.map
             val cb = MapLoadCallbacks(onCancel = toBackground, onRetry = vm.mapData::cellCardRetry, onClose = { stop(); vm.mapData.hideLoadModal() },
-                onLoadOnMobile = vm.mapData::loadModalOnMobile, onSetting = onSetting, onStop = { stop(); vm.mapData.stopMap(first = m?.firstMap == true) })
+                onLoadOnMobile = vm.mapData::loadModalOnMobile, onStop = { stop(); vm.mapData.stopMap(first = m?.firstMap == true) })
             if (m != null && (shown.content == OneWait.Content.MAP || m.kind == MapLoadUi.Kind.WIFI)) mapLoadButtons(m, cb) else flowButtons(m, cb)
         }
     }

@@ -84,7 +84,3 @@ fun BusyContent(text: String) {
     Spacer(Modifier.width(10.dp))
     Text(text)
 }
-
-/** The body of a dialog: Body size (16 sp) – Material uses 14 there. */
-@Composable
-fun DialogText(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge)

@@ -243,7 +243,6 @@ object ActionButtons {
     @Composable fun edit() = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OnPathColors.ActionEdit, contentColor = Color.White)
     /** The way out and the smaller choices beside a main button: grey (owner 2026-12-26). */
     @Composable fun wayOut() = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OnPathColors.PaperDeep, contentColor = OnPathColors.Ink)
-    @Composable fun goText() = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.ActionGo)
     @Composable fun editText() = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.ActionEdit)
     @Composable fun editOutlined() = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.ActionEdit)
 }

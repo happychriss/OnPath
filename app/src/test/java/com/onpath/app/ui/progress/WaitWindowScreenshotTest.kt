@@ -24,7 +24,6 @@ import com.onpath.app.ui.FirstMapCardView
 import com.onpath.app.ui.MapControls
 import com.onpath.app.ui.MapFooter
 import com.onpath.app.ui.MapLoadCallbacks
-import com.onpath.app.ui.MapLoadPanel
 import com.onpath.app.ui.LoadAmount
 import com.onpath.app.ui.MapLoadUi
 import com.onpath.app.ui.MapPlaceholder
@@ -40,6 +39,7 @@ import com.onpath.app.ui.PlanSize
 import com.onpath.app.ui.PlanUi
 import com.onpath.app.ui.SheetWithFooter
 import com.onpath.app.ui.creditBlockDp
+import com.onpath.app.ui.mapLoadButtons
 import com.onpath.strings.*
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -104,7 +104,7 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
     private fun map(ui: MapLoadUi) = shot(points = 0) { Window(ui) }
 
     @Composable private fun Window(ui: MapLoadUi) = Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
-        MapLoadPanel(ui, MapLoadCallbacks())
+        WaitWindowView(ui.window, mapLoadButtons(ui, MapLoadCallbacks()))
     }
 
     @Composable private fun Window(ui: WaitWindowUi, buttons: List<WaitButton>) =
