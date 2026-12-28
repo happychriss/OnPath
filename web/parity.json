@@ -376,7 +376,7 @@
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "013f1fc52588b3ab26fa59fe8f298855cd6e4071"
+      "blob": "f3c0a4a45d5481fc0564dc67e76b695f7aa53f45"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -508,7 +508,7 @@
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "6f492c1649058b082166219033d70fb37183abdd"
+      "blob": "ec7595f2e64837038a1a00101ca4589687694b84"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
@@ -780,7 +780,7 @@
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt",
       "why": "(Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route",
-      "blob": "83ee6f6e02d7dfaeb9a07d8f55073950111941b9"
+      "blob": "6069feb5ada6ee6e355047ebd53a1dc68a8899d9"
     }
   ],
   "shared": {

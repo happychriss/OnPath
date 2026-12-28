@@ -417,9 +417,9 @@ class MapLoadFlowTest {
         assertTrue(here, here.contains("?.copy(own = null)"))
         assertTrue(here, here.contains("routingFor(listOf(at), wait = false)"))
         val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        // one owner of the wait sign: PlanWaitHost draws the one box (MapBackgroundE2ETest), never over the setup / Settings
+        // one owner of the wait sign: PlanWaitHost draws the one box (MapBackgroundE2ETest), never over the setup / Settings / the open search
         val host = File("src/main/java/com/onpath/app/ui/progress/PlanWait.kt").readText()
-        assertTrue(host.contains("val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings)"))
+        assertTrue(host.contains("val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings || vm.searchFlow.searchOpen)"))
         // one notice (owner 2026-11-27): while the window shows, the quiet pill, the failure box and the overview pill stay away
         assertTrue(host.contains("LaunchedEffect(mapBox) { vm.mapData.loadWindowShown = mapBox }"))
         assertTrue(map.contains("firstCard == null && !vm.mapData.loadWindowShown }"))

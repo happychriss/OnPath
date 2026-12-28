@@ -1,9 +1,11 @@
 package com.onpath.app.search
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +66,18 @@ class SearchScreenshotTest {
         fun show(ui: SearchUi, name: String? = null) = paparazzi.snapshot(name) { OnPathTheme { SearchScreen(ui.answered(), SearchActions(), autoFocus = false) } }
         show(SearchUi(query = "Spar Algund", category = SearchKinds.Category.TRANSIT, onlineState = OnlineState.FAILED))
         show(longList, "longlist")
+        // the keyboard closed, three system buttons (Chriss 2026-12-28, field): „Google Maps“ stands above them
+        paparazzi.snapshot("systembuttons") {
+            val page = androidx.compose.ui.platform.LocalView.current.parent as android.view.View
+            androidx.compose.runtime.SideEffect { // the test window has no buttons: the page hears of some, as from the phone
+                androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(page) { _, _ -> androidx.core.view.WindowInsetsCompat.Builder()
+                    .setInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars(), androidx.core.graphics.Insets.of(0, 0, 0, 126)).build() }
+            }
+            OnPathTheme { Box(Modifier.fillMaxSize()) {
+                SearchScreen(longList.answered(), SearchActions(), autoFocus = false)
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(48.dp).background(androidx.compose.ui.graphics.Color(0x66000000))) // the buttons' strip
+            } }
+        }
         // large type: the kind and the town are cut short, the distance is whole
         paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2400, xdpi = 428, ydpi = 428, density = Density.create(420), fontScale = 1.5f))
         show(SearchUi(query = "Restaurant", onlineState = OnlineState.DONE, hits = listOf(
