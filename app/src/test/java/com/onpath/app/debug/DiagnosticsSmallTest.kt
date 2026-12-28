@@ -7,12 +7,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Diagnostics rules of the app, small (converted from DiagnosticsTest, FrameStatsTest, HealthLineTest, MapFpsTrialTest –
- * test audit G17, in git history): pmtiles header reader, fps-trial parse, frame stats, health line. They guard diagnostics, not features.
+ * Diagnostics rules of the app, small: pmtiles header reader, fps-trial parse, frame stats, health line. They guard diagnostics, not features.
  * The :core rules (stall classification, jank tally, MapLibre log level, screen lifecycle) are in core's DiagnosticsRulesTest.
  */
 class DiagnosticsSmallTest {
-    // ---- from DiagnosticsTest.kt ----
+    // ---- Diagnostics ----
     @Test fun readsPmtilesHeader() {
         val h = Diagnostics.pmtilesHeader(File("src/test/resources/search/mini.pmtiles"))
         assertEquals(3, h.getInt("version"))
@@ -26,7 +25,7 @@ class DiagnosticsSmallTest {
         assertTrue(Diagnostics.pmtilesHeader(f).has("error"))
     }
 
-    // ---- from MapFpsTrialTest.kt ----
+    // ---- MapFpsTrial ----
     @Test fun aNumberInRangeIsTheLimit() {
         assertEquals(60, MapFpsTrial.parse("60\n"))
         assertEquals(120, MapFpsTrial.parse(" 120 "))
@@ -40,7 +39,7 @@ class DiagnosticsSmallTest {
         assertNull(MapFpsTrial.parse("1000"))
     }
 
-    // ---- from FrameStatsTest.kt ----
+    // ---- FrameStats ----
     // The "Sheet drag: …" numbers the owner's swipe writes into the events trace (FrameJankMeter).
     @Test fun noFramesNoLine() = assertNull(FrameStats.of(emptyList()))
 
@@ -64,7 +63,7 @@ class DiagnosticsSmallTest {
         assertEquals(60, s.hz)
     }
 
-    // ---- from HealthLineTest.kt ----
+    // ---- HealthLine ----
     // The 10-minute health line in the event log (Health.line).
     @Test fun fullLine() {
         val l = Health.line(Health.Sample(

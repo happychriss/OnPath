@@ -13,7 +13,6 @@ import com.android.resources.Density
 import com.onpath.app.recording.GpsStatus
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.TurnKind
-import com.onpath.app.ui.live.LiveAction
 import com.onpath.app.ui.live.LiveSign
 import org.junit.After
 import org.junit.Before
@@ -36,7 +35,6 @@ abstract class LiveSignShots(private val locale: Locale) {
 
     private val route = NavUi(toGo = ToGo(7_420.0, 512.0, 2.9 * 3600, 12.0, descentM = 310.0), recordedM = 5_320.0, elapsedS = 5025,
         activity = Activity.HIKE, arriveAt = "16:40", turn = TurnHint(TurnKind.RIGHT, 120.0))
-    private val free = NavUi(recordedM = 2_150.0, elapsedS = 1820, paused = false)
 
     /** [sign] null = sharing not offered (the tour bubble holds only ⚙). */
     @Composable

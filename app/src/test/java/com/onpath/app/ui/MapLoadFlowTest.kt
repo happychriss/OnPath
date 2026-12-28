@@ -21,15 +21,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Map loading as the user sees it (converted from BackgroundDownloadsTest, CellCardsTest, LoadNamesTest, MapLoadCancelTest,
- * MapLoadWaitTest, MapNoticeTest, MapUpdatesTest, OfflineResultTest – test audit G10, in git history; C6 / C10 / C13): the one number of
+ * Map loading as the user sees it (C6 / C10 / C13): the one number of
  * the background sign, card / chip / notification texts by state, Cancel = stop and nothing half-written, a newer map is no
  * mix of two versions, routing data is never named, the one plain line after Clean up. The loading notification is in
  * MapLoadServiceTest, the "Ohne Netz" pill in core's OfflineReadyTest, the routing-data checks in :state's
  * RoutingDataCheckTest. The wait window / progress design of 2026-11-19 (WaitProgress*, WaitWindow*) has its own tests.
  */
 class MapLoadFlowTest {
-    // ---- from BackgroundDownloadsTest.kt ----
+    // ---- BackgroundDownloads ----
     // Form B, the sign beside the map (owner 2026-11-19): what counts, the ONE number, its lines, when it shows / hides.
     private val a = CellId(543, 361)
     private val b = CellId(544, 361)
@@ -156,7 +155,7 @@ class MapLoadFlowTest {
             .contains("class BackgroundProgress(private val action: ActionPercent = BackgroundAction.shared)"))
     }
 
-    // ---- from CellCardsTest.kt ----
+    // ---- CellCards ----
     // Card texts per state (map-cells.md).
     private val own = CellId(543, 361)
     private val east = CellId(544, 361)
@@ -261,7 +260,7 @@ class MapLoadFlowTest {
         assertNull(f(hidden = true))      // the user closed it
     }
 
-    // ---- from LoadNamesTest.kt ----
+    // ---- LoadNames ----
     // Human names for loading map areas: by reason, else the nearest overview town; grouped; shortened.
 
     private fun label(e: LoadEntry) = LoadNames.label(e)
@@ -359,7 +358,7 @@ class MapLoadFlowTest {
         assertTrue("the card's job stays: its areas still belong to the user", !body.contains("cellJob = null"))
     }
 
-    // ---- from MapLoadWaitTest.kt ----
+    // ---- MapLoadWait ----
     // Field bug 2026-11-08 (owner, fresh install): "Wenn man die App zum ersten Mal installiert und den Standort freigibt,
     // dann beginnt sie sofort noch mitten im Onboarding die Karte herunterzuladen. Da muss man warten …" – the first fix
     // after the location step loaded the map for here (T3) and, the empty world map counting as "view without detailed
@@ -428,7 +427,7 @@ class MapLoadFlowTest {
         assertTrue(map.contains("overviewView && !viewComing && !vm.mapData.loadWindowShown"))
     }
 
-    // ---- from MapNoticeTest.kt ----
+    // ---- MapNotice ----
     // Only what needs the user goes to the top (box or pill); plain progress and "ready" do not.
     private fun working(q: MobileQuestion? = null, wifi: String? = null) =
         CellCardUi.Working("Getting the detailed map", null, emptyList(), null, 0.4f, q, wifi)
@@ -465,7 +464,7 @@ class MapLoadFlowTest {
         assertEquals(n, mapNotice(n))
     }
 
-    // ---- from MapUpdatesTest.kt ----
+    // ---- MapUpdates ----
     // Newer map of an installed area: veil while it loads, hint while built; routing data rules.
     private val inst = setOf(a)
 
@@ -488,7 +487,7 @@ class MapLoadFlowTest {
         assertNull((MapUpdates.of(mapOf(a to CellState.Queued(null, null)), inst) as MapUpdateUi.Preparing).minutes)
     }
 
-    // ---- from OfflineResultTest.kt ----
+    // ---- OfflineResult ----
     // After Offline maps → Clean up no "37 map areas removed. OK" box on the map: the user confirmed the removal himself,
     // so the result is a plain line on the Offline maps page until it is left; only a failure keeps a persistent message.
 

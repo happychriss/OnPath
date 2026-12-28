@@ -37,11 +37,6 @@ class SearchSpinnerScreenshotTest {
     @Before fun language() = Locale.setDefault(Locale.GERMANY)
     @After fun back() = Locale.setDefault(before)
 
-    private val hits = listOf(
-        SearchHit(Place("m1", "Algund", "place", 46.68, 11.12, sub = "village", source = Place.Source.MAP), 128.0, 3, 3100.0, false),
-        SearchHit(Place("n2", "Spar Algund", "supermarket", 46.68, 11.13), 98.0, 3, 3300.0, false),
-    )
-
     private fun shot(u: SearchUi) = paparazzi.snapshot { OnPathTheme { SearchScreen(u, SearchActions(), autoFocus = false) } }
 
     /** 1: offline and online still on their way – the ring in the field, nothing under the categories. */

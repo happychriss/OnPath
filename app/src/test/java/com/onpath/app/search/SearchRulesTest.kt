@@ -7,8 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What needs :app of the search rules (test audit G15, replaces SearchCategoryTest's Places-chip search, SearchNotesTest,
- * SharedRecentTest): the Places chip over the offline index, the two owner decisions in search notes, and "a place shared
+ * What needs :app of the search rules: the Places chip over the offline index, the two owner decisions in search notes, and "a place shared
  * into OnPath (Google Maps → Share) goes to Recent" (owner 2026-11-02, "zuletzt habe ich es ja gesucht").
  */
 class SearchRulesTest {
