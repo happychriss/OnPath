@@ -303,16 +303,20 @@ function otherways(text) {
   return out.slice(0, 2);
 }
 
-/** "Insel Helgoland", "Berg Brocken": the word says what is looked for, the others what it is called. Only when nothing of that kind and no town or region is
- *  called as typed ("Isola Bella", "Zell am See", "Rhode Island"); a little known one far away does not stand before what is called so. */
+/** "Insel Helgoland", "Berg Brocken": the word says what is looked for, the others what it is called. What is called as typed stays first ("Isola Bella", "Zell am
+ *  See"): the island or the lake itself and towns, then the others. A little known one far away does not stand before what is called so near by. */
 async function meant(text, near, reader, land = null) {
   const rows = await find(text, near, reader, false, land), asked = queryWords(text), rest = asked.filter((w) => !JOIN.has(w)), kind = landscapeOf(rest);
   if (!kind || rest.some((w) => WAY.has(w)) || parts(text).number) return rows;
-  const whole = asked.join(" "), called = (r) => [r.name, ...r.name.split(" / "), ...r.name.split(TWO_SCRIPTS), ...r.name.split(/ [–-] /)].some((n) => queryWords(n).join(" ") === whole);
-  if (rows.some((r) => r.exact && called(r) && (kind.main.has(r.kind) || r.kind === "place" || SMALL_PLACES.has(r.kind))) || rows[0]?.exact && kind.main.has(rows[0].kind)) return rows;
-  const said = rows.some((r) => r.exact), found = (await find(text, near, reader, false, land, true)).filter((r) => r.exact && (kind.main.has(r.kind) || kind.named.has(r.kind))
-    && (!said || r.imp >= KNOWN_ISLAND || km(near.lat, near.lon, r.lat, r.lon) < AROUND_KM));
-  return [...found, ...rows.filter((r) => said ? r.exact && !found.some((f) => f.name === r.name && f.kind === r.kind) : !found.length)].slice(0, ROWS);
+  const whole = asked.join(" "), ofKind = (r) => kind.main.has(r.kind) || kind.named.has(r.kind), isPlace = (r) => r.kind === "place" || SMALL_PLACES.has(r.kind) && r.kind !== "island";
+  const called = (r) => r.exact && r.kind !== "street" && [r.name, ...r.name.split(" / "), ...r.name.split(TWO_SCRIPTS), ...r.name.split(/ [–-] /)].some((n) => queryWords(n).join(" ") === whole);
+  const close = (r) => km(near.lat, near.lon, r.lat, r.lon) < AROUND_KM, leads = (r) => r.imp >= KNOWN_ISLAND || close(r);
+  const inOrder = (list, rank) => list.map((r) => [rank(r), r]).sort((a, b) => a[0] - b[0]).map(([, r]) => r);
+  if (rows.some((r) => called(r) && (ofKind(r) || isPlace(r)))) return inOrder(rows, (r) => (!called(r) ? 3 : isPlace(r) || ofKind(r) && leads(r) || close(r) ? 0 : ofKind(r) ? 1 : 2));
+  // the name itself says it all: "Gletscher Aletsch" is the Aletschgletscher
+  if (rows[0]?.exact && ofKind(rows[0]) && rest.every((w) => says(rows[0].name, w) || tokens(rows[0].name).some((t) => t.startsWith(w)))) return rows;
+  const said = rows.some(called), found = (await find(text, near, reader, false, land, true)).filter((r) => r.exact && ofKind(r) && (!said || leads(r)));
+  return [...found, ...rows.filter((r) => (r.exact ? !found.some((f) => f.name === r.name && f.kind === r.kind) : !found.length))].slice(0, ROWS);
 }
 
 async function named(text, near, reader) {

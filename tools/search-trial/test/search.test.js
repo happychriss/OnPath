@@ -50,7 +50,7 @@ write_names(out + "/towns.bin.gz", [
     *(item("Neuhof", 40 + i, 20, 40, "town", "RO") for i in range(5)), item("Neuhof", 51.1, 6.9, 20, "village", "DE"),
     item("أربيل / Erbil", 36.19, 44.01, 59, "city", "IQ", cells=[531 << 10 | 342]), item("กรุงเทพมหานคร / Bangkok", 13.75, 100.5, 67, "city", "TH"),
     item("元朗區 Yuen Long District", 51.2, 6.8, 18, "area", "HK", cells=[531 << 10 | 342]),
-    item("Hildenbach", 50.1, 12.0, 24, "village", "DE"), item("Hilen", 20.0, 80.0, 20, "village", "IN"), item("Ouray", 38.02, -107.67, 20, "village", "US"),
+    item("Bruno", 46.70, 12.09, 24, "village", "AT"), item("Seeau", 47.72, 9.18, 24, "village", "AT"), item("Hildenbach", 50.1, 12.0, 24, "village", "DE"), item("Hilen", 20.0, 80.0, 20, "village", "IN"), item("Ouray", 38.02, -107.67, 20, "village", "US"),
     item("Luxemburg / Luxembourg", 49.61, 6.13, 52, "city", "LU"), item("Suisse", 48.97, 6.58, 20, "village", "FR"),
     item("Wiltz", 49.97, 5.93, 11, "village", "LU")])
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
@@ -67,6 +67,9 @@ lake\tr62\tLac Violet\t\t45.98\t6.89\t0\t2
 lift\tw63\tLac Violet\t\t46.02\t6.70\t0\t0
 lake\tr64\tBraunsee - Lago Bruno\t\t46.69\t12.08\t3\t2
 lift\tw65\tLago Bruno\t\t46.70\t12.09\t0\t0
+lake\tr67\tLago Grande\t\t46.72\t12.10\t40\t2
+island\tw72\tSeeau\t\t47.70\t9.19\t1\t2
+island\tw73\tCrusoe-Insel\t\t47.71\t9.20\t1\t2
 lake\tr66\tOuray\t\t38.3\t-107.0\t3\t2
 hill\tn67\tKuhnock\t\t47.10\t11.00\t1500\t0
 hill\tn68\tKuhnock - Monte Vacca\t\t47.00\t11.10\t1900\t0
@@ -333,7 +336,7 @@ test("a word for a kind says what is looked for, the other words what it is call
   assert.ok((await rows("Bahnhofstraße")).every((r) => r.kind !== "train"));
   // words that are a part of names as well: the kind, unless something is called as typed
   for (const [q, want] of [["Insel Kleinholm", "island Kleinholm"], ["Kleinholm island", "island Kleinholm"], ["Insel Santo Antao", "island Santo Antão"], ["Isola di Santo Antao", "island Santo Antão"], ["Berg Santo Antao", "peak Santo Antão"], ["Insel Santo Antao Österreich", "island Santo Antão"],
-    ["Berg Kuhnock", "hill Kuhnock"], ["See Ouray", "lake Ouray"], ["Gletscher Rotkees", "glacier Rotkees - Vedretta Lilla"], ["Lago Bruno", "lake Braunsee - Lago Bruno"], ["Lac Violet", "lake Lac Violet"], ["Monte Vacca", "hill Kuhnock - Monte Vacca"], ["Green Mountain", "place Green Mountain"]]) {
+    ["Berg Kuhnock", "hill Kuhnock"], ["See Ouray", "lake Ouray"], ["Gletscher Rotkees", "glacier Rotkees - Vedretta Lilla"], ["Lago Bruno", "lake Braunsee - Lago Bruno"], ["Insel Seeau", "island Seeau"], ["Lac Violet", "lake Lac Violet"], ["Monte Vacca", "hill Kuhnock - Monte Vacca"], ["Green Mountain", "place Green Mountain"]]) {
     const [r] = (await ask(q)).rows;
     assert.equal(r && `${r.kind} ${r.name}`, want, q);
   }
