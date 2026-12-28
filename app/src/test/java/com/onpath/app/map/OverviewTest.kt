@@ -138,6 +138,18 @@ class OverviewTest {
         assertEquals("""["interpolate",["linear"],["zoom"],7,0,7.5,1]""", curve("region-relief", "raster-opacity"))
         assertEquals("""["interpolate",["linear"],["zoom"],7,0,7.5,0.5]""", curve("hillshade-nw", "hillshade-exaggeration"))
         assertEquals("""["interpolate",["linear"],["zoom"],10,0,10.5,1]""", curve("detail-cover", "fill-opacity"))
+        // but the regional route lines and their light edge are whole from z10 (Chriss 2026-12-28), in the shipped style
+        val real = java.io.File("src/main/assets/style/f2/onpath.json").readText()
+        for (packages in listOf(listOf(pkg), emptyList())) {
+            val shipped = Overview.merge(real, files, listOf(cell), packages)
+            val lines = ids(shipped).filter { it.startsWith("routes-") && "-regional" in it }
+            assertEquals(lines.toString(), 4, lines.count { "label" !in it })
+            for (id in lines.filter { "label" !in it }) {
+                val opacity = layer(shipped, id).getJSONObject("paint").opt("line-opacity") as? org.json.JSONArray ?: continue
+                assertTrue("$id whole at z10.1: $opacity", opacity.getDouble(3) > 10.5 || opacity.getDouble(4) > 0)
+            }
+            assertEquals("the detailed map still comes in", 0, layer(shipped, "detail-cover").getJSONObject("paint").getJSONArray("fill-opacity").getInt(4))
+        }
         assertFalse("the overview below stays", layer(out, "water~under").optJSONObject("paint")?.has("fill-opacity") == true)
         assertFalse(layer(out, "place-city").optJSONObject("paint")?.has("text-opacity") == true)
         // overview labels: unchanged below z7, from z7 only outside the packages

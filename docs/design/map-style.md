@@ -189,7 +189,8 @@ Gravelbike = trekking, Bike and E-bike = touring, MTB and E-MTB = mtb.
     green ways are faint too (35 %; bikes: rule 36). From z11 to z13 every path and track is a thin solid dark line from the overlay, town
     paths left out.
 57. Routes by zoom, hiking and bikes alike: below z10 only long-distance routes, from z10 also regional ones
-    (net 2; 2.6 px at z10, 2.4 px at z12, `route.regional.width`; the planner never narrower), from z12 every signed route
+    (net 2; 2.6 px at z10, 2.4 px at z12, `route.regional.width`; the planner never narrower; in full
+    from z10, while the rest of the detailed map comes in over half a zoom level), from z12 every signed route
     (guard `StyleFormatTest.routeTiersByZoom`).
 
 **Labels**
