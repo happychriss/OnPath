@@ -26,7 +26,7 @@ class DiskIndexTest {
         repeat(n) {
             val p = named[r.nextInt(named.size)]
             val words = SearchText.tokens(p.name)
-            val goal = listOf("bahnhof", "seilbahn", "hütte", "pizzeria", "alm", "berg", "cable car", "gipfel", "sesselift")[r.nextInt(9)]
+            val goal = listOf("bahnhof", "seilbahn", "hütte", "pizzeria", "alm", "berg", "cable car", "gipfel", "sesselift", "insel", "lago", "mount")[r.nextInt(12)]
             val text = when (r.nextInt(9)) {
                 0 -> p.name!!.take(1 + r.nextInt(p.name!!.length))
                 1 -> words.first().take(1 + r.nextInt(words.first().length))

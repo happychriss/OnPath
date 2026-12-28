@@ -251,6 +251,29 @@ class SearchTextRulesTest {
             val rows = SearchRanking.goalsFirst(SearchRanking.mix(emptyList(), online, keepShown = true), text)
             assertEquals("from $lat,$lon", "Santo Antão", rows.firstOrNull()?.place?.name)
         }
+        // „Insel Helgoland“ (captain 2026-12-28): the word says what is looked for, the others what it is called – before or behind
+        // the name, in any language, with a typing mistake; the village and the landing of that name come after it
+        fun first(text: String, vararg p: Place) = SearchRanking.goalsFirst(rank(text, *p), text).firstOrNull()?.place?.let { "${it.name}|${it.sub ?: it.kind}" }
+        val helgoland = arrayOf(pl("Helgoland", "place", 47.501, 11.0, sub = "village"), pl("Helgoland", "ferry", 47.5, 11.0), pl("Helgoland", "place", 47.6, 11.0, sub = "island"))
+        for (q in listOf("Insel Helgoland", "Helgoland Insel", "isola di Helgoland", "île Helgoland", "ilha Helgoland", "Eiland Helgoland", "Insle Helgoland"))
+            assertEquals(q, "Helgoland|island", first(q, *helgoland))
+        assertEquals("no island on the map: the village", "Helgoland|village", first("Insel Helgoland", helgoland[0]))
+        val far = SearchRanking.onlineHits(listOf(pl("Helgoland", "place", 54.18, 7.89, sub = "island", online = true, exact = false)), SearchQuery("Insel Helgoland", null, 47.5, 11.0))
+        assertEquals("from the Alps, online", listOf(false), far.map { it.part })
+        // lakes, valleys, glaciers and mountains alike
+        assertEquals("Königssee|lake", first("Lago Königssee", pl("Königssee", "bus", 47.5, 11.0), pl("Königssee", "lake", 47.6, 11.0)))
+        for ((q, name, value) in listOf(Triple("Glacier Aletsch", "Aletschgletscher", "glacier"), Triple("Valle Klostertal", "Klostertal", "valley")))
+            assertEquals("$name|$value", first(q, pl(name, "bus", 47.5, 11.0), pl(name, "other", 47.6, 11.0, sub = value)))
+        for (q in listOf("Berg Brocken", "Mount Brocken", "Gipfel Brocken")) assertEquals(q, "Brocken|peak", first(q, pl("Brocken", "bus", 47.5, 11.0), pl("Brocken", "peak", 47.6, 11.0)))
+        // a name that has the word itself stays on top, whatever it is; so does the village in a stop's question
+        assertEquals("Insel Mainau|island", first("Insel Mainau", pl("Mainau", "place", 47.5, 11.0, sub = "island"), pl("Insel Mainau", "place", 47.6, 11.0, sub = "island")))
+        assertEquals("Val Gardena|village", first("Val Gardena", pl("Gardena", "other", 47.5, 11.0, sub = "valley"), pl("Val Gardena", "place", 47.6, 11.0, sub = "village")))
+        // but what is only called after the island comes behind it; beside another word for a kind it is a part of the name
+        assertEquals("Capri|island", first("Insel Capri", pl("Insel Capri", "restaurant", 47.5, 11.0), pl("Insel Capri", "ferry", 47.501, 11.0), pl("Capri", "place", 47.55, 11.0, sub = "island")))
+        assertEquals("Berghaus Bergsee|hut", first("Hütte Bergsee", pl("Bergsee", "lake", 47.5, 11.0), pl("Berghaus Bergsee", "hut", 47.55, 11.0)))
+        assertEquals("Dorfplatz|bus", first("Bushaltestelle Val Gardena", pl("Dorfplatz", "bus", 47.501, 11.0), pl("Val Gardena", "place", 47.5, 11.0, sub = "village")))
+        // alone it is a name as ever: Island is a country too, Isola a village; „Irland“ is no mistake for it
+        for (q in listOf("Island", "Isola", "See", "Irland Dublin")) assertTrue(q, QueryMeaning(SearchText.tokens(q)).kinds.isEmpty())
     }
 
     @Test fun aWholeNameWithOneMistakeStillLeads() {

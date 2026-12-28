@@ -246,7 +246,8 @@ class DiskIndex internal constructor(
                 if (it > 0) towns.add(bits, w.kinds[kc], w.subs[kc], it == 2, w.lat[i], w.lon[i], Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i]), i)
             }
         }
-        val meant = BooleanArray(nk) { w.kinds[it] in meaning.kinds }
+        val sorts = Array(nk) { QueryMeaning.sortOf(w.kinds[it], w.subs[it]) }
+        val meant = BooleanArray(nk) { sorts[it] in meaning.kinds }
         val best = IntArray(nq)
         val cand = ArrayList<Cand>()
         val calledSo = ArrayList<Cand>(); val begun = ArrayList<Cand>()
@@ -262,7 +263,7 @@ class DiskIndex internal constructor(
                 if (o > 0) any = true
             }
             if (!any) continue // no word of its own: a town alone finds nothing
-            fun fit(near: Int) = meaning.judge(w.kinds[kc], near, w.cuisine[i].toInt(), w.named[i], { fullNameMatch(w, i, nq, match, exactId, qTokens) },
+            fun fit(near: Int) = meaning.judge(sorts[kc], near, w.cuisine[i].toInt(), w.named[i], { fullNameMatch(w, i, nq, match, exactId, qTokens) },
                 { canBeCalled && isCalled(w, i, rest) }) { MATCHES[best[it]] }
             val d = Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i])
             val (score, tier, via) = towns.score(fit(0), w.lat[i], w.lon[i], boost[kc], d) { fit(it) } ?: continue
