@@ -60,7 +60,7 @@ private const val LONG_BUTTON = 15
 fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifier = Modifier, onSetting: () -> Unit = {}) {
     val large = LocalDensity.current.fontScale >= WAIT_WINDOW_LARGE_FONT
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper,
-        modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Card)) {
+        modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Card).waitTag(WaitTags.WINDOW)) {
         Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 6.dp)) {
             Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val (icon, tint) = when (ui.sign) {

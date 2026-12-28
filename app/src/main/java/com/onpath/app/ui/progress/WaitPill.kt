@@ -21,6 +21,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -101,7 +103,8 @@ private val DOT_GAP = 28.dp
 @Composable
 fun WaitPill(text: String, modifier: Modifier = Modifier, still: Float? = null) {
     Surface(shape = OnPathShapes.Pill, color = OnPathColors.CardWhite, contentColor = OnPathColors.Ink,
-        modifier = modifier.padding(horizontal = 80.dp).warmShadow(OnPathShadow.LOW, OnPathShapes.Pill).semantics { liveRegion = LiveRegionMode.Polite }) {
+        modifier = modifier.padding(horizontal = 80.dp).warmShadow(OnPathShadow.LOW, OnPathShapes.Pill).semantics { liveRegion = LiveRegionMode.Polite }
+            .waitTag(WaitTags.PILL)) {
         Row(Modifier.padding(start = 14.dp, end = 18.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             val m = Modifier.padding(end = 10.dp).size(20.dp)
             if (still != null) CircularProgressIndicator(progress = { still }, modifier = m, color = OnPathColors.PlanAccent, strokeWidth = 2.5.dp)
@@ -110,6 +113,18 @@ fun WaitPill(text: String, modifier: Modifier = Modifier, still: Float? = null) 
         }
     }
 }
+
+/**
+ * The test names of the wait signs (E2E TourTapAllE2ETest counts them: at most one at a time, Chriss' wait-signs rule):
+ * the pill and the box / window. Seen by UiAutomator as their resource id.
+ */
+object WaitTags {
+    const val PILL = "onpath-wait-pill"
+    const val WINDOW = "onpath-wait-window"
+}
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+internal fun Modifier.waitTag(tag: String): Modifier = semantics { testTagsAsResourceId = true }.testTag(tag)
 
 /** Takes every press while the round-trip search runs before its box opens: the map gets none (as under the box). */
 @Composable
