@@ -20,7 +20,7 @@
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "ed2be9da421d16672a9a64c524c963e06f7e03e5"
+      "blob": "be335b343c34546a99e95b1380ea3048827ac36b"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",

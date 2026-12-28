@@ -1,5 +1,6 @@
 package com.onpath.app.search
 
+import com.onpath.app.data.Format
 import com.onpath.app.poi.Poi
 import com.onpath.app.poi.PoiGroup
 import com.onpath.app.poi.PoiKind
@@ -78,6 +79,9 @@ data class Place(
 
     /** The kind for line 2; null when it is the [title] already. */
     val kindLine: String? get() = kindInfo.label.takeIf { name != null }
+
+    /** The line under the [title] in a place's menu, app and planner: kind and height; null when neither says more than the title. */
+    val menuLine: String? get() = listOfNotNull(kindLine, ele?.let { Format.meters(it.toDouble()) }).joinToString(" · ").ifEmpty { null }
 
     /** The municipality for line 2 of an address, when it differs from the village in the name; else null. */
     val municipality: String?

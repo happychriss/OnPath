@@ -1346,14 +1346,14 @@ object Engine {
         PoiLinks.googleMaps(name.ifBlank { null }, lat, lon, label.ifBlank { null }).webUrl
 
     /**
-     * The POI menu's head and link for a POI on the map (the app's ui/MapOverlays.PoiMenu: title, kind label · elevation
+     * The POI menu's head and link for a POI on the map (the app's ui/MapOverlays.PoiMenu: title, [com.onpath.app.search.Place.menuLine]
      * in the kind's colour; [PoiLinks.googleMaps] for the POI). [ele] = "" when unknown. JSON or "null".
      */
     fun poiMenu(kind: String, name: String, ele: String, lat: Double, lon: Double): String {
         val poi = com.onpath.app.poi.Poi.fromProperties(mapOf("kind" to kind, "name" to name, "ele" to ele), lat, lon) ?: return "null"
         val place = com.onpath.app.search.Place.fromPoi(poi)
         val color = com.onpath.app.search.SearchKinds.argb(place.kind) and 0xFFFFFFL
-        return "{\"title\":" + str(place.title()) + ",\"sub\":" + str(place.kindInfo.label + (place.ele?.let { " · ${Format.meters(it.toDouble())}" } ?: "")) +
+        return "{\"title\":" + str(place.title()) + ",\"sub\":" + str(place.menuLine ?: "") +
             ",\"color\":" + str("#" + color.toString(16).padStart(6, '0')) + ",\"google\":" + str(PoiLinks.googleMaps(poi).webUrl) + ",\"code\":" + str(WebKept.encode(place)) + "}"
     }
 
