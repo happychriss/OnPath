@@ -14,7 +14,18 @@ const { server, url, browser, page, check, fails, errors } = await start({ segme
 
 const band = () => page.evaluate(() => window.__dragBand?.() ?? null);
 const bandDrawn = () => page.evaluate(() => window.__map.queryRenderedFeatures({ layers: ['drag-band-casing'] }).length);
-const routed = () => waitTrue(page, () => !!document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, 240_000, 300).catch(() => {});
+/**
+ * Routed for the points as they are now: nothing planned, and every leg of the shown plan ends on its point (half a metre). For a moment after a
+ * drop the page does not plan yet and still shows the route before – a point read then is the dropped place, which the route
+ * moves onto the way right after (run 52256054450, 2026-12-28).
+ */
+const routed = async () => {
+  await waitTrue(page, () => !!document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, 240_000, 300).catch(() => {});
+  await waitTrue(page, () => { const { plan, points } = window.__state;
+    return document.body.dataset.planning !== '1' && plan?.legs?.length === points.length - 1
+      && plan.legs.every((l, i) => { const e = l.points.at(-1), q = points[i + 1]; return Math.abs(e[0] - q[0]) < 5e-6 && Math.abs(e[1] - q[1]) < 5e-6; });
+  }, null, 60_000, 100).catch(() => {}); // expected: a point beside its way – the checks below say it
+};
 const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
 
 await page.goto(url + 'index.html');
@@ -104,7 +115,7 @@ check(await bandDrawn() === 0, 'dropped: nothing of the band left on the map');
   await page.waitForTimeout(300);
   const pinLater = await page.evaluate(() => { const r = document.querySelectorAll('.pin')[1]?.getBoundingClientRect(); return r ? [r.x, r.y] : null; });
   check(same(still, at) && !!pinNow && !!pinLater && Math.abs(pinNow[0] - pinLater[0]) < 1 && Math.abs(pinNow[1] - pinLater[1]) < 1,
-    `after the let-go the point no longer follows the mouse (pin ${JSON.stringify(pinNow)} → ${JSON.stringify(pinLater)})`);
+    `after the let-go the point no longer follows the mouse (pin ${JSON.stringify(pinNow)} → ${JSON.stringify(pinLater)}, point ${JSON.stringify(at)} → ${JSON.stringify(still)})`);
   check(await page.evaluate(() => window.__dragBand?.().length === 0), 'after the let-go: still no band');
   await routed();
 }
