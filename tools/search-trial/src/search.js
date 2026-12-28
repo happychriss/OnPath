@@ -18,6 +18,7 @@ const FAR = { km: 3000, imp: 38 }; // a place of less than 6,000 people on anoth
 const ROWS = 10;
 const AROUND_KM = 50, KNOWN_TOWN = 50; // a name without its town: how far it may be; a town of 100,000 is meant also from far away
 const MOST_READS = 40; // of one question: what is only tried because nothing fits yet ends here (six are read side by side, about 40 ms each time)
+const NEW_TRY = 30; // reads after which the question is not asked once more in other words: each such try starts from the beginning
 const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side by side
 // words that need not match (the same list as JOIN in build_index.py): they join the others, or name a kind that the name itself may leave out
 const JOIN = new Set("in im am an der die das den von vom bei zu zum zur le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
@@ -303,13 +304,14 @@ function otherways(text) {
 
 async function named(text, near, reader) {
   let rows = await find(text, near, reader);
-  if (!rows.some((r) => r.exact)) {
+  if (!rows.some((r) => r.exact) && reader.reads < NEW_TRY) {
     const all = queryWords(text), meant = all.map(shortKind);
     const other = all.length > 1 && meant.some((w, i) => w !== all[i]) ? await find(meant.join(" "), near, reader) : [];
     if (other.some((r) => r.exact)) rows = other;
   }
   rows = await inLand(text, rows, near, reader);
   if (!rows.some((r) => r.exact)) for (const other of otherways(text)) {
+    if (reader.reads >= NEW_TRY) break;
     const found = (await find(other, near, reader)).filter((r) => r.exact);
     if (found.length) { rows = [...found, ...rows].slice(0, ROWS); break; }
   }
