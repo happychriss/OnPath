@@ -67,7 +67,30 @@ lake\tr62\tLac Violet\t\t45.98\t6.89\t0\t2
 lift\tw63\tLac Violet\t\t46.02\t6.70\t0\t0
 lake\tr64\tBraunsee - Lago Bruno\t\t46.69\t12.08\t3\t2
 lift\tw65\tLago Bruno\t\t46.70\t12.09\t0\t0
+island\tw74\tIsola Bella\t\t45.90\t8.53\t1\t2
+peak\tn980\tIsola Bella\t\t37.00\t15.30\t1500\t2
+peak\tn981\tIsola Bella\t\t37.50\t15.30\t1500\t2
+peak\tn982\tIsola Bella\t\t38.00\t15.30\t1500\t2
+peak\tn983\tIsola Bella\t\t38.50\t15.30\t1500\t2
+peak\tn984\tIsola Bella\t\t39.00\t15.30\t1500\t2
+peak\tn985\tIsola Bella\t\t39.50\t15.30\t1500\t2
+peak\tn986\tIsola Bella\t\t40.00\t15.30\t1500\t2
+peak\tn987\tIsola Bella\t\t40.50\t15.30\t1500\t2
+peak\tn988\tIsola Bella\t\t41.00\t15.30\t1500\t2
+peak\tn989\tIsola Bella\t\t41.50\t15.30\t1500\t2
+peak\tn990\tIsola Bella\t\t42.00\t15.30\t1500\t2
+ferry\tn76\tIsola Bella\t\t45.89\t8.52\t3\t2
 lake\tr67\tLago Grande\t\t46.72\t12.10\t40\t2
+lake\tr900\tLago Grande A\t\t46.70\t12.10\t40\t2
+lake\tr901\tLago Grande B\t\t46.71\t12.11\t40\t2
+lake\tr902\tLago Grande C\t\t46.72\t12.12\t40\t2
+lake\tr903\tLago Grande D\t\t46.73\t12.13\t40\t2
+lake\tr904\tLago Grande E\t\t46.74\t12.14\t40\t2
+lake\tr905\tLago Grande F\t\t46.75\t12.15\t40\t2
+lake\tr906\tLago Grande G\t\t46.76\t12.16\t40\t2
+lake\tr907\tLago Grande H\t\t46.77\t12.17\t40\t2
+lake\tr908\tLago Grande I\t\t46.78\t12.18\t40\t2
+lake\tr909\tLago Grande J\t\t46.79\t12.19\t40\t2
 island\tw72\tSeeau\t\t47.70\t9.19\t1\t2
 island\tw73\tCrusoe-Insel\t\t47.71\t9.20\t1\t2
 lake\tr66\tOuray\t\t38.3\t-107.0\t3\t2
@@ -336,7 +359,7 @@ test("a word for a kind says what is looked for, the other words what it is call
   assert.ok((await rows("Bahnhofstraße")).every((r) => r.kind !== "train"));
   // words that are a part of names as well: the kind, unless something is called as typed
   for (const [q, want] of [["Insel Kleinholm", "island Kleinholm"], ["Kleinholm island", "island Kleinholm"], ["Insel Santo Antao", "island Santo Antão"], ["Isola di Santo Antao", "island Santo Antão"], ["Berg Santo Antao", "peak Santo Antão"], ["Insel Santo Antao Österreich", "island Santo Antão"],
-    ["Berg Kuhnock", "hill Kuhnock"], ["See Ouray", "lake Ouray"], ["Gletscher Rotkees", "glacier Rotkees - Vedretta Lilla"], ["Lago Bruno", "lake Braunsee - Lago Bruno"], ["Insel Seeau", "island Seeau"], ["Lac Violet", "lake Lac Violet"], ["Monte Vacca", "hill Kuhnock - Monte Vacca"], ["Green Mountain", "place Green Mountain"]]) {
+    ["Berg Kuhnock", "hill Kuhnock"], ["See Ouray", "lake Ouray"], ["Gletscher Rotkees", "glacier Rotkees - Vedretta Lilla"], ["Lago Bruno", "lake Braunsee - Lago Bruno"], ["See Bruno", "lake Braunsee - Lago Bruno"], ["Isola Bella", "island Isola Bella"], ["Insel Seeau", "island Seeau"], ["Lac Violet", "lake Lac Violet"], ["Monte Vacca", "hill Kuhnock - Monte Vacca"], ["Green Mountain", "place Green Mountain"]]) {
     const [r] = (await ask(q)).rows;
     assert.equal(r && `${r.kind} ${r.name}`, want, q);
   }

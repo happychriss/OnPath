@@ -186,3 +186,10 @@ Mont Blanc
 Gletscher Aletsch
 Lake Garda
 See Como
+Insel Mainau @ 47.66,9.18
+Lago di Braies @ 46.74,12.17
+Isola Bella @ 45.92,8.55
+Insel Helgoland @ 53.87,8.70
+Insel Capri @ 40.63,14.38
+See Braies
+Pragser Wildsee
