@@ -9,3 +9,6 @@ plugins {
     id("org.jetbrains.kotlin.multiplatform") version "2.2.10" apply false
     id("org.jetbrains.compose") version "1.7.3" apply false
 }
+
+// PROBE ONLY (probe/hillshade-edges), never for main: the same app with the newer MapLibre
+subprojects { configurations.all { resolutionStrategy.force("org.maplibre.gl:android-sdk-opengl:13.8.1") } }
