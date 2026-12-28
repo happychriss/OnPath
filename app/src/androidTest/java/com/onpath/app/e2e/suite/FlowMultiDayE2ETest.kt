@@ -13,12 +13,18 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.Hotel
 import com.onpath.app.routing.NightMark
 import com.onpath.app.routing.SharedPlan
+import com.onpath.app.ui.PlanSize
 import com.onpath.app.ui.routes.DayPickUi
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.daypick_ridden
 import com.onpath.strings.multiday_day_of
+import com.onpath.strings.plan_elevation_profile
+import com.onpath.strings.plan_sheet_bigger
+import com.onpath.strings.plan_sheet_smaller
 import com.onpath.strings.routes_tab_planned
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.After
 import java.util.regex.Pattern
 
@@ -60,7 +66,88 @@ class FlowMultiDayE2ETest : SuiteFlow() {
         step("day-two-from-overnight", "Am nächsten Morgen startet Tag 2 an der Übernachtung; ich ändere nichts, der Plan bleibt unverändert, keine Aufnahme geht in den Abgleich") {
             dayTwo()
         },
+        // the browser's trip out of a long GPX (its step 5): only with the browser – the phone has no such trip of its own
+        hands.arg("cfg_flow4.gpx_name")?.let { name ->
+            step("gpx-every-day", "Die im Planer aus einer langen GPX-Tour gemachte Mehrtagestour: jeder Tag öffnet mit Route und Höhenprofil, der letzte (am Ende ohne Weg und Höhen) startet und wird gespeichert", startsItself = true) {
+                gpxEveryDay(name, hands.arg("cfg_flow4.gpx_days")!!.toInt())
+            }
+        },
     )
+
+    /**
+     * Chriss 2026-12-27 (test-969223b70): opening a day of such a trip crashed the app – its line had no heights at the end and
+     * the profile was read past its last point. Every day is opened with the sheet at the profile, then one with only its first
+     * leg routed on the phone ([halfKnown], the crash itself), and that one is walked a piece.
+     */
+    private fun gpxEveryDay(name: String, days: Int) {
+        if (!launched) attach()
+        val trip = p.waitForTour(name, cfgSeconds("flow4.tour_arrives_s") * 1000)
+        for (d in 1..days) {
+            val sheet = daySheet(trip.name)
+            if (sheet.rows.size != days) throw AssertionError("the day sheet shows ${sheet.rows.size} days, the browser saved $days")
+            pickDay(d)
+            p.mapWaitToBackground(2_000)
+            profileShown(d)
+            val line = read { it.route!!.points }
+            Log.i(PreparedTourSteps.TAG, "flow4 gpx day $d: ${"%.1f".format(read { it.route!!.distanceM } / 1000)} km, ${line.size} points, ${line.reversed().takeWhile { it.ele == null }.size} without a height at the end")
+            hands.shot("flow4-5-day-$d")
+        }
+        // the trap itself: a day that ends without heights – else the step proves nothing
+        val last = read { it.route!!.points }
+        if (last.last().ele != null) throw AssertionError("the last day ends with a height: the GPX's free end did not reach the phone, the step proves nothing")
+        halfKnown(trip.name)
+        n.fix = read { it.route!!.points.first() }; n.feedGps()
+        p.goAsAPerson()
+        p.walkOn(cfg("flow4.day2_walk_m").toDouble())
+        p.endAndSave()
+    }
+
+    /**
+     * The crash itself: a day the phone has routed only the first leg of (left while it was calculated) – heights at its start,
+     * the browser's line without heights after it, the day's own numbers and so the difficulty at the profile's top right.
+     * The phone's own legs, the later ones taken away again; the first such day of [trip] with more than one leg.
+     */
+    private fun halfKnown(trip: String) {
+        val rows = daySheet(trip).rows
+        for (d in rows.indices.map { it + 1 }.filter { rows[it - 1].known }) {
+            pickDay(d)
+            val pts = read { it.plan.points.toList() }
+            if (pts.size < 3) { daySheet(trip); continue }
+            val hike = Activity.HIKE
+            read { v ->
+                for (i in 1 until pts.lastIndex) {
+                    val k = com.onpath.app.routing.LegCache.key(pts[i], pts[i + 1], hike, 2)
+                    java.io.File(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "legs").listFiles { f -> f.name.startsWith("${k.fromLat}_${k.fromLon}_${k.toLat}_${k.toLon}_") }?.forEach { it.delete() }
+                }
+                v.planRoute.legCache.clear()
+            }
+            daySheet(trip)
+            // the stand-in stands only while the day is routed: every route shown is looked at, none polled
+            val partly = java.util.concurrent.atomic.AtomicBoolean(false)
+            val seen = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)
+            val vm = read { it.planEdit.planSize = PlanSize.COMPACT; it }
+            seen.launch { androidx.compose.runtime.snapshotFlow { vm.route }.collect { r ->
+                r?.let { com.onpath.app.routing.ProfileData.of(it.points) }?.let { if (it.total > it.dist.last() * 1.3) partly.set(true) } } }
+            try { pickDay(d) } finally { seen.cancel() }
+            if (!partly.get()) throw AssertionError("day $d was never shown with heights only at its start – the step proves nothing")
+            profileShown(d)
+            Log.i(PreparedTourSteps.TAG, "flow4 gpx day $d again with only its first of ${pts.size - 1} legs known: opened")
+            hands.shot("flow4-5-half-known")
+            return
+        }
+        throw AssertionError("no day of „$trip“ with more than one leg – the step proves nothing")
+    }
+
+    /** The plan sheet opened up to its profile (the grab handle, as a person does): the profile is on the screen. */
+    private fun profileShown(d: Int) {
+        val profile = By.desc(Txt.s(Res.string.plan_elevation_profile))
+        for (i in 0 until 4) {
+            if (read { it.planEdit.planSize } in listOf(PlanSize.COMPACT, PlanSize.FULL)) break
+            (hands.findFresh(By.desc(Pattern.compile(listOf(Txt.s(Res.string.plan_sheet_bigger), Txt.s(Res.string.plan_sheet_smaller)).joinToString("|") { Pattern.quote(it) })), 5_000) ?: throw AssertionError("the plan sheet's handle not shown – ${p.seenTexts()}")).click(); hands.pause(500, "the sheet steps")
+        }
+        hands.findFresh(profile, 5_000) ?: throw AssertionError("day $d: no profile in the plan sheet (${read { it.planEdit.planSize }}) – ${p.seenTexts()}")
+        hands.pause(1_000, "the profile draws with its difficulty badge")
+    }
 
     /** The trip the link would carry: every inner point an overnight, the one nearest `flow4.hotel_at` a hotel. */
     private fun seedPlan(): SharedPlan {

@@ -114,6 +114,90 @@
           137.85
         ],
         "t2Path": null
+      },
+      {
+        "name": "Whistler",
+        "country": "Kanada",
+        "near": [
+          50.1163,
+          -122.9574
+        ],
+        "start": [
+          50.1163,
+          -122.956
+        ],
+        "goal": [
+          50.129,
+          -122.937
+        ],
+        "offWay": [
+          50.1145,
+          -122.982
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Boulder",
+        "country": "USA",
+        "near": [
+          40.0,
+          -105.28
+        ],
+        "start": [
+          39.999,
+          -105.2813
+        ],
+        "goal": [
+          39.988,
+          -105.293
+        ],
+        "offWay": [
+          39.985,
+          -105.296
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Estes Park",
+        "country": "USA",
+        "near": [
+          40.3775,
+          -105.5215
+        ],
+        "start": [
+          40.3775,
+          -105.5215
+        ],
+        "goal": [
+          40.366,
+          -105.54
+        ],
+        "offWay": [
+          40.3735,
+          -105.4945
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Jasper",
+        "country": "Kanada",
+        "near": [
+          52.8737,
+          -118.0814
+        ],
+        "start": [
+          52.8737,
+          -118.0814
+        ],
+        "goal": [
+          52.869,
+          -118.058
+        ],
+        "offWay": [
+          52.905,
+          -118.104
+        ],
+        "t2Path": null
       }
     ],
     "friendLink": "the area's start → goal, Wandern T2, made by the page's own code (no link kept here: it would age with the format)",
@@ -240,6 +324,37 @@
     "_minutes": "measured 2026-12-11: the 520 km plan ≈ 85 s → 3; pair 43 s → 2; the phone days 47 min → 95 (longest measured × 2, at least 15 s – captain)",
     "waits": {
       "syncRound": 15000
+    },
+    "_gpx": "step 5 (Chriss 2026-12-27): an invented track from Brixen over the Brenner to the Walchensee, then free over the lake (freeEnd: no way, no heights)",
+    "gpx": {
+      "tourName": "Suite GPX Brixen–Walchensee",
+      "lastWayM": 5000,
+      "points": [
+        [
+          46.715,
+          11.656
+        ],
+        [
+          46.893,
+          11.431
+        ],
+        [
+          47.2833,
+          11.508
+        ],
+        [
+          47.4431,
+          11.2648
+        ],
+        [
+          47.6065,
+          11.3455
+        ]
+      ],
+      "freeEnd": [
+        47.588,
+        11.344
+      ]
     }
   }
 }

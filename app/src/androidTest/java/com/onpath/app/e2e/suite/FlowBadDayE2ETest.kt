@@ -597,8 +597,13 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val points = pointsOf(tourId)
         if (!read { it.routes.open }) openMyTours(Res.string.routes_tab_done) else tab(Res.string.routes_tab_done)
         rowMenu(tour.name, Res.string.common_delete)
-        // the question before deleting, if any
-        findFresh(By.text(Txt.s(Res.string.common_delete)), 3_000)?.click()
+        // the question before deleting, if any. The closing menu's own „Delete“ is still found for a moment and gone at the
+        // click (Pixel 7, run 20261227-170756: the tour was deleted, the step red); the wait below proves the deletion.
+        try {
+            findFresh(By.text(Txt.s(Res.string.common_delete)), 3_000)?.click()
+        } catch (e: androidx.test.uiautomator.StaleObjectException) {
+            Log.i(TAG, "flow3 bin-restore: the menu closed before the click")
+        }
         waitUntil("the tour deleted (in the recycle bin)", 10_000) { db.listDeleted().any { it.id == tourId } }
         (findFresh(By.desc(Txt.s(Res.string.common_more)), 5_000) ?: throw AssertionError("⋮ of My tours not shown")).click()
         clickText(Txt.s(Res.string.common_recycle_bin))
@@ -615,7 +620,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
     private fun updateCleanup() {
         // the older build's data (tools/test/flow3.sh installed it before the flow, then the current build over it)
         val tours = cfg("flow3.old_tours").toInt()
-        if (tours <= 0) error("the older build made no data (flow3.sh: flow3.old_link_*)")
+        if (tours <= 0) error("the older build made no data (tools/test/update_check.py)")
         val all = db.listTours()
         if (all.size < tours) throw AssertionError("after the update ${all.size} tours and plans, the older build made $tours")
         val oldTitles = cfg("flow3.old_titles").split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(tours)
