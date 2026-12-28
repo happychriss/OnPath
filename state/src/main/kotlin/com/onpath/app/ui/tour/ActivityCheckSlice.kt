@@ -60,7 +60,7 @@ interface ActivityCheckHost {
 
 /**
  * The activity check while navigating (owner: a wrong activity is a disaster): the sheet
- * (Navigate → tap the activity icon), the one-row-at-a-time routing of the rest of the followed route, and what a found
+ * (Plan during a tour → tap the activity; Navigate only shows it, Chriss 2026-12-28), the one-row-at-a-time routing of the rest of the followed route, and what a found
  * switch does – on the route the dashed proposal and the service's question, never reached the plan planned again, free
  * recording the plain choice. It talks
  * to the service only through [recording] (the ONE client of the view model): the proposal file is written ([follow]) before
@@ -84,7 +84,7 @@ class ActivityCheckSlice(
 
     // ---------------- activity check while navigating (owner: a wrong activity is a disaster) ----------------
 
-    /** The check-and-switch sheet (Navigate → tap the activity icon); null = closed. Stays until a choice is made. */
+    /** The check-and-switch sheet (Plan during a tour → tap the activity); null = closed. Stays until a choice is made. */
     var activityCheck by mutableStateOf<ActivityCheckUi?>(null)
         private set
     private var checkJob: Job? = null

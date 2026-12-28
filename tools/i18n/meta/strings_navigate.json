@@ -108,7 +108,7 @@
   },
   "nav_activity_cd": {
     "area": "Navigate",
-    "context": "Screen reader text of the activity icon on the status card. %1$s = activity ('Hike T3')",
+    "context": "Screen reader text of the activity icon on the status card (shown only, not a button). %1$s = activity ('Hike T3')",
     "priority": 2,
     "confidence": "sicher"
   },
