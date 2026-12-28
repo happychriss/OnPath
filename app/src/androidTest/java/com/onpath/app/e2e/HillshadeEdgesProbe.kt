@@ -55,12 +55,12 @@ class HillshadeEdgesProbe : E2EBase() {
         onMap { it.animateCamera(CameraUpdateFactory.newLatLngZoom(corner, 12.3), 2_500) }
         pause(3_000, "the zoom lands")
         look("zoomed-in")
-        repeat(2) { i ->
-            onMap { it.animateCamera(CameraUpdateFactory.scrollBy(if (i == 0) 900f else -900f, if (i == 0) 1200f else -1200f), 1_200) }
-            pause(4_000, "the pan and its tiles")
+        // the neighbours come in later: from one and a third tiles west, north of it, then to the corner (without the wide view's tiles)
+        for ((dx, dy) in listOf(-1.3 to 0.0, -1.3 to -1.3, 0.0 to -1.6, 0.0 to 0.0)) {
+            onMap { it.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(latOf(cy + dy), lonOf(cx + dx)), 12.3)) }
+            pause(4_000, "the tiles of this step")
         }
-        onMap { it.moveCamera(CameraUpdateFactory.newLatLngZoom(corner, 12.3)) }
-        look("panned-back")
+        look("panned")
     }
 
     private fun look(name: String) {
