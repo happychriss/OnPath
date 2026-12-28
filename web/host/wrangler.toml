@@ -218,3 +218,6 @@ MAPS_QUOTA_GLOBAL_DAY = "200"
 SYNC_NEW_PER_IP_DAY = "50"
 LIVE_NEW_PER_IP_DAY = "30"
 SEGMENTS_PER_IP_DAY = "3000" # as test
+# Routing data is only passed through from brouter.de, no copy in our bucket (src/segments.js): the elevation data inside
+# the rd5 files may need a permission for a copy of our own. Without this line = with a copy, as on test.
+SEGMENTS_COPY = "off"

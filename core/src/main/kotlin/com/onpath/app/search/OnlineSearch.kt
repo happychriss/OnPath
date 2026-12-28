@@ -80,6 +80,8 @@ object SearchAnswerParser {
         "place" -> when (value) {
             "city", "town", "village", "hamlet", "suburb", "neighbourhood", "quarter", "isolated_dwelling", "locality" -> "place" to value
             "house" -> "address" to null
+            // an island, islet or archipelago is a place of its own: „Insel“, weighed like a village (Santo Antão, 2026-12-28)
+            "island", "islet", "archipelago" -> "place" to "island"
             else -> "place" to null
         }
         "tourism" -> when (value) {
@@ -113,9 +115,12 @@ object SearchAnswerParser {
         "historic" -> when (value) { "castle" -> "castle" to null; "ruins" -> "ruins" to null; else -> "other" to value }
         "highway" -> when (value) {
             "bus_stop" -> "bus" to null
+            "via_ferrata" -> "via_ferrata" to null
+            "emergency_access_point" -> "rescue" to null
             else -> "street" to null
         }
-        "railway" -> when (value) { "station", "halt", "stop" -> "train" to null; else -> "other" to value }
+        "railway" -> when (value) { "station", "halt", "stop" -> "train" to null; "tram_stop" -> "tram" to null; else -> "other" to value }
+        "emergency" -> if (value == "phone") "rescue" to null else "other" to value
         "public_transport" -> "bus" to null
         "aerialway" -> "lift" to null
         "amenity" -> when (value) {

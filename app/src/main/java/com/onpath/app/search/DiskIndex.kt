@@ -231,7 +231,7 @@ class DiskIndex internal constructor(
         val meaning = QueryMeaning(qTokens)
         val nk = w.kinds.size
         val inCategory = BooleanArray(nk) { kinds == null || w.kinds[it] in kinds }
-        val boost = DoubleArray(nk) { SearchKinds.boost(w.kinds[it], w.subs[it]) }
+        val boost = DoubleArray(nk) { SearchRanking.boost(meaning, w.kinds[it], w.subs[it]) }
         val reach = DoubleArray(nk) { QueryMeaning.reach(w.kinds[it], w.subs[it]) }
         // how each query word matches each word of the vocabulary (Match ordinal; higher = better)
         val match = Array(nq) { t -> val qt = qTokens[t]; ByteArray(w.vocab.size) { v -> SearchText.matchWord(qt, w.vocab[v]).ordinal.toByte() } }

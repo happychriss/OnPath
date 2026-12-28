@@ -1647,7 +1647,7 @@ POI_TIERS = [
     # lost the collision to every tier-1 POI, water, bars and snack bars; a roof in the rain matters on foot and by bike)
     # lift stations before restaurants and cafés (Chriss 2026-12-27: „der Sessellift ist natürlich wichtiger als der
     # Gasthof“ – the inn at a top station took the lift's place)
-    (1, 13, 14, ["hut", "bivouac", "lift", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle"]),
+    (1, 13, 14, ["hut", "bivouac", "lift", "ferry", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle", "via_ferrata"]),
     # places to stay (owner 2026-11-26, „Übernachten“) next to camping; hidden by default (PoiKinds.defaultHidden)
     (2, 13, 15, ["water", "bar", "fast_food", "camping", "hotel", "guest_house", "hostel", "church", "ruins", "cave",
                  "museum", "chapel"]),
@@ -1666,7 +1666,9 @@ POI_DENSITY_FILTER = [">=", ["zoom"], ["to-number", ["get", "dz"], 0]]
 # other there "x13" / "y13" … "x16" / "y16" = how far the icon moves at that zoom, in icon pixels. Without them: 0.
 POI_SPREAD_MAX = 36          # PoiSpread.MAX_SHIFT
 POI_SPREAD_ZOOMS = range(13, 17)
-POI_PRIO_EXTRA = ["bus"]
+# tram stops are drawn like the bus stops, before them; rescue points and emergency phones come last of all: about 100,000,
+# they never take the place of anything else (Chriss 2026-12-27)
+POI_PRIO_EXTRA = ["tram", "bus", "rescue"]
 POI_PRIO = ["train"] + [k for _, _, _, kinds in POI_TIERS for k in kinds] + POI_PRIO_EXTRA
 POI_KINDS = set(POI_PRIO)
 POI_SORT_UNNAMED = 50000    # > every "pr" (extract_pois.PR_LEVELS * PR_TIE)
@@ -1775,9 +1777,10 @@ def pois():
                   paint={"text-color": text_color, **halo, "text-opacity": ["case", has_name, 1, 0]})
 
     # Bottom-most layer = least important tier; MapLibre places symbols of upper layers first.
-    # Bus stops: the merged pair symbol (plus unpaired stops) until BUS_DETAIL_ZOOM, then every stop.
-    is_bus = ["==", kind, "bus"]
+    # Bus and tram stops: the merged pair symbol (plus unpaired stops) until BUS_DETAIL_ZOOM, then every stop.
+    is_bus = ["in", kind, ["literal", ["tram", "bus"]]]
     specs = [
+        ("poi-rescue", 3, BUS_ZOOM, None, POI_NAME_ZOOM, ["==", kind, "rescue"]),
         (f"poi-bus-detail", 3, BUS_DETAIL_ZOOM, None, POI_NAME_ZOOM, ["all", is_bus, ["!", ["has", "merged"]]]),
         (f"poi-bus", 3, BUS_ZOOM, BUS_DETAIL_ZOOM, POI_NAME_ZOOM, ["all", is_bus, ["!", ["has", "detail"]]]),
     ] + [(f"poi-tier{tier}", tier, minz, None, POI_NAME_ZOOM, ["all", ["in", kind, ["literal", kinds]], POI_DENSITY_FILTER])
@@ -1800,10 +1803,13 @@ def pois():
              # signs close together in quiet surroundings stand side by side (never a train station, never from z17)
              icon_only={"icon-offset": _spread_offset()})
     # Train stations: always prominent (owner request) – their own top POI layers, icon from z10, name from POI_NAME_ZOOM.
-    pair("poi-station", 10, None, POI_NAME_ZOOM, ["==", kind, "train"],
+    pair("poi-station", 10, None, POI_NAME_ZOOM,
+         # U-Bahn stations ("detail") only from z13, after the railway stations
+         ["all", ["==", kind, "train"], ["any", ["!", ["has", "detail"]], [">=", ["zoom"], 13]]],
          icon_layout={"icon-image": "poi-train",
                       "icon-size": interp(10, 0.85, 13, 0.95, 16, 1.15, base=1),
-                      "icon-allow-overlap": False, "icon-padding": 1, "symbol-sort-key": 0},
+                      "icon-allow-overlap": False, "icon-padding": 1,
+                      "symbol-sort-key": ["case", ["has", "detail"], 1, 0]},
          text_layout={"text-font": T("station.label.font"),
                       "text-variable-anchor": ["right", "left", "top", "bottom"],
                       "text-radial-offset": 1.1, "text-max-width": 9},
@@ -1869,6 +1875,7 @@ def build(theme=DEFAULT_THEME, fmt=1, out=None):
         sources["region-shade"] = {"type": "raster", "url": "pmtiles://file://{DATA_DIR}/hillshade.pmtiles", "tileSize": 256}
     else:
         sources.update(geojson_overlay_sources())
+    sources.update(style_trail_names.up_sources())
     pois_geojson = {"type": "geojson", "data": "file://{DATA_DIR}/pois.geojson", "maxzoom": 14, "buffer": 32}
     metadata = {"onpath:version": 1, "onpath:theme": theme, "onpath:format": FMT}
     if FMT == 2:

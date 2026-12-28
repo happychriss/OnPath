@@ -49,6 +49,9 @@ class QueryMeaning(val tokens: List<String>) {
     /** [onlyKind], and spelled right: no town is meant. */
     val surelyKind: Boolean = onlyKind && slip.none { it }
 
+    /** A word for one sort of a kind („Alm“, „Pizzeria“): the name says it, not the kind. */
+    val narrow: Boolean = word.any { it != null && it.narrow > 0.0 }
+
     /** Such a word is also a usual part of names („Berg“, „Joch“, „Weg“): names with it stay beside the kind. */
     private val landscape = onlyKind && word.all { it == null || it.landscape }
 
@@ -84,20 +87,20 @@ class QueryMeaning(val tokens: List<String>) {
             if (w != null && slip[i]) sure = false
             var s = m.score
             // its name says the word; „Burg“ inside a word is a town's („RothenburgMuseum“), not a castle
-            val says = m >= (if (slip[i]) Match.FAR else if (tokens[i] in INNER_NOT) Match.PREFIX else Match.INFIX)
+            val says = m >= (if (slip[i]) Match.FAR else if (tokens[i] in WHOLE) Match.EXACT else if (tokens[i] in INNER_NOT) Match.PREFIX else Match.INFIX)
             if (m != Match.EXACT) exact = false
             if (w != null) {
                 when {
                     kind in w.main || kind in w.named && (says || w.cuisine and cuisine != 0) -> {
                         s = if (kind in w.main) 1.0 else SAYS_KIND; right = true; if (!w.landscape) sort = true
-                        if (!says && w.cuisine and cuisine == 0) plain = maxOf(plain, w.narrow)
+                        if (!says && w.cuisine and cuisine == 0 && (w.standIns.isEmpty() || kind in w.standIns)) plain = maxOf(plain, w.narrow)
                     }
                     // only a kind: a name never finds it by a mistake or a piece inside a word („Fähre“ is no „Fahrradladen“,
                     // „Burg“ no „RothenburgMuseum“)
-                    onlyKind && m != Match.NONE && m < Match.PREFIX -> return null
+                    onlyKind && m != Match.NONE && (m < Match.PREFIX || tokens[i] in WHOLE && !says) -> return null
                     kind in w.named -> { s = maxOf(s, KIND_SCORE); if (m < Match.PREFIX) sure = false }
                     // not of the kind, and its name does not say it: a word that only looks like it says nothing („Fähre“ is no „Favre“)
-                    !says && m < Match.INFIX -> { if (onlyKind) return null; s = UNSAID_KIND; other = true }
+                    !says && (m < Match.INFIX || tokens[i] in WHOLE) -> { if (onlyKind) return null; s = UNSAID_KIND; other = true }
                 }
             } else if (s < BEGUN_KIND && kind in begun[i]) { s = BEGUN_KIND; own = true }
             if (s > 0.0 && (w == null || right)) own = true
@@ -144,7 +147,37 @@ class QueryMeaning(val tokens: List<String>) {
         else run.fold(0) { bits, i -> bits or (1 shl i) } to tokens.subList(from, to + 1).joinToString(" ")
     } }
 
+    /**
+     * Most of what was typed (its letters, without words for a kind) is in the names of [p]: „STF Såmmarlappa Fjällstuga“ is the
+     * hut Såmmarlappa, „Hintere Krottnealpe“ the Hintere Krottenalm – „Huntloser Moor“ is not the town Moor, nor
+     * „Burg Kinshasa Hilden“ the city: a town of which only the name fits is where it would be, not what was typed.
+     */
+    fun mostly(p: Place): Boolean {
+        if (SearchMerge.isTown(p)) return false
+        val asked = rest.filter { it.length > 2 }
+        val names = (listOfNotNull(p.name, p.town) + p.alt).flatMap { SearchText.tokens(it) }.filter { it.length > 2 }
+        if (p.exact == true && names.isNotEmpty() && names.none { n -> n.any { it in 'a'..'z' } }) return true // another script: only the service can read it
+        val found = asked.sumOf { q ->
+            if (names.any { SearchText.nearly(q, it) }) q.length
+            else names.filter { t -> t.length > 5 && (-1..1).any { SearchText.nearly(q.take(t.length + it), t) } }.maxOfOrNull { minOf(it.length, q.length) } ?: 0
+        }
+        return 2 * found > asked.sumOf { it.length }
+    }
+
+    /**
+     * The whole name of [p] was typed, typing mistakes allowed, whatever stands around it: „Naturschutzgebiet Hutnloser Moor“ is
+     * the Huntloser Moor. Not a town (see [mostly]) and not a short name („Alm“).
+     */
+    fun wholeNameTyped(p: Place): Boolean {
+        if (SearchMerge.isTown(p)) return false
+        return (listOfNotNull(p.name) + p.alt).any { n ->
+            val words = SearchText.tokens(n)
+            words.sumOf { it.length } >= WHOLE_NAME && words.all { w -> tokens.any { SearchText.nearly(it, w) } }
+        }
+    }
+
     companion object {
+        private const val WHOLE_NAME = 8
         /** A place of a wider kind than typed, or whose name alone has the word. */
         const val KIND_SCORE = 0.7
         /** A place of a wider kind whose name says the typed one („Sauerlandhütte“, a shelter). */
@@ -166,6 +199,8 @@ class QueryMeaning(val tokens: List<String>) {
 
         /** Words for a kind that inside another word are part of a name, not the kind. */
         private val INNER_NOT = setOf("burg", "burgen")
+        /** Such a word also begins others that say nothing of the kind („Fahrenholzstraße“ is no „Fähre“). */
+        private val WHOLE = setOf("fahre")
         private val AND = setOf("und", "and", "e", "et")
 
         private val JOINS = ("in im am an der die das den dem von vom bei beim zu zum zur nahe near at the of to la le lo il les de du des et e di del della delle dei al alla " +
@@ -181,19 +216,20 @@ class QueryMeaning(val tokens: List<String>) {
 }
 
 /** A word that names a kind. [main]: what it means; [named]: these too when their name says it. [narrow]: what a place of
- *  [main] loses whose name does not say the word: it may be another sort. [cuisine]: what is served says it as well. */
-class KindWord(val main: Set<String>, val named: Set<String>, val narrow: Double, val landscape: Boolean, val cuisine: Int) { val all get() = main + named }
+ *  [main] loses whose name does not say the word: it may be another sort; with [standIns] only these lose it – they answer
+ *  where the installed map does not know the kind yet („Tram“ on a map built before the tram stops). [cuisine]: what is served says it as well. */
+class KindWord(val main: Set<String>, val named: Set<String>, val narrow: Double, val landscape: Boolean, val cuisine: Int, val standIns: Set<String> = emptySet()) { val all get() = main + named }
 
 /** The words for kinds in German, English, Italian and French ([SearchText.normalize]d). */
 object KindWords {
     private val words = HashMap<String, KindWord>()
 
-    private fun add(main: String, text: String, named: String = "", narrow: Double = 0.0, landscape: Boolean = false, cuisine: Int = 0) {
+    private fun add(main: String, text: String, named: String = "", narrow: Double = 0.0, landscape: Boolean = false, cuisine: Int = 0, standIns: String = "") {
         fun set(s: String) = s.split(' ').filter { it.isNotEmpty() }.toSet()
         for (w in text.split(',')) {
             val k = SearchText.normalize(w)
             val o = words[k]
-            words[k] = KindWord(o?.main.orEmpty() + set(main), o?.named.orEmpty() + set(named), narrow, landscape, cuisine)
+            words[k] = KindWord(o?.main.orEmpty() + set(main), o?.named.orEmpty() + set(named), narrow, landscape, cuisine, set(standIns))
         }
     }
 
@@ -202,9 +238,10 @@ object KindWords {
             "u-bahn, u bahn, ubahn, metro, subway")
         add("train", "bahn", named = "lift") // „Sunnegga Bahn“ is the lift there
         add("train", "hauptbahnhof, hbf", narrow = 0.3) // the station called so first (search service 3ff467b97)
-        add("train bus", "tram, straßenbahn, tramway, postaja")
+        add("tram train bus", "tram, trams, straßenbahn, straßenbahnhaltestelle, tramway, tram stop, tramhaltestelle", narrow = 0.2, standIns = "train bus")
+        add("train bus", "postaja")
         add("train", "železniška postaja")
-        add("bus train", "öffis, öpnv, nahverkehr, public transport")
+        add("bus tram train", "öffis, öpnv, nahverkehr, public transport")
         add("bus", "avtobusna postaja")
         add("lift", "seilbahn, seilbahnen, bergbahn, bergbahnen, gondel, gondelbahn, kabinenbahn, luftseilbahn, umlaufbahn, lift, lifte, skilift, " +
             "funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine, žičnica")
@@ -216,7 +253,9 @@ object KindWords {
         add("hut", "alm, almen, alpe, alp, malga, malghe, baita, jausenstation, almhütte", named = "restaurant guest_house cafe bar bivouac shelter", narrow = 0.15)
         add("bivouac", "biwak, biwakschachtel, bivacco, bivacchi, bivouac, wilderness hut", named = "hut shelter")
         add("shelter", "unterstand, unterstände, shelter, wetterschutz, riparo, abri", named = "bivouac")
-        add("viewpoint", "aussicht, aussichtspunkt, aussichtspunkte, viewpoint, view point, view, lookout, belvedere, panorama, punto panoramico, point de vue", named = "peak restaurant")
+        add("via_ferrata", "klettersteig, klettersteige, via ferrata, vie ferrate, ferrata, eisenweg")
+        add("rescue", "rettungspunkt, rettungspunkte, notrufsäule, notrufsäulen, notruf, rescue point, emergency phone, sos")
+        add("viewpoint", "aussicht, aussichtsturm, observation tower, aussichtspunkt, aussichtspunkte, viewpoint, view point, view, lookout, belvedere, panorama, punto panoramico, point de vue", named = "peak restaurant")
         add("water", "wasser, trinkwasser, trinkbrunnen, brunnen, wasserstelle, water, drinking water, water fountain, fountain, acqua, acqua potabile, fontana, fontanella, eau, eau potable, fontaine", named = "spring")
         add("spring", "quelle, quellen, spring, sorgente, fonte, source", named = "water")
         add("waterfall", "wasserfall, wasserfälle, waterfall, waterfalls, cascata, cascate, cascade", named = "viewpoint")

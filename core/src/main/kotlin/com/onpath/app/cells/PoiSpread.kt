@@ -70,8 +70,8 @@ object PoiSpread {
      * PoiTilesStyleTest) without the kinds hidden by default ([PoiKinds.defaultHidden] – they are not on the map).
      */
     val ORDER = listOf(
-        "train", "hut", "bivouac", "lift", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle",
-        "water", "bar", "fast_food", "camping", "church", "ruins", "cave", "museum", "chapel", "bus",
+        "train", "hut", "bivouac", "lift", "ferry", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle", "via_ferrata",
+        "water", "bar", "fast_food", "camping", "church", "ruins", "cave", "museum", "chapel", "tram", "bus", "rescue",
     )
     private val orderOf = ORDER.withIndex().associate { it.value to it.index }
 
@@ -87,7 +87,7 @@ object PoiSpread {
     /** The sign of the POI [p] as the style draws it, null for a kind that is not on the map by default; [dz] = [PoiDensity]'s first zoom (0 = none). */
     fun sign(p: PoiDensity.Point, dz: Int, merged: Boolean, detail: Boolean): Point? {
         val order = orderOf[p.kind] ?: return null
-        val bus = p.kind == "bus" // zoomed out one sign per stop name, from 16 every stop (make_style.py BUS_DETAIL_ZOOM)
+        val bus = p.kind == "bus" || p.kind == "tram" // zoomed out one sign per stop name, from 16 every stop (make_style.py BUS_DETAIL_ZOOM)
         return Point(p.mx, p.my, max(if (bus && detail) MAX_ZOOM else MIN_ZOOM, dz), if (bus && merged) MAX_ZOOM - 1 else Int.MAX_VALUE, p.kind == "train",
             order * 2 * BAND + (if (p.named) 0 else BAND) + BAND - 1 - p.pr.coerceIn(0, BAND - 1))
     }

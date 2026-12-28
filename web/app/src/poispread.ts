@@ -30,8 +30,8 @@ const SIZE = [0.78, 0.85, 0.92, 0.985];
 
 /** The kinds counted here, most important first: the style's placement order (make_style.py POI_PRIO) without the kinds
  *  hidden by default (PoiKinds.defaultHidden – they are not on the map). */
-export const ORDER = ['train', 'hut', 'bivouac', 'lift', 'shelter', 'restaurant', 'cafe', 'viewpoint', 'spring', 'waterfall', 'castle',
-  'water', 'bar', 'fast_food', 'camping', 'church', 'ruins', 'cave', 'museum', 'chapel', 'bus'];
+export const ORDER = ['train', 'hut', 'bivouac', 'lift', 'ferry', 'shelter', 'restaurant', 'cafe', 'viewpoint', 'spring', 'waterfall', 'castle', 'via_ferrata',
+  'water', 'bar', 'fast_food', 'camping', 'church', 'ruins', 'cave', 'museum', 'chapel', 'tram', 'bus', 'rescue'];
 
 /** One sign: Web Mercator position (0..1), the first and the last zoom it is drawn at, a train station or not, its
  *  importance (lower = placed first). */
@@ -42,7 +42,7 @@ export interface SpreadPoint { mx: number; my: number; from: number; to: number;
 export function sign(mx: number, my: number, p: { kind: string; named: boolean; pr: number; dz: number; merged: boolean; detail: boolean }): SpreadPoint | null {
   const order = ORDER.indexOf(p.kind);
   if (order < 0) return null;
-  const bus = p.kind === 'bus'; // zoomed out one sign per stop name, from 16 every stop (make_style.py BUS_DETAIL_ZOOM)
+  const bus = p.kind === 'bus' || p.kind === 'tram'; // zoomed out one sign per stop name, from 16 every stop (make_style.py BUS_DETAIL_ZOOM)
   return { mx, my, from: Math.max(bus && p.detail ? MAX_ZOOM : MIN_ZOOM, p.dz), to: bus && p.merged ? MAX_ZOOM - 1 : 99, train: p.kind === 'train',
     rank: order * 2 * BAND + (p.named ? 0 : BAND) + BAND - 1 - Math.max(0, Math.min(BAND - 1, p.pr)) };
 }

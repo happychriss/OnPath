@@ -75,6 +75,7 @@ button.outline { border: 1px solid var(--muted); background: var(--bg); color: v
 button.wide { width: 100%; min-height: 52px; display: flex; gap: 12px; align-items: center; justify-content: center; padding: 8px 20px; }
 .txt { display: flex; flex-direction: column; min-width: 0; }
 .txt > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.txt > .cutline { display: flex; } .cutline > span { white-space: pre; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .cutline > :nth-child(2) { flex: none; } .cutline > :last-child { flex-shrink: 9999; }
 
 /* ---- top bar: ONE unit – search field (flexible) | eye compass locate | Map content; undo / redo a pill below it ---- */
 .topbar { position: absolute; z-index: 5; top: 12px; left: 12px; width: min(860px, calc(100% - 24px)); height: 52px; box-sizing: border-box;
