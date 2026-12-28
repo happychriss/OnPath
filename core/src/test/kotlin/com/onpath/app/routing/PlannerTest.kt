@@ -26,14 +26,14 @@ class PlannerTest {
         val r = Planner(e).plan(pts, Activity.HIKE, 3)
         assertEquals(pts.zipWithNext { a, b -> listOf(a, b) }, e.calls)
         assertEquals(4, r.legs.size)
-        assertEquals(4000.0, r.distanceM, 0.0)
+        assertEquals(Geo.length(pts), r.distanceM, 0.001) // the line's own metres
     }
 
     @Test fun pinnedPointsChangeNoRequestAndTheNumbersAddUp() {
         val e = FakeEngine()
         val r = Planner(e).plan(pts, Activity.HIKE, 3, pinned = setOf(2))
         assertEquals(pts.zipWithNext { a, b -> listOf(a, b) }, e.calls)
-        assertEquals(4000.0, r.distanceM, 0.0)
+        assertEquals(Geo.length(pts), r.distanceM, 0.001) // the line's own metres
         assertEquals(40.0, r.ascentM, 0.0)
         assertEquals(20.0, r.descentM, 0.0)
         assertEquals(240.0, r.durationS, 0.0)
@@ -177,6 +177,22 @@ class PlannerTest {
         val days = DayLine.of(r.points, Activity.HIKE)
         assertEquals("the days add up to the top", r.ascentM, days.upM.last(), 0.0)
         assertEquals(r.descentM, days.downM.last(), 0.0)
+    }
+
+    /**
+     * One length everywhere (2026-12-28): the head said 4.6 km (the router's own metres, summed per leg), the profile's end and the
+     * goal's row 4.5 km (the drawn line); the Meraner Höhenweg 94.3 and 94.2. The plan's length is its line's, as the days count it.
+     */
+    @Test fun thePlansLengthIsItsLinesLikeTheProfileAndTheDays() {
+        val wps = listOf(GeoPoint(46.70, 11.10, 500.0), GeoPoint(46.71, 11.11, 600.0), GeoPoint(46.72, 11.12, 700.0))
+        val e = object : RoutingEngine { // the router counts 2 % more than its line's points
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult =
+                RouteResult(waypoints, Geo.length(waypoints) * 1.02, 100.0, 0.0, 60.0)
+        }
+        val r = Planner(e).plan(wps, Activity.HIKE, 3)
+        assertEquals(ProfileData.of(r.points)!!.total, r.distanceM, 0.001)
+        assertEquals(DayLine.of(r.points, Activity.HIKE).distM.last(), r.distanceM, 0.001)
+        assertEquals("the time stays the router's", 120.0, r.durationS, 0.001)
     }
 
     @Test fun climbMirrorsBRoutersTenMetreFilter() {

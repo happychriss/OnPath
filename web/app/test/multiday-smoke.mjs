@@ -397,6 +397,20 @@ async function run(lang, viewport, shotPrefix) {
   const dayKm = kmOf(dprof.km), axisKm = kmOf(dprof.axis);
   check(dprof.title === (lang === 'de' ? 'Höhenprofil · Tag 2' : 'Elevation profile · Day 2') && dprof.day && dprof.borders === 0 && Math.abs(dayKm - axisKm) <= 0.15,
     `„Höhenprofil · Tag 2“: only that day's profile, 0 … its km (${JSON.stringify(dprof)})`);
+  // the finger on it says the climb of that day up to there (it said „↑ 0 m“ everywhere: the cut-out had no climb, 2026-12-28);
+  // on a wide screen the small one shows once the big one is closed
+  if (viewport.width > 700) {
+    await page.click('#bigProfile .bpclose');
+    await page.locator('#profile .profplot').scrollIntoViewIfNeeded();
+    const b = await page.locator('#profile .profplot').boundingBox();
+    const upTo = async (f) => { await page.mouse.move(b.x + b.width * f, b.y + b.height / 2); await page.waitForTimeout(200);
+      return Number(((await page.locator('#profile .proflabel').textContent()).match(/↑ ([\d.,]+)/)?.[1] ?? 'NaN').replace(/[.,]/g, '')); };
+    const [start, end] = [await upTo(0.002), await upTo(0.998)];
+    const day = Number((await page.evaluate(() => document.querySelector('#tourOverview .dayview')?.innerText ?? '')).match(/↑ ([\d.,]+)/)?.[1].replace(/[.,]/g, '') ?? NaN);
+    await page.mouse.move(5, 5);
+    await page.click('#profileBig'); // the big one again
+    check(start <= 10 && end > 0 && Math.abs(end - day) <= 12, `the day's small profile counts the day's climb: ↑ ${start} m at its start, ↑ ${end} m at its end, the day ↑ ${day} m`);
+  }
   await shot('3e-day-view');
   await page.click('#toNext'); await waitUntil(async () => await page.locator('#tourOverview .dayview[data-day="3"]').count() === 1);
   check(await page.locator('#tourOverview .dayview[data-day="3"]').count() === 1, '› goes to day 3');
@@ -584,6 +598,11 @@ async function run(lang, viewport, shotPrefix) {
   // (the imported GPX tracks are saved routes too – one day, no „N Tage“)
   const savedStats = await statsOf('#planList li.saved:not([data-zuletzt])');
   check(savedStats.filter((s) => daysRe(3).test(s)).length === 1 && savedStats.filter((s) => !daysRe(3).test(s)).every((s) => !/ (Tage|days)/.test(s)), `the saved multi-day route's row: „3 ${lang === 'de' ? 'Tage' : 'days'} · …“ (${savedStats.join(' | ')})`);
+  // one climb for one trip (2026-12-28): the row says the sum of the shown days, as „Gesamt“ under them
+  const upOf = (x) => (x ?? '').match(/↑\s*([\d.,]+)/)?.[1];
+  const sumUp = await page.evaluate(() => window.__days.tripNumbers()?.upM ?? null);
+  const rowUp = upOf(savedStats.find((s) => daysRe(3).test(s)));
+  check(sumUp != null && Number(rowUp?.replace(/[.,]/g, '')) === sumUp, `the trip's row counts the climb of its days (↑ ${rowUp} m / ${sumUp} m)`);
   const badges = await page.$$eval('#planList li.saved:not([data-zuletzt]) .daysbadge', (b) => b.map((x) => x.textContent));
   check(badges.length === 1 && daysRe(3).test(badges[0]), `the app's badge „3 ${lang === 'de' ? 'Tage' : 'days'}“ on the multi-day route's picture, none on the others (${badges.join(' | ')})`);
   // only the words, no calendar sign (the app's DaysBadge since dbeaf787a, Meine Touren V1 2026-11-30)

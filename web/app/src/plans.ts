@@ -7,7 +7,7 @@ import { NONE, pillState, refusedText, shownTitle, type BinnedRoute, type PlanSy
 import { icon } from './icons';
 import { t, tp, locale, distance } from './i18n';
 import { problem } from './diag';
-import { planKey, trackKey, statsOf, statsText, type PlanStats } from './planstats';
+import { oldLength, planKey, trackKey, statsOf, statsText, type PlanStats } from './planstats';
 import { fitShape, shapeOf, lineOnly, shapeSvg, type Seg } from './routeshape';
 import { recentPlans, binnedPlans, afterSaved, toBin, restoreRecent, savedRestored, renameRecent, recentRow, daysLeft, zuletztReady, BIN_DAYS, type RecentPlan } from './recent';
 import { sortRoutes, sortChipsHtml, sortChoice, searchNames, type SortText } from './routesort';
@@ -650,10 +650,11 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
     const jobs = rows.flatMap((p): Quiet[] => {
       const key = p.kind === 'track' ? trackKey(p.id) : planKey(p.plan);
       if (p.kind === 'track') return quietTrack && p.track ? [{ key, open: () => !shapeOf(key) || lineOnly(key), work: () => quietTrack(p) }] : [];
-      return quietLine && p.plan ? [{ key, open: () => !shapeOf(key), work: () => quietLine(p.plan) }] : [];
+      return quietLine && p.plan ? [{ key, open: () => !shapeOf(key) || oldLength(key), work: () => quietLine(p.plan) }] : [];
     }).filter((j) => !quietTried.has(j.key) && !quietNever.has(j.key) && j.open());
-    // the rows with nothing yet first, then the tracks that wait only for their map picture
-    quietQueue = [...jobs.filter((j) => !lineOnly(j.key)), ...jobs.filter((j) => lineOnly(j.key))];
+    // the rows with nothing yet first, then the tracks that wait only for their map picture and the plans with an old length
+    const last = (j: Quiet) => lineOnly(j.key) || (!!shapeOf(j.key) && oldLength(j.key));
+    quietQueue = [...jobs.filter((j) => !last(j)), ...jobs.filter(last)];
     if (quietRunning || !quietQueue.length) return;
     quietRunning = true;
     $('planList').dataset.quiet = 'running';

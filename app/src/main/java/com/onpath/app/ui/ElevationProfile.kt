@@ -101,7 +101,7 @@ fun ElevationProfile(
     // the axis' room follows the labels (captain, largest font: „341 m“ lay on the line, „6.0 km“ was cut)
     val density = androidx.compose.ui.platform.LocalDensity.current
     val (left, under) = remember(data, gradient, density, labelStyle, measurer) {
-        val sizes = listOf(data.max, data.min).map { measurer.measure("${it.toInt()} m", labelStyle).size }
+        val sizes = listOf(data.max, data.min).map { measurer.measure(Format.meters(it), labelStyle).size }
         with(density) {
             ProfileAxis.left(sizes.maxOf { it.width }.toFloat(), (if (gradient) 10.dp else 4.dp).toPx(), 40.dp.toPx()) /* room for the start's sign */ to
                 ProfileAxis.bottom(sizes.maxOf { it.height }.toFloat(), 1.dp.toPx(), 16.dp.toPx())
@@ -154,12 +154,12 @@ fun ElevationProfile(
 
         // grid + labels; on a flat profile the two heights lie on top of each other ("47 m" over "46 m", owner's Pixel):
         // then only the top one is written
-        val maxT = measurer.measure("${data.max.toInt()} m", labelStyle)
+        val maxT = measurer.measure(Format.meters(data.max), labelStyle)
         val labelled = ProfileAxis.labels(data.min, data.max, g.y(data.min), g.y(data.max), maxT.size.height.toFloat())
         for (e in listOf(data.min, data.max)) {
             drawLine(GRID, Offset(left, g.y(e)), Offset(size.width, g.y(e)), 1f)
             if (e !in labelled) continue
-            val t = if (e == data.max) maxT else measurer.measure("${e.toInt()} m", labelStyle)
+            val t = if (e == data.max) maxT else measurer.measure(Format.meters(e), labelStyle)
             drawText(t, topLeft = Offset(0f, (g.y(e) - t.size.height / 2).coerceIn(0f, (bottom - t.size.height).coerceAtLeast(0f))))
         }
         val endLabel = measurer.measure(instrument(Format.distance(data.total), labelStyle), labelStyle)
@@ -205,7 +205,7 @@ fun ElevationProfile(
             drawCircle(color, 4.dp.toPx(), Offset(cx, cy))
             // "1,2 km · noch 3,4 km · ↑ 200 m · 8 %" (owner, [ProfileScrub])
             val said = "${Format.distance(data.dist[i])} · ${leftWord.replace("%1\$s", Format.distance(data.total - data.dist[i]))} · " +
-                "↑ ${ProfileScrub.ascentTo(data, i).toInt()} m · ${ProfileScrub.gradeAt(data, i)} %"
+                "↑ ${Format.meters(ProfileScrub.ascentTo(data, i))} · ${ProfileScrub.gradeAt(data, i)} %"
             val t = measurer.measure(instrument(said, labelStyle), labelStyle)
             val tx = (cx - t.size.width / 2).coerceIn(left, (size.width - t.size.width).coerceAtLeast(left))
             drawRect(Color(0xEEFFFFFF), Offset(tx - 4, edge), androidx.compose.ui.geometry.Size(t.size.width + 8f, t.size.height.toFloat()))

@@ -20,7 +20,7 @@
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "58619a998e90c1de8c8c9461343258bd8ea1f107"
+      "blob": "22d18e331c822d7cfca5dccd9dfb997b4006aa05"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -45,7 +45,7 @@
         "web/app/src/search.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "7388d4737657858df02a44cac40197e42cb7171e"
+      "blob": "6ea8f811f42d189d34e14c6d80b4884a91cd4662"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapFooter.kt",
@@ -138,7 +138,7 @@
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "44424702a0d3d39da2a2a76c30da122d0e9c4317"
+      "blob": "1479379d7efaf93c2944d25010c0f79b3dd5fc07"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
@@ -274,11 +274,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
-      "what": "Format.number / Format.distance – numbers the page writes itself (leg distances, profile axis): decimal comma in German",
+      "what": "Format.number / Format.distance – numbers the page writes itself (leg distances, profile axis): decimal comma in German; Format.whole / Format.meters = whole / meters: metres and whole km with grouped thousands everywhere („1.128 m“ / “1,128 m”, 2026-12-28). A plan's length is its line's in both (Planner.lineNumbers in :core, as the profile's axis, the points and the days count it)",
       "web": [
         "web/app/src/i18n.ts"
       ],
-      "blob": "233e5d2901d69aaf35820b6b8ca4ed5ca248a577"
+      "blob": "538457dd4e8c658ac6c80427c626a056259d2b0b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RoutesHead.kt",
@@ -368,7 +368,7 @@
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "83130e84fd32db8c08057f04b4516cf138712f48"
+      "blob": "78714636df9615492aacedaf76534edd45e88f5d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -463,12 +463,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RouteRowActions.kt",
-      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration) and each action in one place (plans.ts)",
+      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration), the length = the route's line also for a tour saved before 2026-12-28 (app: Tour.shownDistanceM, the stored line measured when the list is read; planner: it keeps no whole line, so such a row is worked out again quietly where the routing data is in the page, else at its opening – planstats.ts oldLength), and each action in one place (plans.ts)",
       "web": [
         "web/app/src/planstats.ts",
         "web/app/src/plans.ts"
       ],
-      "blob": "4a84357b13960e88046feeeffbeb2c4f7c5e5a41"
+      "blob": "90df17eea014c40ee0306e184d54ebc0f1b75bb4"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/PointMarkSize.kt",
@@ -508,7 +508,7 @@
       "web": [
         "web/app/src/routeshape.ts"
       ],
-      "blob": "1a89ef9c575df624ef02a5feb2153e6122c6bfe4"
+      "blob": "97f0c8fef23b92f275dd0fa1804169075868bd0f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",
@@ -1069,7 +1069,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/Format.kt": {
-      "blob": "233e5d2901d69aaf35820b6b8ca4ed5ca248a577",
+      "blob": "538457dd4e8c658ac6c80427c626a056259d2b0b",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/Geo.kt": {

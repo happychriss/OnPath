@@ -336,7 +336,7 @@ class SearchTextRulesTest {
         assertTrue(line, line.contains(Txt.s(Res.string.search_at_place, "Marling")))
         // the height is marked as one, never two numbers in metres side by side („695 m · 605 m“)
         val peak = SearchLines.subtitle(SearchHit(pl("Hirzer", "peak", 46.7, 11.2).copy(ele = 2781), 0.0, 2, 605.0, false))
-        assertTrue(peak, peak.contains(Txt.s(Res.string.search_height, "2781")))
+        assertTrue(peak, peak.contains(Txt.s(Res.string.search_height, com.onpath.app.data.Format.whole(2781.0))))
         // a lift's line from its other names tells two stations of one name apart
         val lift = SearchLines.subtitle(SearchHit(pl("Furi", "lift", 46.0, 7.7, alt = listOf("Matterhorn Express")), 0.0, 2, 900.0, false))
         assertTrue(lift, lift.contains("Matterhorn Express"))

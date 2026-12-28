@@ -17,7 +17,7 @@ object Format {
     fun distance(m: Double): String = when {
         m < 1000 -> "${m.toInt()} m"
         m < 100_000 -> String.format(locale(), "%.1f km", m / 1000)
-        else -> "${Math.round(m / 1000)} km"
+        else -> "${whole(m / 1000)} km"
     }
 
     fun duration(s: Double): String {
@@ -40,6 +40,9 @@ object Format {
         return "%d:%02d:%02d".format(h, m, sec)
     }
 
-    /** Whole metres, rounded (like the day table's ↑ m: 17.6 → „18 m“). */
-    fun meters(m: Double) = "${Math.round(m)} m"
+    /** A whole number, rounded, thousands grouped as the language writes them: „5.389“ / “5,389” (planner: i18n.ts whole). */
+    fun whole(v: Double): String = String.format(locale(), "%,d", Math.round(v))
+
+    /** Whole metres, rounded (17.6 → „18 m“, 1128.4 → „1.128 m“) – the one text for metres in app and planner. */
+    fun meters(m: Double) = "${whole(m)} m"
 }

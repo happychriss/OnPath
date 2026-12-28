@@ -4,7 +4,7 @@
 // [mountProfile] adds the app's cursor (ElevationProfile: touch / slide → a line, "954 m · 3.2 km" and a dot on the map)
 // plus the gradient there; the big profile below the map (owner 2026-11-05, terrain view A) is the same drawing, wider.
 import type { PlanResult } from './engine/types';
-import { t, number, distance } from './i18n';
+import { t, number, distance, meters, whole } from './i18n';
 
 export type Profile = NonNullable<PlanResult['profile']>;
 /** The whole way in metres: the axis' end. The way may end without heights – the drawing stops at the last one (the app's ProfileData.total). */
@@ -104,7 +104,7 @@ export function profileSvg(p: Profile, W = 300, H = 90, extra = '', inPlot = '',
   const total = wayLength(p);
   const lo = Math.min(...ele), hi = Math.max(...ele);
   // the app's ProfileAxis.labels (owner's Pixel 2026-11-06, "47 m" over "46 m"): heights that read the same → only the top
-  const range = Math.round(lo) === Math.round(hi) ? `${Math.round(hi)} m` : `${Math.round(lo)} – ${Math.round(hi)} m`;
+  const range = Math.round(lo) === Math.round(hi) ? meters(hi) : `${whole(lo)} – ${meters(hi)}`;
   return `<div class="profhead muted"><span>${range}</span>${extra}</div>
     <div class="profplot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${t('plan_elevation_profile')}">${drawing(p, W, H, colour, gradient)}</svg>${inPlot}</div>
     <div class="axis muted"><span>0</span><span>${number(total / 1000, 1)} km</span></div>`;
@@ -167,7 +167,7 @@ export function mountProfile(host: HTMLElement, p: Profile, onCursor: (m: number
     const f = Math.min(1, Math.max(0, p.dist[i] / total));
     line.style.left = `${(f * 100).toFixed(2)}%`;
     // "1,2 km · noch 3,4 km · ↑ 200 m · 8 %" (the app's ProfileScrub, owner 2026-11-26)
-    label.textContent = `${distance(p.dist[i])} · ${t('profile_scrub_left', distance(Math.max(0, total - p.dist[i])))} · ↑ ${Math.round(ascentTo(p, i))} m · ${number(gradeAt(p, i), 0)} %`;
+    label.textContent = `${distance(p.dist[i])} · ${t('profile_scrub_left', distance(Math.max(0, total - p.dist[i])))} · ↑ ${meters(ascentTo(p, i))} · ${number(gradeAt(p, i), 0)} %`;
     // the label beside the line, on the side with room
     label.style.left = f < 0.6 ? `calc(${(f * 100).toFixed(2)}% + 6px)` : '';
     label.style.right = f < 0.6 ? '' : `calc(${((1 - f) * 100).toFixed(2)}% + 6px)`;

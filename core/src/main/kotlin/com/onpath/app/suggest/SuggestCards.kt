@@ -2,6 +2,7 @@ package com.onpath.app.suggest
 
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.data.Format
 import com.onpath.strings.*
 import org.jetbrains.compose.resources.StringResource
 
@@ -193,15 +194,15 @@ object SuggestPills {
         val (lo, hi) = ch.hours[0] to ch.hours[1]
         val upMin = ch.up[0]; val upMax = ch.upCap
         fun lvl3(x: Double, a: Double, b: Double) = if (x < a) 1 else if (x < b) 2 else 3
-        if (up > upMax) out.add(0 to Rated(0.0, lvl3(up - upMax, 50.0, 150.0), Txt.s(Res.string.suggest_pill_ascent_over, up.toString())))
-        if (up < upMin) out.add(0 to Rated(0.0, lvl3(upMin - up, 50.0, 150.0), Txt.s(Res.string.suggest_pill_ascent_under, up.toString())))
+        if (up > upMax) out.add(0 to Rated(0.0, lvl3(up - upMax, 50.0, 150.0), Txt.s(Res.string.suggest_pill_ascent_over, Format.whole(up.toDouble()))))
+        if (up < upMin) out.add(0 to Rated(0.0, lvl3(upMin - up, 50.0, 150.0), Txt.s(Res.string.suggest_pill_ascent_under, Format.whole(up.toDouble()))))
         if (ch.byKm) { // a wished length: what is missing or over in km (a tenth is rounding)
             val off = if (n.km > ch.range[1]) n.km - ch.range[1] else if (n.km < ch.range[0]) ch.range[0] - n.km else 0.0
             if (off >= 0.1) out.add(1 to Rated(0.0, if (off <= 1.0) 1 else if (off <= 3.0) 2 else 3,
                 Txt.s(if (n.km > ch.range[1]) Res.string.suggest_pill_longer_km else Res.string.suggest_pill_shorter_km, SuggestText.num(SuggestGeo.pyRound(off, 1)))))
         } else if (h > hi + 1.0 / 120) { val m = Math.round((h - hi) * 60).toInt(); out.add(1 to Rated(0.0, if (m <= 10) 1 else if (m <= 30) 2 else 3, Txt.s(Res.string.suggest_pill_longer, m.toString()))) }
         else if (h < lo - 1.0 / 120) { val m = Math.round((lo - h) * 60).toInt(); out.add(1 to Rated(0.0, if (m <= 10) 1 else if (m <= 30) 2 else 3, Txt.s(Res.string.suggest_pill_shorter, m.toString()))) }
-        if (n.roadLongestM >= 200) out.add(2 to Rated(0.0, lvl3(n.roadLongestM.toDouble(), 300.0, 700.0), Txt.s(Res.string.suggest_pill_road, n.roadLongestM.toString())))
+        if (n.roadLongestM >= 200) out.add(2 to Rated(0.0, lvl3(n.roadLongestM.toDouble(), 300.0, 700.0), Txt.s(Res.string.suggest_pill_road, Format.whole(n.roadLongestM.toDouble()))))
         if (n.townPct >= 30) out.add(3 to Rated(0.0, lvl3(n.townPct.toDouble(), 15.0, 30.0), Txt.s(Res.string.suggest_pill_town, n.townPct.toString())))
         if (n.selfCross != 0) out.add(4 to Rated(0.0, 1, Txt.s(Res.string.suggest_pill_crosses)))
         if (n.doubledPct >= 8) out.add(4 to Rated(0.0, 1, Txt.s(Res.string.suggest_pill_doubled)))

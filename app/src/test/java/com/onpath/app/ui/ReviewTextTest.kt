@@ -39,7 +39,7 @@ class ReviewTextTest {
             fastestKm = TourReview.AtTrack(700.0, 9000.0))
         val rows = ReviewText.highlights(hike, r)
         assertEquals(listOf("Longest break", "Highest point", "Fastest km"), rows.map { it.label })
-        assertEquals(listOf("25 min", "1890 m", "11:40 min/km"), rows.map { it.value })
+        assertEquals(listOf("25 min", "1,890 m", "11:40 min/km"), rows.map { it.value })
         assertEquals(listOf("km 6.2", "km 6.1", "km 9"), rows.map { it.where })
     }
 
