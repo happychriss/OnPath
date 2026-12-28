@@ -427,7 +427,7 @@ class TourWiringTest {
             "override var shown: ShownTrack? get() = vm.routesFlow.shown set(v) { vm.routesFlow.shown = v }",
             "override val hasGpsFix: Boolean get() = vm.tracker.location.value != null",
             "override fun clearHints() { vm.tapHoldHint = false; vm.offlineInfo = false }",
-            "override fun closeMenusForNavigate() { vm.placeMenus.planPoi = null; vm.placeMenus.poiMenu = null; vm.placeMenus.closePointMenu(\"mode change to Navigate\"); vm.placeAdd.firstPointMenu = null; vm.placeAdd.holdAddMenu = null; vm.placeAdd.cancelHoldMeasure(\"mode change to Navigate\"); vm.highlight = null }",
+            "override fun closeMenusForNavigate() { vm.placeMenus.planPoi = null; vm.placeMenus.poiMenu = null; vm.placeMenus.closePointMenu(\"mode change to Navigate\"); vm.placeAdd.firstPointMenu = null; vm.placeAdd.holdAddMenu = null; vm.placeAdd.cancelHoldMeasure(\"mode change to Navigate\"); vm.highlight = null; vm.activityCheckSlice.closeActivityCheck() }",
             "override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) = vm.mapData.secureTourCorridor(line, last, activity)",
         )) assertTrue("the host says: $line", host.contains(line))
         assertEquals("the fix is the tracker's own value, not the tour's last point (`myPosition`)", 0, count(sessionHost, "myPosition"))

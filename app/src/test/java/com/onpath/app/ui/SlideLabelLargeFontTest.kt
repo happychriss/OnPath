@@ -24,8 +24,8 @@ abstract class SlideLabelLargeFontTest {
 
     @Test fun navigate() = shots.navigate()
     /** The activity sheet with Hike's T1–T5 at a large font (K1): five chips in one row, nothing cut. */
-    fun navigateActivitySheetHikeLevels() = shots.navigateActivitySheetHikeLevels()
-    @Test fun navigateActivitySheet() = shots.navigateActivitySheet()
+    fun planTourActivitySheetHikeLevels() = shots.planTourActivitySheetHikeLevels()
+    @Test fun planTourActivitySheet() = shots.planTourActivitySheet()
     /** Without a recording: only "Plan ändern" behind it. */
     fun navigateNotRecording() = shots.navigateNotRecording()
     fun navigateLockOff() = shots.navigateLockOff()

@@ -12,7 +12,7 @@ import java.io.File
 class UxReviewFixesTest {
     private val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
 
-    /** Problem 3 (owner Q1): the activity in Plan during a tour opens the same check-and-switch sheet as Navigate. */
+    /** Problem 3 (owner Q1): the activity in Plan during a tour opens the check-and-switch sheet. */
     @Test fun activityInPlanDuringATourOpensTheCheckSheet() {
         val plan = map.substringAfter("PlanMode(vm, rec,").substringBefore("navigate = {")
         assertTrue(plan, plan.contains("onActivity = { if (rec != null) vm.activityCheckSlice.openActivityCheck() else showActivity = true }"))

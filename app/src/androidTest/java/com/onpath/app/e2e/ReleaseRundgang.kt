@@ -45,6 +45,9 @@ import com.onpath.strings.nav_arrived_title
 import com.onpath.strings.nav_end_tour
 import com.onpath.strings.nav_keep_recording
 import com.onpath.strings.nav_action_pause
+import com.onpath.strings.nav_activity_cd
+import com.onpath.strings.nav_change_plan
+import com.onpath.strings.plan_activity_chip_desc
 import com.onpath.strings.nav_mid_lead
 import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
@@ -573,21 +576,37 @@ class ReleaseRundgang : E2EBase() {
      * 14 · Field bug 2026-11-06 (owner: Bike → Hike during a tour, the question came, "New route" – the navigation stayed
      * as it was): the activity check → Hike → "New route" → the tour is navigated as Hike on the new line, and stays so.
      * Unit test: ActivityCheckTest.aTakenSwitchKeepsTheRunningSessionsTokenSoTheServiceSavesIt.
+     * Chriss 2026-12-28: a tap on the activity in Navigate changes nothing, only Plan (Planen held) changes it.
      */
     @Test fun flow14_activitySwitchDuringATourIsTaken() {
         planned(THEATRE, STATION)
         startTour()
         waitUntil("on the route", 30_000) { nav()?.shownAlongM != null }
         val before = nav()!!.line
-        scenario.onActivity { vm(it).activityCheckSlice.openActivityCheck() }
+        // Navigate only shows the activity: a tap on it opens no sheet and the tour stays a bike tour
+        val shown = findFresh(By.desc(Txt.s(Res.string.nav_activity_cd, NavText.activityName(Activity.BIKE_TOURING, nav()!!.session!!.sac))), 10_000)
+        assertNotNull("the activity on the status card – ${seenDescriptions()}", shown)
+        shown!!.visibleBounds.let { device.click(it.centerX(), it.centerY()) }
+        pause(1_500, "a sheet the tap opened would be there")
+        shot("0-tap-in-navigate")
+        assertNull("no activity sheet in Navigate", read { it.activityCheckSlice.activityCheck })
+        assertEquals("still in Navigate", AppMode.NAVIGATE, mode())
+        assertEquals("the activity stays", Activity.BIKE_TOURING, nav()?.session?.activity)
+        // Planen held → Plan: the same tap opens the sheet
+        holdButton(Txt.s(Res.string.nav_change_plan))
+        waitUntil("Plan during the tour", 10_000) { mode() == AppMode.PLAN }
+        val chip = findFresh(By.desc(Txt.s(Res.string.plan_activity_chip_desc, com.onpath.app.data.LastActivity.chipText(Activity.BIKE_TOURING, read { it.planRoute.sac }))), 10_000)
+        assertNotNull("the activity in Plan – ${seenDescriptions()}", chip)
+        chip!!.click()
         // owner 2026-11-07: nothing is routed before a row is chosen – every row plain
         waitUntil("the sheet with plain rows", 10_000) {
             read { vm -> vm.activityCheckSlice.activityCheck?.rows?.all { it.state == com.onpath.app.ui.ActivityRowState.Idle } } == true
         }
         shot("1-check-sheet")
-        // a tap routes Hike alone and, found, asks the switch question
+        // a tap routes Hike alone and, found, asks the switch question – in Navigate
         scenario.onActivity { vm(it).activityCheckSlice.chooseActivity(Activity.HIKE) }
         waitUntil("the switch question", 60_000) { (nav()?.prompt as? NavPrompt.Question)?.switch?.activity == Activity.HIKE }
+        assertEquals("asked in Navigate", AppMode.NAVIGATE, mode())
         assertNotNull("\"${NavText.TAKE}\" in the box", findFresh(By.text(NavText.TAKE), 10_000))
         waitUntil("the map shows where the ways differ (Chriss 2026-12-27)", 10_000) { !read { it.map.followMe } }
         shot("2-switch-question")

@@ -19,7 +19,7 @@ class AppTourSessionHost(private val vm: AppViewModel) : TourSessionHost {
     override val mapsLoading: Boolean get() = com.onpath.app.ui.boxLoad(vm)?.loading == true
     override fun startedWithoutMaps() { com.onpath.app.recording.StartWaitNotes.startedWithoutMaps(vm.getApplication()) }
     override fun clearHints() { vm.tapHoldHint = false; vm.offlineInfo = false }
-    override fun closeMenusForNavigate() { vm.placeMenus.planPoi = null; vm.placeMenus.poiMenu = null; vm.placeMenus.closePointMenu("mode change to Navigate"); vm.placeAdd.firstPointMenu = null; vm.placeAdd.holdAddMenu = null; vm.placeAdd.cancelHoldMeasure("mode change to Navigate"); vm.highlight = null }
+    override fun closeMenusForNavigate() { vm.placeMenus.planPoi = null; vm.placeMenus.poiMenu = null; vm.placeMenus.closePointMenu("mode change to Navigate"); vm.placeAdd.firstPointMenu = null; vm.placeAdd.holdAddMenu = null; vm.placeAdd.cancelHoldMeasure("mode change to Navigate"); vm.highlight = null; vm.activityCheckSlice.closeActivityCheck() }
     override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) = vm.mapData.secureTourCorridor(line, last, activity)
     override fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) = vm.mapData.mapsMissing(line, activity, fresh) { missing -> if (line === vm.route?.points) vm.mapData.knownOffline(line, activity)?.let { vm.offlineReady = it }; done(missing) }; override fun loadMissingMaps(line: List<GeoPoint>, activity: Activity) = vm.mapData.loadMissingMaps(line, activity)
 }

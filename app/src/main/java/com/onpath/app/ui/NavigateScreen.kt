@@ -135,11 +135,9 @@ data class NavUi(
     val routeNote: String? = null,
     val stopNote: String? = null, // "② … nicht erreicht – …" in red above [routeNote]: a stop gone by unreached (NextStop.passedByNote)
     val autoLine: Pair<Int, String>? = null, // „Neue Route · 300 m länger“ – taken by itself ([AutoReplanLine]); first = the line's version
-    /** What is navigated / recorded as (icon first in the status card, tap = check-and-switch sheet); null = not shown. */
+    /** What is navigated / recorded as (icon first in the status card, shown only – it is changed in Plan); null = not shown. */
     val activity: Activity? = null,
     val sac: Int = 3,
-    /** The check-and-switch sheet is open (stays until a choice is made). */
-    val activityCheck: ActivityCheckUi? = null,
     /** Settings (⚙ on the way) lie over Navigate: Android's back goes to them, not to "App verlassen?". */
     val settingsOpen: Boolean = false,
     /** "46.54120 N 10.90320 E · ±8 m · 1234 m" (emergency calls) in the opened card; null = no fix yet. */
@@ -260,11 +258,6 @@ fun NavigateOverlay(
     /** "Hier einsteigen" on the mid-route question (owner); "Zu ① führen" is [onLeadThere]. */
     onJoinHere: (Int) -> Unit = {},
     onLeadFailedOk: (Int) -> Unit = {},
-    onActivity: () -> Unit = {},
-    onChooseActivity: (Activity) -> Unit = {},
-    onKeepActivity: () -> Unit = {},
-    /** Hike's T chip in the activity sheet (K1). */
-    onHikeLevel: (Int) -> Unit = {},
     /** Finger on the elevation profile: that spot on the route (null never sent) / finger left. */
     onProfileScrub: (GeoPoint) -> Unit = {},
     onProfileRelease: () -> Unit = {},
@@ -350,7 +343,7 @@ fun NavigateOverlay(
     // Android's back while a tour records (owner, flow map N4: „aus der Aufzeichnung verlassen wir die App
     // nicht“): back closes what is open first, then does nothing – no question, the app never goes away by back
     androidx.activity.compose.BackHandler(enabled = BackStaysRule.swallows(recording = ui.recordedM != null,
-        barOpen = closableBar, sheetOpen = ui.activityCheck != null || ui.settingsOpen)) {
+        barOpen = closableBar, sheetOpen = ui.settingsOpen)) {
         com.onpath.app.debug.Problems.trace("app", "Back in Navigate while recording: stays in the app (owner 2026-11-15)")
     }
     ControlsLaneHost { Box(Modifier.fillMaxSize()) {
@@ -365,7 +358,7 @@ fun NavigateOverlay(
             Appearing(ui.offRoute?.takeIf { it.amber }) { OffRouteCard(it) }
             if (ui.toGo != null || ui.recordedM != null) {
                 var profileOpen by rememberSaveable { mutableStateOf(false) }
-                NavStatusCard(ui, onResume, profileOpen, onToggleProfile = { profileOpen = !profileOpen }, onActivity = onActivity,
+                NavStatusCard(ui, onResume, profileOpen, onToggleProfile = { profileOpen = !profileOpen },
                     onProfileScrub = onProfileScrub, onProfileRelease = onProfileRelease,
                     // the lock off (owner): no buttons in the card – Pause | Planen at the bottom ([TourBottomBar])
                     actions = null)
@@ -419,8 +412,6 @@ fun NavigateOverlay(
         val shownMessageBottom = if (message == null) 0 else messageBottomDp
         val cover by androidx.compose.runtime.rememberUpdatedState(onCover)
         androidx.compose.runtime.SideEffect { cover(maxOf(topColumnDp, shownMessageBottom), sliderDp) }
-        // over the controls: nothing else is touched by accident while choosing; no tap-outside dismiss
-        ui.activityCheck?.let { ActivitySwitchSheet(it, onChooseActivity, onKeepActivity, Modifier.align(Alignment.BottomCenter), onHikeLevel = onHikeLevel) }
     } }
 }
 
@@ -526,16 +517,16 @@ internal fun NorthNeedle(modifier: Modifier, north: Color = OnPathColors.Compass
 }
 
 /**
- * Status card, readable at a glance: activity icon (48 dp button → check-and-switch sheet, the
+ * Status card, readable at a glance: activity icon (48 dp, shown only: changed in Plan – Chriss 2026-12-28; the
  * orange recording dot on it), "2 h 50 min · 7.4 km" (to go, 22 sp), "↑ 512 m ↓ 310 m" (16 sp), "Arrive 16:40" on the
  * right (clock 30 sp bold). The recording line only when it matters (owner): "Paused", or the amber "No GPS ·
- * position 4 min old"; moving time / breaks are in the opened card. Buttons: the icon, "Resume" while paused, the
+ * position 4 min old"; moving time / breaks are in the opened card. Buttons: "Resume" while paused, the
  * chevron (48 dp); the rest of the card is not clickable.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean = false, onToggleProfile: () -> Unit = {},
-                           onActivity: () -> Unit = {}, onProfileScrub: (GeoPoint) -> Unit = {},
+                           onProfileScrub: (GeoPoint) -> Unit = {},
                            onProfileRelease: () -> Unit = {},
                            /** Extra content under the route info (none: the tour's buttons are the bottom bar, [TourBottomBar]). */
                            actions: (@Composable () -> Unit)? = null) {
@@ -545,7 +536,7 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
     // the amber off-route card says where the route is – not repeated here (the question card at the bottom does not)
     val offCard = ui.offRoute?.amber == true
     // tap AND drag (owner, like the plan sheet's handle): a tap anywhere on the card toggles it, pulling
-    // it down opens, pushing it up closes; the activity icon, the chevron, the profile and the position line keep their
+    // it down opens, pushing it up closes; the chevron, the profile and the position line keep their
     // own touches (they consume them first). The card is a Surface: a drag on it never reaches the map below.
     val toggle by androidx.compose.runtime.rememberUpdatedState(onToggleProfile)
     val openNow by androidx.compose.runtime.rememberUpdatedState(profileOpen)
@@ -566,7 +557,7 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
             stateDescription = Txt.s(if (profileOpen) Res.string.nav_card_open else Res.string.nav_card_closed)
         }
     // over the map: the light sage like Plan's sheet (owner, [OnPathColors.MapGround]), the shadow lifts it
-    // only the activity icon and the chevron are own buttons; the whole card toggles by tap and drag (owner 23:42)
+    // only the chevron is an own button; the whole card toggles by tap and drag (owner 23:42)
     Surface(shape = MaterialTheme.shapes.large, color = OnPathColors.MapGround,
         modifier = Modifier.fillMaxWidth().floatShadow(MaterialTheme.shapes.large).then(cardTouch)) {
       androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -577,10 +568,11 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
         if (ui.paused && ui.recordedM != null) StoppedHead(ui.pausedSinceMs)
         Row(Modifier.heightIn(min = 56.dp).padding(start = if (ui.activity != null) 8.dp else 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            // the activity first (owner: a wrong activity is a disaster); its own 48 dp target opens the check sheet
+            // the activity first (owner: a wrong activity is a disaster), shown only: a tour changes only through the held
+            // Planen button (Chriss 2026-12-28), a tap here is a tap on the card
             ui.activity?.let { a ->
-                Surface(onClick = onActivity, shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.size(48.dp).semantics {
+                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.size(48.dp).semantics(mergeDescendants = true) { // read on its own, not within the card
                         contentDescription = Txt.s(Res.string.nav_activity_cd, NavText.activityName(a, ui.sac))
                     }) {
                     Box(contentAlignment = Alignment.Center) {
@@ -1070,7 +1062,6 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         // what the service navigates is the truth; free recording: the app's activity
         activity = rec?.nav?.session?.activity ?: vm.planRoute.activity,
         sac = rec?.nav?.session?.sac ?: vm.planRoute.sac,
-        activityCheck = vm.activityCheckSlice.activityCheck,
         settingsOpen = vm.settingsSlice.showSettings,
         position = location?.let { l ->
             NavText.position(l.latitude, l.longitude, l.accuracy.takeIf { l.hasAccuracy() }, l.altitude.takeIf { l.hasAltitude() },
@@ -1081,8 +1072,6 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         approx = prov?.let { approxLine(it) },
         battery = batteryAsk(vm, rec?.tourId?.takeIf { nav != null }, toGoS), batterySaving = batterySaving(rec?.tourId),
     )
-    // Back on the open sheet = "Keep" (nothing changes)
-    androidx.activity.compose.BackHandler(enabled = vm.activityCheckSlice.activityCheck != null) { vm.activityCheckSlice.closeActivityCheck() }
     // developer tools: the Navigate "Sim" follows a changed line (plan edit, new route) from where it is
     LaunchedEffect(line) { vm.demo.navSimFollow(line) }
     val activity = androidx.compose.ui.platform.LocalContext.current as? com.onpath.app.MainActivity
@@ -1109,8 +1098,6 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
             onPause = vm.tourEnd::pauseRecording, onEnd = { vm.tourEnd.askEndTour() }, lock = vm.settingsSlice.settings.navLock,
             onTakeRoute = vm.tourSession::takeNewRoute, onKeepRoute = vm.tourSession::keepOriginalRoute, onTakeVia = vm.tourSession::takeViaRoute,
             onLeadThere = vm.tourSession::leadToStart, onJustRecord = vm.tourSession::justRecord, onCancelLead = vm.tourSession::cancelLead, onJoinHere = vm.tourSession::joinHere, onLeadFailedOk = vm.tourSession::leadFailedOk,
-            onActivity = vm.activityCheckSlice::openActivityCheck, onChooseActivity = vm.activityCheckSlice::chooseActivity, onKeepActivity = vm.activityCheckSlice::closeActivityCheck,
-            onHikeLevel = vm.activityCheckSlice::chooseHikeLevel,
             onProfileScrub = vm.map::navScrub, onProfileRelease = vm.map::navScrubEnd,
             onBattery = { answerBattery(vm, rec?.tourId, it) }, onBatterySaving = vm.settingsSlice::openSettingsOnTheWay,
             error = vm.notices.errorCard, onErrorOk = { vm.notices.errorCard = null }, onCover = onCover,

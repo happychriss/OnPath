@@ -266,7 +266,7 @@ fun MapScreen(
         ModeSwitch(vm.tourSession.mode,
             plan = {
                 PlanMode(vm, rec, { footer(AppMode.PLAN) }, { controls(AppMode.PLAN) }, notes, onStartNavigation, onRequestLocation,
-                    // during a tour the same check-and-switch sheet as Navigate: Take new route / Keep
+                    // during a tour the check-and-switch sheet: Take new route / Keep, asked in Navigate
                     onActivity = { if (rec != null) vm.activityCheckSlice.openActivityCheck() else showActivity = true }, onEndTour = { vm.tourEnd.askEndTour() },
                     onPanelHeight = { panelHeightPx = it },
                     onActivityBox = { r, b -> planActivity[0] = r; planActivity[1] = b })
@@ -281,7 +281,7 @@ fun MapScreen(
         if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) com.onpath.app.ui.progress.WaitPillHost(vm, controller, { cam.tick },
             topPx = topInsetPx + with(density) { hintTop.roundToPx() }, bottomPx = panelHeightPx,
             question = com.onpath.app.ui.common.Floats.asks || vm.mapData.topBoxShown || vm.mapData.loadAsk != null || vm.planRun.slowPlanAsk != null || vm.planRun.longRouteAsk != null)
-        // Plan during a tour: the activity check-and-switch sheet over the plan sheet (Navigate draws its own)
+        // Plan during a tour: the activity check-and-switch sheet over the plan sheet (only here, never in Navigate)
         if (vm.tourSession.mode == AppMode.PLAN) vm.activityCheckSlice.activityCheck?.let {
             androidx.activity.compose.BackHandler { vm.activityCheckSlice.closeActivityCheck() }
             ActivitySwitchSheet(it, vm.activityCheckSlice::chooseActivity, vm.activityCheckSlice::closeActivityCheck, Modifier.align(Alignment.BottomCenter), onHikeLevel = vm.activityCheckSlice::chooseHikeLevel)

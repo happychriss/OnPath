@@ -32,6 +32,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **a tour's activity changes only in Plan** (Chriss 2026-12-28, after 0.18.25), branch `fix/activity-only-in-plan` on feat/gpx-import-progress-planner 17b4e6291: NavigateScreen, AppTourSessionHost, flow14. Parity: reason 1, app only (the planner has no running tour) – since 2026-12-28
 - [donald] **a place without a name says „Ort“ once in its menu** (captain 2026-12-28, for the train after 0.18.25), branch `fix/nameless-place-once` on chore/tidy-2026-12-28: core search/Place.menuLine, MapOverlays PoiMenu, WebApi.poiMenu. Parity: the planner takes the same line from the core, its menu needs no change of its own.
 - [donald] **crash when a day of a trip is opened: the profile past its last height** (Chriss 2026-12-27), branch `fix/profile-past-the-end` on feat/joint-2026-12-28: ProfileRules, ElevationProfile, profile.ts, terrainview.ts, WebApi (`total`) – since 2026-12-27
 - [donald] **lifts, ferry landings, funicular stations, observation towers for one map build** (Chriss 2026-12-27), branch `feat/map-lifts-ferries` on feat/poi-by-surroundings. Parity: reason 4, planner changed alike. No build or upload before Chriss saw the numbers → [detail](items/2026-12-27-map-build-lifts-ferries-towers.md) – since 2026-12-27

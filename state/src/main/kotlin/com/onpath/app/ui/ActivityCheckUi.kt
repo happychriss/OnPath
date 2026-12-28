@@ -25,7 +25,7 @@ data class ActivityRow(val activity: Activity, val sac: Int, val state: Activity
     val choosable: Boolean get() = state is ActivityRowState.Ready || state == ActivityRowState.Plain || state == ActivityRowState.Idle
 }
 
-/** The check-and-switch sheet (Navigate → tap the activity icon). Stays until a row or "Keep …" is chosen. */
+/** The check-and-switch sheet (Plan during a tour → tap the activity). Stays until a row or "Keep …" is chosen. */
 data class ActivityCheckUi(
     val current: Activity,
     val sac: Int,

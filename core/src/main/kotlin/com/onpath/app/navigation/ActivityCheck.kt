@@ -13,7 +13,7 @@ import com.onpath.app.time.Factors
 import com.onpath.app.time.TimeEstimate
 
 /**
- * How the rest of the followed route fits one activity (Navigate → tap the activity icon → check-and-switch sheet).
+ * How the rest of the followed route fits one activity (Plan during a tour → tap the activity → check-and-switch sheet).
  * [line] is the route the offline router found for [activity] from the position through the remaining stops; it is
  * used as is when the user switches (no second wait). [problems] empty = "fits".
  */

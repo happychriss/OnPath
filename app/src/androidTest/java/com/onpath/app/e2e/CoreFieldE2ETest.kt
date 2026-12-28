@@ -681,6 +681,7 @@ class CoreFieldE2ETest : E2EBase() {
         scenario.onActivity { reached = vm(it).recState.value?.nav?.session?.reached ?: true }
         assertFalse("700 km away the route was never reached", reached)
 
+        scenario.onActivity { vm(it).tourSession.switchToPlan() } // the activity changes in Plan only (Chriss 2026-12-28)
         scenario.onActivity { vm(it).activityCheckSlice.openActivityCheck() }
         var rows: List<com.onpath.app.ui.ActivityRowState> = emptyList()
         scenario.onActivity { rows = vm(it).activityCheckSlice.activityCheck?.rows?.map { r -> r.state }.orEmpty() }
