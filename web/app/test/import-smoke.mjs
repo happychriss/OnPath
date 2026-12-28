@@ -408,7 +408,9 @@ await page.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]
   const busy = await page.evaluate(() => window.__busy), w = busy.map((x) => x.w);
   check(w.length > 2 && w.every((x) => x != null) && w.every((x, i) => i === 0 || x >= w[i - 1]) && w[w.length - 1] > 50,
     `the busy box shows how far it is as a bar, never back (${[...new Set(w)].join(' ')})`);
-  check(busy.every((x) => !/\d/.test(x.words)), `… without a number or a clock, as the app's (${JSON.stringify(busy.at(-1)?.words)})`);
+  // the clock is the one number (Chriss 2026-11-18 „die Uhr zeigt, dass er lebt“); no percentage
+  check(busy.every((x) => !x.words.includes('%') && (x.words.match(/\d[\d:]*/g) ?? []).every((n) => /^\d+:\d\d$/.test(n)))
+    && busy.some((x) => /\d:\d\d/.test(x.words)), `… no percentage, only the clock under it (${JSON.stringify(busy.at(-1)?.words)})`);
 }
 await planned();
 await page.waitForFunction(() => !!window.__under, null, { timeout: 30_000 }).catch(() => {});

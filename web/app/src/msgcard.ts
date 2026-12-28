@@ -21,6 +21,12 @@ export interface Message {
   at?: () => { x: number; y: number };
 }
 
+/** Elapsed time as m:ss (h:mm:ss from an hour) – a wait's clock that shows it is alive (the GPX fit's box). */
+export function elapsed(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
 const waiting: Message[] = [];
 let host: HTMLElement | null = null;
 
