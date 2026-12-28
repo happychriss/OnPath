@@ -1,0 +1,21 @@
+Schmitten 1591 POIs 59 ms, moved 67 105 105 144
+BERG         z13 da/alt/neu    z14 da/alt/neu    z15 da/alt/neu    z16 da/alt/neu    
+viewpoint    14/3/3            8/2/3             6/3/3             0/0/0             
+restaurant   26/7/8            4/2/2             1/1/1             0/0/0             
+bus          28/5/5            3/1/1             0/0/0             0/0/0             
+lift         51/14/16          31/9/9            10/4/4            0/0/0             
+cafe         4/0/0             0/0/0             0/0/0             0/0/0             
+shelter      12/2/4            2/2/2             0/0/0             0/0/0             
+spring       5/3/3             0/0/0             0/0/0             0/0/0             
+train        3/2/2             0/0/0             0/0/0             0/0/0             
+water        3/1/1             0/0/0             0/0/0             0/0/0             
+hut          10/6/6            4/2/2             1/1/1             0/0/0             
+bar          5/1/1             2/1/1             2/1/1             0/0/0             
+fast_food    1/1/1             0/0/0             0/0/0             0/0/0             
+museum       1/0/0             0/0/0             0/0/0             0/0/0             
+castle       1/0/0             0/0/0             0/0/0             0/0/0             
+church       3/2/2             0/0/0             0/0/0             0/0/0             
+chapel       3/0/0             2/1/1             1/0/0             0/0/0             
+ALLE         170/47/52         56/20/21          21/10/10          0/0/0             
+STADT        z13 da/alt/neu    z14 da/alt/neu    z15 da/alt/neu    z16 da/alt/neu    
+ALLE         0/0/0             0/0/0             0/0/0             0/0/0             
