@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-27, feat/search-understands, Chriss): parity reason (3) shared code – what a typed text means (QueryMeaning.kt) ranks the planner's search too, with typing mistakes; the row of a place without a name no longer says its kind twice (WebSearch.subtitle, done here). Nothing to do.
 - → [hp] (donald 2026-12-27, feat/own-search-only, owner): parity reason (4) changed the same – the planner asks only OnPath's own search, through its own host (`web/host/src/search.js`, SEARCH_HOST); Photon, Nominatim and the row „Search online again“ are gone on both sides; Enter asks again. Production: search.onpath.earth, set up with the owner's word.
 - → [hp] (donald 2026-12-27, fix/one-location-sentence, Chriss): parity reason (4) changed the same – OwnSearch.kt (cells ≥ 3 × 3 km) and SearchState (no note) are shared code; the planner never showed the note and does not ask the own search yet, the sentence is on the phone's first map sheet only. Nothing to do.
 - → [hp] (captain 2026-12-26): 32 parity notes to read (nothing to do unless one surprises) → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
@@ -31,7 +32,9 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [donald] **own search alone, Photon and Nominatim out** (owner 2026-12-27, captain; NO merge before the measurement holds 80 % and search.onpath.earth runs), branch `feat/own-search-only` (holds fix/one-location-sentence): core/app search, SearchState, WebSearch, search.ts, web/host/src/search.js, smokes – since 2026-12-27
+- [donald] **crash when a day of a trip is opened: the profile past its last height** (Chriss 2026-12-27), branch `fix/profile-past-the-end` on feat/joint-2026-12-28: ProfileRules, ElevationProfile, profile.ts, terrainview.ts, WebApi (`total`) – since 2026-12-27
+- [donald] **lifts, ferry landings, funicular stations, observation towers for one map build** (Chriss 2026-12-27), branch `feat/map-lifts-ferries` on feat/poi-by-surroundings. Parity: reason 4, planner changed alike. No build or upload before Chriss saw the numbers → [detail](items/2026-12-27-map-build-lifts-ferries-towers.md) – since 2026-12-27
+- [donald] **the search understands what is asked** (Chriss 2026-12-27, before the next release; captain reads it), branch `feat/search-understands` on fix/map-is-one: core search/QueryMeaning (new), OfflineIndex, SearchText, app DiskIndex – since 2026-12-27
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
 - [cloud] **own place search in „OnPath Test“** (Chriss 2026-12-25, captain: train 8, only when the measurement passes), branch `feat/own-search-test`: core search/OwnSearch, OnlineServices, app search/OwnSearch – since 2026-12-25
@@ -44,7 +47,11 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [captain] **before the next release: Play's prominent disclosure for the search position**: the note before the first search is gone (Chriss 2026-12-27); the only words before sending are maps_first_why_sent, behind a fold. Check Play's User Data policy (prominent disclosure) and the Data safety form (search text, ~3 × 3 km); if the sentence must be visible without a fold, ask Chriss with a picture.
+- [donald] **app: remove dead code of the cellular / long-route questions** (captain 2026-12-27): „Mobilfunk: Nur WLAN / Laden“ and „Route ist lang“ are no longer asked (askSlow = false, AppViewModel.kt:428) – prove it in the code first, then remove.
+- [cloud] **own search, next index: alms, alps, bivouacs** (captain 2026-12-27, after release 0.18.25): huts trail Photon 61 % (named alm buildings, meadows, signposts, amenity=shelter, „Alpe“ = „Alm“); check whether the 12 hits lost to the 40-read cap (6 villages, 3 peaks) come back. Rule stays: no row −2, sum not lower.
+- [donald] **turn cue at a small jog: sign says „Links“, arrow nearly straight** (Pixel 7 2026-12-27, Lazagsteig, test-118796cf5): at a small offset in the way the text and the map arrow disagree; one rule for both (JogRule).
+- [hp] **planner: console „Executing inline script violates the Content Security Policy“** (HP 2026-12-27, on plan-test and plan.onpath.earth alike, not new): find the inline script and move it out or allow it by hash in `_headers`.
+- [donald] **overview: darker square around a loaded detailed map** (Pixel 7, detail-fade): the relief of a loaded area at z9 is stronger than the region map's around it – match the relief strength at the seam (app + planner).
 - [cloud] **own search: other spellings of places**: Wikidata names (CC0; GeoNames CC BY 4.0 does not fit ODbL without extra permission), gain at most 14 %; measured with an independent question list. Table /mnt/project-files/architektur-bei-bedarf/welt-tabelle-regionen.md.
 - [donald] **map labels stage 2, with the next due rebuild** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails, POI, route names and addresses keep the local name (extract_overlays, extract_pois, package_routes, extract_addresses prefer German today), plus the local name in the world overview.
 - [app] **after „OK“ no sign while only routing data load** (cloud 2026-12-26, older than the OK button): a place without a planned route whose routing data still load shows nothing after „OK“ in the wait window; the sign top right should say it (MapBackground).
@@ -226,7 +233,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - flow 4 enters the same name twice („Suite München–Venedig“) – test only.
 - **opening a tour sets the user's own T level** → [detail](items/2026-12-24-opening-a-tour-sets-the-user-s-own-t-lev.md)
 - **NewcomerE2ETest red on slow CI emulators** → [detail](items/2026-12-24-newcomere2etest-red-on-slow-ci-emulators.md)
-- **OverviewSwipeE2ETest :79 again** → [detail](items/2026-12-24-overviewswipee2etest-79-again.md)
 - **E2E: „skipped“ shows as green** (emulator/first-map skipped on 17./19./22./23.12.) – show skipped as skipped.
 - **Product ideas for later releases** (features, wishes, tester ideas) live in `docs/ideas.md`; this list keeps technical and clean-up work only.
 - [ ] **[donald] A net for…** → [detail](items/2026-12-15-a-net-for-appsyncedroutinghost-tourchang.md)

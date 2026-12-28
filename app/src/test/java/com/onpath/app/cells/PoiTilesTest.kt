@@ -120,6 +120,20 @@ class PoiTilesTest {
         assertNull(z14.getValue("h").props["dz"])
     }
 
+    /** Quiet surroundings ([PoiSpread]) in the tiles: the inn beside the lift carries its shift, the lift none, a pair in a crowd none. */
+    @Test fun signsCloseTogetherCarryTheirShift() {
+        val c = cell.center
+        val (out, _) = build(file(
+            poi(c.lat, c.lon, mapOf("id" to "l", "kind" to "lift", "name" to "Seilbahn")),
+            poi(c.lat, c.lon + 0.0002, mapOf("id" to "r", "kind" to "restaurant", "name" to "Gasthof")),
+            *(0 until 12).map { poi(c.lat + 0.05, c.lon + it * 0.0002, mapOf("id" to "t$it", "kind" to "cafe")) }.toTypedArray(),
+        ))
+        val z14 = MvtTestDecoder.featuresByZoom(out).getValue(14).associateBy { it.props["id"] as String }
+        assertTrue((z14.getValue("r").props["x13"] as Long) > 0)
+        assertEquals(0L, z14.getValue("r").props["y13"])
+        for ((id, f) in z14) if (id != "r") assertNull(id, f.props["x13"])
+    }
+
     @Test fun zoomTable() {
         assertEquals(10, PoiTiles.minZoom("train"))
         // Chriss 2026-11-29: every kind at the same zoom

@@ -25,6 +25,9 @@ class MapBackgroundState(
     private val cells get() = cellsOf()
     /** Waited for in a window that the user hid; also what still loaded when the app was closed. */
     var areas by mutableStateOf(emptySet<CellId>()); private set
+    /** Routing data the user waited for loads on, its window is gone: for the user the map still loads ([MapBackground.withRouting]). */
+    var routing by mutableStateOf(false); private set
+    private var routingAsked = false
     /** The sign was tapped: the progress window is open. */
     var open by mutableStateOf(false)
     /** Loading → done, for the green ten seconds. */
@@ -39,7 +42,9 @@ class MapBackgroundState(
     /** The own area is on the map, its neighbours still load: the sign says „Umgebung lädt“. */
     val around: OfflineReady.Loads? get() = OfflineReady.Loads.MARGIN.takeIf { own.isNotEmpty() && cells.installed.value.mapTo(HashSet()) { it.id }.containsAll(own) }
 
-    fun hide(ids: Collection<CellId>, own: Set<CellId> = emptySet()) { areas = areas + ids; if (ids.isNotEmpty()) this.own = own; counted.ask(areas) }
+    fun hide(ids: Collection<CellId>, own: Set<CellId> = emptySet()) { areas = areas + ids; if (ids.isNotEmpty()) this.own = own; counted.ask(areas); routingAsked = true; routingChanged() }
+    /** Routing data goes on, pauses or is there. */
+    fun routingChanged() { val s = routingData().status; if (s == null) routingAsked = false; routing = routingAsked && s?.phase == RoutingDataLoader.Phase.LOADING }
     /** A large route's question opened: its load is counted from here. */
     fun asks() = sum.rest()
     /** „Laden“: the [bytes] the question said stand until every size is known. */
@@ -51,13 +56,15 @@ class MapBackgroundState(
         waits.drop(); focus = emptySet(); sum.rest()
         counted.background(cells.states.value, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, routing = false)
     }
-    fun clear() { areas = emptySet(); own = emptySet(); counted.ask(areas); open = false }
+    fun clear() { areas = emptySet(); own = emptySet(); counted.ask(areas); open = false; routingAsked = false; routing = false }
+    /** „Abbrechen“ stopped [gone]: the others load on behind the sign. */
+    fun stopped(gone: Set<CellId>) { areas = areas - gone; if (areas.isEmpty()) clear() else { own = own - gone; counted.ask(areas); open = false } }
     /** The sign tapped in [where] (Plan / Navigate): the window opens. */
     fun tapped(where: String) { Problems.trace("cells", "Map sign tapped in $where: the loading window opens"); open = true }
     /** Plan ⇄ Navigate: a window tapped open in the other mode never pops up here (owner, Samsung). */
     fun modeChanged() { open = false }
     /** The user touched the map: the grey „Karte geladen“ goes. */
-    fun touched(now: Long) { if (areas.isNotEmpty() && MapBackground.sign(areas, cells::state, { c -> cells.installed.value.any { it.id == c } }) == MapBackground.Sign.DONE && !done.green(now)) clear() }
+    fun touched(now: Long) { if (!routing && areas.isNotEmpty() && MapBackground.sign(areas, cells::state, { c -> cells.installed.value.any { it.id == c } }) == MapBackground.Sign.DONE && !done.green(now)) clear() }
 
     /** How much all is that loads for the user – the sign and the windows say this one sum ([LoadSum]); null = nothing, or not known (reported). */
     fun amount(): LoadAmount? = try {

@@ -22,10 +22,14 @@
     <string name="poi_kind_chapel">Kapelle</string>
     <string name="poi_kind_cave">Höhle</string>
     <string name="poi_kind_museum">Museum</string>
+    <string name="poi_kind_via_ferrata">Klettersteig</string>
     <string name="poi_kind_bus">Bushaltestelle</string>
+    <string name="poi_kind_tram">Straßenbahnhaltestelle</string>
     <string name="poi_kind_train">Bahnhof</string>
     <string name="poi_kind_lift">Seilbahn / Liftstation</string>
+    <string name="poi_kind_ferry">Fähranleger</string>
     <string name="poi_kind_parking">Parkplatz</string>
+    <string name="poi_kind_rescue">Rettungspunkt / Notrufsäule</string>
     <string name="poi_kind_toilets">Toiletten</string>
     <string name="poi_kind_picnic">Rastplatz</string>
     <string name="poi_kind_info">Tourismusinformation</string>

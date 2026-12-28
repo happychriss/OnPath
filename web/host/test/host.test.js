@@ -125,6 +125,19 @@ test("routing data: passed through once, then from our copy; a new version comes
     await reads(await phone(T + 3 * DAY), "cde", '"v2"');
     await keepWanted(e, brouter, () => T + 3 * DAY + 60_000);
 
+    // SEGMENTS_COPY = "off" (production): the same file and version straight from brouter.de, although a copy lies there; nothing is noted or copied
+    const other = "/segments/E5_N50.rd5", before = (await e.MAPS.list({ prefix: "segments/" })).objects.length;
+    const off = (init, tile = TILE) => handleSegments(new Request(H + tile, init), { ...e, SEGMENTS_COPY: "off" }, brouter, T + 3 * DAY + 120_000);
+    asked.length = 0;
+    await reads(await off({ headers: { range: "bytes=2-4" } }), "cde", '"v2"');
+    assert.equal((await off({ method: "HEAD" })).headers.get("content-length"), "10");
+    assert.equal((await off({}, other)).status, 200);
+    await keepWanted({ ...e, SEGMENTS_COPY: "off" }, brouter, () => T + 3 * DAY + 180_000);
+    assert.deepEqual(asked.map((a) => a.method), ["GET", "HEAD", "GET"]);
+    assert.equal((await e.MAPS.list({ prefix: "segments/" })).objects.length, before);
+    down = true;
+    assert.equal((await off({})).status, 502);
+
     // brouter.de is down for days: the copy still answers, and brouter.de is tried once an hour, not by every phone
     down = true; asked.length = 0;
     await reads(await phone(T + 9 * DAY), "cde", '"v2"');

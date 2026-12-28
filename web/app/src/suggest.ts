@@ -341,7 +341,7 @@ export function setupSuggest(host: SuggestHost) {
     try {
       r = JSON.parse(await host.engine.suggest(body, host.cells, (pr) => {
         if (mine !== run || pr.phase !== 'download') return;
-        if (pr.bytes > 0) box.progress(pr.done / pr.bytes, t('suggest_ui_loading_routing'));
+        if (pr.bytes > 0) box.progress(pr.done / pr.bytes, t('maps_sign_loading'));
       }));
     } catch (e) { problem('suggest', 'suggestions failed', e); r = { error: String(e) }; }
     if (mine !== run) return; // cancelled or a newer wish

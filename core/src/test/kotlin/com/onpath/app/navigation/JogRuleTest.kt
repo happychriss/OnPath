@@ -188,6 +188,25 @@ class JogRuleTest {
         assertTrue(fixed[9].turnAngle < -70f)
         assertTrue(JogRule.needed(line, hike = true).last())
         assertEquals(com.onpath.app.routing.TurnKind.LEFT, ScreenTurns.of(line, hike = true).last().kind)
+        // a pavement that goes round the corner as one way, no junction, no hint (Chriss 2026-12-27): on foot a right turn
+        fun corner(way: String, surface: String, deg: Double = 65.0, toHint: Int = 80) =
+            line(Triple(0.0, 60, null), Triple(deg, toHint, null), Triple(deg - 90, 60, JunctionCue.LEFT), angles = listOf(-90f))
+                .map { it.copy(way = com.onpath.app.routing.WayAttrs(way, surface)) }
+        // the router puts the hint on, where streets meet around the bend ([corner]); a lone bend stays quiet (Chriss)
+        fun bent(l: List<GeoPoint>, corner: Boolean = true) = BendCue.add(l) { corner }
+        fun cues(l: List<GeoPoint>, corner: Boolean = true) = JogRule.approach(bent(l, corner), true).mapNotNull { it.turn }
+        val both = listOf(JunctionCue.RIGHT, JunctionCue.LEFT); val before = listOf(JunctionCue.LEFT)
+        assertEquals(both, cues(corner("footway", "paved")))
+        assertEquals("no streets meet there", before, cues(corner("footway", "paved"), corner = false))
+        val pavement = bent(corner("footway", "paved"))
+        assertEquals("the angle stays as measured", 65f, JogRule.approach(pavement, true).first { it.turn != null }.turnAngle, 3f)
+        assertEquals("card, vibration and voice ask here", listOf(true, true), needed(pavement, hike = true))
+        assertEquals("at the corner (within the 3 m left out)", 60.0, com.onpath.app.data.Geo.cumulative(pavement)[JogRule.approach(pavement, true).indexOfFirst { it.turn != null }], 3.5)
+        assertEquals("the card", listOf(com.onpath.app.routing.TurnKind.RIGHT, com.onpath.app.routing.TurnKind.LEFT), ScreenTurns.of(pavement, hike = true).map { it.kind })
+        assertEquals("a mountain path bends all the time", before, cues(corner("path", "ground")))
+        assertEquals("a gentle bend", before, cues(corner("footway", "paved", deg = 50.0)))
+        assertEquals("back on itself", before, cues(corner("footway", "paved", deg = 160.0)))
+        assertEquals("a junction close by keeps its cue", before, cues(corner("footway", "paved", toHint = 40)))
     }
 
     /** A plain right-angle turn after a straight approach is left as it is. */

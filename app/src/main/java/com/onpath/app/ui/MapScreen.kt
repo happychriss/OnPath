@@ -229,7 +229,7 @@ fun MapScreen(
                 val m = if (k == null) null else withContext(Dispatchers.IO) { vm.mapData.overviewOnly(k[0], k[1], k[2], k[3]) }
                 viewMissing = m.orEmpty()
                 vm.mapData.viewWithoutDetail = m != null // a route computed while the view has no detailed map is waited for (modal)
-                value = m != null && OverviewHintRule.near(k!![4], stopped); viewAmount = if (m == null) null else withContext(Dispatchers.IO) { vm.mapData.areaAmount(OverviewHintRule.target(k, m)) }
+                value = m != null && OverviewHintRule.near(k!![4], stopped); viewAmount = null; if (value) viewAmount = vm.mapData.areaAmount(OverviewHintRule.target(k, m!!))
             }
         }
         val viewComing = rememberDerived(vm.cells.states, vm.cells.installed) { s, _ -> OverviewHintRule.coming(viewMissing, s) }.value || vm.mapData.hereChecking || vm.planRun.routing // a route brings its maps
@@ -256,7 +256,7 @@ fun MapScreen(
             if (overviewOnly && !viewComing && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
                 vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview) {
                 OverviewPill(onLoad = { OverviewHintRule.target(cam.hintKey, viewMissing)?.let(vm.mapData::loadArea) }, onClose = { vm.mapData.overviewClosed.close(viewMissing) },
-                    Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
+                    Modifier.align(Alignment.TopCenter).statusBarsPadding().overviewBoxSides().padding(
                         top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp).then(pillSize), viewAmount)
             }
             PlanNoteHost(vm, if (card != null || overviewOnly) pillPx else 0, sheetPx)
@@ -651,11 +651,11 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
     LaunchedEffect(c, routeAhead, nav?.shownAlongM, location) { c.setRouteHeading(routeAhead) }
     // turn round: the U-turn sign where the way back starts
     LaunchedEffect(c, nav?.uTurnAt) { c.setUTurn(nav?.uTurnAt) }
-    LaunchedEffect(c, (nav?.prompt as? com.onpath.app.navigation.NavPrompt.Question)?.id) {
-        c.setNavProposal((nav?.prompt as? com.onpath.app.navigation.NavPrompt.Question)?.line)
-    }
-    LaunchedEffect(c, nav?.toRoute?.target, nav?.prompt?.javaClass, location) {
-        val guide = nav?.toRoute?.takeIf { nav.prompt != null && nav.prompt !is com.onpath.app.navigation.NavPrompt.Question }
+    val asked = com.onpath.app.navigation.OffRouteSteps.onMap(nav?.prompt, vm.tourSession.mode == AppMode.NAVIGATE, rec?.paused == true)
+    val proposal = asked as? com.onpath.app.navigation.NavPrompt.Question
+    QuestionView(vm.map, c, proposal, nav)
+    LaunchedEffect(c, nav?.toRoute?.target, asked?.javaClass, location) {
+        val guide = nav?.toRoute?.takeIf { asked != null && proposal == null }
         c.setNavGuide(location?.let { com.onpath.app.routing.GeoPoint(it.latitude, it.longitude) }, guide?.target)
     }
     // no service after a reboot: the interrupted tour's track behind its question (Continue · Delete · Save)

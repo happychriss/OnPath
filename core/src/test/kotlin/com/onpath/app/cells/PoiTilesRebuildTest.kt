@@ -103,12 +103,35 @@ class PoiTilesRebuildTest {
         mc.start()
         waitFor("b loaded") { mc.state(b) == CellState.Ready("v1") }
         assertEquals("the user's download is not held up by the rebuild", true, downloadedFirst)
-        // the join's generation, waited for (a fixed 300 ms was short on a busy runner: red 47698219339, 71b0499b2), then
-        // as long again as before for a second write that must not come
-        waitFor("the join's generation") { mc.generation.value >= old + 1 }
+        // the join itself keeps the older tiles of the others (nobody waits for them), the rebuild follows on its own, once
+        waitFor("the join, then the rebuild", { mc.generation.value }) { mc.generation.value >= old + 2 }
         Thread.sleep(300)
-        assertEquals("the join brought the new tiles: written once, not twice", old + 1, mc.generation.value)
+        assertEquals("rebuilt once after the join", old + 2, mc.generation.value)
         assertFalse(needs())
+        assertEquals(setOf(a, b), mc.store.current()!!.cellIds)
+    }
+
+    /** Chriss' phone with many areas: the rebuild takes minutes – an area asked for meanwhile does not wait for its end. */
+    @Test fun anAreaAskedForMeanwhileEndsTheRebuildAndGoesFirst() {
+        val old = oldStore()
+        lateinit var mc: MapCells
+        var first = true
+        val shown = java.util.Collections.synchronizedList(ArrayList<Pair<Int, Int>>()) // per later write: the current generation's number, its tiles' version
+        onWrite = {
+            if (first) { first = false; mc.request(listOf(b), CellReason.POINT) }
+            else mc.store.current()!!.let { shown += it.number to it.poiTilesVersion }
+        }
+        mc = cells()
+        mc.start()
+        waitFor("b loaded") { mc.state(b) == CellState.Ready("v1") }
+        waitFor("the rebuild after it", { mc.generation.value }) { !needs() }
+        waitFor("shown", { mc.generation.value }) { mc.generation.value >= old + 2 }
+        Thread.sleep(300)
+        assertEquals("the join, then one rebuild", old + 2, mc.generation.value)
+        assertEquals("the stopped rebuild left the old map for the join", old to PoiTiles.VERSION - 1, shown.first())
+        assertEquals("the join kept the older tiles", old + 1 to PoiTiles.VERSION - 1, shown.last())
+        assertEquals(setOf(a, b), mc.store.current()!!.cellIds)
+        assertTrue(File(mc.store.storeDir.path).list().orEmpty().none { it.endsWith(".tmp") })
     }
 
     @Test fun notDuringATour() {

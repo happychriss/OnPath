@@ -74,7 +74,7 @@ object JogRule {
             val c = cum[i]
             val gap = c - prevHint
             prevHint = c
-            if (i == 0 || cue == JunctionCue.ROUNDABOUT || cue == JunctionCue.U_TURN_LEFT || cue == JunctionCue.U_TURN_RIGHT) continue
+            if (i == 0 || cue == JunctionCue.ROUNDABOUT || cue == JunctionCue.U_TURN_LEFT || cue == JunctionCue.U_TURN_RIGHT || BendCue.isBend(p)) continue
             val arm = minOf(reach, gap * 0.9)
             if (arm < 5.0 || cum[i] - cum[i - 1] >= arm) continue   // the last piece is the approach itself
             val a = angleOf(p).toDouble()
@@ -206,7 +206,7 @@ object JogRule {
     }
 
     /** The point [d] metres along the line (clamped to its ends). */
-    private fun at(line: List<GeoPoint>, cum: DoubleArray, d: Double): GeoPoint {
+    internal fun at(line: List<GeoPoint>, cum: DoubleArray, d: Double): GeoPoint {
         if (d <= 0) return line.first()
         if (d >= cum.last()) return line.last()
         var i = java.util.Arrays.binarySearch(cum, d).let { if (it >= 0) it else -it - 2 }.coerceIn(0, line.size - 2)

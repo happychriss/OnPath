@@ -29,3 +29,15 @@ internal fun nextTurnHint(
     if (turns.isEmpty() || remainingM == null || !turnShown(offM, offRouteAlert)) return null
     return TurnDetector.nextTurn(turns, (totalM - remainingM).coerceAtLeast(0.0))
 }
+
+/**
+ * A question about another activity is open while riding on: the map comes back before the next turn ([MapViewSlice.questionTurn]).
+ * Asked here because the card names no turn while anything is asked (`RecState.offRouteAlert` = any prompt).
+ */
+@androidx.compose.runtime.Composable
+internal fun QuestionTurnWatch(map: MapViewSlice, nav: com.onpath.app.navigation.NavState?, turns: List<com.onpath.app.routing.Turn>,
+                               totalM: Double, remainingM: Double?, offM: Double?) {
+    if ((nav?.prompt as? com.onpath.app.navigation.NavPrompt.Question)?.switch == null) return
+    val inM = nextTurnHint(turns, totalM, remainingM, offM, offRouteAlert = false)?.second ?: return
+    androidx.compose.runtime.LaunchedEffect(inM) { map.questionTurn(inM) }
+}

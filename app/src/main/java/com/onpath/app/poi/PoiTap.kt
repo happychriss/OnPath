@@ -3,6 +3,8 @@ package com.onpath.app.poi
 import android.graphics.RectF
 import android.os.SystemClock
 import android.view.View
+import com.google.gson.JsonObject
+import com.onpath.app.cells.PoiSpread
 import com.onpath.app.debug.Problems
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.location.modes.CameraMode
@@ -283,7 +285,8 @@ object PoiHit {
  * Main thread only. Never throws.
  */
 class ShownPois {
-    private class Entry(val poi: Poi, val icon: Boolean)
+    /** A shown POI; [props] = its feature's properties, for the sign's shift ([PoiSpread]). */
+    private class Entry(val poi: Poi, val icon: Boolean, val props: JsonObject?)
     private class WaitingPress(val at: LatLng, val boxDp: Float, val hold: Boolean, val note: PoiHit.PressNote, val done: (Poi?) -> Unit) {
         val ask = PoiHit.PressAsk()
     }
@@ -429,13 +432,26 @@ class ShownPois {
         return true
     }
 
+    /** The POIs of [features] with their properties, each once. */
+    private fun shown(features: List<Feature>): List<Pair<Poi, JsonObject?>> =
+        features.mapNotNull { f -> Poi.fromFeature(f)?.let { it to f.properties() } }.distinctBy { it.first.id }
+
+    /** Where the map draws the sign of [poi]: its place, moved in quiet surroundings ([PoiSpread]) – the finger means the sign it sees. */
+    private fun signAt(map: MapLibreMap, poi: Poi, props: JsonObject?, dp: Float): android.graphics.PointF {
+        val s = map.projection.toScreenLocation(LatLng(poi.lat, poi.lon))
+        val (dx, dy) = PoiSpread.onScreen(map.cameraPosition.zoom) { name ->
+            props?.get(name)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt
+        }
+        return android.graphics.PointF(s.x + dx.toFloat() * dp, s.y + dy.toFloat() * dp)
+    }
+
     /** The POI under [x], [y] (pixels), from what the map showed at the last read; null when none. */
     fun at(map: MapLibreMap, x: Float, y: Float, boxDp: Float = 24f): Poi? = try {
         val t0 = SystemClock.uptimeMillis()
         val dp = android.content.res.Resources.getSystem().displayMetrics.density
         val list = entries
         val cands = list.map { e ->
-            val s = map.projection.toScreenLocation(LatLng(e.poi.lat, e.poi.lon))
+            val s = signAt(map, e.poi, e.props, dp)
             PoiHit.Candidate(e.poi, s.x, s.y, e.icon)
         }
         PoiHit.pick(cands, x, y, boxDp * dp, dp).also {
@@ -555,8 +571,8 @@ class ShownPois {
             val ms = SystemClock.uptimeMillis() - t0
             p.note.queryMs = ms
             if (ms > 100) Problems.trace("poi", "POI at the finger asked in $ms ms on the main thread (after a frame)")
-            val cands = feats.mapNotNull { Poi.fromFeature(it) }.distinctBy { it.id }.map { c ->
-                val s = map.projection.toScreenLocation(LatLng(c.lat, c.lon))
+            val cands = shown(feats).map { (c, props) ->
+                val s = signAt(map, c, props, dp)
                 PoiHit.Candidate(c, s.x, s.y, true)
             }
             val hit = PoiHit.pick(cands, x, y, p.boxDp * dp, dp)
@@ -601,10 +617,10 @@ class ShownPois {
             readRunning = true
             worker.execute {
                 val list = try {
-                    val icons = iconFeatures.mapNotNull { Poi.fromFeature(it) }.distinctBy { it.id }
-                    val named = nameFeatures.mapNotNull { Poi.fromFeature(it) }.associateBy { it.id }
-                    val iconIds2 = icons.map { it.id }.toSet()
-                    icons.map { Entry(it, true) } + named.values.filter { it.id !in iconIds2 }.map { Entry(it, false) }
+                    val icons = shown(iconFeatures)
+                    val iconIds2 = icons.map { it.first.id }.toSet()
+                    icons.map { Entry(it.first, true, it.second) } +
+                        shown(nameFeatures).filter { it.first.id !in iconIds2 }.map { Entry(it.first, false, it.second) }
                 } catch (e: Exception) {
                     Problems.warn("poi", "Shown POIs not read, a tap or hold uses the last list", e); null
                 }

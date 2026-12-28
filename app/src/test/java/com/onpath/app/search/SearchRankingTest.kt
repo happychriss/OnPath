@@ -55,6 +55,36 @@ class SearchRankingTest {
         val hits = index.search(q("trinkwasser"))
         assertEquals(2, hits.size)
         assertTrue(hits[0].distanceM < hits[1].distanceM)
+        // the word says what is looked for, not its name, in any order (Chriss 2026-12-27): the station „Marling“ before the
+        // stop „Bahnhof Marling“, a chairlift for „Seilbahn“ – its exact word before –, the inn beside it only as itself
+        val goals = OfflineIndex(listOf(
+            place("Meran", "train", 46.673, 11.150), place("Marling", "train", 46.657, 11.139), place("Bahnhof Marling", "bus", 46.6571, 11.1391),
+            place("Korblift Vellau", "lift", 46.6956, 11.1093), place("Sessellift Vellau (Bergstation)", "lift", 46.6953, 11.1089), place(null, "lift", 46.60, 11.20),
+            place("Gasthof Sessellift", "restaurant", 46.6865, 11.1147), place("Pizzeria Francesco", "restaurant", 46.70, 11.10), place("Trattoria", "restaurant", 46.671, 11.161),
+        ).map { OfflineIndex.Entry(it) })
+        fun first(text: String, n: Int = 1) = names(goals.search(q(text))).take(n)
+        assertEquals(listOf("Meran", "Marling"), first("bahnhof", 2))
+        for (text in listOf("bahnhof marling", "marling bahnhof", "marling s", "marling s-bahn")) assertEquals(text, "train", goals.search(q(text)).first().place.kind)
+        for (text in listOf("seilbahn vellau", "vellau gondel", "korblift vellau")) assertEquals(text, listOf("Korblift Vellau", "Sessellift Vellau (Bergstation)"), first(text, 2))
+        assertEquals(listOf("Sessellift Vellau (Bergstation)", "Korblift Vellau"), first("sessellift vellau", 2))
+        assertEquals(3, goals.search(q("lift")).count { it.place.kind == "lift" })
+        assertEquals(listOf("Gasthof Sessellift"), first("gasthof sessellift", 9))
+        assertEquals("no lift has the name: what has it", listOf("Pizzeria Francesco"), first("seilbahn francesco", 9))
+        for (text in listOf("pizzeria francesco", "francesco pizzeria", "pizeria francesco")) assertEquals(text, listOf("Pizzeria Francesco"), first(text))
+        // typing mistakes in the word for the kind and in the name (Chriss 2026-12-27); a name as typed goes first
+        assertEquals(listOf("Meran", "Marling"), first("banhof", 2))
+        for (text in listOf("sesellift vellau", "sessellift velau")) assertEquals(text, "Sessellift Vellau (Bergstation)", first(text).single())
+        val towns = OfflineIndex(listOf(place("Bozen", "place", 46.498, 11.354, sub = "city"), place("Bozner Eck", "peak", 46.65, 11.15), place("Bozn", "bar", 46.0, 11.15)).map { OfflineIndex.Entry(it) })
+        fun list(text: String, of: List<SearchHit> = towns.search(q(text))) = names(SearchRanking.goalsFirst(of, text))
+        assertEquals(listOf("Bozn", "Bozner Eck", "Bozen"), list("bozn"))
+        assertEquals(listOf("Bozen", "Bozner Eck"), list("bozn", towns.search(q("bozn")).drop(1)))
+        assertEquals("still typed", "Bozner Eck", list("bozne").first())
+        val alike = OfflineIndex(listOf(place("Vellau", "parking", 46.80, 11.16), place("Velleu", "lift", 46.671, 11.161)).map { OfflineIndex.Entry(it) })
+        assertEquals("as typed before alike, of any kind", listOf("Vellau", "Velleu"), names(alike.search(q("vellau"))))
+        val high = OfflineIndex(listOf(place("Hohe Weiße", "peak", 46.80, 11.16), place("Weiße Höhle", "cave", 46.671, 11.161)).map { OfflineIndex.Entry(it) })
+        assertEquals("„Hohe“ is no mistyped „Höhle“", "Hohe Weiße", names(high.search(q("hohe weiße"))).first())
+        assertEquals("a mistake in the word for the kind", "Weiße Höhle", names(high.search(q("weiße höle"))).first())
+        assertEquals("nothing as typed: alike leads", "Velleu", names(alike.search(q("vellew"))).first())
     }
 
     @Test fun categoryWithoutTextListsKindByDistance() {
@@ -181,12 +211,14 @@ class SearchRankingTest {
         val a = index.search(SearchQuery("hochganghaus", null, 46.71, 11.06)).first()
         val b = index.search(SearchQuery("hochganghaus", null, 47.5, 12.0)).first()
         assertTrue(a.score > b.score)
-        // the sides of one bus stop: one row, the nearest; another stop, another kind or 100 m away stays
+        // the sides of one bus stop: one row, the nearest; another stop, another kind or 100 m away stays; a place mapped twice: one
         val stops = listOf(place("Meran, Brunnenplatz", "bus", 46.6735, 11.16), place("Meran, Brunnenplatz", "bus", 46.6733, 11.16), place("Meran, Brunnenplatz", "bus", 46.6737, 11.16),
             place("Meran, Angerweg", "bus", 46.6733, 11.16), place("Meran, Brunnenplatz", "train", 46.6733, 11.16), place("Meran, Brunnenplatz", "bus", 46.6760, 11.16),
-            place(null, "bus", 46.6733, 11.16), place(null, "bus", 46.6733, 11.16), place("Pizzeria Meran", "restaurant", 46.6733, 11.16), place("Pizzeria Meran", "restaurant", 46.6734, 11.16))
+            place(null, "bus", 46.6733, 11.16), place(null, "bus", 46.6733, 11.16), place("Pizzeria Meran", "restaurant", 46.6733, 11.16), place("Pizzeria Meran", "restaurant", 46.6734, 11.16),
+            place("Vigiljoch", "lift", 46.6733, 11.16), place("Vigiljoch", "lift", 46.67331, 11.16))
         val once = SearchRanking.stopsOnce(stops.map { SearchHit(it, 0.0, 2, com.onpath.app.data.Geo.distance(centre.first, centre.second, it.lat, it.lon), false) })
-        assertEquals(stops.drop(1).filter { it !== stops[2] }.map { it.kind + it.lat }, once.map { it.place.kind + it.place.lat })
+        // one name and kind within 30 m is one place mapped twice (user-eye test 2026-12-27): the second pizzeria (11 m) goes too
+        assertEquals(stops.drop(1).filter { it !== stops[2] && it !== stops.last() && it !== stops[9] }.map { it.kind + it.lat }, once.map { it.place.kind + it.place.lat })
     }
 
     @Test fun loadsRealRegionFastWhenAvailable() {

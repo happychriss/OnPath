@@ -342,6 +342,11 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         writableDatabase.update("tours", ContentValues().apply { put("name", name) }, "id=?", arrayOf(id.toString()))
     }
 
+    /** Only the date My routes sorts by. */
+    fun setCreated(id: Long, createdMs: Long) {
+        writableDatabase.update("tours", ContentValues().apply { put("created", createdMs) }, "id=?", arrayOf(id.toString()))
+    }
+
     /** Removes a tour for good; one from the recycle bin leaves its note ([TourSchema.NOTE_DELETED]) in the same transaction. */
     fun deleteTour(id: Long) {
         val db = writableDatabase

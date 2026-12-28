@@ -147,3 +147,9 @@ Kaffee und Kuchen @ 51.195,8.53
 Ruhrquelle @ 51.195,8.53
 Schutzhütte @ 51.195,8.53
 Skilift @ 51.195,8.53
+Altenbruch Bahnhof @ 53.82,8.77
+Bahnhof Altenbruch @ 53.82,8.77
+Toskana
+Kap Verden
+Südtirol
+Nordkette @ 47.27,11.39

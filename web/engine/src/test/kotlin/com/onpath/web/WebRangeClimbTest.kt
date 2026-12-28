@@ -57,4 +57,13 @@ class WebRangeClimbTest {
         assertEquals(json, com.onpath.app.routing.Planner.climb(noisy).first, up.last(), 0.05)
         assertEquals(0.0, up.first(), 0.0)
     }
+
+    /** A way that ends without heights (a straight leg): the page gets the whole length beside the last height's place (crash in the app 2026-12-27). */
+    @Test fun theProfilesTotalIsTheWholeWay() {
+        val half = line.mapIndexed { k, p -> if (k > line.size / 2) p.copy(ele = null) else p }
+        val json = buildString { with(Engine) { profileJson(com.onpath.app.routing.ProfileData.of(half)) } }
+        val dist = Regex("\"dist\":\\[([^\\]]*)\\]").find(json)!!.groupValues[1].split(",").map { it.toDouble() }
+        assertEquals(json, com.onpath.app.data.Geo.length(line), num(json, "total"), 0.1)
+        assertEquals(json, com.onpath.app.data.Geo.length(line.take(line.size / 2 + 1)), dist.last(), 0.1)
+    }
 }

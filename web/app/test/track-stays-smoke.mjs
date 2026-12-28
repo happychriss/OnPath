@@ -63,6 +63,17 @@ for (const way of ['file', 'synced']) {
   }
   await planned(page);
   let s = await track(page);
+  // after an import the eye's menu opens once by itself (Chriss 2026-12-27), under the eye; not for a track from My routes
+  const opened = await page.waitForSelector('#eyeMenu #eyeTrack', { timeout: way === 'file' ? 10_000 : 2_000 }).then(() => true, () => false);
+  check(opened === (way === 'file'), `${way}: ${way === 'file' ? 'the menu opens by itself after the import' : 'no menu by itself'}`);
+  if (opened) {
+    const d = await page.evaluate(() => { const m = document.getElementById('eyeMenu').getBoundingClientRect(), e = document.getElementById('eye').getBoundingClientRect();
+      return { x: Math.abs((m.left + m.right) / 2 - (e.left + e.right) / 2), y: m.top - e.bottom }; });
+    check(d.x < 4 && d.y >= 0 && d.y < 20, `${way}: it stands under the eye (${JSON.stringify(d)})`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(1500); // stays off: only once
+    check(!(await page.$('#eyeMenu')), `${way}: closed, it does not come again`);
+  }
   check(visible(s), `${way}: after the plan from the track the track stays grey under it (${JSON.stringify(s)})`);
   await save(page, 'Track ' + way);
   s = await track(page);
@@ -82,6 +93,37 @@ for (const way of ['file', 'synced']) {
     check(!held.route && held.shown === before.shown && after.shown === before.shown,
       `${way}, ${label}: Space held hides the route, never the track (${JSON.stringify({ before: before.shown, held, after })})`);
     check(after.route, `${way}, ${label}: let go, the route is back`);
+  }
+  // a reload keeps the plan – and the track under it with the eye's menu to compare them (Chriss 2026-12-27: after the
+  // import of a long GPX the choice „Geplanter Weg / GPX-Track“ was gone), saved or not; ✕ stays ✕
+  const reload = async () => {
+    await page.reload();
+    await page.waitForFunction(() => document.body.dataset.draft === 'done', null, { timeout: 60_000 }).catch(() => {});
+    await planned(page);
+    check(!(await page.$('#eyeMenu')), `${way}: a reload opens no menu`);
+  };
+  const menuThere = async () => {
+    await page.click('#eye');
+    const there = await page.waitForSelector('#eyeMenu #eyeTrack', { timeout: 3_000 }).then(() => true, () => false);
+    if (there) await page.keyboard.press('Escape'); else await page.click('#eye'); // no menu: the click switched the route off
+    return there;
+  };
+  const red = () => page.evaluate(() => (window.__gpx.under ? !document.getElementById('gpxDevs').hidden : false));
+  await reload();
+  s = await track(page);
+  check(visible(s) && await menuThere(), `${way}, saved: after a reload the track lies under its plan, the eye has its menu (${JSON.stringify(s)})`);
+  check(await red(), `${way}, saved: after a reload the comparison (how far the plan follows the track) is there`);
+  await page.click('#closeTrack');
+  await page.waitForTimeout(1000); // stays off: the draft notes it
+  await reload();
+  s = await track(page);
+  check(!s.bar && s.lines === 0, `${way}: a track taken away with ✕ stays away after a reload (${JSON.stringify(s)})`);
+  if (way === 'file') {
+    await replacing(page, () => page.setInputFiles('#gpxFile', gpx));
+    await planned(page);
+    await reload();
+    s = await track(page);
+    check(visible(s) && await menuThere(), `never saved: after a reload the track lies under its plan, the eye has its menu (${JSON.stringify(s)})`);
   }
   await page.close();
 }

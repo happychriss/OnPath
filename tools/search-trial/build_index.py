@@ -395,7 +395,7 @@ class Towns:
     """The towns of one extract, for the counties and provinces: most are called like their town, and then the town is meant."""
     def __init__(self, path):
         self.at = defaultdict(list)
-        path = path[:-4] + ".places.tsv"
+        path = re.sub(r"(\.regions)?\.tsv$", ".places.tsv", path)
         for line in open(path, encoding="utf-8") if os.path.exists(path) else ():
             kind, name, others, lat, lon, _ = line.rstrip("\n").split("\t")
             if kind in ("city", "town"):

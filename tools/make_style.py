@@ -1645,7 +1645,9 @@ POI_TIERS = [
     # every kind from z13 (Chriss 2026-11-29 „Beide ab 13“; before: huts, restaurants … z12, others z14 / z15)
     # shelters right after huts (owner 2026-11-06: "Unterstände verschwinden zwischendurch beim Zoomen" – in tier 2 they
     # lost the collision to every tier-1 POI, water, bars and snack bars; a roof in the rain matters on foot and by bike)
-    (1, 13, 14, ["hut", "bivouac", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "lift", "castle"]),
+    # lift stations before restaurants and cafés (Chriss 2026-12-27: „der Sessellift ist natürlich wichtiger als der
+    # Gasthof“ – the inn at a top station took the lift's place)
+    (1, 13, 14, ["hut", "bivouac", "lift", "ferry", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle", "via_ferrata"]),
     # places to stay (owner 2026-11-26, „Übernachten“) next to camping; hidden by default (PoiKinds.defaultHidden)
     (2, 13, 15, ["water", "bar", "fast_food", "camping", "hotel", "guest_house", "hostel", "church", "ruins", "cave",
                  "museum", "chapel"]),
@@ -1659,7 +1661,14 @@ BUS_DETAIL_ZOOM = 16
 # restaurants / cafés / bars / snack bars / shops share one map tile of the zoom shown, the POI tiles give the less
 # notable ones "dz" = the first zoom they are drawn at (all from z17). Data without "dz" (GeoJSON) draws as before.
 POI_DENSITY_FILTER = [">=", ["zoom"], ["to-number", ["get", "dz"], 0]]
-POI_PRIO_EXTRA = ["bus"]
+# Quiet surroundings (Chriss 2026-12-27: a lift and an inn side by side and nothing around – show both; in a town keep
+# hiding by importance; app cells/PoiSpread.kt, planner poispread.ts): the POI tiles give signs that would cover each
+# other there "x13" / "y13" … "x16" / "y16" = how far the icon moves at that zoom, in icon pixels. Without them: 0.
+POI_SPREAD_MAX = 36          # PoiSpread.MAX_SHIFT
+POI_SPREAD_ZOOMS = range(13, 17)
+# tram stops are drawn like the bus stops, before them; rescue points and emergency phones come last of all: about 100,000,
+# they never take the place of anything else (Chriss 2026-12-27)
+POI_PRIO_EXTRA = ["tram", "bus", "rescue"]
 POI_PRIO = ["train"] + [k for _, _, _, kinds in POI_TIERS for k in kinds] + POI_PRIO_EXTRA
 POI_KINDS = set(POI_PRIO)
 POI_SORT_UNNAMED = 50000    # > every "pr" (extract_pois.PR_LEVELS * PR_TIE)
@@ -1689,6 +1698,25 @@ def _match(values, fallback):
     for k, v in values:
         expr += [k, v]
     return expr + [fallback]
+
+
+def _spread_offset():
+    """"icon-offset" from the shifts in the POI tiles: a grid of four corners, so any [x, y] comes out as it is (an
+    expression cannot build an array from two numbers)."""
+    m = POI_SPREAD_MAX
+
+    def at(z):
+        def num(axis):
+            return ["to-number", ["get", f"{axis}{z}"], 0]
+
+        def row(y):
+            return ["interpolate", ["linear"], num("x"), -m, ["literal", [-m, y]], m, ["literal", [m, y]]]
+        return ["interpolate", ["linear"], num("y"), -m, row(-m), m, row(m)]
+    first, *rest = POI_SPREAD_ZOOMS
+    out = ["step", ["zoom"], at(first)]
+    for z in rest:
+        out += [z, at(z)]
+    return out
 
 
 def pois():
@@ -1732,11 +1760,11 @@ def pois():
             out += [z, ["case", has_name, size, 1]]
         return interp(*out, base=1)
 
-    def pair(id_, minz, maxz, label_z, flt, icon_layout, text_layout, text_size, text_color):
+    def pair(id_, minz, maxz, label_z, flt, icon_layout, text_layout, text_size, text_color, icon_only=None):
         icon_max = min(label_z, maxz) if maxz else label_z
         if icon_max > minz:   # zoomed out: the icon only
             layer(id_=id_, type="symbol", source="pois", minzoom=minz, maxzoom=icon_max, filter=flt,
-                  layout={**icon_layout, **KEY_TEXT_LAYOUT}, paint=dict(KEY_TEXT_PAINT))
+                  layout={**icon_layout, **(icon_only or {}), **KEY_TEXT_LAYOUT}, paint=dict(KEY_TEXT_PAINT))
         if maxz is None or label_z < maxz:   # the icon with its name beside it (radial offset from the point, in ems)
             layer(id_=f"{id_}-named", type="symbol", source="pois", minzoom=max(minz, label_z), filter=flt,
                   **({"maxzoom": maxz} if maxz else {}),
@@ -1749,9 +1777,10 @@ def pois():
                   paint={"text-color": text_color, **halo, "text-opacity": ["case", has_name, 1, 0]})
 
     # Bottom-most layer = least important tier; MapLibre places symbols of upper layers first.
-    # Bus stops: the merged pair symbol (plus unpaired stops) until BUS_DETAIL_ZOOM, then every stop.
-    is_bus = ["==", kind, "bus"]
+    # Bus and tram stops: the merged pair symbol (plus unpaired stops) until BUS_DETAIL_ZOOM, then every stop.
+    is_bus = ["in", kind, ["literal", ["tram", "bus"]]]
     specs = [
+        ("poi-rescue", 3, BUS_ZOOM, None, POI_NAME_ZOOM, ["==", kind, "rescue"]),
         (f"poi-bus-detail", 3, BUS_DETAIL_ZOOM, None, POI_NAME_ZOOM, ["all", is_bus, ["!", ["has", "merged"]]]),
         (f"poi-bus", 3, BUS_ZOOM, BUS_DETAIL_ZOOM, POI_NAME_ZOOM, ["all", is_bus, ["!", ["has", "detail"]]]),
     ] + [(f"poi-tier{tier}", tier, minz, None, POI_NAME_ZOOM, ["all", ["in", kind, ["literal", kinds]], POI_DENSITY_FILTER])
@@ -1770,12 +1799,17 @@ def pois():
                           "text-variable-anchor": ["left", "right", "top", "bottom"],
                           "text-radial-offset": 1.05, "text-max-width": 8},
              text_size=[14, 10.5, 17, 12.5],
-             text_color=T("poi.label.color") if tier > 1 else T("poi.label.tier1.color"))
+             text_color=T("poi.label.color") if tier > 1 else T("poi.label.tier1.color"),
+             # signs close together in quiet surroundings stand side by side (never a train station, never from z17)
+             icon_only={"icon-offset": _spread_offset()})
     # Train stations: always prominent (owner request) – their own top POI layers, icon from z10, name from POI_NAME_ZOOM.
-    pair("poi-station", 10, None, POI_NAME_ZOOM, ["==", kind, "train"],
+    pair("poi-station", 10, None, POI_NAME_ZOOM,
+         # U-Bahn stations ("detail") only from z13, after the railway stations
+         ["all", ["==", kind, "train"], ["any", ["!", ["has", "detail"]], [">=", ["zoom"], 13]]],
          icon_layout={"icon-image": "poi-train",
                       "icon-size": interp(10, 0.85, 13, 0.95, 16, 1.15, base=1),
-                      "icon-allow-overlap": False, "icon-padding": 1, "symbol-sort-key": 0},
+                      "icon-allow-overlap": False, "icon-padding": 1,
+                      "symbol-sort-key": ["case", ["has", "detail"], 1, 0]},
          text_layout={"text-font": T("station.label.font"),
                       "text-variable-anchor": ["right", "left", "top", "bottom"],
                       "text-radial-offset": 1.1, "text-max-width": 9},
@@ -1841,6 +1875,7 @@ def build(theme=DEFAULT_THEME, fmt=1, out=None):
         sources["region-shade"] = {"type": "raster", "url": "pmtiles://file://{DATA_DIR}/hillshade.pmtiles", "tileSize": 256}
     else:
         sources.update(geojson_overlay_sources())
+    sources.update(style_trail_names.up_sources())
     pois_geojson = {"type": "geojson", "data": "file://{DATA_DIR}/pois.geojson", "maxzoom": 14, "buffer": 32}
     metadata = {"onpath:version": 1, "onpath:theme": theme, "onpath:format": FMT}
     if FMT == 2:

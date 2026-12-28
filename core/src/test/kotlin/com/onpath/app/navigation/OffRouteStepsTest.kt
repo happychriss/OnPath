@@ -31,6 +31,9 @@ class OffRouteStepsTest {
         assertTrue(OffRouteSteps.card(q))
         assertTrue(OffRouteSteps.question(q))
         assertFalse(OffRouteSteps.cardState(q))
+        // its dashed line goes with it: not while stopped, not in Plan; back with the box after „Weiter“ (Chriss 2026-12-27)
+        assertEquals(listOf(q, null, null, null), listOf(true to false, true to true, false to false, false to true)
+            .map { (navigating, paused) -> OffRouteSteps.onMap(q, navigating, paused) })
     }
 
     @Test fun noWayOrKeptOnlyTheCardWithItsState() {
@@ -48,6 +51,9 @@ class OffRouteStepsTest {
             assertFalse("$p", OffRouteSteps.card(p))
             assertFalse("$p", OffRouteSteps.question(p))
         }
+        // stopped: the switch the user chose himself is asked and drawn at once, no other question (Chriss 2026-12-27)
+        assertEquals(switch, OffRouteSteps.onMap(switch, navigating = true, paused = true))
+        assertEquals(null, OffRouteSteps.onMap(switch, navigating = false, paused = true))
     }
 
     /** The bike's rest view never covers the steps: an off-route prompt is something that needs the user. */

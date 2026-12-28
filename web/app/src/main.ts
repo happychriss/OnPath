@@ -32,7 +32,7 @@ import { RouteThumbs } from './routethumbs';
 import { holdMenu, pointRowGroup, setRow, type MenuItem } from './menus';
 import { keptStore, searchRecent, type KeptPlaces, type KeptRules } from './keptplaces';
 import { Position } from './position';
-import { PlanSync, shownTitle, type SavedPlan } from './sync';
+import { PlanSync, shownTitle, type Draft, type SavedPlan } from './sync';
 import { myPlansDialog, joinDialog, openInAppDialog, isAndroidPhone, saveRoute, saveRouteAs, phoneDialog, pairDialog, phonePill, appDate, datedName } from './plans';
 import { keepPlan, binPlan, afterSaved, renameRecentIf, renameBinnedIf, startUp as zuletztStartUp, type RecentPlan, wipeRecent } from './recent';
 import { fitsFirstRoute, flightMs, settleMs, slice, slicesReady } from './slices';
@@ -60,6 +60,8 @@ import { keepStats, planKey, trackKey, statsText } from './planstats';
 import { keepShape, lineOnly } from './routeshape';
 import { RouteReveal } from './routereveal';
 import { poiFeatureAt } from './poipin';
+import { onScreen } from './poispread';
+import { keepNameLines } from './namelines';
 import { installSuggestSwitch, setupSuggest, SUGGEST_LAYERS, suggestOn, type SuggestUi } from './suggest';
 import { MultiDay, endPill, type DayPlan } from './multiday';
 import { tourText, type Tour } from './tourtext';
@@ -445,6 +447,7 @@ new FlyOver(map, terrain3d, routeProfile, $('terrain3d')); // 3D: fly along the 
 (window as unknown as { __profile: RouteProfile }).__profile = routeProfile;
 // in 3D a point's pin stands on the ground: placed again once the heights under it are loaded (before that it sat at 0 m)
 map.on('idle', () => { if (terrain3d.on) markers.forEach((m) => m.setLngLat(m.getLngLat())); });
+keepNameLines(map); // the path names above their paths, with even letters
 if (useCells) followCover(map, cells.found); // the overview hides where the cells' detailed map is
 if (useCells) cells.attach(map); // a failed cell file is tried again by reloading its source (cells.ts)
 /** The app's Diagnostics line (routing/RoutingFingerprint + the loaded rd5 dates), refreshed after each plan. */
@@ -734,10 +737,11 @@ if (useCells) { cells.onChange = showCellTrouble; map.on('moveend', showCellTrou
 (window as unknown as { __t: (k: string) => string }).__t = (k) => t(k); // the page's words by key, for the browser tests
 if (areas) {
   // a map sent to the background („OK“): one sign top right on the map (the app's MapBackground, F-PLAN-33)
-  let last = '', greenTimer = 0;
+  let last = '', lastNotice = false, behind = false, greenTimer = 0, look = '';
   const draw = (states: string, notice: boolean) => {
-    last = states;
-    const s = states ? bgSign(states, notice, performance.now()) : null;
+    last = states; lastNotice = notice;
+    const s = states || behind ? bgSign(states, notice, performance.now(), behind) : null;
+    look = s?.look ?? '';
     let el = document.getElementById('bgsign') as HTMLButtonElement | null;
     if (!s) { el?.remove(); return; }
     if (!el) {
@@ -753,12 +757,21 @@ if (areas) {
     if (s.look === 'GREEN' && !s.turning) greenTimer = window.setTimeout(() => draw(last, notice), 10_100); // the app's GREEN_MS, then grey
   };
   areas.onBackground = draw;
+  // grey = seen: it goes with the next touch of the map (the app's MapBackgroundState.touched, F-PLAN-33)
+  const touched = () => { if (look === 'GREY') areas.backgroundSeen(); };
+  for (const ev of ['pointerdown', 'wheel']) map.getContainer().addEventListener(ev, touched, { capture: true, passive: true });
+  // routing data still loading behind a closed window counts as the map (MapBackground.withRouting): asked twice a second
+  window.setInterval(() => {
+    let b = false;
+    try { b = overlay.routingBehind; } catch { /* expected: the wait window not set up yet (declared further down) */ }
+    if (b !== behind) { behind = b; draw(last, lastNotice); }
+  }, 500);
   addEventListener('resize', () => { const el = document.getElementById('bgsign'); if (el) placeBgSign(el); });
 }
 /** Top right on the map, under what stands there (the search card on a phone, the map's notes): never over them. */
 function placeBgSign(el: HTMLElement) {
   const m = $('map').getBoundingClientRect();
-  const over = [...document.querySelectorAll<HTMLElement>('#topbar, #searchPill, #mapnotes > *, #placecard')]
+  const over = [...document.querySelectorAll<HTMLElement>('#topbar, #searchPill, #mapnotes > *, #placecard, .testpill-map')]
     .filter((e) => !e.hidden && e.offsetParent !== null).map((e) => e.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.right > m.right - 240 && r.top < m.top + 260);
   el.style.top = Math.max(m.top + 10, ...over.map((r) => r.bottom + 8)) + 'px';
@@ -1408,6 +1421,13 @@ function poiSymbolLayers(): string[] {
 /** The click box's half (px) and the app's PoiHit.ICON_HALF_DP: a POI is hit only through its icon, not its name. */
 const CLICK_HALF_PX = 10, ICON_HALF_PX = 11;
 
+/** Where the map draws a POI's sign: its place, moved in quiet surroundings (poispread.ts – the app's ShownPois.signAt). */
+function poiSignAt(f: { geometry: GeoJSON.Geometry; properties: Record<string, unknown> | null }): { x: number; y: number } {
+  const s = map.project((f.geometry as GeoJSON.Point).coordinates as [number, number]);
+  const [dx, dy] = onScreen(map.getZoom(), f.properties);
+  return { x: s.x + dx, y: s.y + dy };
+}
+
 /**
  * The POI under a click (the app's PoiHit.pick): one the map draws with its symbol whose icon the click's box touches –
  * the name beside an icon is no target of its own; the nearest POI point wins.
@@ -1420,7 +1440,7 @@ function poiAt(pt: maplibregl.Point): MapGeoJSONFeature | null {
   let best: MapGeoJSONFeature | null = null, bestD = Infinity;
   for (const x of f) {
     if (x.geometry.type !== 'Point') continue;
-    const s = map.project((x.geometry as GeoJSON.Point).coordinates as [number, number]);
+    const s = poiSignAt(x);
     if (Math.abs(s.x - pt.x) > reach || Math.abs(s.y - pt.y) > reach) continue;
     const d = (s.x - pt.x) ** 2 + (s.y - pt.y) ** 2;
     if (d < bestD) { bestD = d; best = x; }
@@ -1449,7 +1469,7 @@ function poiAtPlacementFree(pt: maplibregl.Point): MapGeoJSONFeature | null {
       const sourceLayer = src.type === 'vector' ? (l['source-layer'] ?? 'pois') : undefined;
       for (const x of map.querySourceFeatures('pois', { sourceLayer, filter: l.filter as maplibregl.FilterSpecification | undefined })) {
         if (x.geometry.type !== 'Point') continue;
-        const s = map.project((x.geometry as GeoJSON.Point).coordinates as [number, number]);
+        const s = poiSignAt(x);
         if (Math.abs(s.x - pt.x) > reach || Math.abs(s.y - pt.y) > reach) continue;
         const d = (s.x - pt.x) ** 2 + (s.y - pt.y) ** 2;
         if (d < bestD) { bestD = d; best = x as MapGeoJSONFeature; }
@@ -2099,9 +2119,22 @@ let draftsOn = false; // only once the sync knows the open folder (and the page 
 let draftsDone: () => void = () => {};
 /** The reloaded page knows again which saved route it shows (the header's Save waits for it – never a duplicate). */
 const draftsRestored = new Promise<void>((r) => { draftsDone = () => { document.body.dataset.draft = 'done'; r(); }; }); // the tests: the plan from before is back (or there was none)
+/** The open plan as the folder's draft keeps it. */
+const openPlan = (code: string): Draft => ({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder,
+  storedCode: state.storedCode, linkCode: state.linkCode, track: gpxImport.kept });
+/** The GPX track under the draft's plan comes back with it (Chriss 2026-12-09: it stays until ✕ or another plan) – before the draft is written again. */
+async function trackOfDraft(d: Draft) {
+  const id = d.track === undefined ? d.savedId : d.track; // a draft from before: the track kept with its saved plan
+  if (id) await trackBack(id, false);
+}
+/** The track kept as [id] under the open plan, compared with its route when that is there already. */
+async function trackBack(id: string, fit = true) {
+  await gpxImport.reopen(id, fit);
+  if (state.plan) trackUnderPlan(state.plan);
+}
 function storeDraft(code: string) {
   if (!draftsOn || !syncRef || !tab.active()) return; // a tab that handed over writes nothing (onetab.ts)
-  syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode, linkCode: state.linkCode })
+  syncRef.setDraft(openPlan(code))
     .catch((e) => console.warn('[Problems] WARN sync: the open route was not kept for its folder', e));
 }
 /** Another tab takes over (onetab.ts): the open plan as it is now – unsaved changes too – into the folder's draft, awaited. */
@@ -2109,7 +2142,7 @@ async function flushDraft() {
   if (!draftsOn || !syncRef) return; // the draft was never restored here: this tab changed nothing to keep
   const code = state.points.length && !(await overPointLimit()) ? await engine.encode(sharedPlan()) : '';
   if (state.points.length && !code) return; // no code for it: the draft keeps the last plan that had one
-  await syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode, linkCode: state.linkCode });
+  await syncRef.setDraft(openPlan(code));
 }
 /**
  * The page opened with a plan in its address (a shared link, a QR code): the folder's open plan from before – handed over
@@ -2144,7 +2177,7 @@ async function openDraft(folder: string) {
   // seconds, and a Save meanwhile – the pairing's OK saves the open plan – saw "never saved" and asked for a name
   // again (sync-smoke scenario 1, CI 2026-11-13)
   if (shared && d) { state.savedId = d.savedId; state.savedTitle = d.savedTitle; state.savedCode = d.savedCode; state.savedFolder = d.savedFolder ?? null; state.storedCode = d.storedCode ?? null; }
-  if (shared) { await loadShared(shared); state.linkCode = d?.linkCode ?? null; }
+  if (shared && d) { await loadShared(shared); state.linkCode = d.linkCode ?? null; await trackOfDraft(d); }
   else if (state.points.length) { state.title = null; await commit([], []); }
   draftsOn = true;
   render();
@@ -2168,10 +2201,12 @@ async function restoreDraft() {
       await loadShared(shared);
       state.savedId = d.savedId; state.savedTitle = d.savedTitle; state.savedCode = d.savedCode; state.savedFolder = d.savedFolder ?? null; state.storedCode = d.storedCode ?? null;
       state.linkCode = d.linkCode ?? null;
+      await trackOfDraft(d);
       render();
     }
   } else if (d?.code && state.points.length && d.code === await engine.encode(sharedPlan())) {
     state.savedId = d.savedId; state.savedTitle = d.savedTitle; state.savedCode = d.savedCode; state.savedFolder = d.savedFolder ?? null; state.storedCode = d.storedCode ?? null;
+    await trackOfDraft(d);
     render();
   }
   draftsOn = true;
@@ -3271,6 +3306,13 @@ function eyeMenu(open = !document.getElementById('eyeMenu')) {
   m.querySelector<HTMLButtonElement>('#eyeRoute')!.onclick = () => { setRouteOn(routeOff); eyeMenu(true); };
   m.querySelector<HTMLButtonElement>('#eyeTrack')!.onclick = () => { gpxImport.setTrack(!gpxImport.trackOn()); eyeMenu(true); };
 }
+/** After a GPX import the menu opens once by itself, so it is found (Chriss 2026-12-27) – when no window or question stands over the map any more; not
+ *  once the user goes on with the plan. */
+function eyeMenuOnce(track = gpxImport.shown, points = enc(state.points)) {
+  if (!track || gpxImport.shown !== track || enc(state.points) !== points || !gpxImport.under || document.getElementById('eyeMenu')) return;
+  if (document.getElementById('waitwin') || document.body.dataset.planning === '1' || document.querySelector('dialog[open]')) { setTimeout(() => eyeMenuOnce(track, points), 300); return; }
+  eyeMenu(true);
+}
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('eyeMenu')?.remove(); });
 document.addEventListener('pointerdown', (e) => { // a press beside the menu closes it
   const m = document.getElementById('eyeMenu');
@@ -3694,7 +3736,7 @@ const plansHost = {
       state.title = p.title; render(); rememberInAddress(); keepPlanStats(p.plan); return;
     }
     await loadShared({ ...shared, title: p.title });
-    await gpxImport.reopen(p.id); // the track it was made from, kept here
+    await trackBack(p.id); // the track it was made from, kept here
     rememberInAddress();
     keepPlanStats(p.plan); // routed by now (loadShared waits for the plan) – My routes shows its numbers from now on
   },
@@ -3899,6 +3941,8 @@ const gpxImport = setupGpxImport({
   map, engine, status, fitPadding,
   routeShown: (on) => setRouteOn(on),
   trackShown: () => { if (document.getElementById('eyeMenu')) eyeMenu(gpxImport.shown != null && gpxImport.under); },
+  compareReady: () => { setTimeout(() => eyeMenuOnce(), 300); }, // the sheet has risen, the tool bar stands
+  trackTakenAway: () => { void rememberInAddress(); }, // a reload does not bring it back
   propsChanged: () => renderProps(),
   activity: () => ({ activity: state.activity, sac: state.sac }),
   setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, true); },

@@ -126,6 +126,16 @@ try {
     check(n.shown && /not reachable/.test(n.text) && n.gaps > 0, `a point on the foreland: „… not reachable“ with its gap (${JSON.stringify(n)})`);
     check(n.error, `„… not reachable“ in the error colour, as the app's red line (${JSON.stringify(n)})`);
   }
+  // the other way round the way ENDS without heights: the axis says the whole way, the line stops at the last height (app crash 2026-12-27)
+  const back = await p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way at the end' }), [...PTS].reverse());
+  await gotoLink(p, url + 'index.html?lang=en#p=' + back);
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  await waitUntil(() => p.evaluate(() => document.body.dataset.planning !== '1' && window.__state.plan?.legs.at(-1)?.straight === true && !!document.querySelector('.profplot path.pfline')));
+  const end = await p.evaluate(() => { const pr = window.__state.plan.profile, svg = document.querySelector('.profplot > svg');
+    return { last: pr.dist.at(-1), total: pr.total, w: svg.viewBox.baseVal.width, x: Number(svg.querySelector('path.pfline').getAttribute('d').split('L').at(-1).split(',')[0]),
+      axis: document.querySelector('.profplot').parentElement.querySelector('.axis span:last-child').textContent }; });
+  check(end.total > end.last + 1000 && Math.abs(end.x / end.w - end.last / end.total) < 0.01 && Math.abs(parseFloat(end.axis) - end.total / 1000) < 0.06,
+    `a way that ends without heights: whole length on the axis, the line stops before (${JSON.stringify(end)})`);
 } finally {
   await browser.close(); server.close();
 }

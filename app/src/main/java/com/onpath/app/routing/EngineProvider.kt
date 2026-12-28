@@ -53,7 +53,7 @@ object EngineProvider {
         // the BRouter classes load here, not first in a request (broken jars would show only per leg and
         // this fallback never ran)
         Class.forName(BROUTER_CLASS); Class.forName(BROUTER_CONTEXT)
-        BRouterEngine(context.applicationContext, segmentsDir, markedTrails(context), searchCost(context)).also { isRealRouter = true }
+        BRouterEngine(context.applicationContext, segmentsDir, markedTrails(context), searchCost(context), bendCues = true).also { isRealRouter = true }
     } catch (e: Throwable) {
         Problems.error("routing", "Offline router (BRouter) could not start; using straight lines", e)
         isRealRouter = false

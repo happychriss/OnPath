@@ -34,6 +34,7 @@ class RecordingWireTest {
         Wire("EXTRA_QUESTION", "question", RecordingWire.EXTRA_QUESTION, RecordingService.EXTRA_QUESTION),
         Wire("ACTION_PROPOSE_SWITCH", "com.onpath.app.PROPOSE_SWITCH", RecordingWire.ACTION_PROPOSE_SWITCH, RecordingService.ACTION_PROPOSE_SWITCH),
         Wire("EXTRA_TIME_S", "timeS", RecordingWire.EXTRA_TIME_S, RecordingService.EXTRA_TIME_S),
+        Wire("EXTRA_SAME_WAY", "sameWay", RecordingWire.EXTRA_SAME_WAY, RecordingService.EXTRA_SAME_WAY),
         Wire("EXTRA_CHECK_NOW", "checkNow", RecordingWire.EXTRA_CHECK_NOW, RecordingService.EXTRA_CHECK_NOW),
         Wire("ACTION_SAY", "com.onpath.app.SAY", RecordingWire.ACTION_SAY, RecordingService.ACTION_SAY),
         Wire("EXTRA_SAY", "say", RecordingWire.EXTRA_SAY, RecordingService.EXTRA_SAY),
@@ -47,11 +48,11 @@ class RecordingWireTest {
     )
 
     @Test fun everyActionAndExtraStringIsWhatItAlwaysWas() {
-        assertEquals("21 actions + 8 extras + 2 SAY values", 31, all.size)
+        assertEquals("21 actions + 9 extras + 2 SAY values", 32, all.size)
         for (w in all) {
             assertEquals("${w.name} in RecordingWire", w.literal, w.inWire)
             assertEquals("${w.name} on RecordingService", w.literal, w.inService)
         }
-        assertEquals("every name once", 31, all.map { it.name }.toSet().size)
+        assertEquals("every name once", 32, all.map { it.name }.toSet().size)
     }
 }

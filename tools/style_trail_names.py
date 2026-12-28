@@ -14,6 +14,7 @@ Why not the base tiles' transportation_name? It carries path names only at z14 (
 bilingual "DE - IT" strings, a handful at z13), so long names drop at tile edges and cannot be
 prioritised. The overlay has merged lines, German names and a priority tier.
 """
+import json
 
 MED, ITA = ["Noto Sans Medium"], ["Noto Sans Italic"]
 HALO = "rgba(255,255,255,0.92)"
@@ -54,6 +55,27 @@ def _name_layer(tier, minzoom, font, color, size):
     }
 
 
+# The phone's map library measures a name's letters on the path and then moves each one aside by "text-offset": in a bend
+# they lay on each other (Chriss 2026-12-27, Taser Höhenweg). App and planner therefore draw the names straight on a
+# hidden line of their own, the path smoothed and moved up (map/NameLines.kt, namelines.ts), in this source; the "-up" layers
+# draw it, and the layers on the tiles are hidden as soon as it is filled.
+UP_SOURCE, UP = "trail-name-lines", "-up"
+
+
+def up_sources():
+    return {UP_SOURCE: {"type": "geojson", "data": {"type": "FeatureCollection", "features": []}, "tolerance": 0.1}}
+
+
+def with_up(names):
+    out = []
+    for lyr in names:
+        up = json.loads(json.dumps(lyr))
+        up["id"], up["source"] = lyr["id"] + UP, UP_SOURCE
+        up["layout"].update({"text-offset": [0, 0], "text-max-angle": 45})
+        out += [lyr, up]
+    return out
+
+
 def layers():
     # Bottom-most first; MapLibre places symbols of upper layers first (= higher priority):
     # route numbers < short names < normal names < Waalwege / long trails.
@@ -71,9 +93,15 @@ def layers():
         },
         "paint": {"text-color": REF_COL, "text-halo-color": "#ffffff", "text-halo-width": 2.2},
     }
-    return [
-        ref,
+    # The wide view (z13) has only the first tier, and a sign often covers the only place of a name. More places to try,
+    # below every other name: what is there stays where it is, a name comes only where there is room (Panoramaweg at
+    # Vigiljoch, Chriss 2026-12-27). Closer spacing in the layer itself moved every place and lost names.
+    more = _name_layer(1, 13, MED, NAME_T1, 11)
+    more["id"], more["maxzoom"], more["layout"]["symbol-spacing"] = "trail-name-more", 14, 140
+    more["layout"]["text-max-angle"] = 25  # never round a sharp bend, letters lay on each other there
+    return [ref] + with_up([
+        more,
         _name_layer(3, 15, ITA, NAME_T2, interp(15, 10.5, 18, 12.5)),
         _name_layer(2, 14, ITA, NAME_T2, interp(14, 10.5, 16, 12, 18, 13)),
         _name_layer(1, 13, MED, NAME_T1, interp(13, 11, 15, 12.5, 17, 14)),
-    ]
+    ])

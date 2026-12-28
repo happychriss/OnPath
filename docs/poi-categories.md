@@ -8,19 +8,26 @@ Zoom tiers / priority: `tools/make_style.py` (`POI_TIERS`).
 
 Every icon shows from z13 (train stations from z10) and every POI name from z17 ("Style layers" below). The tier and, within a tier, the order
 in the table are the placement priority (collision is on, so higher rows win).
+Signs that would cover each other where little stands around are moved side by side instead (`PoiSpread`, zoom 13–16: a
+group of at most 4 signs with at most 3 others near it; the most important one stays on its place). In a town the order decides.
 Named POIs win over unnamed ones of the same kind. Place and peak labels always win over POIs.
 
 | Kind | Group | EN / DE | Tier | Default |
 | --- | --- | --- | --- | --- |
 | `hut` | hut | Mountain hut / Schutzhütte | 1 | on |
 | `bivouac` | hut | Bivouac / Biwak | 1 | on |
+| `lift` | transport | Cable car / lift station | 1 | on |
+| `ferry` | transport | Ferry landing / Fähranleger (amenity=ferry_terminal, a stop with ferry=yes) | 1 | on |
+| `tram` | transport | Tram stop / Straßenbahnhaltestelle (railway=tram_stop; pairs merged like bus stops) | bus layers | on |
+| `via_ferrata` | sight | Via ferrata / Klettersteig (highway=via_ferrata; the sign stands in the middle of the way) | 1 | on |
+| `rescue` | facility | Rescue point / Rettungspunkt (highway=emergency_access_point, name = its number) and emergency phones (emergency=phone, not those of motorways) | last of all | on |
+| `place` | – | An alp that is only a name on the map: found by the search, no sign | – | – |
 | `shelter` | hut | Shelter / Unterstand | 1 | on |
 | `restaurant` | food | Restaurant / Gasthaus | 1 | on |
 | `cafe` | food | Café | 1 | on |
 | `viewpoint` | sight | Viewpoint / Aussichtspunkt | 1 | on |
 | `spring` | water | Spring / Quelle | 1 | on |
 | `waterfall` | water | Waterfall / Wasserfall | 1 | on |
-| `lift` | transport | Cable car / lift station | 1 | on |
 | `castle` | sight | Castle / Burg | 1 | on |
 | `water` | water | Drinking water / Trinkwasser | 2 | on |
 | `bar` | food | Bar / Kneipe | 2 | on |
@@ -86,6 +93,8 @@ bivouac 21, cave 15.
   `poi-default`/`poi-default-small`. The app may reuse them, e.g. in the settings list, by reading the PNG
   regions from the JSON – or draw its own coloured circles with the `PoiGroup` colour.
 - Regenerate: `pip install cairosvg pillow && python3 tools/make_sprite.py` (then `python3 tools/make_style.py`).
+- Lists (search, favourites, place card, POI details; the planner's search and map content) draw the same pictograms from paths:
+  `python3 tools/make_kind_signs.py` writes `core/…/poi/KindSigns.kt` from `KINDS` + `tools/icons/`; run it with the sprite (`KindSignsTest`).
 - Icons: Maki + Temaki (CC0); see `assets/sprites/LICENSE-icons.txt`.
 
 ## Data change

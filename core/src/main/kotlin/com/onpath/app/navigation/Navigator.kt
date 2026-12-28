@@ -292,9 +292,9 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
 
     /**
      * The user chose another activity in the check sheet: [proposed] is the rest of the tour for it (computed by the
-     * app). Shown as the dashed proposal with the same question as re-routing; replaces an off-route prompt.
+     * app). Shown as the dashed proposal with the same question as re-routing; replaces an off-route prompt. [sameWay]: nothing to ask, taken.
      */
-    fun proposeSwitch(proposed: NavSession, timeS: Double): Step {
+    fun proposeSwitch(proposed: NavSession, timeS: Double, sameWay: Boolean = false): Step {
         if (proposed.original.size < 2) return Step()
         val line = proposed.original
         val newM = Geo.length(line)
@@ -305,7 +305,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         prompt = NavPrompt.Question(++questionId, newM - restM, 0.0, startOff, line, newM, 0.0,
             switch = ActivitySwitch(proposed.activity, proposed.sac, proposed, timeS))
         toRoute = null
-        return Step(cancelJob = had)
+        return if (sameWay) take(questionId).also { auto.sameWay(session.version, session.activity) } else Step(cancelJob = had)
     }
 
     /** Result of [Job] [id]; stale results are ignored. */

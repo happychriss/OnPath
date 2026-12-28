@@ -166,7 +166,16 @@ class RoutingDataLoader(
     private fun sizeOf(name: String): Long = knownSize(name) ?: RoutingTiles.ESTIMATED_BYTES
     private fun knownSize(name: String): Long? = sizes[name] ?: Rd5Parts.Part.parse(name)?.let { store.knownSize(it) }
 
-    /** How much the missing ones of [names] are, as far as known without asking the server (a question before the load). */
+    /**
+     * Before a question: the sizes of the missing ones of [names] from the server's index (200 bytes per 5° file), nothing is loaded.
+     * Offline, or no answer: they stay unknown ([amount] says the most they can be). Blocking: call off the main thread.
+     */
+    fun askSizes(names: Collection<String>) {
+        if (!network.connected()) return
+        readSizes(synchronized(lock) { missing(names).filter { knownSize(it) == null } }, giveUp = true)
+    }
+
+    /** How much the missing ones of [names] are, as far as known here (a question before the load; the server's sizes: [askSizes]). */
     fun amount(names: Collection<String>): com.onpath.app.ui.LoadAmount {
         val miss = missing(names)
         val s = synchronized(lock) { miss.map(::knownSize) }
@@ -186,15 +195,18 @@ class RoutingDataLoader(
 
     /** Background: real sizes of the wanted keys from the server's index (one small request per 5° file). */
     private fun readSizes() {
-        val unknown = synchronized(lock) { wanted.filter { it !in sizes } }
-        if (unknown.isEmpty()) return
+        if (readSizes(synchronized(lock) { wanted.filter { it !in sizes } })) onChange()
+    }
+
+    /** Sizes of [unknown] from the server; [giveUp] = the first one without an answer ends it (somebody waits). True = asked for some. */
+    private fun readSizes(unknown: List<String>, giveUp: Boolean = false): Boolean {
         for (n in unknown) {
             val size = try { remoteSize(n) } catch (e: Exception) {
                 Problems.info("routing", "Size of routing data $n not known yet (${e.message}); estimated", e); null
-            } ?: continue
-            synchronized(lock) { sizes[n] = size }
+            }
+            if (size != null) synchronized(lock) { sizes[n] = size } else if (giveUp) return true
         }
-        onChange()
+        return unknown.isNotEmpty()
     }
 
     /** [names] that wait for the own area's map now ([lock] held). */

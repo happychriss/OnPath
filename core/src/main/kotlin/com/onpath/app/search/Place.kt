@@ -76,6 +76,9 @@ data class Place(
     /** Name, or the kind label in the app's language when unnamed. */
     fun title(): String = name ?: kindInfo.label
 
+    /** The kind for line 2; null when it is the [title] already. */
+    val kindLine: String? get() = kindInfo.label.takeIf { name != null }
+
     /** The municipality for line 2 of an address, when it differs from the village in the name; else null. */
     val municipality: String?
         get() = town?.takeIf { village != null && SearchText.normalize(it) != SearchText.normalize(village) }
@@ -86,7 +89,7 @@ data class Place(
     fun toPoi(): Poi = poi ?: Poi(id = id, kind = kind, name = name, lat = lat, lon = lon, ele = ele)
 
     companion object {
-        fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p)
+        fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p, alt = p.alt)
 
         /**
          * A named route point as a place to keep („Merken“ in the point menu, owner). The point keeps only its
@@ -113,6 +116,10 @@ object SearchKinds {
         PoiKind("street", PoiGroup.OTHER, "═", Res.string.search_kind_street),
         PoiKind("store", PoiGroup.FOOD, "■", Res.string.search_kind_store),
         PoiKind("park", PoiGroup.SIGHT, "♣", Res.string.search_kind_park),
+        PoiKind("attraction", PoiGroup.SIGHT, "★", Res.string.search_kind_attraction),
+        PoiKind("lake", PoiGroup.WATER, "≈", Res.string.search_kind_lake),
+        PoiKind("airfield", PoiGroup.OTHER, "✈", Res.string.search_kind_airfield),
+        PoiKind("ferry", PoiGroup.TRANSPORT, "⛴", Res.string.poi_kind_ferry),
     ).associateBy { it.key }
 
     private val placeSub: Map<String, StringResource> = mapOf(
@@ -140,8 +147,9 @@ object SearchKinds {
     fun of(kind: String, sub: String? = null): PoiKind {
         if (kind == "place" && sub != null) placeSub[sub]?.let { return PoiKind("place", PoiGroup.OTHER, "●", it) }
         if (kind == "other") {
-            // an OSM value we have no name for ("clothes" -> "Clothes") shows as it is in both languages
-            return if (sub == null) PoiKind("other", PoiGroup.OTHER, "•", Res.string.search_kind_place)
+            // an OSM value we have no name for ("clothes" -> "Clothes") shows as it is in English; in another language a
+            // plain „Ort“, never an English word (user-eye test 2026-12-27: „Attraction“, „Water“)
+            return if (sub == null || Txt.language() != "en") PoiKind("other", PoiGroup.OTHER, "•", Res.string.search_kind_place)
             else PoiKind("other", PoiGroup.OTHER, "•", null, sub.replace('_', ' ').replaceFirstChar { it.uppercase() })
         }
         return extra[kind] ?: PoiKinds.of(kind)
@@ -156,15 +164,15 @@ object SearchKinds {
     enum class Category(private val res: StringResource, val kinds: Set<String>) {
         /** Towns, villages, streets and addresses (the offline address hits come along). */
         PLACES(Res.string.search_cat_places, setOf("place", "street", "address")),
-        /** Worth a look: peaks, passes, viewpoints, castles, ruins, churches, chapels, caves, museums, waterfalls. */
+        /** Worth a look: peaks, passes, viewpoints, castles, ruins, churches, chapels, caves, museums, waterfalls, via ferratas. */
         SIGHTS(Res.string.search_cat_sights,
-            setOf("peak", "saddle", "viewpoint", "castle", "ruins", "church", "chapel", "cave", "museum", "waterfall")),
+            setOf("peak", "saddle", "viewpoint", "castle", "ruins", "church", "chapel", "cave", "museum", "waterfall", "via_ferrata")),
         /** Restaurants, inns, cafés, beer gardens (OSM biergarten → bar), snack bars, huts / Almen. */
         FOOD(Res.string.search_cat_food, setOf("restaurant", "cafe", "bar", "fast_food", "hut")),
         /** Drinking water, fountains, springs. */
         WATER(Res.string.search_cat_water, setOf("water", "spring")),
-        /** Train stations, bus stops, cable cars / lifts. */
-        TRANSIT(Res.string.search_cat_transit, setOf("train", "bus", "lift")),
+        /** Train stations, bus and tram stops, cable cars / lifts, ferry landings. */
+        TRANSIT(Res.string.search_cat_transit, setOf("train", "bus", "tram", "lift", "ferry")),
         /** Car parks (hiking car parks included). */
         PARKING(Res.string.search_cat_parking, setOf("parking")),
         /**
@@ -185,15 +193,15 @@ object SearchKinds {
     /** Ranking boost by kind: things hikers and bikers aim for come first. */
     fun boost(kind: String, sub: String?): Double = when (kind) {
         "hut", "peak" -> 12.0
-        "bivouac", "viewpoint", "train", "lift" -> 8.0
+        "bivouac", "viewpoint", "train", "lift", "ferry" -> 8.0
         "place" -> when (sub) { "city", "town" -> 14.0; "village", "municipality" -> 10.0; "suburb" -> 6.0; "hamlet" -> 4.0; else -> 2.0 }
         "saddle", "waterfall", "castle" -> 6.0
-        "trail", "shelter", "camping", "spring", "ruins", "museum", "hostel" -> 4.0
+        "trail", "shelter", "camping", "spring", "ruins", "museum", "hostel", "via_ferrata" -> 4.0
         "guest_house" -> 3.0
         "hotel" -> 2.0
         "restaurant", "cafe", "water" -> 3.0
-        "bus", "church", "chapel" -> 2.0
-        "parking", "toilets" -> 0.0
+        "bus", "tram", "church", "chapel" -> 2.0
+        "parking", "toilets", "rescue" -> 0.0
         else -> 1.0
     }
 }

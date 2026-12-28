@@ -67,6 +67,7 @@ object SearchFixture {
                 if (r.nextInt(6) == 0) "${r.nextInt(30)}" else "").filter { it.isNotEmpty() }.joinToString(" ")
             val props = StringBuilder("\"id\":\"n$i\",\"kind\":\"$kind\"")
             if (name != null) props.append(",\"name\":\"${name.replace("\"", "")}\"")
+            if (name != null && i % 40 == 0) props.append(",\"alt\":\"Nome $i|Linea ${i / 40}\"") // a second language, a lift's line
             if (r.nextInt(3) == 0) props.append(",\"ele\":\"${1000 + r.nextInt(2000)}\"")
             if (r.nextInt(4) == 0) props.append(",\"opening_hours\":\"Mo-Su 08:00-18:00; Tu off\"")
             if (r.nextInt(5) == 0) props.append(",\"phone\":\"+39 0473 ${r.nextInt(99999)}\"")
@@ -101,7 +102,7 @@ object SearchFixture {
         "rifugio", "joch", "hochgang", "hochgangg", "hcohgang", "weisskugel", "weißkugel", "pippos", "pippo's", "st pank",
         "sankt leon", "zons", "zonser", "algunder waal", "waalweg", "höhenweg", "a", "z", "x", "brunnen", "quelle", "wasser",
         "bahnhof", "station", "gipfel", "dorf", "lodz", "aero", "citta", "cafe", "café", "schloss", "kirche", "12", "alm 3",
-        "leiter alm", "ultner hof", "mut spitze", "hohe weisse", "   ", "-", "ultnr", "kofel see", "parkplatz", "wc",
+        "leiter alm", "ultner hof", "mut spitze", "hohe weisse", "   ", "-", "ultnr", "kofel see", "parkplatz", "wc", "linea 3",
     ).map { Triple(it, null, false) } + listOf(
         Triple("", SearchKinds.Category.FOOD, false), Triple("", SearchKinds.Category.SIGHTS, false),
         Triple("", SearchKinds.Category.WATER, true), Triple("zog", SearchKinds.Category.FOOD, false),

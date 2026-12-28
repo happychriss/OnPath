@@ -46,6 +46,14 @@
    "url": "pmtiles://file://{DATA_DIR}/hillshade.pmtiles",
    "tileSize": 256
   },
+  "trail-name-lines": {
+   "type": "geojson",
+   "data": {
+    "type": "FeatureCollection",
+    "features": []
+   },
+   "tolerance": 0.1
+  },
   "pois": {
    "type": "vector",
    "url": "pmtiles://file://{DATA_DIR}/pois.pmtiles"
@@ -20369,6 +20377,125 @@
    }
   },
   {
+   "id": "trail-name-more",
+   "type": "symbol",
+   "source": "overlays",
+   "source-layer": "trailnames",
+   "minzoom": 13,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "t"
+     ],
+     "n"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "tier"
+     ],
+     1
+    ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "symbol-spacing": 140,
+    "symbol-sort-key": [
+     "-",
+     0,
+     [
+      "get",
+      "len"
+     ]
+    ],
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Noto Sans Medium"
+    ],
+    "text-size": 11,
+    "text-letter-spacing": 0.04,
+    "text-max-angle": 25,
+    "text-padding": 3,
+    "text-offset": [
+     0,
+     -0.75
+    ]
+   },
+   "paint": {
+    "text-color": "#5a3a1e",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.7,
+    "text-halo-blur": 0.3
+   },
+   "maxzoom": 14
+  },
+  {
+   "id": "trail-name-more-up",
+   "type": "symbol",
+   "source": "trail-name-lines",
+   "minzoom": 13,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "t"
+     ],
+     "n"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "tier"
+     ],
+     1
+    ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "symbol-spacing": 140,
+    "symbol-sort-key": [
+     "-",
+     0,
+     [
+      "get",
+      "len"
+     ]
+    ],
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Noto Sans Medium"
+    ],
+    "text-size": 11,
+    "text-letter-spacing": 0.04,
+    "text-max-angle": 45,
+    "text-padding": 3,
+    "text-offset": [
+     0,
+     0
+    ]
+   },
+   "paint": {
+    "text-color": "#5a3a1e",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.7,
+    "text-halo-blur": 0.3
+   },
+   "maxzoom": 14
+  },
+  {
    "id": "trail-name-t3",
    "type": "symbol",
    "source": "overlays",
@@ -20442,6 +20569,88 @@
     "text-offset": [
      0,
      -0.75
+    ]
+   },
+   "paint": {
+    "text-color": "#6a4f38",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.7,
+    "text-halo-blur": 0.3
+   }
+  },
+  {
+   "id": "trail-name-t3-up",
+   "type": "symbol",
+   "source": "trail-name-lines",
+   "minzoom": 15,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "t"
+     ],
+     "n"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "tier"
+     ],
+     3
+    ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "symbol-spacing": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     200,
+     16,
+     320
+    ],
+    "symbol-sort-key": [
+     "-",
+     0,
+     [
+      "get",
+      "len"
+     ]
+    ],
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Noto Sans Italic"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     15,
+     10.5,
+     18,
+     12.5
+    ],
+    "text-letter-spacing": 0.04,
+    "text-max-angle": 45,
+    "text-padding": 3,
+    "text-offset": [
+     0,
+     0
     ]
    },
    "paint": {
@@ -20537,6 +20746,90 @@
    }
   },
   {
+   "id": "trail-name-t2-up",
+   "type": "symbol",
+   "source": "trail-name-lines",
+   "minzoom": 14,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "t"
+     ],
+     "n"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "tier"
+     ],
+     2
+    ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "symbol-spacing": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     200,
+     16,
+     320
+    ],
+    "symbol-sort-key": [
+     "-",
+     0,
+     [
+      "get",
+      "len"
+     ]
+    ],
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Noto Sans Italic"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     14,
+     10.5,
+     16,
+     12,
+     18,
+     13
+    ],
+    "text-letter-spacing": 0.04,
+    "text-max-angle": 45,
+    "text-padding": 3,
+    "text-offset": [
+     0,
+     0
+    ]
+   },
+   "paint": {
+    "text-color": "#6a4f38",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.7,
+    "text-halo-blur": 0.3
+   }
+  },
+  {
    "id": "trail-name-t1",
    "type": "symbol",
    "source": "overlays",
@@ -20622,29 +20915,103 @@
    }
   },
   {
-   "id": "poi-bus-detail",
+   "id": "trail-name-t1-up",
    "type": "symbol",
-   "source": "pois",
-   "source-layer": "pois",
-   "minzoom": 16,
-   "maxzoom": 17,
+   "source": "trail-name-lines",
+   "minzoom": 13,
    "filter": [
     "all",
     [
      "==",
      [
       "get",
-      "kind"
+      "t"
      ],
-     "bus"
+     "n"
     ],
     [
-     "!",
+     "==",
      [
-      "has",
-      "merged"
-     ]
+      "get",
+      "tier"
+     ],
+     1
     ]
+   ],
+   "layout": {
+    "symbol-placement": "line",
+    "symbol-spacing": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     200,
+     16,
+     320
+    ],
+    "symbol-sort-key": [
+     "-",
+     0,
+     [
+      "get",
+      "len"
+     ]
+    ],
+    "text-field": [
+     "get",
+     "name"
+    ],
+    "text-font": [
+     "Noto Sans Medium"
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     13,
+     11,
+     15,
+     12.5,
+     17,
+     14
+    ],
+    "text-letter-spacing": 0.04,
+    "text-max-angle": 45,
+    "text-padding": 3,
+    "text-offset": [
+     0,
+     0
+    ]
+   },
+   "paint": {
+    "text-color": "#5a3a1e",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.7,
+    "text-halo-blur": 0.3
+   }
+  },
+  {
+   "id": "poi-rescue",
+   "type": "symbol",
+   "source": "pois",
+   "source-layer": "pois",
+   "minzoom": 13,
+   "maxzoom": 17,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "rescue"
    ],
    "layout": {
     "icon-image": [
@@ -20693,62 +21060,573 @@
        1,
        "bivouac",
        2,
-       "shelter",
-       3,
-       "restaurant",
-       4,
-       "cafe",
-       5,
-       "viewpoint",
-       6,
-       "spring",
-       7,
-       "waterfall",
-       8,
        "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
        9,
-       "castle",
+       "waterfall",
        10,
-       "water",
+       "castle",
        11,
-       "bar",
+       "via_ferrata",
        12,
-       "fast_food",
+       "water",
        13,
-       "camping",
+       "bar",
        14,
-       "hotel",
+       "fast_food",
        15,
-       "guest_house",
+       "camping",
        16,
-       "hostel",
+       "hotel",
        17,
-       "church",
+       "guest_house",
        18,
-       "ruins",
+       "hostel",
        19,
-       "cave",
+       "church",
        20,
-       "museum",
+       "ruins",
        21,
-       "chapel",
+       "cave",
        22,
-       "picnic",
+       "museum",
        23,
-       "toilets",
+       "chapel",
        24,
-       "info",
+       "picnic",
        25,
-       "bike_shop",
+       "toilets",
        26,
-       "charging",
+       "info",
        27,
-       "shop",
+       "bike_shop",
        28,
-       "parking",
+       "charging",
        29,
-       "bus",
+       "shop",
        30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
+       99
+      ],
+      100000
+     ],
+     [
+      "case",
+      [
+       "has",
+       "name"
+      ],
+      0,
+      50000
+     ],
+     [
+      "-",
+      49999,
+      [
+       "max",
+       0,
+       [
+        "min",
+        49999,
+        [
+         "coalesce",
+         [
+          "to-number",
+          [
+           "get",
+           "pr"
+          ]
+         ],
+         0
+        ]
+       ]
+      ]
+     ]
+    ],
+    "symbol-z-order": "auto",
+    "icon-offset": [
+     "step",
+     [
+      "zoom"
+     ],
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y13"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     14,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y14"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     15,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y15"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     16,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y16"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ]
+    ],
+    "text-field": [
+     "to-string",
+     [
+      "coalesce",
+      [
+       "get",
+       "id"
+      ],
+      [
+       "get",
+       "pr"
+      ],
+      "·"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 1,
+    "text-allow-overlap": true,
+    "text-ignore-placement": true,
+    "text-optional": true
+   },
+   "paint": {
+    "text-opacity": 0
+   }
+  },
+  {
+   "id": "poi-rescue-named",
+   "type": "symbol",
+   "source": "pois",
+   "source-layer": "pois",
+   "minzoom": 17,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "rescue"
+   ],
+   "layout": {
+    "icon-image": [
+     "concat",
+     "poi-",
+     [
+      "get",
+      "kind"
+     ]
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "exponential",
+      1
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.45,
+     12.9,
+     0.5,
+     13,
+     0.78,
+     15,
+     0.92,
+     17,
+     1.05
+    ],
+    "icon-allow-overlap": false,
+    "icon-padding": 1,
+    "symbol-sort-key": [
+     "+",
+     [
+      "*",
+      [
+       "match",
+       [
+        "get",
+        "kind"
+       ],
+       "train",
+       0,
+       "hut",
+       1,
+       "bivouac",
+       2,
+       "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
+       9,
+       "waterfall",
+       10,
+       "castle",
+       11,
+       "via_ferrata",
+       12,
+       "water",
+       13,
+       "bar",
+       14,
+       "fast_food",
+       15,
+       "camping",
+       16,
+       "hotel",
+       17,
+       "guest_house",
+       18,
+       "hostel",
+       19,
+       "church",
+       20,
+       "ruins",
+       21,
+       "cave",
+       22,
+       "museum",
+       23,
+       "chapel",
+       24,
+       "picnic",
+       25,
+       "toilets",
+       26,
+       "info",
+       27,
+       "bike_shop",
+       28,
+       "charging",
+       29,
+       "shop",
+       30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -20788,47 +21666,111 @@
     ],
     "symbol-z-order": "auto",
     "text-field": [
-     "to-string",
+     "coalesce",
      [
-      "coalesce",
+      "get",
+      "name"
+     ],
+     [
+      "to-string",
       [
-       "get",
-       "id"
-      ],
-      [
-       "get",
-       "pr"
-      ],
-      "·"
+       "coalesce",
+       [
+        "get",
+        "id"
+       ],
+       [
+        "get",
+        "pr"
+       ],
+       "·"
+      ]
      ]
     ],
+    "text-size": [
+     "interpolate",
+     [
+      "exponential",
+      1
+     ],
+     [
+      "zoom"
+     ],
+     14,
+     [
+      "case",
+      [
+       "has",
+       "name"
+      ],
+      10.5,
+      1
+     ],
+     17,
+     [
+      "case",
+      [
+       "has",
+       "name"
+      ],
+      12.5,
+      1
+     ]
+    ],
+    "text-optional": true,
+    "text-allow-overlap": false,
+    "text-ignore-placement": false,
+    "text-padding": 2,
+    "text-justify": "auto",
     "text-font": [
      "Noto Sans Regular"
     ],
-    "text-size": 1,
-    "text-allow-overlap": true,
-    "text-ignore-placement": true,
-    "text-optional": true
+    "text-variable-anchor": [
+     "left",
+     "right",
+     "top",
+     "bottom"
+    ],
+    "text-radial-offset": 1.05,
+    "text-max-width": 8
    },
    "paint": {
-    "text-opacity": 0
+    "text-color": "#38332e",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.5,
+    "text-opacity": [
+     "case",
+     [
+      "has",
+      "name"
+     ],
+     1,
+     0
+    ]
    }
   },
   {
-   "id": "poi-bus-detail-named",
+   "id": "poi-bus-detail",
    "type": "symbol",
    "source": "pois",
    "source-layer": "pois",
-   "minzoom": 17,
+   "minzoom": 16,
+   "maxzoom": 17,
    "filter": [
     "all",
     [
-     "==",
+     "in",
      [
       "get",
       "kind"
      ],
-     "bus"
+     [
+      "literal",
+      [
+       "tram",
+       "bus"
+      ]
+     ]
     ],
     [
      "!",
@@ -20885,62 +21827,589 @@
        1,
        "bivouac",
        2,
-       "shelter",
-       3,
-       "restaurant",
-       4,
-       "cafe",
-       5,
-       "viewpoint",
-       6,
-       "spring",
-       7,
-       "waterfall",
-       8,
        "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
        9,
-       "castle",
+       "waterfall",
        10,
-       "water",
+       "castle",
        11,
-       "bar",
+       "via_ferrata",
        12,
-       "fast_food",
+       "water",
        13,
-       "camping",
+       "bar",
        14,
-       "hotel",
+       "fast_food",
        15,
-       "guest_house",
+       "camping",
        16,
-       "hostel",
+       "hotel",
        17,
-       "church",
+       "guest_house",
        18,
-       "ruins",
+       "hostel",
        19,
-       "cave",
+       "church",
        20,
-       "museum",
+       "ruins",
        21,
-       "chapel",
+       "cave",
        22,
-       "picnic",
+       "museum",
        23,
-       "toilets",
+       "chapel",
        24,
-       "info",
+       "picnic",
        25,
-       "bike_shop",
+       "toilets",
        26,
-       "charging",
+       "info",
        27,
-       "shop",
+       "bike_shop",
        28,
-       "parking",
+       "charging",
        29,
-       "bus",
+       "shop",
        30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
+       99
+      ],
+      100000
+     ],
+     [
+      "case",
+      [
+       "has",
+       "name"
+      ],
+      0,
+      50000
+     ],
+     [
+      "-",
+      49999,
+      [
+       "max",
+       0,
+       [
+        "min",
+        49999,
+        [
+         "coalesce",
+         [
+          "to-number",
+          [
+           "get",
+           "pr"
+          ]
+         ],
+         0
+        ]
+       ]
+      ]
+     ]
+    ],
+    "symbol-z-order": "auto",
+    "icon-offset": [
+     "step",
+     [
+      "zoom"
+     ],
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y13"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     14,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y14"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     15,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y15"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     16,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y16"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ]
+    ],
+    "text-field": [
+     "to-string",
+     [
+      "coalesce",
+      [
+       "get",
+       "id"
+      ],
+      [
+       "get",
+       "pr"
+      ],
+      "·"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 1,
+    "text-allow-overlap": true,
+    "text-ignore-placement": true,
+    "text-optional": true
+   },
+   "paint": {
+    "text-opacity": 0
+   }
+  },
+  {
+   "id": "poi-bus-detail-named",
+   "type": "symbol",
+   "source": "pois",
+   "source-layer": "pois",
+   "minzoom": 17,
+   "filter": [
+    "all",
+    [
+     "in",
+     [
+      "get",
+      "kind"
+     ],
+     [
+      "literal",
+      [
+       "tram",
+       "bus"
+      ]
+     ]
+    ],
+    [
+     "!",
+     [
+      "has",
+      "merged"
+     ]
+    ]
+   ],
+   "layout": {
+    "icon-image": [
+     "concat",
+     "poi-",
+     [
+      "get",
+      "kind"
+     ]
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "exponential",
+      1
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.45,
+     12.9,
+     0.5,
+     13,
+     0.78,
+     15,
+     0.92,
+     17,
+     1.05
+    ],
+    "icon-allow-overlap": false,
+    "icon-padding": 1,
+    "symbol-sort-key": [
+     "+",
+     [
+      "*",
+      [
+       "match",
+       [
+        "get",
+        "kind"
+       ],
+       "train",
+       0,
+       "hut",
+       1,
+       "bivouac",
+       2,
+       "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
+       9,
+       "waterfall",
+       10,
+       "castle",
+       11,
+       "via_ferrata",
+       12,
+       "water",
+       13,
+       "bar",
+       14,
+       "fast_food",
+       15,
+       "camping",
+       16,
+       "hotel",
+       17,
+       "guest_house",
+       18,
+       "hostel",
+       19,
+       "church",
+       20,
+       "ruins",
+       21,
+       "cave",
+       22,
+       "museum",
+       23,
+       "chapel",
+       24,
+       "picnic",
+       25,
+       "toilets",
+       26,
+       "info",
+       27,
+       "bike_shop",
+       28,
+       "charging",
+       29,
+       "shop",
+       30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -21073,12 +22542,18 @@
    "filter": [
     "all",
     [
-     "==",
+     "in",
      [
       "get",
       "kind"
      ],
-     "bus"
+     [
+      "literal",
+      [
+       "tram",
+       "bus"
+      ]
+     ]
     ],
     [
      "!",
@@ -21135,62 +22610,70 @@
        1,
        "bivouac",
        2,
-       "shelter",
-       3,
-       "restaurant",
-       4,
-       "cafe",
-       5,
-       "viewpoint",
-       6,
-       "spring",
-       7,
-       "waterfall",
-       8,
        "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
        9,
-       "castle",
+       "waterfall",
        10,
-       "water",
+       "castle",
        11,
-       "bar",
+       "via_ferrata",
        12,
-       "fast_food",
+       "water",
        13,
-       "camping",
+       "bar",
        14,
-       "hotel",
+       "fast_food",
        15,
-       "guest_house",
+       "camping",
        16,
-       "hostel",
+       "hotel",
        17,
-       "church",
+       "guest_house",
        18,
-       "ruins",
+       "hostel",
        19,
-       "cave",
+       "church",
        20,
-       "museum",
+       "ruins",
        21,
-       "chapel",
+       "cave",
        22,
-       "picnic",
+       "museum",
        23,
-       "toilets",
+       "chapel",
        24,
-       "info",
+       "picnic",
        25,
-       "bike_shop",
+       "toilets",
        26,
-       "charging",
+       "info",
        27,
-       "shop",
+       "bike_shop",
        28,
-       "parking",
+       "charging",
        29,
-       "bus",
+       "shop",
        30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -21229,6 +22712,319 @@
      ]
     ],
     "symbol-z-order": "auto",
+    "icon-offset": [
+     "step",
+     [
+      "zoom"
+     ],
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y13"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     14,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y14"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     15,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y15"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     16,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y16"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ]
+    ],
     "text-field": [
      "to-string",
      [
@@ -21346,62 +23142,70 @@
        1,
        "bivouac",
        2,
-       "shelter",
-       3,
-       "restaurant",
-       4,
-       "cafe",
-       5,
-       "viewpoint",
-       6,
-       "spring",
-       7,
-       "waterfall",
-       8,
        "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
        9,
-       "castle",
+       "waterfall",
        10,
-       "water",
+       "castle",
        11,
-       "bar",
+       "via_ferrata",
        12,
-       "fast_food",
+       "water",
        13,
-       "camping",
+       "bar",
        14,
-       "hotel",
+       "fast_food",
        15,
-       "guest_house",
+       "camping",
        16,
-       "hostel",
+       "hotel",
        17,
-       "church",
+       "guest_house",
        18,
-       "ruins",
+       "hostel",
        19,
-       "cave",
+       "church",
        20,
-       "museum",
+       "ruins",
        21,
-       "chapel",
+       "cave",
        22,
-       "picnic",
+       "museum",
        23,
-       "toilets",
+       "chapel",
        24,
-       "info",
+       "picnic",
        25,
-       "bike_shop",
+       "toilets",
        26,
-       "charging",
+       "info",
        27,
-       "shop",
+       "bike_shop",
        28,
-       "parking",
+       "charging",
        29,
-       "bus",
+       "shop",
        30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -21440,6 +23244,319 @@
      ]
     ],
     "symbol-z-order": "auto",
+    "icon-offset": [
+     "step",
+     [
+      "zoom"
+     ],
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y13"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     14,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y14"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     15,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y15"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     16,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y16"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ]
+    ],
     "text-field": [
      "to-string",
      [
@@ -21556,62 +23673,70 @@
        1,
        "bivouac",
        2,
-       "shelter",
-       3,
-       "restaurant",
-       4,
-       "cafe",
-       5,
-       "viewpoint",
-       6,
-       "spring",
-       7,
-       "waterfall",
-       8,
        "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
        9,
-       "castle",
+       "waterfall",
        10,
-       "water",
+       "castle",
        11,
-       "bar",
+       "via_ferrata",
        12,
-       "fast_food",
+       "water",
        13,
-       "camping",
+       "bar",
        14,
-       "hotel",
+       "fast_food",
        15,
-       "guest_house",
+       "camping",
        16,
-       "hostel",
+       "hotel",
        17,
-       "church",
+       "guest_house",
        18,
-       "ruins",
+       "hostel",
        19,
-       "cave",
+       "church",
        20,
-       "museum",
+       "ruins",
        21,
-       "chapel",
+       "cave",
        22,
-       "picnic",
+       "museum",
        23,
-       "toilets",
+       "chapel",
        24,
-       "info",
+       "picnic",
        25,
-       "bike_shop",
+       "toilets",
        26,
-       "charging",
+       "info",
        27,
-       "shop",
+       "bike_shop",
        28,
-       "parking",
+       "charging",
        29,
-       "bus",
+       "shop",
        30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -21829,62 +23954,70 @@
        1,
        "bivouac",
        2,
-       "shelter",
-       3,
-       "restaurant",
-       4,
-       "cafe",
-       5,
-       "viewpoint",
-       6,
-       "spring",
-       7,
-       "waterfall",
-       8,
        "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
        9,
-       "castle",
+       "waterfall",
        10,
-       "water",
+       "castle",
        11,
-       "bar",
+       "via_ferrata",
        12,
-       "fast_food",
+       "water",
        13,
-       "camping",
+       "bar",
        14,
-       "hotel",
+       "fast_food",
        15,
-       "guest_house",
+       "camping",
        16,
-       "hostel",
+       "hotel",
        17,
-       "church",
+       "guest_house",
        18,
-       "ruins",
+       "hostel",
        19,
-       "cave",
+       "church",
        20,
-       "museum",
+       "ruins",
        21,
-       "chapel",
+       "cave",
        22,
-       "picnic",
+       "museum",
        23,
-       "toilets",
+       "chapel",
        24,
-       "info",
+       "picnic",
        25,
-       "bike_shop",
+       "toilets",
        26,
-       "charging",
+       "info",
        27,
-       "shop",
+       "bike_shop",
        28,
-       "parking",
+       "charging",
        29,
-       "bus",
+       "shop",
        30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -21923,6 +24056,319 @@
      ]
     ],
     "symbol-z-order": "auto",
+    "icon-offset": [
+     "step",
+     [
+      "zoom"
+     ],
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y13"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     14,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y14"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     15,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y15"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     16,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y16"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ]
+    ],
     "text-field": [
      "to-string",
      [
@@ -22044,62 +24490,70 @@
        1,
        "bivouac",
        2,
-       "shelter",
-       3,
-       "restaurant",
-       4,
-       "cafe",
-       5,
-       "viewpoint",
-       6,
-       "spring",
-       7,
-       "waterfall",
-       8,
        "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
        9,
-       "castle",
+       "waterfall",
        10,
-       "water",
+       "castle",
        11,
-       "bar",
+       "via_ferrata",
        12,
-       "fast_food",
+       "water",
        13,
-       "camping",
+       "bar",
        14,
-       "hotel",
+       "fast_food",
        15,
-       "guest_house",
+       "camping",
        16,
-       "hostel",
+       "hotel",
        17,
-       "church",
+       "guest_house",
        18,
-       "ruins",
+       "hostel",
        19,
-       "cave",
+       "church",
        20,
-       "museum",
+       "ruins",
        21,
-       "chapel",
+       "cave",
        22,
-       "picnic",
+       "museum",
        23,
-       "toilets",
+       "chapel",
        24,
-       "info",
+       "picnic",
        25,
-       "bike_shop",
+       "toilets",
        26,
-       "charging",
+       "info",
        27,
-       "shop",
+       "bike_shop",
        28,
-       "parking",
+       "charging",
        29,
-       "bus",
+       "shop",
        30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -22242,14 +24696,16 @@
       [
        "hut",
        "bivouac",
+       "lift",
+       "ferry",
        "shelter",
        "restaurant",
        "cafe",
        "viewpoint",
        "spring",
        "waterfall",
-       "lift",
-       "castle"
+       "castle",
+       "via_ferrata"
       ]
      ]
     ],
@@ -22315,62 +24771,70 @@
        1,
        "bivouac",
        2,
-       "shelter",
-       3,
-       "restaurant",
-       4,
-       "cafe",
-       5,
-       "viewpoint",
-       6,
-       "spring",
-       7,
-       "waterfall",
-       8,
        "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
        9,
-       "castle",
+       "waterfall",
        10,
-       "water",
+       "castle",
        11,
-       "bar",
+       "via_ferrata",
        12,
-       "fast_food",
+       "water",
        13,
-       "camping",
+       "bar",
        14,
-       "hotel",
+       "fast_food",
        15,
-       "guest_house",
+       "camping",
        16,
-       "hostel",
+       "hotel",
        17,
-       "church",
+       "guest_house",
        18,
-       "ruins",
+       "hostel",
        19,
-       "cave",
+       "church",
        20,
-       "museum",
+       "ruins",
        21,
-       "chapel",
+       "cave",
        22,
-       "picnic",
+       "museum",
        23,
-       "toilets",
+       "chapel",
        24,
-       "info",
+       "picnic",
        25,
-       "bike_shop",
+       "toilets",
        26,
-       "charging",
+       "info",
        27,
-       "shop",
+       "bike_shop",
        28,
-       "parking",
+       "charging",
        29,
-       "bus",
+       "shop",
        30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -22409,6 +24873,319 @@
      ]
     ],
     "symbol-z-order": "auto",
+    "icon-offset": [
+     "step",
+     [
+      "zoom"
+     ],
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y13"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     14,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y14"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     15,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y15"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     16,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y16"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ]
+    ],
     "text-field": [
      "to-string",
      [
@@ -22455,14 +25232,16 @@
       [
        "hut",
        "bivouac",
+       "lift",
+       "ferry",
        "shelter",
        "restaurant",
        "cafe",
        "viewpoint",
        "spring",
        "waterfall",
-       "lift",
-       "castle"
+       "castle",
+       "via_ferrata"
       ]
      ]
     ],
@@ -22528,62 +25307,70 @@
        1,
        "bivouac",
        2,
-       "shelter",
-       3,
-       "restaurant",
-       4,
-       "cafe",
-       5,
-       "viewpoint",
-       6,
-       "spring",
-       7,
-       "waterfall",
-       8,
        "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
        9,
-       "castle",
+       "waterfall",
        10,
-       "water",
+       "castle",
        11,
-       "bar",
+       "via_ferrata",
        12,
-       "fast_food",
+       "water",
        13,
-       "camping",
+       "bar",
        14,
-       "hotel",
+       "fast_food",
        15,
-       "guest_house",
+       "camping",
        16,
-       "hostel",
+       "hotel",
        17,
-       "church",
+       "guest_house",
        18,
-       "ruins",
+       "hostel",
        19,
-       "cave",
+       "church",
        20,
-       "museum",
+       "ruins",
        21,
-       "chapel",
+       "cave",
        22,
-       "picnic",
+       "museum",
        23,
-       "toilets",
+       "chapel",
        24,
-       "info",
+       "picnic",
        25,
-       "bike_shop",
+       "toilets",
        26,
-       "charging",
+       "info",
        27,
-       "shop",
+       "bike_shop",
        28,
-       "parking",
+       "charging",
        29,
-       "bus",
+       "shop",
        30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -22714,12 +25501,32 @@
    "minzoom": 10,
    "maxzoom": 17,
    "filter": [
-    "==",
+    "all",
     [
-     "get",
-     "kind"
+     "==",
+     [
+      "get",
+      "kind"
+     ],
+     "train"
     ],
-    "train"
+    [
+     "any",
+     [
+      "!",
+      [
+       "has",
+       "detail"
+      ]
+     ],
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ]
+    ]
    ],
    "layout": {
     "icon-image": "poi-train",
@@ -22741,7 +25548,15 @@
     ],
     "icon-allow-overlap": false,
     "icon-padding": 1,
-    "symbol-sort-key": 0,
+    "symbol-sort-key": [
+     "case",
+     [
+      "has",
+      "detail"
+     ],
+     1,
+     0
+    ],
     "text-field": [
      "to-string",
      [
@@ -22776,12 +25591,32 @@
    "source-layer": "pois",
    "minzoom": 17,
    "filter": [
-    "==",
+    "all",
     [
-     "get",
-     "kind"
+     "==",
+     [
+      "get",
+      "kind"
+     ],
+     "train"
     ],
-    "train"
+    [
+     "any",
+     [
+      "!",
+      [
+       "has",
+       "detail"
+      ]
+     ],
+     [
+      ">=",
+      [
+       "zoom"
+      ],
+      13
+     ]
+    ]
    ],
    "layout": {
     "icon-image": "poi-train",
@@ -22803,7 +25638,15 @@
     ],
     "icon-allow-overlap": false,
     "icon-padding": 1,
-    "symbol-sort-key": 0,
+    "symbol-sort-key": [
+     "case",
+     [
+      "has",
+      "detail"
+     ],
+     1,
+     0
+    ],
     "text-field": [
      "coalesce",
      [

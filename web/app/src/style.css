@@ -115,6 +115,7 @@ body[data-loadover="1"] #waitwin *, body[data-loadover="1"] #waitwin *::before, 
 .hit { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; border: none; background: none; padding: 8px 4px; border-radius: 10px; }
 .hit:hover { background: var(--surface2); }
 .glyph { flex: none; width: 36px; height: 36px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.glyph svg { width: 68%; height: 68%; } /* the pictogram's share of its disc, as on the map (the app's KindSign) */
 .pad { padding: 8px 4px; }
 /* the empty search's kept places (owner 2026-11-15, the app's SearchScreen compact sketch): ⌂ Zuhause, ★ FAVORITEN,
    ZULETZT GESUCHT – one-line rows ≥ 48 px: the sign 24, the name 16 medium, the grey part 14 beside it (cut first) */
@@ -1103,6 +1104,8 @@ body.sheet-hidden .sheettab { left: 0; }
    the map's notes; orange while it loads or waits (TripLoading, ink), green 10 s once there (white), then grey */
 .bgsign { position: fixed; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border: none;
   border-radius: var(--r-small, 8px); font: 600 11px/14px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.2); cursor: default; }
+/* nothing to open: a press goes to the map under it, as beside it */
+.bgsign:not([data-opens="1"]) { pointer-events: none; }
 .bgsign[data-opens="1"] { cursor: pointer; }
 .bgsign.orange { background: #FF9800; color: #1B1B1B; }
 .bgsign.green { background: var(--green); color: #fff; }

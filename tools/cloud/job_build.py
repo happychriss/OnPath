@@ -35,7 +35,12 @@ Env (set by the job definition tools/cloud/job.yaml; CELLS/FORMAT come per execu
   WORK=/tmp/onpath/work  DATA_ROOT=/tmp/onpath/store   local (in-memory on Cloud Run) work + output folders
   R2_ACCOUNT_ID (+ R2_JURISDICTION, default eu) or R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY   upload target
   R2_LOCAL_DIR=/data/store        instead of R2: write into this folder (zo, tests)
+  KEPT_FILES=stay                 with ONLY_LAYERS + R2_LOCAL_DIR: the folder holds only current.json + manifest.json of the
+                                  published version; its other files are not needed and not copied (the upload does that)
   BUILD_CELL=<repo>/tools/cells/build_cell.sh   BUFFER_KM=5   PARTIAL=0: always build whole cells
+  ONLY_LAYERS="pois": build just these layers and take every other file of the published version as it is, whatever
+                its OSM date (new kinds of places without loading the whole map again, map-hosting.md); a cell without a
+                usable published version fails, it is never built whole
   CLOUD_RUN_EXECUTION / CLOUD_RUN_TASK_ATTEMPT   set by Cloud Run
 
 Exit code 0 when every cell got a final status (ready or failed) – a failed cell is the doorman's business (it
@@ -229,6 +234,12 @@ class Builder:
         self.waited_for_source = False
         self.osm_date = osm_date or cell_tools.osm_date
         self.partial_on = env.get("PARTIAL", "1") != "0"
+        self.only_layers = sorted(env.get("ONLY_LAYERS", "").split())
+        self.kept_stay = env.get("KEPT_FILES") == "stay"
+        if self.kept_stay and not (self.only_layers and env.get("R2_LOCAL_DIR")):
+            raise ValueError("KEPT_FILES=stay: only with ONLY_LAYERS into a local folder – a bucket never gets half a cell")
+        if set(self.only_layers) - {"pois"}:  # other layers belong together (base + overlays + suggest) or to their OSM date
+            raise ValueError(f"ONLY_LAYERS: only pois can be built on its own, not {' '.join(self.only_layers)}")
 
     # ------------------------------------------------------------------ status
     def status_key(self, cid):
@@ -479,7 +490,13 @@ class Builder:
             published = json.loads(raw) if raw else None
             if not published or published.get("version") != version:
                 return None
-            layers = cell_tools.rebuild_plan(published, self.osm_date(pbfs), z, x, y, self.fmt)
+            date = self.osm_date(pbfs)
+            if self.only_layers:
+                # the published version must be complete and of today's schema: its other layers stay
+                date = published.get("osm_date")
+                layers = self.only_layers if cell_tools.keeps_layers(published, z, x, y, self.fmt) else None
+            else:
+                layers = cell_tools.rebuild_plan(published, date, z, x, y, self.fmt)
         except Exception as e:  # noqa: BLE001 – a whole build is always right
             log(f"cell {cid}: no partial rebuild ({type(e).__name__}: {e}) – building it whole")
             return None
@@ -490,7 +507,7 @@ class Builder:
         with open(path, "w") as f:
             json.dump(published, f)
         log(f"cell {cid}: partial rebuild of {' '.join(layers)} – the other layers are copied from {version}")
-        return {"layers": layers, "from": version, "manifest": path}
+        return {"layers": layers, "from": version, "manifest": path, "osm_date": date}
 
     def layer_inputs(self, z, x, y, plan, cid):
         """A partial rebuild of a layer that is computed from other layers (cells.py LAYER_INPUTS: the suggest file):
@@ -513,15 +530,17 @@ class Builder:
         log(f"cell {cid}: {' '.join(sorted(need))} of {plan['from']} fetched as input")
         return d
 
-    def rebuild_number(self, z, x, y, pbfs, cid):
+    def rebuild_number(self, z, x, y, pbfs, cid, date=None, after=None):
         """1, or N > 1 when the version this build would be named (OSM date + schema) is already published: a published
         folder is immutable and cached, and app and doorman only compare names – a repaired cell under the old name
         would never reach a phone that has the broken one. N = the first free "<osm_date>.N-s<schema>" (cells.py
-        version_name). Any doubt → 1 (the old name)."""
+        version_name), always above the published version [after] of the same date: its first builds may be gone from the
+        bucket (cleaned up, or never copied to production). Any doubt → 1 (the old name)."""
         try:
-            date = self.osm_date(pbfs)
+            date = date or self.osm_date(pbfs)
             schema = cell_tools.PACKAGE_SCHEMA if z == PACKAGE_Z else cell_tools.CELL_SCHEMA
-            for n in range(1, 100):
+            m = re.match(re.escape(date) + r"(?:\.(\d+))?-s", after or "")
+            for n in range(int(m.group(1) or 1) + 1 if m else 1, 100):
                 v = cell_tools.version_name(date, schema, n)
                 if not self.store.head(f"{self.cell_prefix(z, x, y)}/{v}/manifest.json"):
                     if n > 1:
@@ -562,7 +581,8 @@ class Builder:
                    SRC_META=json.dumps([{"id": m.get("id"), "url": m.get("url")} for m in (src_meta or [])]),
                    FORMAT=str(self.fmt), PLANETILER_SOURCES=os.path.join(self.work, "planetiler-sources"),
                    KEEP_WORK="0", BUFFER_KM=str(self.buffer_km).rstrip("0").rstrip("."),
-                   LAYERS=" ".join(plan["layers"]) if plan else "", BASE_MANIFEST=plan["manifest"] if plan else "")
+                   LAYERS=" ".join(plan["layers"]) if plan else "", BASE_MANIFEST=plan["manifest"] if plan else "",
+                   OSM_DATE=plan["osm_date"] if plan and self.only_layers else "")
         inputs = None
         if plan:
             try:
@@ -611,6 +631,9 @@ class Builder:
         names = [n for n in names if n != "manifest.json" and not os.path.basename(n).startswith(".")]
         # files first (the kept layers copied from the published version), manifest after them, current.json last
         # (readers never see half a cell)
+        if self.kept_stay:
+            log(f"cell {cid}: {len(reused)} files stay in {plan['from']} (KEPT_FILES=stay) – not a complete cell here")
+            reused = []
         how = [self.reuse(f"{prefix}/{plan['from']}/{e['name']}", f"{prefix}/{version}/{e['name']}", e)
                for e in reused]
         if reused:
@@ -656,7 +679,11 @@ class Builder:
         t_build = time.time()
         seen = {p: self._downloaded_at(p) for p in pbfs}
         plan = self.plan(z, x, y, pbfs, cid)
-        n = self.rebuild_number(z, x, y, pbfs, cid)
+        if self.only_layers and not plan:
+            self.status(cid, "failed", reason="No published version to add to", detail=f"ONLY_LAYERS={' '.join(self.only_layers)}")
+            log(f"cell {cid}: no published version of today's schema – not built (ONLY_LAYERS)")
+            return False
+        n = self.rebuild_number(z, x, y, pbfs, cid, plan and plan["osm_date"], plan["from"] if plan and self.only_layers else None)
         rc, tail = self.run_build(z, x, y, pbfs, cid, sources, plan, n)
         if rc != 0 and failed_step(tail) in CUT_STEPS:
             # another run replaced an extract while this one cut it (gcsfuse: the reader gets ESTALE; captain
@@ -665,7 +692,7 @@ class Builder:
             if changed:
                 log(f"cell {cid}: recut – extract replaced during the cut: {', '.join(changed)}")
                 rc, tail = self.run_build(z, x, y, pbfs, cid, sources, plan, n)
-        if rc != 0 and plan:
+        if rc != 0 and plan and not self.only_layers:
             log(f"cell {cid}: partial rebuild failed – building it whole")
             plan = None
             rc, tail = self.run_build(z, x, y, pbfs, cid, sources, rebuild=n)

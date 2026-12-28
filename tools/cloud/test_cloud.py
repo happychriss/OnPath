@@ -651,7 +651,7 @@ z, x, y = map(int, sys.argv[1:4])
 cid = f"{z}-{x}-{y}"
 layers = os.environ.get("LAYERS", "").split()
 base = json.load(open(os.environ["BASE_MANIFEST"])) if layers else None
-osm = os.environ.get("FAKE_OSM_DATE", "2026-10-19")
+osm = os.environ.get("OSM_DATE") or os.environ.get("FAKE_OSM_DATE", "2026-10-19")
 ver = cells.version_name(osm, cells.CELL_SCHEMA, int(os.environ.get("REBUILD") or 1))
 dest = os.path.join(os.environ["DATA_ROOT"], "cells", "f2", str(z), str(x), str(y))
 vdir = os.path.join(dest, ver)
@@ -788,6 +788,42 @@ class PartialRebuild(unittest.TestCase):
         self.assertEqual(self.calls[2:], ["suggest terrain", ""])  # partial failed → whole, same execution
         self.assertEqual((s["state"], s["version"]), ("ready", "2026-10-19-s9"))
         self.assertNotIn("reused_from", self.manifest("2026-10-19-s9"))
+
+    def test_only_pois_keeps_every_other_file_whatever_the_osm_date(self):
+        """New kinds of places (lifts, ferry landings): the phones load one small file per area, not the map again."""
+        s = self.build(self.S7, "exec-0", ONLY_LAYERS="pois")
+        self.assertEqual((s["state"], self.calls), ("failed", []))  # nothing published: never built whole
+        self.build(self.S7, "exec-1")
+        s = self.build(self.S7, "exec-2", osm="2026-12-20", ONLY_LAYERS="pois")
+        self.assertEqual(self.calls, ["", "pois"])
+        self.assertEqual((s["state"], s["version"], s["layers"]), ("ready", "2026-10-19.2-s7", ["pois"]))
+        old, new = ({f["name"]: f["sha256"] for f in self.manifest(v)["files"]} for v in ("2026-10-19-s7", "2026-10-19.2-s7"))
+        self.assertEqual({k: v for k, v in old.items() if k != "pois.geojson"}, {k: v for k, v in new.items() if k != "pois.geojson"})
+        # the first folder is gone from the bucket: still a new, higher name, never one a phone may have had before
+        import shutil
+        shutil.rmtree(self.cell("2026-10-19-s7"))
+        self.assertEqual(self.build(self.S7, "exec-2b", ONLY_LAYERS="pois")["version"], "2026-10-19.3-s7")
+        # a version with an older layer, or a build that fails: not built whole either, the published one stays
+        n = len(self.calls)
+        self.assertEqual(self.build(dict(self.S7, overlays=8), "exec-3", ONLY_LAYERS="pois")["state"], "failed")
+        self.assertEqual(self.build(self.S7, "exec-4", ONLY_LAYERS="pois", FAKE_FAIL_PARTIAL="1")["state"], "failed")
+        self.assertEqual(self.calls[n:], ["pois"])
+        self.assertEqual(json.load(open(self.cell("current.json"))), {"version": "2026-10-19.3-s7"})
+        with self.assertRaises(ValueError):
+            self.build(self.S7, "exec-5", ONLY_LAYERS="base")
+
+    def test_only_pois_beside_the_published_manifest_alone(self):
+        """A local build before the upload: the other files stay in the published version, only pois + manifest are written."""
+        self.build(self.S7, "exec-1")
+        old = self.manifest("2026-10-19-s7")
+        for f in old["files"]:
+            os.remove(self.cell("2026-10-19-s7/" + f["name"]))
+        with self.assertRaises(ValueError):
+            self.build(self.S7, "exec-2", KEPT_FILES="stay")
+        s = self.build(self.S7, "exec-3", ONLY_LAYERS="pois", KEPT_FILES="stay")
+        self.assertEqual((s["state"], s["version"]), ("ready", "2026-10-19.2-s7"))
+        self.assertEqual(sorted(os.listdir(self.cell("2026-10-19.2-s7"))), ["manifest.json", "pois.geojson"])
+        self.assertEqual({f["name"] for f in self.manifest("2026-10-19.2-s7")["files"]}, {f["name"] for f in old["files"]})
 
     def test_copy_failure_falls_back_to_download_with_sha256_check(self):
         self.build(self.S7, "exec-1")

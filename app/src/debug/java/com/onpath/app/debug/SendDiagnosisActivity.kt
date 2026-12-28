@@ -115,7 +115,7 @@ class SendDiagnosisActivity : ComponentActivity() {
         if (isFinishing || isDestroyed) return // cancelled meanwhile
         val build = BuildName.line(this)
         try {
-            startActivity(SendDiagnosis.mail(zip, note, build)); finish()
+            startActivity(ProblemReport.mail(zip, note, build)); finish()
         } catch (e: Exception) {
             Problems.warn("ui", "No mail app for the diagnosis", e); error = R.string.send_diagnosis_no_mail
         }

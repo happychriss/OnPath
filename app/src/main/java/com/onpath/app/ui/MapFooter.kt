@@ -61,6 +61,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.CompositionLocalProvider
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.ui.unit.dp
@@ -384,8 +385,9 @@ private fun LocateControl(status: GpsStatus, following: Boolean, onClick: () -> 
         else -> str(Res.string.plan_centre_on_me, status.label)
     }
     val said = label?.let { str(Res.string.plan_locate_far_cd, it) } ?: what
-    Box(Modifier.size(size).clip(CircleShape).clickable(onClick = onClick).semantics { contentDescription = said },
-        contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        // the round tap field only: the distance stands over its rim, in the column's full width („4133 km“ was cut off by the circle)
+        Box(Modifier.matchParentSize().clip(CircleShape).clickable(onClick = onClick).semantics { contentDescription = said })
         Icon(if (following) Icons.Filled.GpsFixed else Icons.Filled.GpsNotFixed, null,
             tint = when {
                 greyed -> MapControlState.tint(tint, enabled = false)
@@ -395,8 +397,16 @@ private fun LocateControl(status: GpsStatus, following: Boolean, onClick: () -> 
             modifier = Modifier.size(iconSize(size) * (if (label != null) 0.8f else 1f))
                 .offset(y = if (label != null) (-7).dp else 0.dp))
         label?.let { l ->
-            Text(l, color = OnPathColors.Walnut, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp))
+            // whole at every font size: a long one, or a large font, is written as large as the column is wide
+            val style = MaterialTheme.typography.labelSmall
+            val d = LocalDensity.current
+            val wide = rememberTextMeasurer().measure(l, style, softWrap = false, maxLines = 1).size.width
+            val fit = minOf(1f, with(d) { (size - 4.dp).toPx() } / wide)
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).clearAndSetSemantics {}) {
+                CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale * fit)) {
+                    Text(l, color = OnPathColors.Walnut, style = style, maxLines = 1, softWrap = false)
+                }
+            }
         }
         if (dot) Box(
             Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = 6.dp).size(12.dp)

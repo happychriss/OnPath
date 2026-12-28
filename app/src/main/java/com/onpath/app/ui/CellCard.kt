@@ -1,29 +1,40 @@
 package com.onpath.app.ui
 
-import com.onpath.strings.*
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Download
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.onpath.strings.*
 
 class CellCardCallbacks(
     val onMobileYes: () -> Unit = {},
@@ -38,40 +49,56 @@ class CellCardCallbacks(
 )
 
 /**
- * "Detailkarte laden · unter 60 MB" ×: one paper button in one line, top centre at a fixed place ([OverviewPillPlace]; Chriss
- * 2026-12-26: two lines looked half sign, half button; the paler map says itself that it is only an overview). A tap loads the
- * map centre's area at once ([onLoad]; owner, 2b), [amount] = how much that is. × ([onClose]) puts it away for this
- * area ([OverviewClosed]). Persistent while the view has no detailed map.
+ * „Karte hier laden?“: a small floating box with the amount beside it and two buttons, top centre at a fixed place
+ * ([OverviewPillPlace]; Chriss 2026-12-27: the pill in one line looked like a note, not like a question). „Laden“ loads the
+ * map centre's area at once ([onLoad]; owner, 2b), [amount] = how much that is (unknown: nothing). „Nicht jetzt“ ([onClose])
+ * puts it away for this area ([OverviewClosed]). Persistent while the view has no detailed map.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OverviewPill(onLoad: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, amount: LoadAmount? = null) {
-    val text = amount?.text?.let { str(Res.string.maps_overview_load_size, it.replace(' ', '\u00A0')) } ?: str(Res.string.maps_overview_load)
-    // more lines at a large font: a rounded box, an oval cuts off the letters (as [QuietPill])
-    val shape = RoundedCornerShape((OverviewPillPlace.HEIGHT_DP / 2).dp)
-    Surface(shape = shape, color = OnPathColors.Paper, modifier = modifier.warmShadow(OnPathShadow.LOW, shape)) {
-        Row(Modifier.heightIn(min = OverviewPillPlace.HEIGHT_DP.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f, fill = false).heightIn(min = OverviewPillPlace.HEIGHT_DP.dp).clickable(role = Role.Button, onClick = onLoad)
-                .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Download, null, tint = OnPathColors.ActionEdit, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(text, style = MaterialTheme.typography.labelLarge, color = OnPathColors.ActionEdit)
+    val type = MaterialTheme.typography
+    Surface(shape = OnPathShapes.Thumb, color = OnPathColors.Paper,
+        modifier = modifier.widthIn(max = OverviewPillPlace.MAX_WIDTH_DP.dp).fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Thumb)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            // the amount goes under the question when both do not fit on one line
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(str(Res.string.maps_overview_load), style = type.titleMedium, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink,
+                    modifier = Modifier.padding(end = 12.dp).semantics { heading() })
+                amount?.text?.let { Text(it.replace(' ', '\u00A0'), style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.align(Alignment.CenterVertically)) }
             }
-            IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Filled.Close, str(Res.string.common_close), tint = OnPathColors.Walnut, modifier = Modifier.size(18.dp))
+            // equally wide, and equally high where a large font wraps a label
+            Row(Modifier.padding(top = 10.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val button = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                val pad = PaddingValues(horizontal = 4.dp, vertical = 8.dp) // „Laden“ in one piece at the largest font on a small phone
+                OutlinedButton(onClick = onClose, modifier = button, contentPadding = pad, colors = ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.Ink)) {
+                    Text(str(Res.string.common_not_now), textAlign = TextAlign.Center)
+                }
+                Button(onClick = onLoad, modifier = button, contentPadding = pad,
+                    colors = ButtonDefaults.buttonColors(containerColor = OnPathColors.ActionGo, contentColor = Color.White)) {
+                    Text(str(Res.string.maps_btn_load), textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
+}
+
+/** The room left and right of [OverviewPill] for the phone's font size ([OverviewPillPlace.boxEndDp]). */
+@Composable
+internal fun Modifier.overviewBoxSides(): Modifier = LocalDensity.current.fontScale.let {
+    padding(start = OverviewPillPlace.boxStartDp(it).dp, end = OverviewPillPlace.boxEndDp(it).dp)
 }
 
 /** A large part of the visible box has no detailed map ([OverviewHintRule], any zoom): its areas; null = no. */
 internal fun MapDataFlow.overviewOnly(south: Double, west: Double, north: Double, east: Double) =
     OverviewHintRule.without(south, west, north, east, cells::hasDetailedMap)
 
-/** How much [MapDataFlow.loadArea] would load at [at] – the pill's amount; null = nothing to load there, or it cannot tell. Off the main thread. */
-internal fun MapDataFlow.areaAmount(at: com.onpath.app.routing.GeoPoint?): LoadAmount? = try {
-    at?.let { p -> cellTriggers.preview(p).takeIf { it.isNotEmpty() }?.let { MapBeside.amountFor(p, it, cells, routingData) } }
-} catch (e: Exception) {
-    com.onpath.app.debug.Problems.warn("cells", "Size of the detailed map here unknown; the hint offers it without", e); null
+/** How much [MapDataFlow.loadArea] would load at [at] – the amount of „Karte hier laden?“, once the map stands still; null = nothing to load there, or it cannot tell. */
+internal suspend fun MapDataFlow.areaAmount(at: com.onpath.app.routing.GeoPoint?): LoadAmount? {
+    kotlinx.coroutines.delay(300)
+    val want = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { at?.let(cellTriggers::preview).orEmpty() } catch (e: Exception) {
+        com.onpath.app.debug.Problems.warn("cells", "Size of the detailed map here unknown; the hint offers it without", e); emptyList() } }
+    return if (at == null || want.isEmpty()) null else sizeAsk.amount(at, want, SizeAsk.OFFER_MS)
 }
 
 /**

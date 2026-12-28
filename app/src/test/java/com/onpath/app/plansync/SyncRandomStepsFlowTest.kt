@@ -738,10 +738,10 @@ class JdbcTourStore(private val db: JdbcTours, private val clock: () -> Long) : 
     override fun deletedForGood(): Set<String> = db.deletedForGood()
     private fun idFor(uuid: String?) = uuid?.takeIf { u -> tours().none { it.uuid == u } } ?: java.util.UUID.randomUUID().toString()
 
-    override fun addPlan(name: String, plan: PlanContent, uuid: String?): Tour {
+    override fun addPlan(name: String, plan: PlanContent, createdMs: Long, uuid: String?): Tour {
         val n = plan.numbers
         val id = db.insertTour(TourKind.PLANNED, name, plan.activity.name, plan.sac, lineOf(plan), plan.stops, distance = n[0],
-            createdMs = clock(), ascent = n[1], descent = n[2], duration = n[3], pinned = plan.pinned, days = plan.multiDay,
+            createdMs = createdMs, ascent = n[1], descent = n[2], duration = n[3], pinned = plan.pinned, days = plan.multiDay,
             anchors = plan.anchors, trails = plan.trails, uuid = idFor(uuid))
         return db.getTour(id) ?: error("planned route $id not found after saving")
     }
@@ -754,10 +754,10 @@ class JdbcTourStore(private val db: JdbcTours, private val clock: () -> Long) : 
 
     private fun stats(track: TrackContent) = TimeEstimate.trackStats(track.segments, track.activity, Factors())
 
-    override fun addTrack(name: String, track: TrackContent, uuid: String?): Tour {
+    override fun addTrack(name: String, track: TrackContent, createdMs: Long, uuid: String?): Tour {
         val st = stats(track)
         val id = db.insertTour(TourKind.IMPORTED, name, track.activity.name, track.sac, track.segments, track.waypoints, distance = st.distanceM,
-            createdMs = clock(), ascent = st.ascentM, descent = st.descentM, duration = st.durationS, uuid = idFor(uuid))
+            createdMs = createdMs, ascent = st.ascentM, descent = st.descentM, duration = st.durationS, uuid = idFor(uuid))
         return db.getTour(id) ?: error("imported track $id not found after saving")
     }
 
@@ -776,6 +776,7 @@ class JdbcTourStore(private val db: JdbcTours, private val clock: () -> Long) : 
     }
 
     override fun rename(t: Tour, name: String) = db.rename(t.id, name)
+    override fun setCreated(t: Tour, createdMs: Long) = db.setCreated(t.id, createdMs)
     override fun setFavourite(t: Tour, favourite: Boolean) { db.setFavourite(t.id, favourite) }
     override fun toBin(t: Tour) { db.setDeleted(t.id, clock()) }
     override fun fromBin(t: Tour) { db.setDeleted(t.id, null) }

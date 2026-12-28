@@ -288,7 +288,7 @@ How a region package reaches the phone (data folder `/sdcard/Android/data/com.on
    written to a temp file and renamed when complete, free space is checked first. Single files
    (e.g. just a new `pois.geojson` or a style override `onpath-<name>.json`) can be imported the same way.
 2. **adb push**: `adb push out/<region>/onpath-data/. /sdcard/Android/data/com.onpath.app/files/onpath/`
-3. **Routing tiles from our server on the phone** (`/segments/` on the planner host, its copy of brouter.de's files: `web/host/src/segments.js`): missing-data screen → "Download routing data
+3. **Routing tiles from our server on the phone** (`/segments/` on the planner host, brouter.de's files, on test from our own copy, in production passed through: `web/host/src/segments.js`): missing-data screen → "Download routing data
    (≈ 200 MB, Wi-Fi)" (`data/SegmentDownloader.kt`, resumable). That is why `--no-segments` packages
    are fine and much smaller.
 

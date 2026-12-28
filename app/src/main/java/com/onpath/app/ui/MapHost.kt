@@ -98,6 +98,15 @@ fun MapHost(
     val touchSlopPx = remember(context) { android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat() }
     val holdAt = remember { mutableStateOf<Offset?>(null) }
     val holdBuzz = remember { mutableStateOf(MapGestures.Buzz.NONE) }
+    // the hold is long enough: on a plan point that may move it vibrates and the press is the point's from here on – the map
+    // lets go of it (no pan, no long click of its own). False: no such point, or it has the press already
+    fun takePoint(): Boolean {
+        if (!pointPress.armed()) return false
+        val t = android.os.SystemClock.uptimeMillis()
+        MotionEvent.obtain(t, t, MotionEvent.ACTION_CANCEL, 0f, 0f, 0).let { mapView.onTouchEvent(it); it.recycle() }
+        Haptics.play(mapView.context, holdBuzz.value, vm.settingsSlice.settings.planVibrate)
+        return true
+    }
 
     DisposableEffect(lifecycle, mapView) {
         var started = false
@@ -145,11 +154,13 @@ fun MapHost(
         var idleListener: MapView.OnDidBecomeIdleListener? = null
         var frameListener: MapView.OnDidFinishRenderingFrameListener? = null
         var lostFrames: com.onpath.app.map.LostFrames? = null
+        /** The path names above their paths, for the style on the map. */
+        var nameLines: com.onpath.app.map.NameLineLayer? = null
         /** Lies over the map while a freshly loaded detailed map is drawn below it, then fades (F-MAP-15). */
         var overReload: StillPicture? = null
         mapView.getMapAsync { map ->
-            idleListener = MapView.OnDidBecomeIdleListener { vm.mapData.onMapIdle(); shownPois.onMapIdle(map, mapView) }.also { mapView.addOnDidBecomeIdleListener(it) }
-            frameListener = MapView.OnDidFinishRenderingFrameListener { fully, _, _ -> shownPois.onMapFrame(map, mapView, fully) }
+            idleListener = MapView.OnDidBecomeIdleListener { vm.mapData.onMapIdle(); shownPois.onMapIdle(map, mapView); nameLines?.update(map) }.also { mapView.addOnDidBecomeIdleListener(it) }
+            frameListener = MapView.OnDidFinishRenderingFrameListener { fully, _, _ -> shownPois.onMapFrame(map, mapView, fully); if (fully) nameLines?.frame(map) }
                 .also { mapView.addOnDidFinishRenderingFrameListener(it) }
             lostFrames = com.onpath.app.map.LostFrames(mapView, map)
             val (lat, lon, zoom) = vm.initialCamera()
@@ -182,6 +193,7 @@ fun MapHost(
                     Health.noteStyleLoad(n, loadedFrom?.name, MapMemory.geoJsonBytes(style))
                     vm.mapData.onMapStyleLoaded(loadedFrom)
                     shownPois.styleLoaded(map)
+                    nameLines = com.onpath.app.map.NameLineLayer(style)
                     try {
                         val c = MapController(context, map, style, myCtrl[0]?.takeIf { it.map === map }).also { it.flights.detail.view = mapView }
                         myCtrl[0] = c
@@ -233,6 +245,7 @@ fun MapHost(
                 c.target?.let { vm.saveCamera(it.latitude, it.longitude, c.zoom) }
                 vm.map.cameraRests(c.zoom)
                 vm.mapGesture(false)
+                vm.mapData.mapRests(c.target?.let { com.onpath.app.cells.CellId.at(com.onpath.app.routing.GeoPoint(it.latitude, it.longitude)) })
                 gestureFrames?.idle()
                 vm.searchFlow.cameraIdle()
                 onCamera(map)
@@ -321,7 +334,7 @@ fun MapHost(
                         if (press == MapGestures.Press.TAP && poi == null) vm.mapData.mapTapped(p)
                         // an empty plan, where a tap did nothing: the pill at the spot until it is learned (HoldHint)
                         if (HoldHint.pillOnTap(edit, press, a, poi != null, marker, pts.isEmpty(),
-                                vm.mapData.loadAsk != null, vm.prefs.holdsDone)) holdPill.show(Offset(screen.x, screen.y))
+                                vm.mapData.loadAsk != null || vm.mapData.sizeAsk.tapWaits, vm.prefs.holdsDone)) holdPill.show(Offset(screen.x, screen.y))
                         edit
                     }
                 }
@@ -378,8 +391,10 @@ fun MapHost(
             }
             map.addOnMapLongClickListener { ll ->
                 if (!armedHold.mapEvent()) return@addOnMapLongClickListener true
-                // a longer press is a hold – a held plan point that may move never gets here ([pointPress] has the press)
+                // a longer press is a hold; on a plan point that may move it comes here only when slow frames kept the ring
+                // from filling in time: the press is the point's all the same
                 holdAt.value = null
+                if (takePoint()) return@addOnMapLongClickListener true
                 handle(ll, MapGestures.Press.HOLD)
             }
             // where the finger went down, on the camera of that moment: a hold the app plays itself acts there
@@ -496,13 +511,9 @@ fun MapHost(
     Box(modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         HoldRing(holdAt.value, onArmed = {
+            if (pointPress.owns) return@HoldRing // the map's long press was faster (slow frames): it vibrated already
             armedHold.armed()
-            pointPress.armed()
-            if (pointPress.owns) { // the map lets go of this press: no pan, no long click of its own
-                val t = android.os.SystemClock.uptimeMillis()
-                MotionEvent.obtain(t, t, MotionEvent.ACTION_CANCEL, 0f, 0f, 0).let { mapView.onTouchEvent(it); it.recycle() }
-            }
-            Haptics.play(mapView.context, holdBuzz.value, vm.settingsSlice.settings.planVibrate)
+            if (!takePoint()) Haptics.play(mapView.context, holdBuzz.value, vm.settingsSlice.settings.planVibrate)
         })
         PointDragLayer(pointAir, myCtrl[0])
     }

@@ -1,6 +1,7 @@
 package com.onpath.app.data
 
 import com.onpath.app.debug.Problems
+import com.onpath.app.navigation.BendCue
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.JunctionCue
@@ -41,6 +42,8 @@ class LegFiles(
     private val maxFiles: Int = MAX_FILES,
     private val maxBytes: Long = MAX_BYTES,
     private val now: () -> Long = System::currentTimeMillis,
+    /** A tour runs or waits to be continued: its walk is never routed again only for the hints of [BendCue]. */
+    private val tourOpen: () -> Boolean = { false },
 ) : LegStore {
     private val lock = Any()
     /** Bytes and files in [dir] – counted once, then kept up to date by [put] / [prune]. */
@@ -111,6 +114,8 @@ class LegFiles(
         val fp = fingerprint(e.key.trails) ?: return false
         if (e.fingerprint != fp || fp.isBlank()) return false
         if (e.data.isEmpty()) return false
+        // stored before the app looked at a pavement's bends: a walk with one is routed again (never during a tour), or it would never say it
+        if (!e.bends && e.key.activity == Activity.HIKE && BendCue.add(e.leg.points) { true } !== e.leg.points && !tourOpen()) return false
         for (item in e.data.split(';')) {
             val k = item.substringBefore('=')
             val v = item.substringAfter('=', "?")
@@ -149,7 +154,9 @@ class LegFiles(
     /** One stored leg. [data] = "part=version;…" ([partVersion]), [timeMs] = when it was routed. */
     data class Entry(val key: LegCache.Key, val fingerprint: String, val data: String, val timeMs: Long, val leg: RouteResult,
                  /** The router's own answer for the key's two exact points (§8.15). */
-                 val exact: Boolean = false)
+                 val exact: Boolean = false,
+                 /** Routed by an app that puts the hints of [BendCue] on. */
+                 val bends: Boolean = true)
 
     companion object {
         /** Legs kept: a 35 km bike leg is ~50–100 KB – 40 MB hold dozens of long plans. */
@@ -183,6 +190,7 @@ class LegFiles(
             append("ways\t").append(shares(r.wayTypes)).append('\n')
             append("surf\t").append(shares(r.surfaces)).append('\n')
             append("matched\t").append(r.matched.joinToString("|") { p -> p?.let { "${it.lat},${it.lon},${it.ele ?: ""}" } ?: "-" }).append('\n')
+            if (e.bends) append("bends\t1\n")
             if (e.exact) append("exact\t1\n")
             append("points\t").append(r.points.size).append('\n')
             var last: String? = null
@@ -252,7 +260,7 @@ class LegFiles(
             }
             val leg = RouteResult(pts, st[0], st[1], st[2], st[3], readShares("ways"), readShares("surf"), matched)
             return Entry(key, head.getValue("fp")[0], head["data"]?.firstOrNull().orEmpty(), head["time"]?.firstOrNull()?.toLong() ?: 0L, leg,
-                head["exact"]?.firstOrNull() == "1")
+                head["exact"]?.firstOrNull() == "1", head["bends"]?.firstOrNull() == "1")
         }
     }
 }

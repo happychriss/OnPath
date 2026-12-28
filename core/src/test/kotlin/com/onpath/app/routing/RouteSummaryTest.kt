@@ -304,4 +304,14 @@ class RouteSummaryTest {
         assertEquals(listOf(Steepness.FLAT to 2_000.0), ramp(50))
         assertTrue(ramp(400).any { it.first == Steepness.VERY_STEEP && it.second >= 300 })
     }
+
+    /** Heights missing at the start, in the middle, at the end (crash 2026-12-27): one step per known piece, the slope beside the gap stays. */
+    @Test fun steepnessWithAPartWithoutHeights() {
+        val line = (0..100).map { GeoPoint(46.0 + it * 0.00018, 11.0, 300.0 + it * 2.4) } // 12 % all the way
+        for (gap in listOf(0..29, 40..69, 71..100)) {
+            val d = ProfileData.of(line.mapIndexed { k, p -> if (k in gap) p.copy(ele = null) else p })!!
+            assertEquals("$gap", List(70) { RouteSummary.steepnessOf(12.0) }, d.steepness())
+            assertEquals("$gap", d.steepness(), d.fillSteps())
+        }
+    }
 }

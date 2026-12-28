@@ -343,7 +343,7 @@ class WebWaitTest {
         assertTrue(b.steps.isEmpty())
         val v = w.tick(WebWait.Tick(1000, areas = listOf(WebWait.Area("10-1-1", "ready", 1.0, null)), dlDone = 0, dlTotal = 1_000_000,
             map = true, routing = true))
-        assertEquals(listOf("prepared", "loading map + routing data"), v.steps.map { it.label })
+        assertEquals(listOf("prepared", "loading map"), v.steps.map { it.label })
         val off = w.tick(WebWait.Tick(1500, dlTotal = 1_000_000, map = true, paused = true))
         assertTrue(off.paused); assertTrue(off.line!!.startsWith("No internet"))
     }

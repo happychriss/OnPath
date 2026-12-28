@@ -17,7 +17,7 @@ on:
         description: "quality: numbers of earlier runs whose names are used again (nothing is downloaded anew; several, separated by spaces, for Europe and the world) · time: the run with the questions · deploy: the quality run whose index is used"
         required: false
       countries:
-        description: "quality: only these countries, to try a change (LI:europe/liechtenstein/liechtenstein …, paths as on download.geofabrik.de; world = every part of extracts.txt outside Europe, or a list of parts as [\"japan\",\"brazil\"]: only the names; ask = only the questions, to the index of the run in reuse)"
+        description: "quality: only these countries, to try a change (LI:europe/liechtenstein/liechtenstein …, paths as on download.geofabrik.de; regions = only the regions and countries of all parts, for the reuse list; world = every part of extracts.txt outside Europe, or a list of parts as [\"japan\",\"brazil\"]: only the names; ask = only the questions, to the index of the run in reuse)"
         required: false
       before:
         description: "quality: an earlier quality run for comparison: its questions are asked again (GeoNames changes daily, and with it the lists and their halves)"
@@ -168,13 +168,14 @@ jobs:
       fail-fast: false
       max-parallel: 3 # gentle to the download server, and leaves runners for everyone else
       matrix:
-        part: ${{ fromJSON(inputs.countries == 'world' && '["us-west","us-south","us-midwest","us-northeast","canada-west","canada-east","canada-north","central-america","caribbean","brazil","south-america","africa-north","africa-west","africa-south","middle-east","india","south-asia","china","japan","korea-philippines","indonesia","oceania","russia-west","russia-east","europe-rest"]' || startsWith(inputs.countries, '[') && inputs.countries || inputs.countries && '["try"]' || '["germany","france","italy","iberia","islands","poland","middle","alps","north","balkans","east"]') }}
+        part: ${{ fromJSON(inputs.countries == 'regions' && '["italy","alps","us-west","us-south","us-midwest","us-northeast","canada-west","canada-east","canada-north","central-america","caribbean","brazil","south-america","africa-north","africa-west","africa-south","middle-east","india","south-asia","china","japan","korea-philippines","indonesia","oceania","russia-west","russia-east","europe-rest","germany","france","iberia","islands","poland","middle","north","balkans","east"]' || inputs.countries == 'world' && '["us-west","us-south","us-midwest","us-northeast","canada-west","canada-east","canada-north","central-america","caribbean","brazil","south-america","africa-north","africa-west","africa-south","middle-east","india","south-asia","china","japan","korea-philippines","indonesia","oceania","russia-west","russia-east","europe-rest"]' || startsWith(inputs.countries, '[') && inputs.countries || inputs.countries && '["try"]' || '["germany","france","italy","iberia","islands","poland","middle","alps","north","balkans","east"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Names from the OpenStreetMap extracts
         env:
           PART: ${{ matrix.part }}
           TRY: ${{ inputs.countries }}
+          MORE: ${{ inputs.countries == 'regions' && '-regions' || '' }} # beside the names of the earlier runs
         run: |
           set -euo pipefail
           if [ "$PART" = try ]; then countries="$TRY"; else countries=$(sed -n "s/^$PART //p" tools/search-trial/extracts.txt); fi
@@ -191,10 +192,11 @@ jobs:
               curl -fsSL --retry 25 --retry-all-errors --retry-delay 60 -o "$RUNNER_TEMP/whole.osm.pbf" "https://download.geofabrik.de/$path-latest.osm.pbf"
               got=$path
               # the state of the map, for whoever builds the same index again (the licence asks for it)
-              printf '%s\t%s\n' "$path" "$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$RUNNER_TEMP/whole.osm.pbf")" >> "names/$PART.date"
+              printf '%s\t%s\n' "$path" "$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$RUNNER_TEMP/whole.osm.pbf")" >> "names/$PART$MORE.date"
             fi
             if [ -n "$box" ]; then osmium extract --no-progress --overwrite -b "$box" -o "$RUNNER_TEMP/map.osm.pbf" "$RUNNER_TEMP/whole.osm.pbf"
             else ln -f "$RUNNER_TEMP/whole.osm.pbf" "$RUNNER_TEMP/map.osm.pbf"; fi
+            if [ "$TRY" = regions ]; then python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/$cc.regions.tsv" regions; cut -f1,3,4 "names/$cc.regions.tsv" | sort | awk -F'\t' '$1 != "ridge" && ++n <= 40'; rm -f "$RUNNER_TEMP/map.osm.pbf"; continue; fi
             python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/$cc.tsv"
             /usr/bin/time -f "$cc: %M kB memory, %E" "$RUNNER_TEMP/venv/bin/python" tools/search-trial/extract_cells.py "$RUNNER_TEMP/map.osm.pbf" cells "$cc"
             tar -C cells -I "zstd -T0" -cf "names/$cc.cells.tar.zst" "$cc"
@@ -204,13 +206,13 @@ jobs:
           ls -l names
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: search-names-${{ matrix.part }}
+          name: search-names-${{ matrix.part }}${{ inputs.countries == 'regions' && '-regions' || '' }}
           path: names
           retention-days: 30
           compression-level: 0
 
   questions:
-    if: (inputs.action == 'quality' || inputs.action == 'questions') && inputs.countries != 'world' && !startsWith(inputs.countries, '[')
+    if: (inputs.action == 'quality' || inputs.action == 'questions') && !contains(fromJSON('["world","regions"]'), inputs.countries) && !startsWith(inputs.countries, '[')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -249,7 +251,7 @@ jobs:
 
   quality:
     needs: [names, questions]
-    if: ${{ !cancelled() && inputs.action == 'quality' && inputs.countries != 'world' && !startsWith(inputs.countries, '[') && needs.questions.result == 'success' && (inputs.reuse != '' || needs.names.result == 'success') }}
+    if: ${{ !cancelled() && inputs.action == 'quality' && !contains(fromJSON('["world","regions"]'), inputs.countries) && !startsWith(inputs.countries, '[') && needs.questions.result == 'success' && (inputs.reuse != '' || needs.names.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -301,7 +303,7 @@ jobs:
           python3 tools/search-trial/build_index.py index cells parts $(ls data/*.tsv | grep -E "/[A-Za-z_-]+\.tsv$" | grep -vE "/(questions|overture|sights|world)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
           rm -rf parts
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/*.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
-          python3 tools/search-trial/build_index.py index peaks $(ls data/*.tsv | grep -E "/[A-Za-z_-]+(\.stations|\.sights)?\.tsv$" | grep -vE "/(questions|overture|sights|world)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/search-trial/build_index.py index peaks $(ls data/*.tsv | grep -E "/[A-Za-z_-]+(\.stations|\.sights|\.regions)?\.tsv$" | grep -vE "/(questions|overture|sights|world)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/search-trial/build_index.py index shards | tee -a "$GITHUB_STEP_SUMMARY"
           { sort -u data/*.date; printf 'Overture Maps divisions\t%s\n' "$(sed -n 's|^OVERTURE = ".*release/\([^/]*\)/.*|\1|p' tools/search-trial/build_index.py)"; } > index/sources.txt
           cat index/sources.txt

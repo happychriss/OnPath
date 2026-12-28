@@ -55,9 +55,11 @@ class LegFilesTest {
     /** A clock that moves on with every use (the least used leg is the one with the oldest time). */
     private var clock = 1_700_000_000_000L
 
+    private var onTour = false
+
     private fun files(maxFiles: Int = LegFiles.MAX_FILES) =
         LegFiles(tmp.root.resolve("legs"), { fp }, { versions[it.key] ?: "1730000000000" }, maxFiles = maxFiles,
-            now = { clock += 1_000; clock })
+            now = { clock += 1_000; clock }, tourOpen = { onTour })
 
     /** A new process: an empty memory, the same files on the phone. */
     private fun restart() = LegCache(store = files())
@@ -152,6 +154,21 @@ class LegFilesTest {
         fp = null
         plan(e, restart(), p[0], p[2])
         assertEquals(1, e.calls.size)
+        // a walk with a pavement's bend, stored by an app that did not look at it (BendCue): routed again once, a bike leg not
+        fp = "r1-0123456789ab"
+        val pavement = WayAttrs("footway", "paved")
+        val bend = listOf(GeoPoint(46.6, 11.1, 400.0, pavement), GeoPoint(46.6, 11.10052, 400.0, pavement), GeoPoint(46.59964, 11.10052, 400.0, pavement))
+        for ((activity, old) in listOf(Activity.HIKE to false, act to true)) {
+            val key = LegCache.key(bend.first(), bend.last(), activity, 2)
+            files().put(key, bend.first(), bend.last(), RouteResult(bend, 80.0, 0.0, 0.0, 60.0, emptyList(), emptyList()))
+            assertTrue("$activity: looked at", files().get(key)!!.fresh)
+            val f = tmp.root.resolve("legs").resolve(LegFiles.name(key))
+            f.writeText(f.readText().replace("bends\t1\n", ""))
+            assertEquals("$activity: from the app before", old, files().get(key)!!.fresh)
+            onTour = true
+            assertTrue("$activity: never during a tour", files().get(key)!!.fresh)
+            onTour = false
+        }
     }
 
     @Test fun anUnreadableDataVersionIsNeverFresh() {

@@ -2,6 +2,7 @@ package com.onpath.app.search
 
 import com.onpath.app.poi.PoiKinds
 import com.onpath.app.search.SearchText.Match
+import com.onpath.strings.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -36,7 +37,9 @@ class SearchTextRulesTest {
             Triple("rifugo", "rifugio", Match.TYPO),         // missing letter
             Triple("huette", "hutte", Match.TYPO),           // "ue" spelling
             Triple("hochganh", "hochganghaus", Match.TYPO),  // typo in a prefix
-            Triple("mera", "mira", Match.NONE),              // 4 letters: no typo tolerance
+            Triple("mera", "mira", Match.TYPO),              // 4 letters: one, the whole word
+            Triple("mera", "miraner", Match.NONE), Triple("mer", "mir", Match.NONE),
+            Triple("hochgnaghuas", "hochganghaus", Match.FAR), Triple("patschrkofl", "patscherkofelbahn", Match.NONE), // two from 8 letters on, the whole word
             Triple("merxxn", "meran", Match.NONE),           // two edits
         )
         for ((q, w, want) in table) assertEquals("matchWord($q, $w)", want, SearchText.matchWord(q, w))
@@ -48,17 +51,39 @@ class SearchTextRulesTest {
             Triple("abcde", "badce", false), Triple("abc", "abcde", false),
         )
         for ((a, b, want) in table) assertEquals("osaAtMostOne($a, $b)", want, SearchText.osaAtMostOne(a, b))
+        // two mistakes: the same as the table of all steps, for words made at random
+        val r = java.util.Random(3)
+        fun osa(a: String, b: String): Int {
+            val d = Array(a.length + 1) { i -> IntArray(b.length + 1) { k -> if (i == 0) k else if (k == 0) i else 0 } }
+            for (i in 1..a.length) for (k in 1..b.length) {
+                d[i][k] = minOf(d[i - 1][k] + 1, d[i][k - 1] + 1, d[i - 1][k - 1] + if (a[i - 1] == b[k - 1]) 0 else 1)
+                if (i > 1 && k > 1 && a[i - 1] == b[k - 2] && a[i - 2] == b[k - 1]) d[i][k] = minOf(d[i][k], d[i - 2][k - 2] + 1)
+            }
+            return d[a.length][b.length]
+        }
+        repeat(20_000) {
+            val a = String(CharArray(3 + r.nextInt(5)) { 'a' + r.nextInt(3) }); val b = String(CharArray(3 + r.nextInt(5)) { 'a' + r.nextInt(3) })
+            assertEquals("osaAtMostTwo($a, $b)", osa(a, b) <= 2, SearchText.osaAtMostTwo(a, b))
+        }
     }
 
     @Test fun kindWords() {
-        for ((word, kind) in listOf("hutte" to "hut", "rifugio" to "hut", "bahnh" to "train" /* prefix of bahnhof */, "station" to "lift"))
-            assertTrue("$word → $kind", kind in SearchText.kindsFor(word))
-        assertTrue(SearchText.kindsFor("ba").isEmpty())
+        for ((word, kind) in listOf("hutte" to "hut", "rifugio" to "hut", "bahnh" to "train" /* prefix of bahnhof */, "station" to "train", "korblift" to "lift",
+            "bahnohf" to "train" /* a typing mistake */, "bushaltestelle" to "bus", "sorgente" to "spring"))
+            assertTrue("$word → $kind", kind in QueryMeaning(listOf(word)).kinds)
+        assertTrue(QueryMeaning(listOf("ba")).kinds.isEmpty())
+        // a real word one letter from a word for a kind is no typing mistake of it (the online search's „Mountain“ as „Fountain“)
+        for ((word, kind, not) in listOf(Triple("mountain", "peak", "water"), Triple("fountain", "water", "peak"), Triple("trail", "trail", "train"), Triple("train", "train", "trail")))
+            assertTrue(word, kind in QueryMeaning(listOf(word)).kinds && not !in QueryMeaning(listOf(word)).kinds)
+        for (word in listOf("ponte", "baden", "sasso", "butte", "steil")) assertTrue(word, QueryMeaning(listOf(word)).kinds.isEmpty())
+        // „S“ is the station only as the last word („Marling S“), never as the saint before a name („S. Martino“)
+        assertTrue("train" in QueryMeaning(SearchText.tokens("Marling S")).kinds)
+        for (text in listOf("S. Martino", "S Martino", "s")) assertTrue(text, QueryMeaning(SearchText.tokens(text)).kinds.isEmpty())
     }
 
     /** Every kind a search result can have: the POI kinds plus the search-only ones. */
     private val searchable = PoiKinds.all.map { it.key }.toSet() +
-        setOf("peak", "saddle", "place", "trail", "address", "street", "store", "other")
+        setOf("peak", "saddle", "place", "trail", "address", "street", "store", "other", "ferry")
 
     @Test fun theOwnersChips() {
         // every kind in at most one chip – huts excepted (Essen + Schlafen, owner 2026-11-26/27); every chip names only
@@ -77,7 +102,7 @@ class SearchTextRulesTest {
             "street" to SearchKinds.Category.PLACES, "address" to SearchKinds.Category.PLACES,
             "hut" to SearchKinds.Category.FOOD, "bar" to SearchKinds.Category.FOOD /* beer gardens */,
             "peak" to SearchKinds.Category.SIGHTS, "waterfall" to SearchKinds.Category.SIGHTS,
-            "spring" to SearchKinds.Category.WATER, "lift" to SearchKinds.Category.TRANSIT,
+            "spring" to SearchKinds.Category.WATER, "lift" to SearchKinds.Category.TRANSIT, "ferry" to SearchKinds.Category.TRANSIT,
             "parking" to SearchKinds.Category.PARKING, "toilets" to null,
             "hotel" to SearchKinds.Category.SLEEP, "guest_house" to SearchKinds.Category.SLEEP,
             "hostel" to SearchKinds.Category.SLEEP, "camping" to SearchKinds.Category.SLEEP,
@@ -97,6 +122,171 @@ class SearchTextRulesTest {
         assertEquals(PoiKinds.defaultHidden,
             PoiKinds.upgradeHidden(setOf("shop", "parking", "toilets", "picnic", "info", "bike_shop", "charging")))
         for ((word, kind) in listOf("pension" to "guest_house", "jugendherberge" to "hostel", "hotel" to "hotel"))
-            assertTrue("$word → $kind", kind in SearchText.kindsFor(word))
+            assertTrue("$word → $kind", kind in QueryMeaning(listOf(word)).kinds)
+    }
+
+    // ---- the user-eye test of 150 searches (2026-12-27): one case per finding
+
+    private fun pl(name: String?, kind: String, lat: Double, lon: Double, sub: String? = null, alt: List<String> = emptyList(), online: Boolean = false, exact: Boolean? = null) =
+        Place("$kind:$name:$lat", name, kind, lat, lon, sub = sub, alt = alt, source = if (online) Place.Source.ONLINE else Place.Source.POI, exact = exact)
+    private fun rank(text: String, vararg places: Place, lat: Double = 47.5, lon: Double = 11.0) =
+        OfflineIndex(places.map { OfflineIndex.Entry(it) }).search(SearchQuery(text, null, lat, lon))
+
+    @Test fun aFittingOnlineRowStandsOverMapRowsThatOnlyHaveAPiece() {
+        val q = SearchQuery("Gipfel Zugspitze", null, 48.14, 11.58)
+        val map = rank("Gipfel Zugspitze", pl("Zugspitzblick", "viewpoint", 48.13, 11.57), pl("Zugspitzstraße", "bus", 48.14, 11.58), lat = 48.14, lon = 11.58)
+        // the service did not see „Gipfel“: our rule does – a full match, not a part
+        val online = SearchRanking.onlineHits(listOf(pl("Zugspitze", "peak", 47.421, 10.985, online = true, exact = false)), q)
+        assertTrue(!online.single().part)
+        assertEquals("Zugspitze", SearchRanking.mix(map, online).first().place.name)
+        // also when the map's rows were on screen before the online answer came (rows kept, SearchState): the peak goes first
+        assertEquals("Zugspitze", SearchRanking.goalsFirst(SearchRanking.mix(map, online, keepShown = true), "Gipfel Zugspitze").first().place.name)
+        // a far row none of our rules sees is a part and goes nowhere, whatever the service says
+        val vogel = SearchRanking.onlineHits(listOf(pl("Rheinseilbahn", "attraction", 50.95, 6.97, online = true, exact = true)), SearchQuery("Seilbahn Vogel", null, 46.37, 14.11))
+        assertTrue(vogel.none { !it.part })
+        // „Brocken“ from Hamburg: the peak called so before streets on the map that only look like it, also when it comes later
+        val streets = rank("Brocken", pl("Brockesstraße", "street", 53.56, 10.01), pl("Brückenstraße", "bus", 53.55, 9.98), lat = 53.55, lon = 9.99)
+        val peak = SearchRanking.onlineHits(listOf(pl("Brocken", "peak", 51.8, 10.62, online = true, exact = true)), SearchQuery("Brocken", null, 53.55, 9.99))
+        assertEquals("Brocken", SearchRanking.goalsFirst(SearchRanking.mix(streets, peak, keepShown = true), "Brocken").first().place.name)
+        // „Sunnegga Bahn“: the lift station Sunnegga is one, beside the one that says so
+        assertEquals(2, rank("Sunnegga Bahn", pl("Sunneggabahn Talstation", "lift", 47.5, 11.0), pl("Sunnegga", "lift", 47.51, 11.01)).count { it.tier > 0 })
+        // „Fähre“ is a landing of the online search, never a name that only looks like the word far away
+        val landing = SearchAnswerParser.kindOf("amenity", "ferry_terminal").first
+        val cux = SearchQuery("Fähre Helgoland", null, 53.86, 8.70)
+        assertEquals(listOf("Schiffsanleger Helgoland"), SearchRanking.onlineHits(listOf(pl("Schiffsanleger Helgoland", landing, 53.876, 8.701, online = true, exact = true),
+            pl("Place Abbé Jean-Baptiste Favre", "street", 46.0, 6.0, online = true, exact = true)), cux).map { it.place.name })
+        // maps of two regions: a far row that only looks like the text goes once one near by fits; called so it stays, alone too
+        fun two(text: String, vararg p: Place) = SearchRanking.goalsFirst(rank(text, *p, lat = 46.02, lon = 7.75), text).map { it.place.name }
+        val way = pl("Schwarzer Weg", "street", 51.2, 8.5)
+        assertEquals(listOf("Schwarzsee"), two("Schwarzse", pl("Schwarzsee", "lift", 45.99, 7.71), way))
+        assertEquals(listOf("Schwarzsee", "Schwarzsee"), two("Schwarzsee", pl("Schwarzsee", "lift", 45.99, 7.71), pl("Schwarzsee", "peak", 51.2, 8.5), way))
+        assertEquals(emptyList<String?>(), two("Fähre Helgoland", pl("Helgoländer Straße", "street", 51.2, 8.5), pl("Helgolandstraße", "bus", 51.2, 8.5)))
+        // a name with a typing mistake is still found on the only map there is, however far
+        assertEquals(listOf("Zugspitze"), two("Zugspize", pl("Zugspitze", "peak", 47.42, 10.98)))
+        // only „Fähre“: the landings before the map's stops and snack bars with the word in their name, also when they come later
+        val named = rank("Fähre", pl("Teufelsbrück (Fähre)", "bus", 53.55, 9.99), pl("Fähre 7", "fast_food", 53.551, 9.991), lat = 53.55, lon = 9.99)
+        assertEquals(2, named.size)
+        val landings = SearchRanking.onlineHits(listOf(pl("Altona", landing, 53.545, 9.95, online = true, exact = true)), SearchQuery("Fähre", null, 53.55, 9.99))
+        assertEquals("Altona", SearchRanking.goalsFirst(SearchRanking.mix(named, landings, keepShown = true), "Fähre").first().place.name)
+        assertEquals("Ferry landing", SearchKinds.of(landing).label)
+        assertEquals(listOf("Alte Liebe"), SearchRanking.onlineHits(listOf(pl("Alte Liebe", "attraction", 53.873, 8.711, online = true, exact = true),
+            pl("Na Kovárně", "street", 50.069, 14.454, online = true, exact = true)), SearchQuery("Alte Lieb", null, 53.86, 8.70)).map { it.place.name })
+        // far away and called a little differently: it stays, as a part, when most of the text is in its name – not for one word of it
+        fun far(text: String, name: String, kind: String) = SearchRanking.onlineHits(listOf(pl(name, kind, 67.1, 17.0, online = true, exact = false)), SearchQuery(text, null, 48.14, 11.58)).map { it.part }
+        assertEquals(listOf(true), far("STF Såmmarlappa Fjällstuga", "Såmmarlappa fjällstuga", "hut"))
+        assertEquals(listOf(true), far("Hintere Krottnealpe", "Hintere Krottenalm", "hut"))
+        assertEquals(emptyList<Boolean>(), far("Naturschutzgebiet Huntloser Moor", "Moor", "place"))
+        // near by just what was typed, far away only a name with its words: the near ones first
+        fun far(text: String, near: List<SearchHit>, online: Place) = SearchRanking.goalsFirst(SearchRanking.mix(near,
+            SearchRanking.onlineHits(listOf(online), SearchQuery(text, null, 47.5, 11.0))), text).map { it.place.name }
+        assertEquals("Leiteralm", far("Leiter Alm", rank("Leiter Alm", pl("Leiteralm", "restaurant", 47.53, 11.02)),
+            pl("Leiterhütte", "hut", 46.86, 13.82, online = true, exact = true)).first())
+        assertEquals(listOf("Kirche", "Abzweig Silbach"), far("Bus Silbach", rank("Bus Silbach", pl("Silbach", "place", 47.53, 11.02, sub = "village"),
+            pl("Kirche", "bus", 47.531, 11.021)), pl("Abzweig Silbach", "bus", 50.52, 10.8, online = true, exact = true)).filter { it != "Silbach" })
+        // one row for a name with two languages: the map has one, the service both
+        val station = pl("Marling", "train", 46.6642, 11.1387)
+        assertTrue(SearchMerge.onlineExtras(listOf(station), listOf(pl("Marling - Marlengo", "train", 46.66418, 11.13866, online = true))).isEmpty())
+        assertEquals(1, SearchMerge.onlineExtras(listOf(station), listOf(pl("Marling - Marlengo", "bus", 46.66418, 11.13866, online = true))).size)
+        // „Café Les Houches“: the cafés at the village of that name
+        val houches = rank("Café Les Houches", pl("Les Houches", "place", 45.89, 6.80, sub = "village"), pl("Le Délice", "cafe", 45.891, 6.801),
+            pl("Café du Centre", "cafe", 45.92, 6.87), lat = 45.92, lon = 6.87)
+        assertEquals("Le Délice", houches.first().place.name)
+    }
+
+    @Test fun aWholeNameWithOneMistakeStillLeads() {
+        val hits = rank("Matterhrn", pl("Matterhornblick", "restaurant", 47.5, 11.0), pl("Matterhorn", "peak", 45.976, 7.658),
+            pl("Matterhorn Glacier Ride", "lift", 47.51, 11.0))
+        assertEquals("Matterhorn", hits.first().place.name)
+        assertEquals(3, hits.first().tier)
+        // a word still being typed is no mistake: „Kreuzeckb“ is the Kreuzeckbahn, not the peak Kreuzeck
+        assertEquals("Kreuzeckbahn", rank("Kreuzeckb", pl("Kreuzeck", "peak", 47.45, 11.06), pl("Kreuzeckbahn", "lift", 47.47, 11.06)).first().place.name)
+        // far online rows fit well or count as a part: „Plouvien“ 1071 km is no „Plönlien“
+        val far = SearchRanking.onlineHits(listOf(pl("Plouvien", "place", 48.53, -4.43, sub = "village", online = true, exact = true),
+            pl("Plönlein", "attraction", 49.375, 10.18, online = true, exact = true)), SearchQuery("Plönlien", null, 49.37, 10.18))
+        assertEquals(listOf(true, false), far.map { it.part })
+        // one mistake in a whole town's name: found from anywhere („Meraan“ from Hamburg)
+        assertTrue(SearchRanking.onlineHits(listOf(pl("Meran", "place", 46.67, 11.16, sub = "town", online = true, exact = true)), SearchQuery("Meraan", null, 53.55, 9.99)).none { it.part })
+    }
+
+    @Test fun moreWordsForKinds() {
+        for ((text, kind) in listOf("u-bahn" to "train", "ubahn" to "train", "straßenbahn" to "train", "tram" to "bus", "öffis" to "bus", "öpnv" to "train",
+            "einkehr" to "restaurant", "jause" to "hut", "essen gehen" to "restaurant", "was essen" to "cafe", "kaffee und kuchen" to "cafe",
+            "koča" to "hut", "gostilna" to "restaurant", "gostišče" to "restaurant", "žičnica" to "lift", "sedežnica" to "lift", "avtobusna postaja" to "bus")) {
+            val m = QueryMeaning(SearchText.tokens(text))
+            assertTrue("$text → $kind", kind in m.kinds && m.onlyKind)
+        }
+        // „Dom“ stays a church (captain: no Slovenian hut word), names of a cathedral find it
+        assertTrue("hut" !in QueryMeaning(listOf("dom")).kinds)
+        assertEquals("Hohe Domkirche Sankt Petrus", rank("Dom", pl("Groß Sankt Martin", "church", 50.9376, 6.9603),
+            pl("Hohe Domkirche Sankt Petrus", "church", 50.9413, 6.9583, alt = listOf("Kölner Dom")), lat = 50.9375, lon = 6.9603).first().place.name)
+        // a beer garden moves the other bars back, it does not drop them; the station called „Hauptbahnhof“ first
+        val beer = rank("Biergarten", pl("Zum Hirsch", "bar", 47.5, 11.0), pl("Biergarten Seehaus", "restaurant", 47.52, 11.0))
+        assertEquals(listOf("Biergarten Seehaus", "Zum Hirsch"), beer.map { it.place.name })
+        val hbf = rank("Hauptbahnhof", pl("Ostbahnhof", "train", 47.5, 11.0), pl("München Hauptbahnhof", "train", 47.55, 11.0))
+        assertEquals("München Hauptbahnhof", hbf.first().place.name)
+        // a place called as typed is still found by the new word – a kind alone means the nearest ones („Pizzeria“ is no
+        // name to jump ahead with: „Le Fayet - Gare“ 13 km stood before the station next door)
+        val named = rank("Einkehr", pl("Gasthof Post", "restaurant", 47.5, 11.0), pl("Einkehr", "restaurant", 47.6, 11.0))
+        assertEquals(listOf("Gasthof Post", "Einkehr"), named.map { it.place.name })
+    }
+
+    @Test fun aWordForAKindInsideAnotherWordIsNoneOfIt() {
+        assertEquals(listOf("Burg Linn"), rank("Burg", pl("RothenburgMuseum", "museum", 47.5, 11.0), pl("Burg Linn", "castle", 47.6, 11.0)).map { it.place.name })
+        assertTrue(rank("Fähre", pl("Fahrradladen", "bike_shop", 47.5, 11.0), pl(null, "ferry", 47.6, 11.0)).none { it.place.name == "Fahrradladen" })
+    }
+
+    /** A map built before the tram stops answers „Tram“ with buses and trains as ever; with them, they lead. */
+    @Test fun tramWithAndWithoutTramStops() {
+        val old = arrayOf(pl("Markt", "bus", 47.5, 11.0), pl("Ostbahnhof", "train", 47.51, 11.0))
+        assertEquals(listOf("Markt", "Ostbahnhof"), rank("Tram", *old).map { it.place.name })
+        assertEquals(listOf("Rathaus", "Markt", "Ostbahnhof"), rank("Tram", *old, pl("Rathaus", "tram", 47.505, 11.0)).map { it.place.name })
+        assertEquals("a tram far away does not hide the bus next door", "Markt", rank("Tram", *old, pl("Rathaus", "tram", 48.1, 11.0)).first().place.name)
+    }
+
+    @Test fun farOnlineRowsOnlyWhenCalledSo() {
+        val hamburg = 53.55 to 9.99
+        fun online(text: String, vararg p: Place) = SearchRanking.onlineHits(p.toList(), SearchQuery(text, null, hamburg.first, hamburg.second)).map { it.place.name }
+        // only a kind: one near by or none – a hamlet called „Kneipe“ 264 km away is none of them
+        assertEquals(listOf("Zum Anker"), online("Kneipe", pl("Kneipe", "place", 51.6, 8.9, sub = "hamlet", online = true), pl("Zum Anker", "bar", 53.56, 9.98, online = true)))
+        // a town called so stays however far; so does a place searched by its whole name
+        assertEquals(listOf("Essen"), online("Essen", pl("Essen", "place", 51.45, 7.01, sub = "city", online = true)))
+        assertEquals(listOf("Brocken"), online("Brocken", pl("Brocken", "peak", 51.8, 10.62, online = true, exact = true)))
+        assertEquals(listOf("Zugspitze"), online("Zugspitze", pl("Zugspitze", "peak", 47.42, 10.98, online = true)))
+        // only a part of the words fits, far away: dropped
+        assertEquals(emptyList<String>(), online("Burg Kinshasa Hilden", pl("Kinshasa", "place", -4.3, 15.3, sub = "city", online = true)))
+    }
+
+    @Test fun theGreyLineNamesTheTownItWasFoundAtAndMarksTheHeight() {
+        val hits = rank("Restaurant Marling", pl("Marling", "place", 46.65, 11.12, sub = "village"), pl("Zur Linde", "restaurant", 46.652, 11.121))
+        val linde = hits.single { it.place.name == "Zur Linde" }
+        assertEquals("Marling", linde.via)
+        val line = SearchLines.subtitle(linde)
+        assertTrue(line, line.contains(Txt.s(Res.string.search_at_place, "Marling")))
+        // the height is marked as one, never two numbers in metres side by side („695 m · 605 m“)
+        val peak = SearchLines.subtitle(SearchHit(pl("Hirzer", "peak", 46.7, 11.2).copy(ele = 2781), 0.0, 2, 605.0, false))
+        assertTrue(peak, peak.contains(Txt.s(Res.string.search_height, "2781")))
+        // a lift's line from its other names tells two stations of one name apart
+        val lift = SearchLines.subtitle(SearchHit(pl("Furi", "lift", 46.0, 7.7, alt = listOf("Matterhorn Express")), 0.0, 2, 900.0, false))
+        assertTrue(lift, lift.contains("Matterhorn Express"))
+    }
+
+    @Test fun onePlaceMappedTwiceIsOneRowAndNamelessOnesComeAfter() {
+        fun hit(p: Place, d: Double) = SearchHit(p, 0.0, 2, d, false)
+        val once = SearchRanking.stopsOnce(listOf(hit(pl("Zuegghütte", "hut", 46.7, 11.1), 900.0), hit(pl("Zuegghütte", "hut", 46.7001, 11.1), 920.0),
+            hit(pl("Zuegghütte", "hut", 46.72, 11.1), 3000.0)))
+        assertEquals("a point and its building: one; 2 km away: another", 2, once.size)
+        // a lift with a name before the nameless station beside you
+        val lifts = rank("Seilbahn", pl(null, "lift", 47.5, 11.0), pl("Kreuzeckbahn", "lift", 47.505, 11.0))
+        assertEquals("Kreuzeckbahn", lifts.first().place.name)
+    }
+
+    @Test fun onlineKindsHaveAName() {
+        for ((tag, kind) in listOf(("tourism" to "attraction") to "attraction", ("natural" to "water") to "lake", ("aeroway" to "aerodrome") to "airfield"))
+            assertEquals(kind, SearchAnswerParser.kindOf(tag.first, tag.second).first)
+        val locale = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMANY)
+            assertEquals(Txt.s(Res.string.search_kind_place), SearchKinds.of("other", "clothes").label)
+        } finally { java.util.Locale.setDefault(locale) }
     }
 }

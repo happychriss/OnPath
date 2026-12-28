@@ -121,7 +121,7 @@ export class WaitFaces {
 /**
  * The round-trip search's box (the app's SuggestWaitWindow: from the faces' 5 s, „Rundtouren werden gesucht“, Cancel – owner):
  * the floating card (floatcard.ts) with ONE bar – the
- * routing data's bytes while they load (the app's line „Wegedaten werden geladen …“), else the calm running bar (the page
+ * routing data's bytes while they load (the app's line „Karte lädt“), else the calm running bar (the page
  * measures no phase of the search: no number) –, Cancel. Before it, from the search's start, the map takes no press (the
  * app's PressBlocker).
  */

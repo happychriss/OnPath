@@ -7,7 +7,7 @@ Each POI kind gets two images:
 plus a neutral fallback "poi-default" / "poi-default-small".
 
 Pictograms: Maki (Mapbox, CC0-1.0) and Temaki (Rapid editor, CC0-1.0), copied into tools/icons/;
-"custom-hut.svg" and "custom-cave.svg" are our own (CC0). Colours must match app poi/PoiKinds.kt (PoiGroup).
+"custom-hut.svg", "custom-cave.svg", "custom-park.svg" and "custom-ferry.svg" (the last two lists only) are our own (CC0). Colours must match app poi/PoiKinds.kt (PoiGroup).
 
 Requires: pip install cairosvg pillow   (libcairo2 must be installed)
 Run:      python3 tools/make_sprite.py
@@ -51,15 +51,19 @@ KINDS = {
     "church": ("sight", "maki-religious-christian"),
     "chapel": ("sight", "maki-religious-christian"),
     "cave": ("sight", "custom-cave"),
+    "via_ferrata": ("sight", "custom-ferrata"),
     "museum": ("sight", "maki-museum"),
     "bus": ("transport", "maki-bus"),
     "train": ("transport", "maki-rail"),
     "lift": ("transport", "temaki-gondola_lift"),
+    "ferry": ("transport", "custom-ferry"),
+    "tram": ("transport", "custom-tram"),
     "parking": ("transport", "maki-parking"),
     "toilets": ("facility", "maki-toilet"),
     "picnic": ("facility", "maki-picnic-site"),
     "info": ("facility", "maki-information"),
     "bike_shop": ("facility", "temaki-bicycle_repair"),
+    "rescue": ("facility", "custom-rescue"),
     "charging": ("facility", "maki-charging-station"),
     "default": ("other", None),
 }

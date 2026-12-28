@@ -36,6 +36,9 @@ NAME = "Some Name"
 
 
 # ---- a small expression evaluator (the operators make_style.py uses for POI layers) ----------------------------------
+SEARCH_ONLY = {"place"}  # in the data for the search, no sign on the map (extract_pois.PASTURE)
+
+
 def ev(x, f, z):
     if not isinstance(x, list):
         return x
@@ -212,7 +215,7 @@ def check(style, sprite_names, kinds):
             gap = sorted(name_zooms - icon_zooms)
             if gap:
                 out.add(("ICON_GAP", f"{kind}: a name is drawn at z{gap[0]:g} where no layer draws the icon"))
-        if not any_layer:
+        if not any_layer and kind not in SEARCH_ONLY:
             out.add(("NO_LAYER", f"{kind}: no poi- layer draws it at any zoom"))
     return sorted(out)
 

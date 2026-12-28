@@ -114,8 +114,7 @@
     <string name="maps_sign_offline">Karte wartet auf Netz</string>
     <string name="maps_sign_server">Karte wartet auf Server</string>
     <string name="maps_sign_failed">Karte nicht geladen</string>
-    <string name="maps_overview_load">Detailkarte laden</string>
-    <string name="maps_overview_load_size">Detailkarte laden · %1$s</string>
+    <string name="maps_overview_load">Karte hier laden?</string>
     <string name="maps_update_loading">Neuere Karte wird geladen…</string>
     <string name="maps_update_preparing">Neuere Karte für dieses Gebiet wird vorbereitet</string>
     <string name="maps_update_preparing_min">Neuere Karte für dieses Gebiet wird vorbereitet · etwa %1$d min</string>
@@ -165,19 +164,16 @@
     <string name="maps_first_note">Danach auch ohne Netz verfügbar.</string>
     <string name="maps_first_ask_why">Warum wird die Karte geladen?</string>
     <string name="maps_ask_why_many">Warum werden Karten geladen?</string>
-    <string name="maps_ask_why_routing">Warum werden Routendaten geladen?</string>
     <string name="maps_first_ask_longer">Warum dauert es länger?</string>
     <string name="maps_first_goes_on">Nach „OK“ lädt die Karte weiter, während du planst.</string>
     <string name="maps_goes_on_many">Nach „OK“ laden die Karten weiter, während du planst.</string>
-    <string name="maps_goes_on_routing">Nach „OK“ laden die Routendaten weiter, während du planst.</string>
     <string name="maps_first_why_slow">Die Daten kommen gerade langsam an.</string>
     <string name="maps_first_why_loading">Damit dein Standort auf deinem Handy bleibt, laden wir jetzt die Karte herunter.</string>
     <string name="maps_first_why_offline">Damit dein Standort auf deinem Handy bleibt, lädt OnPath die Karte herunter, sobald du online bist.</string>
     <string name="maps_first_why_sent">Für Karten und Suche geht nur dein ungefährer Standort an unseren Server, auf etwa 3 × 3 km gerundet, niemals dein genauer Standort.</string>
     <string name="maps_why_one">Die Karte fehlt noch auf deinem Handy. Einmal geladen, kannst du sie auch ohne Netz nutzen.</string>
-    <string name="maps_why_routing">Mit den Routendaten berechnet OnPath deine Route direkt auf dem Handy, auch ohne Netz.</string>
     <string name="wait_title_map_place">Karte für diesen Ort</string>
-    <string name="wait_title_routing">Routendaten für diese Gegend</string>
+    <string name="wait_title_routing">Karte für diese Gegend</string>
     <string name="wait_title_map_route">Karten entlang der Route</string>
     <string name="wait_why_map_route">Für die neue Route fehlen noch Karten.</string>
     <string name="wait_why_map_route_long">Die Route hat sich geändert. Dafür fehlen noch Karten.</string>
@@ -186,8 +182,6 @@
     <string name="wait_step_load">laden</string>
     <string name="wait_step_loaded">geladen</string>
     <string name="wait_step_loading_map">lädt Karte</string>
-    <string name="wait_step_loading_map_routing">lädt Karte + Routendaten</string>
-    <string name="wait_step_loading_routing">lädt Routendaten</string>
     <string name="wait_step_join">einfügen</string>
     <!-- Vorschlag (Owner Variante A 2026-12-04): die eine Box, während ein Tag / eine Route mit fehlenden Karten vorbereitet wird -->
     <string name="wait_title_day">Tag %1$d wird vorbereitet</string>
@@ -292,7 +286,7 @@
     <!-- Fehlende Kartendaten -->
     <string name="maps_check_base">Grundkarte</string>
     <string name="maps_check_terrain">Relief / Höhen</string>
-    <string name="maps_check_routing">Routing-Daten</string>
+    <string name="maps_check_routing">Karte fürs Planen</string>
     <string name="maps_check_overlays">Wege und Routennetze</string>
     <string name="maps_check_routes">Markierte Routennetze</string>
     <string name="maps_check_trails">Wegschwierigkeit</string>

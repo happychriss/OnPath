@@ -63,7 +63,13 @@ class CoreBackupE2ETest : E2EBase() {
         // 1. record a short tour and end it
         scenario.onActivity { vm(it).tourSession.startRecording() }
         waitUntil("recording", 20_000) { var r = false; scenario.onActivity { r = vm(it).recState.value != null }; r }
-        pause(12_000, "~20 fixes, a few hundred metres")
+        // metres, not seconds: below ShortRecording.MIN_M (50 m from the start) the tour goes to the recycle bin, no finished tour.
+        // On a slow emulator the walker gives fewer fixes: 12 s were 44 m there (GitHub 2026-12-28)
+        val from = com.onpath.app.routing.GeoPoint(lat, lon)
+        val recorded = { com.onpath.app.recording.RecordingService.state.value?.distanceM ?: 0.0 }
+        waitUntil("more than 60 m recorded", 120_000, { "recorded ${recorded()} m, the walker went ${com.onpath.app.data.Geo.distance(from, com.onpath.app.routing.GeoPoint(lat, lon))} m" }) {
+            recorded() > com.onpath.app.domain.tour.ShortRecording.MIN_M + 10
+        }
         scenario.onActivity { vm(it).tourEnd.stopRecording() }
         var tourId = -1L
         waitUntil("tour finished", 20_000) { scenario.onActivity { tourId = vm(it).tour.finishedTour?.id ?: -1L }; tourId >= 0 }
