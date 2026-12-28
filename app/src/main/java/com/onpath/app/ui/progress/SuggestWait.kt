@@ -20,7 +20,7 @@ import com.onpath.strings.*
 
 /**
  * The round-trip search's wait window: its three steps – or why it waits (routing data). Nothing of the search is measured, so the
- * calm bar runs, without a time (captain 2026-12-26; the planner's SuggestWaitBox); [percent] only tells [late].
+ * calm bar runs, without a time (the planner's SuggestWaitBox); [percent] only tells [late].
  */
 data class SuggestWaitUi(val percent: Int, val steps: List<WaitStep>, val late: Boolean = false,
                          val loadingRouting: Boolean = false) {

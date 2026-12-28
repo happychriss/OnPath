@@ -138,7 +138,7 @@ class RouteWait(private val memory: ProgressMemory) {
             elapsedS = ((now - waitStartMs) / 1000).toInt(), afterMap = afterMap, estimateS = RouteEstimate.of(gen), pieces = total,
             piecesDone = if (checking) total - 1 else done,
             // real progress only: finished legs + the router's share of the running one, open at its end until the leg is
-            // there; „prüfen“ measures nothing – the last piece runs, the bar is full only with the route (captain 2026-12-26)
+            // there; „prüfen“ measures nothing – the last piece runs, the bar is full only with the route
             pieceFill = if (checking || share == null) -1f else (share * total).coerceIn(done.toFloat(), done + LEG_OPEN) / total)
     }
 
@@ -230,7 +230,7 @@ data class WaitWindowUi(
     /** With [loads]: it still loads now – false once all is there and only the route is left: „OK“ keeps nothing loading. */
     val loading: Boolean = true,
 ) {
-    /** The one status line: how much it is, else the running step's words (owner 2026-12-26: no step rows). */
+    /** The one status line: how much it is, else the running step's words, no step rows. */
     val status: String? get() = count ?: steps.takeIf { it.size > 1 }?.firstOrNull { it.state == WaitStepState.NOW }?.label
     /** The router reports real progress for the running piece. */
     val measured: Boolean get() = pieceFill >= 0f
@@ -248,7 +248,7 @@ data class WaitWindowUi(
     }
 }
 
-/** What a wait window loads: its question that folds out, the answer, and what „OK“ keeps going (owner 2026-12-26). */
+/** What a wait window loads: its question that folds out, the answer, and what „OK“ keeps going. */
 enum class WaitLoads {
     MAP, MAPS;
 

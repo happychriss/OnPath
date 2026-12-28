@@ -133,14 +133,11 @@ data class MapLoadUi(
      */
     val barSeconds: Int? get() = when {
         kind != Kind.PREPARING && kind != Kind.LOADING && kind != Kind.FINISHING || paused -> null
-        late -> null
-        secondsLeft != null -> secondsLeft
-        newBuild -> buildEtaS?.takeIf { it > 0 }
-        else -> null
+        else -> barSecondsOf(secondsLeft, newBuild, buildEtaS, late)
     }
 
     /** „Noch ca. 7 Min.“ beside the title – the only running number of the window ([barSeconds]); while the server builds always a word ([TimeLeft.buildLabel]). */
-    val barLabel: String? get() = if (newBuild) TimeLeft.buildLabel(barSeconds, late) else barSeconds?.let(TimeLeft::barLabel)
+    val barLabel: String? get() = barLabelOf(barSeconds, newBuild, late)
 
     /**
      * The step rows: „vorbereitet · lädt Karte · einfügen“ (routing data only: „lädt Karte · einfügen“) – never more than 3 ([WaitSteps]).
@@ -163,7 +160,7 @@ data class MapLoadUi(
             if (all[i] == now) r else r.copy(state = if (all[i] < now || past(all[i])) WaitStepState.DONE else WaitStepState.LATER) }
     }
 
-    /** „290 von 470 MB“, never the areas beside it (owner 2026-12-26: „Ja, weglassen“); a size not known yet: [LoadAmount]. */
+    /** „290 von 470 MB“, never the areas beside it; a size not known yet: [LoadAmount]. */
     val count: String? get() = if (kind == Kind.FAILED) null else amount?.text
 
     /** What loads, for the window's „Warum …?“; null = nothing does (failed). */
@@ -217,6 +214,14 @@ data class MapLoadUi(
 
         /** The doorman's `wait` reasons no build starts at ([serverHold]): the window pauses, its bar stands. */
         fun holds(wait: String?): Boolean = wait == "day" || wait == "off"
+
+        /** [barSeconds] of a wait that runs: the countdown [left], before it the server's own time while it builds; none past it. The planner asks it too (WebWait). */
+        fun barSecondsOf(left: Int?, building: Boolean, buildEtaS: Int?, late: Boolean): Int? =
+            if (late) null else left ?: buildEtaS?.takeIf { building && it > 0 }
+
+        /** [barLabel] for these [seconds]: while the server builds always a word. The planner asks it too (WebWait). */
+        fun barLabelOf(seconds: Int?, building: Boolean, late: Boolean): String? =
+            if (building) TimeLeft.buildLabel(seconds, late) else seconds?.let(TimeLeft::barLabel)
 
         /**
          * [serverHold]'s words – the planner's WebWait says the same: "day" „Kartenserver hat sein Tageslimit erreicht –
@@ -287,14 +292,14 @@ object MapLoadWait {
         job.own != null || (viewWithoutDetail && job.why != CellWhy.HERE)
 
     /**
-     * „Abbrechen“ may stop the load: every map the server builds first ([newMap], Chriss 2026-12-27), a plan's too; of maps that
-     * are built only a searched or tapped place's ([job]) while no plan is there (owner 2026-12-26) – along a route „OK“ is the way
+     * „Abbrechen“ may stop the load: every map the server builds first ([newMap]), a plan's too; of maps that
+     * are built only a searched or tapped place's ([job]) while no plan is there – along a route „OK“ is the way
      * out. Never on a tour ([touring], also one that waits for its maps to start): it needs them.
      */
     fun stoppable(job: CellJob?, newMap: Boolean, planned: Boolean, touring: Boolean): Boolean =
         !touring && (newMap || job?.own != null && (job.why == CellWhy.SEARCHED || job.why == CellWhy.TAPPED) && !planned)
 
-    /** Of [job] the areas the modal waits for: at a point its own area, the neighbours come behind it (owner 2026-12-25); a route's all. */
+    /** Of [job] the areas the modal waits for: at a point its own area, the neighbours come behind it; a route's all. */
     fun areas(job: CellJob, onPhone: (CellId) -> Boolean): Set<CellId> = job.own?.let { if (onPhone(it)) emptySet() else setOf(it) } ?: job.cells.toSet()
 
     /** The modal to show: none while the phone setup (welcome page / guide) is open – the map loads on behind it. */

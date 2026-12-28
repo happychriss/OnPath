@@ -177,50 +177,6 @@ open class PlanEditState(
         host.recalc()
     }
 
-    /**
-     * "Ganz neu berechnen" (docs/design/detour-stitch.md): the plan's detours and cut points all go in one undoable step and
-     * the visible points are routed again. [activity] / [sac] are the plan's current ones (only anchors on that profile count;
-     * the caller – the menu row – knows them). No such anchors: nothing happens, no step, no run.
-     *
-     * Follow-ups of [change] kept: the run events, [PlanEditPorts.planChanged], the run cause (a Cancel of the run takes the
-     * step back, anchors included) and [PlanEditPorts.recalc]; also the hold-measure and map-turn stops, as any plan edit.
-     * Left out, because the points are the same: FitNext (nothing new to fit), the routing spot and the maps of new points
-     * (no new point), pruning the pins, the tour split and "route back" ask (the points a tour follows did not move),
-     * and the one-point / empty-plan rules.
-     * Not while a tour runs ([PlanEditPorts.touring]): nothing happens, false. True = the plan was cleared and routed again.
-     */
-    fun recalcFromScratch(activity: Activity, sac: Int): Boolean {
-        if (host.touring()) {
-            Problems.trace("plan", "Ganz neu berechnen: a tour runs, not allowed (its followed plan would restart from ①)"); return false
-        }
-        if (!plan.hasDetours(activity, sac)) {
-            Problems.trace("plan", "Ganz neu berechnen: no detours or cut points on this profile, nothing to do"); return false
-        }
-        Problems.trace("plan", "Ganz neu berechnen: ${plan.anchorSet.anchors.values.sumOf { it.before.size + it.after.size }} anchors cleared, plan ${waypoints.size} points routed again")
-        host.cancelHoldMeasure("plan changed")
-        pinTaken = null
-        host.stopFollowingWhenMapTurns()
-        plan.clearDetours()
-        planRun.routeEvent(RouteRun.Event.PlanEdited)
-        host.planChanged()
-        runCauses.pointEdit()
-        host.recalc()
-        return true
-    }
-
-    /**
-     * The "Ganz neu berechnen" row is offered: detours or cut points on [activity] / [sac] and no tour running (while a tour records or navigates the followed plan must not restart, so the row is hidden then – the same
-     * [PlanEditPorts.touring] as the other plan rows).
-     */
-    fun canRecalcFromScratch(activity: Activity, sac: Int): Boolean = !host.touring() && plan.hasDetours(activity, sac)
-
-    /**
-     * The plan menu's row "Ganz neu berechnen" (owner, picture B): what the menu is handed – null (no row) unless
-     * [canRecalcFromScratch], else the tap, which runs [recalcFromScratch] on the profile asked for now.
-     */
-    fun recalcRow(activity: Activity, sac: Int): (() -> Unit)? =
-        if (canRecalcFromScratch(activity, sac)) ({ recalcFromScratch(activity, sac) }) else null
-
     /** The plan becomes [list] in one undoable step ([change]). */
     fun set(list: List<GeoPoint>) = change { clear(); addAll(list) }
 

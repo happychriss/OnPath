@@ -1167,19 +1167,19 @@ class MultiDaySliceTest {
     }
 
     /**
-     * "Ganz neu berechnen" on a followed day (review of W3): the day's plan keeps its points and loses its detour points – that must
+     * A followed day (review of W3) whose plan keeps its points and loses its detour points: that must
      * reach the whole tour (Speichern writes it), and so must the Undo of it.
      */
-    @Test fun aClearAndItsUndoOnAFollowedDayReachTheWholeTour() {
+    @Test fun lostDetourPointsAndTheirUndoOnAFollowedDayReachTheWholeTour() {
         fun on(km: Int) = GeoPoint(line[km].lat, line[km].lon)
         val anchors = mapOf(2 to com.onpath.app.routing.Anchors(after = listOf(on(35))), 3 to com.onpath.app.routing.Anchors(before = listOf(on(50))))
         routePrefs.activity = Activity.HIKE
         val id = insertTour(activity = Activity.HIKE, anchors = anchors)
         val app = App()
         app.rideDay(id, dayRoute = dayLine)
-        assertTrue("the day carries its detour points", app.plan.hasDetours(Activity.HIKE, 2))
-        ui { app.plan.clearDetours() }; app.settle()
-        assertEquals("the whole tour heard the clear", emptyMap<Int, com.onpath.app.routing.Anchors>(), app.multiDay.flow.day!!.whole.anchors)
+        assertTrue("the day carries its detour points", app.plan.anchorsFor(Activity.HIKE, 2).isNotEmpty())
+        ui { val pts = app.plan.points.toList(); app.plan.arriving(pts, com.onpath.app.routing.AnchorSet.NONE); app.plan.edit { clear(); addAll(pts) } }; app.settle()
+        assertEquals("the whole tour heard it", emptyMap<Int, com.onpath.app.routing.Anchors>(), app.multiDay.flow.day!!.whole.anchors)
         ui { app.plan.replace(app.plan.undo()!!) }; app.settle()
         assertEquals("and the undo of it", anchors, app.multiDay.flow.day!!.whole.anchors)
     }

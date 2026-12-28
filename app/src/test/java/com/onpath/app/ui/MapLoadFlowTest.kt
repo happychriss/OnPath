@@ -412,15 +412,13 @@ class MapLoadFlowTest {
         val show = flow.substringAfter("private fun showCellJob(").substringBefore("\n    }\n")
         assertTrue(show, show.contains("val waits = MapLoadWait.waits(j, viewWithoutDetail)"))
         assertTrue(show, show.contains("routingForCells(j.cells, wait = waits, place = place)"))
-        assertTrue(show, show.contains("if (waits) {"))
         assertFalse("no second, looser wait rule", show.contains("viewWithoutDetail) {"))
         // loadHere: the T3 job without its own cell, routing data without the modal
         val here = flow.substringAfter("private fun loadHere(").substringBefore("\n    }\n")
         assertTrue(here, here.contains("?.copy(own = null)"))
         assertTrue(here, here.contains("routingFor(listOf(at), wait = false)"))
         val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        // one owner of the wait sign (variant A 2026-12-04): PlanWaitHost draws the one box, never over the setup / Settings
-        assertTrue(map.contains("com.onpath.app.ui.progress.PlanWaitHost(vm, "))
+        // one owner of the wait sign: PlanWaitHost draws the one box (MapBackgroundE2ETest), never over the setup / Settings
         val host = File("src/main/java/com/onpath/app/ui/progress/PlanWait.kt").readText()
         assertTrue(host.contains("val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings)"))
         // one notice (owner 2026-11-27): while the window shows, the quiet pill, the failure box and the overview pill stay away

@@ -28,7 +28,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "f0d6d98e71c89b036d58dce54bb0a748e55c6114"
+      "blob": "67255359685e24c66e43db52ba5c37a062a45b88"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt",
@@ -54,7 +54,7 @@
         "web/app/src/position.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "4053f00d16ba86871472d493827fb464818ad5f9"
+      "blob": "885ce2bb8833cd5db29de7f3d99c789ad2576124"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt",
@@ -389,7 +389,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "6730cabb9473c48fb52c687db603c603c6601eea"
+      "blob": "aa8a3a19102244d2371602a8335873e552c256e6"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatLayer.kt",
@@ -426,7 +426,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "8312a39be4355b96934ea5d0716aaea3f792645a"
+      "blob": "1ef0c96ea3ebf1ad053b8a6869aaf5e08e3d3bc3"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt",
@@ -563,7 +563,7 @@
         "web/app/src/suggest.ts",
         "web/app/src/waitfaces.ts"
       ],
-      "blob": "5bb9a0eec6bbb3474ce1e38cff07097b248b1684"
+      "blob": "863051d2b6efb93e346abcbd24508ac8935e5196"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/suggest/SuggestSlice.kt",
@@ -747,7 +747,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/data/Rd5PartStore.kt",
       "why": "rd5 part storage (web: Engine.writeParts)",
-      "blob": "395f79dc87f60bfbb1c1f1f645cffb75ef9ca948"
+      "blob": "3fc8e08e6a8c2f67420fdaec185206e5c071facc"
     },
     {
       "app": "tools/make_style.py",
@@ -1315,7 +1315,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt": {
-      "blob": "f0d6d98e71c89b036d58dce54bb0a748e55c6114",
+      "blob": "67255359685e24c66e43db52ba5c37a062a45b88",
       "perf": [
         "* Keeps the highest value it gave – a new search inside the same leg (a retry) or a leg from the cache never moves it"
       ]
@@ -1438,7 +1438,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/PlanSession.kt": {
-      "blob": "5886cd9df694af47df4145127e04dca74cf0aa39",
+      "blob": "008818c45855e6fe18d615f781b4f36340ec90ca",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/RouteBack.kt": {
@@ -3791,7 +3791,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanDocument.kt": {
-      "blob": "09334ca3d7f9cf4373da32ca706dc253cb327839",
+      "blob": "3be16148900237caba291b62132d8ba491f8286f",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/NoticeBoard.kt": {
@@ -3799,7 +3799,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/MultiDayFlow.kt": {
-      "blob": "ec3f4d6258e4015e9c0791c48cebb15976d0cbf6",
+      "blob": "ae13c20215b27dd9c5c28ca2b069a568a6d63ffd",
       "perf": [
         "*   memory; Save stores the trip while the day's start and goal stay (MD-3), a copy otherwise (MD-4).",
         "Problems.trace(\"plan\", \"Day ${c.part.first}–${c.part.last}: change written back into the trip in memory (${whole.points.size} points; stored only by Save)\")"
@@ -3852,7 +3852,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanEditState.kt": {
-      "blob": "27c78fc6398db0e4e69c66d7a2f85c3eee6d47f6",
+      "blob": "47636ea3f5387b5c722b056108d564bbcd161df3",
       "perf": [
         "// meanwhile (followFromPlan lives in memory only; Pixel: a blue line without points stayed). A shown"
       ]
@@ -4002,7 +4002,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
-      "blob": "8312a39be4355b96934ea5d0716aaea3f792645a",
+      "blob": "1ef0c96ea3ebf1ad053b8a6869aaf5e08e3d3bc3",
       "perf": [
         "const val FOLLOWS_MS = 10_000L",
         "fun follows(routeStartMs: Long): Boolean = mapDoneAt >= 0 && routeStartMs - mapDoneAt in 0..FOLLOWS_MS",
@@ -4035,7 +4035,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "6730cabb9473c48fb52c687db603c603c6601eea",
+      "blob": "aa8a3a19102244d2371602a8335873e552c256e6",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",

@@ -106,8 +106,8 @@ class WebPlanChainTest {
         val res = routed(pts)
         chain.end(gen, "ok", 1) { res }
         chain.record(pts, listOf(la, bulge(la, lb), lb))
-        assertTrue("the line was taken: the point on it brought detour points", chain.plan.hasDetours(hike, 2))
-        assertFalse("another profile has none", chain.plan.hasDetours(hike, 3))
+        assertTrue("the line was taken: the point on it brought detour points", chain.plan.anchorsFor(hike, 2).isNotEmpty())
+        assertFalse("another profile has none", chain.plan.anchorsFor(hike, 3).isNotEmpty())
     }
 
     @Test
@@ -116,7 +116,7 @@ class WebPlanChainTest {
         val chain = WebPlanChain(pts)
         run(chain, pts) // never ended
         chain.record(pts, listOf(la, bulge(la, lb), lb))
-        assertFalse(chain.plan.hasDetours(hike, 2))
+        assertFalse(chain.plan.anchorsFor(hike, 2).isNotEmpty())
     }
 
     @Test
@@ -126,10 +126,10 @@ class WebPlanChainTest {
         chain.end(run(chain, pts), "ok", 1) { routed(pts) }
         chain.end(run(chain, pts), "failed", 1)
         chain.record(pts, listOf(la, bulge(la, lb), lb))
-        assertFalse("no stitch from an older run", chain.plan.hasDetours(hike, 2))
+        assertFalse("no stitch from an older run", chain.plan.anchorsFor(hike, 2).isNotEmpty())
     }
 
-    /** The saved route's detour points ride in the store: a cleared saved route is unsaved again on a new document. */
+    /** The saved route's detour points ride in the store: a saved route that lost them is unsaved again on a new document. */
     @Test
     fun savedAnchorsRoundTripThroughTheStore() {
         val pts = listOf(a, c, b)
@@ -140,7 +140,8 @@ class WebPlanChainTest {
         doc.edit { clear(); addAll(pts) }
         doc.setSaved("Tour", 5L, pts)
         assertFalse(doc.unsaved)
-        assertTrue(doc.clearDetours())
+        doc.arriving(pts, com.onpath.app.routing.AnchorSet.NONE)
+        doc.edit { clear(); addAll(pts) }
         assertTrue(doc.unsaved)
         assertTrue("written to the store", store.savedAnchorsJson != null)
         assertTrue("still unsaved after a reload", com.onpath.app.ui.plan.PlanDocument(store).unsaved)
@@ -155,7 +156,7 @@ class WebPlanChainTest {
         chain.end(run(chain, two), "ok", 1) { routed(two) }
         val three = listOf(la, bulge(la, lb), lb)
         chain.record(two, three)
-        assertTrue(chain.plan.hasDetours(hike, 2))
+        assertTrue(chain.plan.anchorsFor(hike, 2).isNotEmpty())
         val gen = run(chain, three)
         val exp = com.onpath.app.routing.PlanAnchors.expand(three, chain.plan.anchorsFor(hike, 2), emptySet())
         val planner = com.onpath.app.routing.Planner(bulging, com.onpath.app.routing.RouteCancel(), legs = com.onpath.app.routing.LegCache())
@@ -170,7 +171,7 @@ class WebPlanChainTest {
         val (chain, _) = takenWithAnchors()
         val quiet = chain.settleNow(bulging)
         assertTrue("the settled line is taken", quiet != null)
-        assertTrue("the plan keeps its detour points", chain.plan.hasDetours(hike, 2))
+        assertTrue("the plan keeps its detour points", chain.plan.anchorsFor(hike, 2).isNotEmpty())
         assertTrue("it is asked for once", chain.settleNow(bulging) == null)
     }
 
@@ -219,7 +220,7 @@ class WebPlanChainTest {
         chain.end(g1, "ok", 1) { routedPinned(two, setOf(0, 1)) }
         val three = listOf(la, bulge(la, lb), lb)
         chain.record(two, three)
-        assertTrue("the pinned plan stitched", chain.plan.hasDetours(hike, 2))
+        assertTrue("the pinned plan stitched", chain.plan.anchorsFor(hike, 2).isNotEmpty())
         val g2 = (chain.head(three, hike, 2, false, setOf(0, 2)) as WebPlanChain.Head.Route).gen
         org.junit.Assert.assertEquals(setOf(0, 2), chain.plan.pinnedIndices().intersect(setOf(0, 2)))
         chain.end(g2, "ok", 1) { routedPinned(three, setOf(0, 2)) }
