@@ -341,7 +341,7 @@ class StyleFormatTest {
     }
 
     /**
-     * Overview (owner, every activity): zoomed out (≤ z13.5) a signed route is a thin solid line and paths are
+     * Overview (owner, every activity): zoomed out (≤ z12.5) a signed route is a thin solid line, its band full from z13.5; ≤ z13.5 paths are
      * hidden (bikes) or faint (hiking); from z14.5 the close-up look (route band, paths). Bikes get "-bikeview" twins of the
      * shared path layers (MapController shows the twin instead of the base layer) and a thin "routes-bike-low" line.
      */
@@ -351,10 +351,13 @@ class StyleFormatTest {
         fun w(id: String, z: Double) = range(byId.getValue(id).getJSONObject("paint").get("line-width"), z)
         // routes: thin and solid zoomed out (the tint copy opaque on the streets), the soft band close in
         // (routeBandsNeverDarken)
-        assertTrue(w("routes-hike-tint", 13.0).second <= 2.5 && op("routes-hike-tint", 13.0).first == 1.0)
+        assertTrue(w("routes-hike-tint", 12.5).second <= 2.5 && op("routes-hike-tint", 12.5).first == 1.0)
+        assertTrue("band full from z13.5", w("routes-hike", 13.5).first >= 5.0 && w("routes-bike", 13.5).first >= 10.0 && op("routes-bike", 13.5).first >= 0.8)
         assertTrue(w("routes-hike", 15.0).first >= 8.0 && op("routes-hike-tint", 15.0).second <= 0.6)
-        assertTrue("bike band hidden zoomed out", op("routes-bike", 13.0).second == 0.0)
-        assertTrue("bike overview line", op("routes-bike-low", 13.0).first >= 0.9 && op("routes-bike-low", 14.5).second == 0.0)
+        assertTrue("bike band hidden zoomed out", op("routes-bike", 12.5).second == 0.0)
+        assertTrue("bike overview line", op("routes-bike-low", 13.0).first >= 0.9 && op("routes-bike-low", 13.5).second == 0.0)
+        assertTrue("cycleways early and clear", byId.getValue("greenway-bike").getDouble("minzoom") == 12.5 && op("greenway-bike", 12.5).first >= 0.5)
+        assertTrue("hiking good ways stay back", op("greenway-foot", 13.35).second <= 0.4)
         // paths: no black lines for bikes zoomed out, faint for hikers, full close in
         for (id in listOf("paths-own", "trails-low", "trails-mountain", "cycleway")) {
             assertTrue("$id-bikeview", op("$id-bikeview", 13.0).second == 0.0)
@@ -385,9 +388,9 @@ class StyleFormatTest {
                     assertEquals("$name $band-tint $k", l.getJSONObject("paint").get(k).toString(), tint.getJSONObject("paint").get(k).toString())
                 for (k in listOf("filter", "minzoom", "layout")) assertEquals("$name $band-tint $k", l.opt(k)?.toString(), tint.opt(k)?.toString())
                 assertTrue("$name $band-tint no maxzoom", !tint.has("maxzoom") && !l.has("maxzoom"))
-                // close in: the former see-through colour over open land (#168403 at 0.4, #6f6f6f at 0.55 over #f6f4ec)
+                // close in: the mint of the cycle band; the grey one see-through over open land (#6f6f6f at 0.55 over #f6f4ec)
                 val color = l.getJSONObject("paint").getJSONArray("line-color")
-                assertEquals("$name $band", if (band == "routes-hike-over") "#acaba7" else "#9cc78f", color.getString(color.length() - 1))
+                assertEquals("$name $band", if (band == "routes-hike-over") "#acaba7" else "#8fe8bd", color.getString(color.length() - 1))
             }
             // the hiking band lies below every street casing, so a street shows inside it with its edges
             assertTrue("$name below the casings", ids.indexOf("routes-hike") < ids.indexOf("road-minor-casing"))
@@ -396,10 +399,10 @@ class StyleFormatTest {
         }
     }
 
-    /** Region view (owner): long-distance routes always, regional from z11, every route from z12.5 – bike and hike. */
+    /** Region view (owner): long-distance routes always, regional from z10, every route from z12 – bike and hike. */
     @Test fun routeTiersByZoom() {
         val byId = byId(f2)
-        for (id in listOf("routes-hike", "routes-bike", "routes-bike-low")) assertTrue(id, byId.getValue(id).getDouble("minzoom") >= 12.5)
+        for (id in listOf("routes-hike", "routes-bike", "routes-bike-low")) assertTrue(id, byId.getValue(id).getDouble("minzoom") == 12.0)
         for (id in listOf("routes-hike-regional", "routes-bike-regional")) {
             assertEquals(id, 10.0, byId.getValue(id).getDouble("minzoom"), 0.0)
             assertTrue(id, byId.getValue(id).get("filter").toString().contains("\"net\""))
@@ -487,10 +490,12 @@ class StyleFormatTest {
             for (id in listOf("routes-hike-regional", "routes-bike-regional")) {
                 val r = byId.getValue(id)
                 assertTrue(id, r.get("filter").toString().contains("0],2]"))
-                assertEquals(id, 12.5, r.getDouble("maxzoom"), 0.0)
+                assertEquals(id, 12.0, r.getDouble("maxzoom"), 0.0)
                 assertTrue(id, r.getJSONObject("paint").getString("line-color") != pink)
             }
-            assertTrue(order.none { it.startsWith("routes-") && it.contains("regional-halo") })
+            // their own thin light edge, right below them (Chriss 2026-12-28)
+            for ((id, view) in listOf("routes-hike-regional" to "hike", "routes-bike-regional" to "bike"))
+                assertEquals(order.indexOf(id) - 1, order.indexOf("$id-halo-${view}view"))
         }
     }
 
