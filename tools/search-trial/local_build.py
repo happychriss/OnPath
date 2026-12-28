@@ -2,7 +2,7 @@
 """The index on a computer of our own that keeps the OpenStreetMap extracts and afterwards loads only the changes. Puts nothing online.
 
   local_build.py DATA load              # every extract of extracts.txt that is not there yet, two at a time, 20 MB/s together, md5 checked
-  local_build.py DATA update            # the changes since then, extract by extract (pyosmium-up-to-date, from Geofabrik's own updates)
+  local_build.py DATA update [KEY …]    # the changes since then, extract by extract (pyosmium-up-to-date, from Geofabrik's own updates)
   local_build.py DATA read [KEY …]      # extract_osm.py and extract_cells.py for every country whose extract is newer than its names
   local_build.py DATA index OUT_DIR     # build_index.py; OUT_DIR must be new
 
@@ -78,10 +78,10 @@ def load(data):
     sys.exit(None if all(done) else f"{done.count(False)} extracts are missing: run it again later")
 
 
-def update(data):
+def update(data, only):
     """One after the other: every day is a small file of its own for every extract. An extract that is up to date stays untouched."""
     bad = 0
-    for path in dict.fromkeys(p for _, p, _ in countries()):
+    for path in dict.fromkeys(p for key, p, _ in countries() if not only or key in only):
         f = extract(data, path)
         new = f + ".new.osm.pbf"
         done = subprocess.run(["pyosmium-up-to-date", "--size", "500", "-o", new, f], capture_output=True, text=True)
@@ -171,9 +171,11 @@ def index(data, out):
 
 if __name__ == "__main__":
     data, what, more = os.path.abspath(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else "", sys.argv[3:]
-    if what in ("load", "update"):
+    if what == "load":
         os.makedirs(os.path.join(data, "osm"), exist_ok=True)
-        {"load": load, "update": update}[what](data)
+        load(data)
+    elif what == "update":
+        update(data, more)
     elif what == "read":
         read(data, more)
     elif what == "index" and more:
