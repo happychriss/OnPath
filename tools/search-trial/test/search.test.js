@@ -51,7 +51,8 @@ write_names(out + "/towns.bin.gz", [
     item("أربيل / Erbil", 36.19, 44.01, 59, "city", "IQ", cells=[531 << 10 | 342]), item("กรุงเทพมหานคร / Bangkok", 13.75, 100.5, 67, "city", "TH"),
     item("元朗區 Yuen Long District", 51.2, 6.8, 18, "area", "HK", cells=[531 << 10 | 342]),
     item("Hildenbach", 50.1, 12.0, 24, "village", "DE"), item("Hilen", 20.0, 80.0, 20, "village", "IN"), item("Ouray", 38.02, -107.67, 20, "village", "US"),
-    item("Luxemburg / Luxembourg", 49.61, 6.13, 52, "city", "LU"), item("Suisse", 48.97, 6.58, 20, "village", "FR")])
+    item("Luxemburg / Luxembourg", 49.61, 6.13, 52, "city", "LU"), item("Suisse", 48.97, 6.58, 20, "village", "FR"),
+    item("Wiltz", 49.97, 5.93, 11, "village", "LU")])
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
 peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
@@ -133,7 +134,7 @@ open(out + "/parts/DE/531-341.tsv", "w").write("bus\\t\\t\\tHaan\\t5\\t5150000\\
 open(out + "/parts/DE/540-341.tsv", "w").write("street\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151200\\t1000000\\t\\nrestaurant\\tTurnerova chata\\t\\tHaan\\t5\\t5151210\\t1000010\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151210\\t1000010\\t\\n")
 open(out + "/DE.tsv", "w").write("hut\\tn77\\tWaldhütte\\t\\t51.52\\t6.9\\t\\t0\\n")
 open(out + "/CH.tsv", "w").write("country\\tn181\\tSchweiz/Suisse/Svizzera\\tSwitzerland\\t46.80\\t8.23\\t200\\t2\\nridge\\tw182\\tItalia - Schweiz / Suisse / Svizzera\\t\\t46.35\\t9.80\\t0\\t0\\n")
-open(out + "/LU.tsv", "w").write("country\\tn183\\tLëtzebuerg\\tLuxemburg|Luxembourg\\t49.82\\t6.13\\t200\\t2\\n")
+open(out + "/LU.tsv", "w").write("country\\tn183\\tLëtzebuerg\\tLuxemburg|Luxembourg\\t49.82\\t6.13\\t200\\t2\\nregion\\tr184\\tWiltz\\t\\t49.95\\t5.90\\t0\\t0\\nregion\\tr185\\tWiltz\\t\\t50.20\\t7.70\\t0\\t0\\nregion\\tr186\\tWiltz\\t\\t49.10\\t7.10\\t0\\t0\\n")
 import shutil
 shutil.move(out + "/cells", out + "/kept")
 build_index.pack = lambda out: None
@@ -198,6 +199,7 @@ test("the country beside a name is understood, as people write it", async () => 
   // alone it is the country itself, in any language; first a well-known town of that name
   for (const q of ["Schweiz", "Suisse", "Switzerland"]) assert.equal((await ask(q)).rows[0].kind, "country", q);
   assert.deepEqual((await ask("Luxemburg")).rows.slice(0, 2).map((r) => r.kind), ["place", "country"]);
+  assert.deepEqual((await ask("Wiltz")).rows.map((r) => r.kind).slice(0, 2), ["place", "region"], "the town before the region that is called after it");
 });
 
 test("the landing stage is a word for the ferry, as the app says it", () => {
