@@ -109,6 +109,9 @@ class TrackCorridorTest {
         assertTrue(seen.isNotEmpty())
         assertTrue("$seen", seen.all { (c, b) -> c <= b })
         assertTrue("$seen", seen.zipWithNext().all { (a, b) -> b.first.toDouble() / b.second >= a.first.toDouble() / a.second - 1e-9 })
+        // by the place on the track: a straight easy tour is told in small steps too, and to the end (a bar that stands still is no sign of life)
+        assertEquals("$seen", 1.0, seen.last().let { (c, b) -> c.toDouble() / b }, 0.0)
+        assertTrue("$seen", seen.count { (c, b) -> c < b } >= 5)
     }
 
     @Test fun aPlanIsNeverOverTheCapEvenWhenNothingRoutes() {

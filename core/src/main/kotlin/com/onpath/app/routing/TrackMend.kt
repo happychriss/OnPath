@@ -92,10 +92,15 @@ internal class TrackMend(
     fun mend(points: List<Int>): List<Int> {
         var plan = points
         val zones = zones(plan)
-        for ((n, z) in zones.withIndex()) {
+        // a zone counts by its length: a long one takes its time
+        val all = zones.sumOf { along[it.second] - along[it.first] }.coerceAtLeast(1.0)
+        var done = 0.0
+        for (z in zones) {
             if (stopped()) return plan
-            progress(n.toDouble() / zones.size)
-            plan = mendZone(plan, z.first, z.second, true)
+            val m = along[z.second] - along[z.first]
+            plan = mendZone(plan, z.first, z.second, true) { progress((done + m * it) / all) }
+            done += m
+            progress(done / all)
         }
         progress(1.0)
         return plan
@@ -132,17 +137,19 @@ internal class TrackMend(
         return a to b
     }
 
-    private fun mendZone(plan: List<Int>, a0: Int, b0: Int, mayWiden: Boolean): List<Int> {
+    /** [say]: 0..1 of this zone. */
+    private fun mendZone(plan: List<Int>, a0: Int, b0: Int, mayWiden: Boolean, say: (Double) -> Unit): List<Int> {
         val inner = fixed.filter { it > a0 && it < b0 }.sorted()
         // a fixed point inside: each side on its own
-        if (inner.isNotEmpty()) return (listOf(a0) + inner + b0).zipWithNext().fold(plan) { p, (x, y) -> mendZone(p, x, y, false) }
+        if (inner.isNotEmpty()) return (listOf(a0) + inner + b0).zipWithNext().foldIndexed(plan) { n, p, (x, y) ->
+            mendZone(p, x, y, false) { say((n + it) / (inner.size + 1)) } }
         if (along[b0] - along[a0] < 2 * TrackToPlan.MIN_GAP_M) return plan
         val before = plan.filter { it < a0 }; val after = plan.filter { it > b0 }; val old = plan.filter { it in a0..b0 }
-        val chain = chain(a0, b0) ?: return plan
+        val chain = chain(a0, b0) { say(if (mayWiden) it / 2 else it) } ?: return plan
         // the way round starts at the zone's very edge: it may start further out still
         if (mayWiden && (along[chain.leaves] - along[a0] < 100 && a0 !in fixed || along[b0] - along[chain.returns] < 100 && b0 !in fixed)) {
             val (a, b) = pad(a0, b0, 3 * PAD_M)
-            return mendZone(plan, a, b, false)
+            return mendZone(plan, a, b, false) { say((1 + it) / 2) }
         }
         val left = before.lastOrNull(); val right = after.firstOrNull()
         fun total(p: List<Int>) = (listOfNotNull(left) + p + listOfNotNull(right)).zipWithNext().sumOf { (x, y) -> legCost(x, y) } + p.size * POINT_M
@@ -168,7 +175,7 @@ internal class TrackMend(
     /** The points through a zone; [leaves] / [returns] = the samples of its first and last way beside the track. */
     private class Chain(val points: List<Int>, val leaves: Int, val returns: Int)
 
-    private fun chain(a: Int, b: Int): Chain? {
+    private fun chain(a: Int, b: Int, say: (Double) -> Unit): Chain? {
         val step = maxOf(PROBE_M, (along[b] - along[a]) / MAX_PROBES)
         val s = arrayListOf(a)
         for (k in a + 1 until b) if (along[k] - along[s.last()] >= step && along[b] - along[k] >= step / 2) s += k
@@ -177,6 +184,7 @@ internal class TrackMend(
         val runs = ArrayList<IntArray>()
         for ((x, y) in s.zipWithNext()) {
             if (stopped()) return null
+            say((along[x] - along[a]) / (along[b] - along[a]) / 2) // the ways from run to run are the other half
             if (!follows(x, y)) continue
             if (runs.isNotEmpty() && runs.last()[1] == x) runs.last()[1] = y else runs += intArrayOf(x, y)
         }
@@ -188,6 +196,7 @@ internal class TrackMend(
         enter[0][a] = 0.0 to null
         for (q in runs.indices) for (p in maxOf(0, q - RUNS_AHEAD) until q) {
             if (stopped()) return null
+            say(0.5 + q / (2.0 * runs.size))
             if ((p + 1 until q).any { length(runs[it]) >= KEEP_M }) continue
             val least = if (p > 0 && length(runs[p]) >= KEEP_M) length(runs[p]) / 2 else 0.0
             val x = runs[p][1]; val y = runs[q][0]

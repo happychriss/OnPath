@@ -26,6 +26,14 @@ object TrackCorridor {
     const val EXACT_M = 250.0
     /** The first pass's call limit for a day tour: a cap against a run-away, far above what a day tour needs. */
     const val DAY_FIRST_CALLS = 5_000
+    /** The share of the wait ([thinned]'s progress) of its passes: short legs, clean-up, the rest = mending (624 km on a phone, 2026-12-28). */
+    private const val FIRST_SHARE = 0.20
+    private const val THIN_SHARE = 0.35
+    /** Of the clean-up's share: closing the legs that leave the corridor, then each pass over the points of what is left. */
+    private const val CLOSE_SHARE = 0.1
+    private const val CLEAN_SHARE = 0.6
+    /** [thinned]'s progress runs to this. */
+    private const val STEPS = 1_000
     /** How many points on a leg without a usable route may go (an island the track visited by boat has a few). */
     const val BAD_WINDOW = 6
     /** A leg's extra length beyond which it is no way but an absurd detour (also beyond half the track there). */
@@ -51,6 +59,8 @@ object TrackCorridor {
             mend: Boolean = false,
             /** 0..1 over the last pass. */
             mendProgress: (Double) -> Unit = {},
+            /** 0..1 over the passes before it, by the place on the track (with [startFrom]). */
+            share: (Double) -> Unit = {},
             /** Fixed steps along the track instead of the galloping reach (halving only where a step does not fit; the clean-up joins them). */
             stepM: Double? = null,
             /** Halving stops when the reach is known this exactly. */
@@ -94,6 +104,7 @@ object TrackCorridor {
             val out = { calls - start >= budget * 2 || stopped() }
             val fixedUp = ArrayList<Int>().apply { add(from.first()) }
             for ((a, b) in from.zipWithNext()) {
+                if (total > 0) share(CLOSE_SHARE * along[a] / total)
                 if (out() || fits(t, along, a, b, route(a, b), corridor)) fixedUp += b
                 else fixedUp += greedy(t, along, listOf(a, b), corridor, ::route, out).drop(1)
             }
@@ -107,11 +118,15 @@ object TrackCorridor {
         // clean-up: a point the route does without goes (not the fixed ones) – passes until none goes any more
         val kept = idx.toMutableList()
         val cleanStart = calls
+        var left = 1 - CLOSE_SHARE // of the share: each pass has fewer legs to try than the one before
         do {
             val before = kept.size
+            val at = 1 - left; val part = left * CLEAN_SHARE
+            left -= part
             var k = 1
             while (k < kept.size - 1 && !stopped() && calls - cleanStart < budget) {
                 val a = kept[k - 1]; val b = kept[k + 1]
+                if (total > 0) share(at + part * along[a] / total)
                 if (kept[k] !in fixed && fits(t, along, a, b, route(a, b), corridor)) kept.removeAt(k) else k++
             }
         } while (kept.size < before && !stopped() && calls - cleanStart < budget) // again until nothing more goes (owner)
@@ -206,26 +221,24 @@ object TrackCorridor {
      * 470 → 210 points, follows 98.9 %, ~1.9× the time): [TrackToPlan.fit]'s short legs first, then only the clean-up
      * pass in [corridorM] (default [thinCorridor]) – each point the route between its neighbours does without goes.
      * At last [TrackMend]: gaps gone round closely, no way beside the track
-     * where the track itself may be taken (Chriss 2026-12-27). [progress] runs once over the passes (the clean-up and the
-     * mending a sixth each).
+     * where the track itself may be taken (Chriss 2026-12-27). [progress] (done, of how many) runs once over the passes,
+     * by the place on the track, never back.
      */
     fun thinned(track: List<GeoPoint>, engine: RoutingEngine, activity: Activity, sacLimit: Int = 3, corridorM: Double? = null,
                 cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
                 progress: (Int, Int) -> Unit = { _, _ -> }): TrackToPlan.Result {
-        var firstBudget = 1
+        var said = 0
+        fun say(share: Double) { val now = (share * STEPS).toInt().coerceIn(0, STEPS); if (now > said) { said = now; progress(now, STEPS) } }
         // a day tour: the first pass splits until the plan follows its track, no call limit that could run out before the
         // tour does; a long tour: its usual limit, then the corridor pass repairs what it left
         val day = Geo.length(track) <= THIN_EXACT_UP_TO_M
-        val first = TrackToPlan.fit(track, engine, activity, sacLimit, cancelled, cancel, { c, b -> firstBudget = b; progress(c, b + 2 * (b / 4)) },
-            callLimit = if (day) DAY_FIRST_CALLS else null)
+        val first = TrackToPlan.fit(track, engine, activity, sacLimit, cancelled, cancel,
+            callLimit = if (day) DAY_FIRST_CALLS else null, share = { say(FIRST_SHARE * it) })
         if (cancelled() || cancel?.isCancelled == true || first.points.size <= 2) return first
-        val part = firstBudget / 4; val total = firstBudget + 2 * part
-        val n = maxOf(1, first.points.size)
         val corridor = corridorM ?: thinCorridor(Geo.length(track))
-        var mending = false
-        val r = fit(track, engine, activity, sacLimit, cancelled, cancel,
-            { c, _ -> if (!mending) progress(firstBudget + minOf(c, n) * part / n, total) }, corridor, first.points,
-            mend = true, mendProgress = { f -> mending = true; progress(firstBudget + part + (f * part).toInt(), total) })
+        val r = fit(track, engine, activity, sacLimit, cancelled, cancel, corridorM = corridor, startFrom = first.points,
+            mend = true, mendProgress = { say(FIRST_SHARE + THIN_SHARE + (1 - FIRST_SHARE - THIN_SHARE) * it) },
+            share = { say(FIRST_SHARE + THIN_SHARE * it) })
         return r.copy(calls = first.calls + r.calls)
     }
 
