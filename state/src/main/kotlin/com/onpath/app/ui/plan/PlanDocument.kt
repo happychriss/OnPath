@@ -157,6 +157,7 @@ class PlanDocument(
     fun moveSnapped(routed: List<GeoPoint>, snapped: List<GeoPoint>, runProfile: AnchorProfile? = null) {
         val clean = savedAnchors?.let { it == session.anchorSet } ?: false
         for (i in snapped.indices) if (snapped[i] != routed[i]) points[i] = snapped[i]
+        lastSnap = routed.toList() to snapped.toList()
         if (runProfile != null) session.snapDropsAnchors(routed, snapped, runProfile)
         stored()
         // the saved detour points follow a snap only while they matched: a plan that differs from its save keeps differing
@@ -333,8 +334,15 @@ class PlanDocument(
     /** Runs [block] (the snap's / a rename's [setSaved]): that is no save – the saved detour points stay what they were. */
     fun relinking(block: () -> Unit) { relink = true; try { block() } finally { relink = false } }
 
-    /** The plan was saved / loaded as the route [id] called [name] with [points] – or belongs to none (null, -1, null). */
-    fun setSaved(name: String?, id: Long, points: List<GeoPoint>?) {
+    /** The points of the last [moveSnapped], before and after. */
+    private var lastSnap: Pair<List<GeoPoint>, List<GeoPoint>>? = null
+
+    /**
+     * The plan was saved / loaded as the route [id] called [name] with [saved] – or belongs to none (null, -1, null). The line may
+     * come while the save is being written: [saved] are then the points before they moved onto the way, and the plan is still saved.
+     */
+    fun setSaved(name: String?, id: Long, saved: List<GeoPoint>?) {
+        val points = lastSnap?.takeIf { (before, after) -> saved == before && this.points.toList() == after }?.second ?: saved
         if (!relink) { cutBefore = null; cut = false; store.linkCut = false } // saved or loaded: a link of its own
         linkName = name; linkId = id; savedPoints = points
         if (!relink || points == null) savedAnchors = if (points != null) session.anchorSet else null
