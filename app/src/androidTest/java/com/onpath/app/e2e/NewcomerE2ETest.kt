@@ -138,13 +138,19 @@ class NewcomerE2ETest : E2EBase() {
         waitUntil("everything of the route is here", 6 * 60_000L, onTimeout = { state() }) { n.read { v -> v.offlineReady?.state == com.onpath.app.domain.OfflineReady.State.READY } && n.loadUi() == null }
         n.pic("proof-before-with-map")
         n.network(false)
-        n.read { v -> v.cells.installed.value.map { it.id }.also { v.cells.delete(it, "proof: no map at all on the route") } }
+        n.read { v ->
+            val line = v.route?.legs?.flatMap { it.points }.orEmpty()
+            val gone = v.cells.installed.value.map { it.id }.filter { id -> line.any { CellId.at(it) == id } }
+            android.util.Log.i("NewcomerE2E", "PROOF delete $gone of ${v.cells.installed.value.map { it.id }}, packages ${v.cells.packages.value.map { it.id }}")
+            v.cells.delete(gone, "proof: no map on the route, the region package stays")
+        }
         waitUntil("Plan knows", 60_000, onTimeout = { state() }) {
-            n.read { v -> v.offlineReady?.let { it.state == com.onpath.app.domain.OfflineReady.State.MISSING && it.missingMapM > 100 } == true && v.cells.installed.value.isEmpty() }
+            n.read { v -> v.offlineReady?.let { it.state == com.onpath.app.domain.OfflineReady.State.MISSING && it.missingMapM > 100 } == true }
         }
         pause(4_000, "the map redraws without the areas")
         device.findObject(By.text(Txt.s(Res.string.maps_to_background)))?.click(); pause(1_500, "a window goes")
         n.pic("proof-plan-without-map")
+        n.read { v -> android.util.Log.i("NewcomerE2E", "PROOF left ${v.cells.installed.value.map { it.id }}, packages ${v.cells.packages.value.map { it.id }}") }
         val goWord = Pattern.quote(Txt.s(Res.string.plan_bar_go)) + ".*"
         (findFresh(By.text(Pattern.compile(goWord)), 3_000) ?: findFresh(By.desc(Pattern.compile(goWord)), 10_000) ?: error("no go – ${state()}")).click()
         val stop = System.currentTimeMillis() + 90_000
@@ -169,7 +175,7 @@ class NewcomerE2ETest : E2EBase() {
         n.pic("proof-navigate")
         n.walkAlongRoute(60.0)
         n.pic("proof-navigate-walked")
-        for (z in listOf(14.0, 12.0, 9.5, 7.5)) {
+        for (z in listOf(16.0, 14.0, 13.0, 12.0, 10.5)) {
             onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(org.maplibre.android.geometry.LatLng(46.6690, 11.1600), z)) }
             pause(3_000, "draws")
             var ids = ""
