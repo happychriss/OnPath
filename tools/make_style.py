@@ -254,6 +254,21 @@ def low_to():
     return T("lowzoom.to", 14.5)
 
 
+# The signed routes' bands and the bikes' green good-way lines come earlier than the close-up look of paths, tracks and
+# forbidden ways (Chriss 2026-12-28): from route.band.from to route.band.to, not lowzoom.
+def band_from():
+    return T("route.band.from", 12.5)
+
+
+def band_to():
+    return T("route.band.to", 13.5)
+
+
+def band_mid():
+    """Bikes: the mint band is there at half way, only then the thin line on the street goes – never both pale."""
+    return (band_from() + band_to()) / 2
+
+
 def _at(expr, z):
     """Value of a zoom expression at zoom z: numbers, "interpolate" on ["zoom"] (linear / exponential) whose stop outputs
     are numbers or ["case", cond, a, b] with numbers (branch-wise) – what this file writes for opacities."""
@@ -283,32 +298,34 @@ def _at(expr, z):
     return stops[-1][1]
 
 
-def low_fade(expr, low):
-    """Opacity: `low` up to LOW_FROM, the layer's own opacity `expr` (number or zoom expression) from LOW_TO on."""
+def low_fade(expr, low, lo_z=None, hi_z=None):
+    """Opacity: `low` up to LOW_FROM, the layer's own opacity `expr` (number or zoom expression) from LOW_TO on
+    (`lo_z` / `hi_z`: another range, band_from() / band_to())."""
     expr = 1 if expr is None else expr
-    out = ["interpolate", ["linear"], ["zoom"], low_from(), low, low_to(), _at(expr, low_to())]
+    lo_z, hi_z = lo_z or low_from(), hi_z or low_to()
+    out = ["interpolate", ["linear"], ["zoom"], lo_z, low, hi_z, _at(expr, hi_z)]
     if isinstance(expr, list) and expr and expr[0] == "interpolate" and expr[2] == ["zoom"]:
         for z, v in zip(expr[3::2], expr[4::2]):
-            if z > low_to():
+            if z > hi_z:
                 out += [z, v]
     return out
 
 
 def low_to_close(low_key, close):
-    """Numbers / colours that change from a thin overview value (theme `low_key`, zoom stops up to LOW_FROM) into the close-up
-    expression `close` (zoom stops, used from LOW_TO on). Linear interpolation, so colours blend too."""
-    lo = style_theme.stops(low_key) or [(low_from(), T(low_key))]
+    """Numbers / colours that change from a thin overview value (theme `low_key`, zoom stops up to band_from()) into the close-up
+    expression `close` (zoom stops, used from band_to() on). Linear interpolation, so colours blend too."""
+    lo = style_theme.stops(low_key) or [(band_from(), T(low_key))]
     out = ["interpolate", ["linear"], ["zoom"]]
     for z, v in lo:
-        if z <= low_from():
+        if z < band_from():
             out += [z, v]
-    if lo[-1][0] < low_from():
-        out += [low_from(), lo[-1][1]]
+    # colours (one stop) stay as they are, a width is read off its own curve
+    out += [band_from(), _at(Z(low_key), band_from()) if len(lo) > 1 else lo[-1][1]]
     if isinstance(close, list) and close and close[0] == "interpolate":
-        out += [low_to(), _at(close, low_to())]
-        out += [x for z, v in zip(close[3::2], close[4::2]) if z > low_to() for x in (z, v)]
+        out += [band_to(), _at(close, band_to())]
+        out += [x for z, v in zip(close[3::2], close[4::2]) if z > band_to() for x in (z, v)]
     else:
-        out += [low_to(), close]
+        out += [band_to(), close]
     return out
 
 
@@ -664,7 +681,7 @@ def route_bands():
                   filter=hike_band_filter(DEFAULT_SAC_LIMIT, over=True),
                   layout={"line-join": "round", "line-cap": "round", "visibility": vis},
                   paint={"line-color": T("route.over.color", "#6f6f6f"),
-                         "line-opacity": low_fade(T("route.over.opacity", 0.55), T("route.low.opacity", 1)),
+                         "line-opacity": low_fade(T("route.over.opacity", 0.55), T("route.low.opacity", 1), band_from(), band_to()),
                          "line-width": low_to_close("route.low.width", band_w)})
             # the grey band names its level (owner 2026-11-07, "T3 im grauen Band"): a first-time user does not know
             # what grey means – the piece's "sac" as "T3" along the line, dark red with a white halo (reads on the grey
@@ -722,7 +739,7 @@ def bike_route_lines(minz, band):
     first = len(L)
     # the band appears only from the overview zoom on (low_fade 0 -> its opacity), growing out of the thin line
     layer(id_="routes-bike", type="line", source="routes", minzoom=minz, filter=band, layout=lay,
-          paint={"line-color": T("route.bike.color"), "line-opacity": low_fade(Z("route.bike.opacity"), 0),
+          paint={"line-color": T("route.bike.color"), "line-opacity": low_fade(Z("route.bike.opacity"), 0, band_from(), band_mid()),
                  "line-width": low_to_close("route.low.width", Z("route.bike.width"))})
     # above the casings / track edges, below the lanes
     bands, L[first:] = L[first:], []
@@ -731,9 +748,9 @@ def bike_route_lines(minz, band):
     # Overview (zoomed out): the route as a thin dark-green line ON the streets (above the lanes – the band below them
     # would be hidden by a street lane at these widths), fading out while the band fades in. "-low": MapController
     # switches it with routes-bike.
-    layer(id_="routes-bike-low", type="line", source="routes", minzoom=minz, maxzoom=low_to(), filter=band, layout=lay,
+    layer(id_="routes-bike-low", type="line", source="routes", minzoom=minz, maxzoom=band_to(), filter=band, layout=lay,
           paint={"line-color": T("route.bike.low.color"), "line-width": Z("route.low.width"),
-                 "line-opacity": low_fade(0, T("route.low.opacity", 1))})
+                 "line-opacity": low_fade(0, T("route.low.opacity", 1), band_mid(), band_to())})
     # long distance: the hiking major-route band (route_bands()); only the "majoronly" pieces carry net
     long = ["all", ["==", ["get", "kind"], "bike"], [">=", ["coalesce", ["get", "net"], 0], 3]]
     layer(id_="routes-bike-over", type="line", source="routes", minzoom=minz, filter=long, layout=lay,
@@ -763,7 +780,7 @@ def route_band_paint():
     LOW_TO widening and lightening into the soft transparent band."""
     band_w = Z("route.band.width", interp(9, 1.2, 12, 2.0, 13, 2.6, 14, 7, 15, 12, 18, 18, base=1))
     return {"line-color": T("route.band.color"),
-            "line-opacity": low_fade(T("route.opacity"), T("route.low.opacity", 1)),
+            "line-opacity": low_fade(T("route.opacity"), T("route.low.opacity", 1), band_from(), band_to()),
             "line-width": low_to_close("route.low.width", band_w)}
 
 
@@ -1062,7 +1079,7 @@ def green_ways():
             else:
                 paint["line-opacity"] = town_fade(14)
         GREENWAY_FILTERS[mode] = flt
-        layer(id_=f"greenway-{mode}", type="line", **src, minzoom=13,
+        layer(id_=f"greenway-{mode}", type="line", **src, minzoom=13 if mode == "foot" else band_from(),
               filter=flt, layout={"line-join": "round", "line-cap": "round", "visibility": "visible" if visible else "none"},
               paint=paint)
 
@@ -1103,7 +1120,8 @@ def route_tiers():
             reg = copy.deepcopy(lyr) | {"id": f"routes-{kind}-regional", "minzoom": regional, "maxzoom": local,
                                         "filter": ["all", ["==", ["get", "kind"], kind], ["==", net, 2]]}
             if kind == "hike":
-                reg["paint"] = {"line-color": T("route.band.color"), "line-width": Z("route.low.width")}
+                reg["paint"] = {"line-color": T("route.low.color", T("route.band.color"))}
+            reg["paint"]["line-width"] = Z("route.regional.width")
             L.insert(L.index(lyr), reg)
 
 
@@ -1148,7 +1166,7 @@ def opaque_bands():
       a little more – greener, never a dark dot. The exact former tint everywhere needs map data (streets knowing
       their route).
     Runs after route_tiers() (the regional line copies the band's paint and stays in the old place)."""
-    lo_z, hi_z = low_from(), low_to()
+    lo_z, hi_z = band_from(), band_to()
     tint_op = T("route.tint.opacity", 0.5)
     moved = []
     for lid in OPAQUE_BANDS:
@@ -1157,6 +1175,8 @@ def opaque_bands():
             continue
         p = lyr["paint"]
         color, opacity = p["line-color"], p.pop("line-opacity", 1)
+        # the overview line may have its own colour (the grey band keeps its grey)
+        low_color = color if lid == "routes-hike-over" else T("route.low.color", color)
         # opacity: low_fade(close, low) = interpolate zoom LOW_FROM low, LOW_TO close (no later stops for these bands)
         if isinstance(opacity, list):
             if not (opacity[:3] == ["interpolate", ["linear"], ["zoom"]] and opacity[3::2] == [lo_z, hi_z]):
@@ -1164,7 +1184,7 @@ def opaque_bands():
             low_op, close_op = opacity[4], opacity[6]
         else:
             low_op = close_op = opacity
-        p["line-color"] = ["interpolate", ["linear"], ["zoom"], lo_z, over_land(color, low_op), hi_z,
+        p["line-color"] = ["interpolate", ["linear"], ["zoom"], lo_z, over_land(low_color, low_op), hi_z,
                            over_land(color, close_op)]
         # same colour, width, filter and layout as the band (MapLibre shares the tile bucket): only the opacity differs
         tint = copy.deepcopy(lyr) | {"id": BAND_TINT[lid]}
@@ -1189,6 +1209,29 @@ def _plus(expr, d):
 
 
 ROUTE_HALOS = ("routes-hike-major-low", "routes-bike-major-low")
+
+
+# The thin green overview lines (regional and local routes) with a light edge of their own, when the theme has one.
+LINE_HALOS = ("routes-hike-regional", "routes-hike-tint", "routes-bike-regional", "routes-bike-low")
+
+
+def line_halos():
+    """A thin light edge under the green overview lines (theme route.line.halo.color), gone where the band is full. Ids
+    as in route_halos(). The hiking band's follows no T level: its filter takes every signed piece."""
+    if not T("route.line.halo.color", None):
+        return
+    for lid in LINE_HALOS:
+        lyr = next(x for x in L if x["id"] == lid)
+        halo = copy.deepcopy(lyr) | {"id": lid + "-halo" + (HIKEVIEW if "-hike-" in lid else BIKEVIEW)}
+        if lid == "routes-hike-tint":
+            halo["filter"] = ["all", ["==", ["get", "kind"], "hike"], ["!", ["has", "majoronly"]]]
+        halo["maxzoom"] = min(halo.get("maxzoom", 24), band_to())
+        op = T("route.line.halo.opacity", 1)
+        halo["paint"] = {"line-color": T("route.line.halo.color"),
+                         "line-opacity": ["interpolate", ["linear"], ["zoom"], band_from(), op, band_to(), 0],
+                         "line-width": _plus(Z("route.regional.width" if "regional" in lid else "route.low.width"),
+                                             2 * T("route.line.halo.width"))}
+        L.insert(L.index(lyr), halo)
 
 
 def route_halos():
@@ -1246,7 +1289,9 @@ LOW_SHARED = ("paths-own", "paths-link", "cycleway", "cycleway-unpaved", "path-s
 LOW_HIKE = ("access-no-dash-foot", "too-hard-foot", "track-own-single-hikeview")
 LOW_BIKE = ("access-no-dash-bike", "access-no-dash-touring", "access-no-dash-mtb", "too-hard-bike", "too-hard-touring",
             "too-hard-mtb", "track-bike-edges-bikeview", "track-bike-lane-bikeview")
-LOW_GOOD = ("greenway-foot", "greenway-bike", "greenway-touring", "greenway-mtb", "bike-street-bikeview")
+LOW_GOOD = ("greenway-foot",)
+# bikes: a real cycleway without a sign is as welcome as a route – earlier and clearer (band_from() – band_to())
+BIKE_GOOD = ("greenway-bike", "greenway-touring", "greenway-mtb", "bike-street-bikeview")
 
 
 REGION_ZOOM = 7  # region packages bring the detailed map for z7-9 (docs/design/map-cells.md)
@@ -1274,9 +1319,9 @@ def low_zoom_view():
     hike, bike = T("lowzoom.path.opacity.hike", 0), T("lowzoom.path.opacity.bike", 0)
     good = T("lowzoom.goodway.opacity", 0)
 
-    def fade(lyr, low):
+    def fade(lyr, low, lo_z=None, hi_z=None):
         p = lyr.setdefault("paint", {})
-        p["line-opacity"] = low_fade(p.get("line-opacity"), low)
+        p["line-opacity"] = low_fade(p.get("line-opacity"), low, lo_z, hi_z)
 
     def base_id(i):
         return i[:-len("-town")] if i.endswith("-town") else i
@@ -1290,6 +1335,8 @@ def low_zoom_view():
             fade(lyr, bike)
         elif i in LOW_GOOD:
             fade(lyr, good)
+        elif i in BIKE_GOOD:
+            fade(lyr, T("greenway.bike.low.opacity", good), band_from(), band_to())
         elif i in LOW_SHARED:
             if hike != bike:
                 twin = copy.deepcopy(lyr) | {"id": lyr["id"] + BIKEVIEW}
@@ -1856,6 +1903,7 @@ def build(theme=DEFAULT_THEME, fmt=1, out=None):
     low_zoom_view()
     if FMT == 2:
         region_view()
+    line_halos()
     route_halos()
     if FMT == 2:
         # GeoJSON overlay sources -> source-layers of the one vector source "overlays"

@@ -1355,7 +1355,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "routes",
-   "minzoom": 12.5,
+   "minzoom": 12,
    "filter": [
     "all",
     [
@@ -1410,10 +1410,10 @@
      [
       "zoom"
      ],
+     12.5,
+     "#34978b",
      13.5,
-     "#168403",
-     14.5,
-     "#9cc78f"
+     "#8fe8bd"
     ],
     "line-width": [
      "interpolate",
@@ -1426,11 +1426,13 @@
      9.0,
      1.0,
      12.0,
-     1.6,
+     2.0,
+     12.5,
+     2.061,
      13.5,
-     2.2,
-     14.5,
-     8.25,
+     5.8,
+     14,
+     7,
      15,
      9.5,
      16,
@@ -1445,7 +1447,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "routes",
-   "minzoom": 12.5,
+   "minzoom": 12,
    "filter": [
     "all",
     [
@@ -1497,9 +1499,9 @@
      [
       "zoom"
      ],
-     13.5,
+     12.5,
      "#6f6f6f",
-     14.5,
+     13.5,
      "#acaba7"
     ],
     "line-width": [
@@ -1513,11 +1515,13 @@
      9.0,
      1.0,
      12.0,
-     1.6,
+     2.0,
+     12.5,
+     2.061,
      13.5,
-     2.2,
-     14.5,
-     8.25,
+     5.8,
+     14,
+     7,
      15,
      9.5,
      16,
@@ -3751,7 +3755,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "routes",
-   "minzoom": 12.5,
+   "minzoom": 12,
    "filter": [
     "all",
     [
@@ -3785,10 +3789,10 @@
      [
       "zoom"
      ],
-     13.5,
+     12.5,
      0,
-     14.5,
-     0.887,
+     13.0,
+     0.85,
      15,
      0.9
     ],
@@ -3803,11 +3807,13 @@
      9.0,
      1.0,
      12.0,
-     1.6,
+     2.0,
+     12.5,
+     2.061,
      13.5,
-     2.2,
-     14.5,
-     17.0,
+     11.5,
+     14,
+     14,
      15,
      20,
      16,
@@ -3860,10 +3866,10 @@
      [
       "zoom"
      ],
+     12.5,
+     "#34978b",
      13.5,
-     "#168403",
-     14.5,
-     "#9cc78f"
+     "#8fe8bd"
     ],
     "line-width": [
      "interpolate",
@@ -3876,11 +3882,13 @@
      9.0,
      1.0,
      12.0,
-     1.6,
+     2.0,
+     12.5,
+     2.061,
      13.5,
-     2.2,
-     14.5,
-     8.25,
+     5.8,
+     14,
+     7,
      15,
      9.5,
      16,
@@ -5662,7 +5670,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "paths",
-   "minzoom": 13,
+   "minzoom": 12.5,
    "filter": [
     "case",
     [
@@ -6005,7 +6013,7 @@
       "zoom"
      ],
      13,
-     1.5,
+     1.8,
      16,
      3.2,
      18,
@@ -6019,9 +6027,27 @@
      [
       "zoom"
      ],
+     12.5,
+     0.6,
      13.5,
-     0.35,
-     14.5,
+     [
+      "case",
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "u"
+        ],
+        0
+       ],
+       1
+      ],
+      0.5,
+      1.0
+     ],
+     14,
      1
     ]
    }
@@ -6031,7 +6057,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "paths",
-   "minzoom": 13,
+   "minzoom": 12.5,
    "filter": [
     "case",
     [
@@ -6374,7 +6400,7 @@
       "zoom"
      ],
      13,
-     1.5,
+     1.8,
      16,
      3.2,
      18,
@@ -6388,9 +6414,27 @@
      [
       "zoom"
      ],
+     12.5,
+     0.6,
      13.5,
-     0.35,
-     14.5,
+     [
+      "case",
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "u"
+        ],
+        0
+       ],
+       1
+      ],
+      0.5,
+      1.0
+     ],
+     14,
      1
     ]
    }
@@ -6400,7 +6444,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "paths",
-   "minzoom": 13,
+   "minzoom": 12.5,
    "filter": [
     "case",
     [
@@ -6743,7 +6787,7 @@
       "zoom"
      ],
      13,
-     1.5,
+     1.8,
      16,
      3.2,
      18,
@@ -6757,9 +6801,27 @@
      [
       "zoom"
      ],
+     12.5,
+     0.6,
      13.5,
-     0.35,
-     14.5,
+     [
+      "case",
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "u"
+        ],
+        0
+       ],
+       1
+      ],
+      0.5,
+      1.0
+     ],
+     14,
      1
     ]
    }
@@ -8235,6 +8297,72 @@
    }
   },
   {
+   "id": "routes-hike-regional-halo-hikeview",
+   "type": "line",
+   "source": "overlays",
+   "source-layer": "routes",
+   "minzoom": 10,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "kind"
+     ],
+     "hike"
+    ],
+    [
+     "==",
+     [
+      "coalesce",
+      [
+       "get",
+       "net"
+      ],
+      0
+     ],
+     2
+    ]
+   ],
+   "layout": {
+    "line-join": "round",
+    "line-cap": "round",
+    "visibility": "visible"
+   },
+   "paint": {
+    "line-color": "#ffffff",
+    "line-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     12.5,
+     0.85,
+     13.5,
+     0
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.2
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     3.4,
+     12,
+     3.6
+    ]
+   },
+   "maxzoom": 12
+  },
+  {
    "id": "routes-hike-regional",
    "type": "line",
    "source": "overlays",
@@ -8269,7 +8397,68 @@
     "visibility": "visible"
    },
    "paint": {
-    "line-color": "#168403",
+    "line-color": "#34978b",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.2
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     1.8,
+     12,
+     2.0
+    ]
+   },
+   "maxzoom": 12
+  },
+  {
+   "id": "routes-hike-tint-halo-hikeview",
+   "type": "line",
+   "source": "overlays",
+   "source-layer": "routes",
+   "minzoom": 12,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "kind"
+     ],
+     "hike"
+    ],
+    [
+     "!",
+     [
+      "has",
+      "majoronly"
+     ]
+    ]
+   ],
+   "layout": {
+    "line-join": "round",
+    "line-cap": "round",
+    "visibility": "visible"
+   },
+   "paint": {
+    "line-color": "#ffffff",
+    "line-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     12.5,
+     0.85,
+     13.5,
+     0
+    ],
     "line-width": [
      "interpolate",
      [
@@ -8280,21 +8469,21 @@
       "zoom"
      ],
      9,
-     1.0,
+     2.6,
      12,
-     1.6,
+     3.6,
      13.5,
-     2.2
+     3.8
     ]
    },
-   "maxzoom": 12.5
+   "maxzoom": 13.5
   },
   {
    "id": "routes-hike-tint",
    "type": "line",
    "source": "overlays",
    "source-layer": "routes",
-   "minzoom": 12.5,
+   "minzoom": 12,
    "filter": [
     "all",
     [
@@ -8349,10 +8538,10 @@
      [
       "zoom"
      ],
+     12.5,
+     "#34978b",
      13.5,
-     "#168403",
-     14.5,
-     "#9cc78f"
+     "#8fe8bd"
     ],
     "line-width": [
      "interpolate",
@@ -8365,11 +8554,13 @@
      9.0,
      1.0,
      12.0,
-     1.6,
+     2.0,
+     12.5,
+     2.061,
      13.5,
-     2.2,
-     14.5,
-     8.25,
+     5.8,
+     14,
+     7,
      15,
      9.5,
      16,
@@ -8385,9 +8576,9 @@
      [
       "zoom"
      ],
-     13.5,
+     12.5,
      1,
-     14.5,
+     13.5,
      0.5
     ]
    }
@@ -8397,7 +8588,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "routes",
-   "minzoom": 12.5,
+   "minzoom": 12,
    "filter": [
     "all",
     [
@@ -8449,9 +8640,9 @@
      [
       "zoom"
      ],
-     13.5,
+     12.5,
      "#6f6f6f",
-     14.5,
+     13.5,
      "#acaba7"
     ],
     "line-width": [
@@ -8465,11 +8656,13 @@
      9.0,
      1.0,
      12.0,
-     1.6,
+     2.0,
+     12.5,
+     2.061,
      13.5,
-     2.2,
-     14.5,
-     8.25,
+     5.8,
+     14,
+     7,
      15,
      9.5,
      16,
@@ -8485,9 +8678,9 @@
      [
       "zoom"
      ],
-     13.5,
+     12.5,
      1,
-     14.5,
+     13.5,
      0.5
     ]
    }
@@ -8872,12 +9065,12 @@
    }
   },
   {
-   "id": "routes-bike-regional",
+   "id": "routes-bike-regional-halo-bikeview",
    "type": "line",
    "source": "overlays",
    "source-layer": "routes",
    "minzoom": 10,
-   "maxzoom": 12.5,
+   "maxzoom": 12,
    "filter": [
     "all",
     [
@@ -8907,7 +9100,20 @@
     "visibility": "none"
    },
    "paint": {
-    "line-color": "#1f7a5a",
+    "line-color": "#ffffff",
+    "line-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     12.5,
+     0.85,
+     13.5,
+     0
+    ],
     "line-width": [
      "interpolate",
      [
@@ -8917,12 +9123,63 @@
      [
       "zoom"
      ],
-     9,
-     1.0,
+     10,
+     3.4,
      12,
-     1.6,
-     13.5,
-     2.2
+     3.6
+    ]
+   }
+  },
+  {
+   "id": "routes-bike-regional",
+   "type": "line",
+   "source": "overlays",
+   "source-layer": "routes",
+   "minzoom": 10,
+   "maxzoom": 12,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "kind"
+     ],
+     "bike"
+    ],
+    [
+     "==",
+     [
+      "coalesce",
+      [
+       "get",
+       "net"
+      ],
+      0
+     ],
+     2
+    ]
+   ],
+   "layout": {
+    "line-join": "round",
+    "line-cap": "round",
+    "visibility": "none"
+   },
+   "paint": {
+    "line-color": "#34978b",
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.2
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     1.8,
+     12,
+     2.0
     ],
     "line-opacity": [
      "interpolate",
@@ -8932,20 +9189,20 @@
      [
       "zoom"
      ],
-     13.5,
+     13.0,
      1,
-     14.5,
+     13.5,
      0
     ]
    }
   },
   {
-   "id": "routes-bike-low",
+   "id": "routes-bike-low-halo-bikeview",
    "type": "line",
    "source": "overlays",
    "source-layer": "routes",
-   "minzoom": 12.5,
-   "maxzoom": 14.5,
+   "minzoom": 12,
+   "maxzoom": 13.5,
    "filter": [
     "all",
     [
@@ -8970,7 +9227,70 @@
     "visibility": "none"
    },
    "paint": {
-    "line-color": "#1f7a5a",
+    "line-color": "#ffffff",
+    "line-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     12.5,
+     0.85,
+     13.5,
+     0
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "exponential",
+      1.2
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     2.6,
+     12,
+     3.6,
+     13.5,
+     3.8
+    ]
+   }
+  },
+  {
+   "id": "routes-bike-low",
+   "type": "line",
+   "source": "overlays",
+   "source-layer": "routes",
+   "minzoom": 12,
+   "maxzoom": 13.5,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "kind"
+     ],
+     "bike"
+    ],
+    [
+     "!",
+     [
+      "has",
+      "majoronly"
+     ]
+    ]
+   ],
+   "layout": {
+    "line-join": "round",
+    "line-cap": "round",
+    "visibility": "none"
+   },
+   "paint": {
+    "line-color": "#34978b",
     "line-width": [
      "interpolate",
      [
@@ -8983,7 +9303,7 @@
      9,
      1.0,
      12,
-     1.6,
+     2.0,
      13.5,
      2.2
     ],
@@ -8995,9 +9315,9 @@
      [
       "zoom"
      ],
-     13.5,
+     13.0,
      1,
-     14.5,
+     13.5,
      0
     ]
    }
@@ -9045,10 +9365,10 @@
      [
       "zoom"
      ],
+     12.5,
+     "#34978b",
      13.5,
-     "#168403",
-     14.5,
-     "#9cc78f"
+     "#8fe8bd"
     ],
     "line-width": [
      "interpolate",
@@ -9061,11 +9381,13 @@
      9.0,
      1.0,
      12.0,
-     1.6,
+     2.0,
+     12.5,
+     2.061,
      13.5,
-     2.2,
-     14.5,
-     8.25,
+     5.8,
+     14,
+     7,
      15,
      9.5,
      16,
@@ -9081,9 +9403,9 @@
      [
       "zoom"
      ],
-     13.5,
+     12.5,
      1,
-     14.5,
+     13.5,
      0.5
     ]
    }
@@ -11831,7 +12153,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "paths",
-   "minzoom": 13,
+   "minzoom": 12.5,
    "filter": [
     "case",
     [
@@ -12180,7 +12502,7 @@
       "zoom"
      ],
      13,
-     1.5,
+     1.8,
      16,
      3.2,
      18,
@@ -12194,9 +12516,27 @@
      [
       "zoom"
      ],
+     12.5,
+     0.6,
      13.5,
-     0.35,
-     14.5,
+     [
+      "case",
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "u"
+        ],
+        0
+       ],
+       1
+      ],
+      0.5,
+      1.0
+     ],
+     14,
      1
     ]
    }
@@ -12206,7 +12546,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "paths",
-   "minzoom": 13,
+   "minzoom": 12.5,
    "filter": [
     "case",
     [
@@ -12555,7 +12895,7 @@
       "zoom"
      ],
      13,
-     1.5,
+     1.8,
      16,
      3.2,
      18,
@@ -12569,9 +12909,27 @@
      [
       "zoom"
      ],
+     12.5,
+     0.6,
      13.5,
-     0.35,
-     14.5,
+     [
+      "case",
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "u"
+        ],
+        0
+       ],
+       1
+      ],
+      0.5,
+      1.0
+     ],
+     14,
      1
     ]
    }
@@ -12581,7 +12939,7 @@
    "type": "line",
    "source": "overlays",
    "source-layer": "paths",
-   "minzoom": 13,
+   "minzoom": 12.5,
    "filter": [
     "case",
     [
@@ -12930,7 +13288,7 @@
       "zoom"
      ],
      13,
-     1.5,
+     1.8,
      16,
      3.2,
      18,
@@ -12944,9 +13302,27 @@
      [
       "zoom"
      ],
+     12.5,
+     0.6,
      13.5,
-     0.35,
-     14.5,
+     [
+      "case",
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "u"
+        ],
+        0
+       ],
+       1
+      ],
+      0.5,
+      1.0
+     ],
+     14,
      1
     ]
    }
@@ -17866,7 +18242,7 @@
       "zoom"
      ],
      13,
-     1.5,
+     1.8,
      16,
      3.2,
      18,
@@ -17880,9 +18256,27 @@
      [
       "zoom"
      ],
+     12.5,
+     0.6,
      13.5,
-     0.35,
-     14.5,
+     [
+      "case",
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "u"
+        ],
+        0
+       ],
+       1
+      ],
+      0.5,
+      1.0
+     ],
+     14,
      1
     ]
    }

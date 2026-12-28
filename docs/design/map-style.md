@@ -118,7 +118,8 @@ Gravelbike = trekking, Bike and E-bike = touring, MTB and E-MTB = mtb.
     thin dotted warm-brown edge on both sides from z15; compacted and fine gravel do not count.
 
 **Green ways** (green = good for the current activity; everything else is the normal black line, water stays blue)
-36. A thin green line from z13 on ways good for the activity, a little wider for bikes. Never on tracks or streets,
+36. A thin green line on ways good for the activity: hiking from z13, faint until z13.5; bikes a little wider, from z12.5
+    (60 %, full from z13.5). Never on tracks or streets,
     never on squares, for hiking never in town, never on a way the activity may not use (foot / bicycle = no or private, access = no without an
     explicit yes); for bikes never on bicycle = dismount or use_sidepath.
 37. With router classes (format 2): green = class 0 of the activity's profile. Hiking: only on ways built for walking
@@ -164,8 +165,8 @@ Gravelbike = trekking, Bike and E-bike = touring, MTB and E-MTB = mtb.
     one-way cycleway. With router classes the bikes' one-way decides.
 
 **Route bands**
-50. A signed hiking route is a dark green band without edges (`route.band.*`). The band is drawn opaque, its colour
-    pre-blended over the land colour, below every road casing, plus a see-through copy of the same colour and width
+50. A signed hiking route is a mint band without edges, the mint of the cycle band (`route.band.*`). The band is drawn
+    opaque (`route.opacity` below 1 pre-blends its colour over the land colour), below every road casing, plus a see-through copy of the same colour and width
     (`-tint`, 50 %) on the streets: the band never darkens where pieces overlap, and a street inside it reads
     green-tinted (guard `StyleFormatTest.routeBandsNeverDarken`).
 51. Hiking route pieces above the user's T level (Settings, the style ships T3) or forbidden for hiking at any level
@@ -174,19 +175,22 @@ Gravelbike = trekking, Bike and E-bike = touring, MTB and E-MTB = mtb.
     border and a cycleway's line runs inside it; 20 / 18 / 22 px wide at z15 / 16 / 18. MTB and
     E-MTB see the cycle band; there is no MTB band (guard `StyleFormatTest.bikeRoutesAsBands`).
 53. Long-distance routes (network national or international, net ≥ 3) look the same in every activity: close in the
-    green band with pink dashes from z13.5, zoomed out a pink-violet line with a thin white halo from z7 (region
+    mint band with pink dashes from z13.5, zoomed out a pink-violet line with a thin white halo from z7 (region
     packages bring the map for z7–9). Only they are pink (guard `StyleFormatTest.pinkOnlyForLongDistance`).
 54. Route names from z12: hiking for regional and long-distance routes (long distance in pink-red, regional in
     the regional colour), bikes for every named piece; the cycle route names are placed before street and POI labels.
 
-**Zoomed out** (`lowzoom.from` 13.5, `lowzoom.to` 14.5; guard `StyleFormatTest.overviewZoomedOut`)
-55. Up to z13.5 the map is an overview: routes are thin solid lines without band; from z13.5 to z14.5 everything fades
-    and widens into the close-up look. For bikes the thin dark-green cycle line fades out while the mint band fades in.
-56. In the overview paths, tracks, trails and closed-way dashes are faint for hiking (35 %) and hidden for bikes; the
-    green ways are faint (35 %). From z11 to z13 every path and track is a thin solid dark line from the overlay, town
+**Zoomed out** (routes `route.band.from` 12.5 – `route.band.to` 13.5, paths `lowzoom.from` 13.5 – `lowzoom.to` 14.5; guard `StyleFormatTest.overviewZoomedOut`)
+55. Up to z12.5 routes are thin solid blue-green lines (2 px at z12) with a thin light edge, without band; from z12.5 to
+    z13.5 the band grows out of them. A loop of a route smaller than the band (about 30 m) fills up there: the style
+    cannot tell it from a long line, only the map data can leave it out. For bikes the mint band comes first, then the thin line on the street goes. Paths,
+    tracks, stairs and closed ways fade into the close-up look later, from z13.5 to z14.5.
+56. In the overview paths, tracks, trails and closed-way dashes are faint for hiking (35 %) and hidden for bikes; hiking's
+    green ways are faint too (35 %; bikes: rule 36). From z11 to z13 every path and track is a thin solid dark line from the overlay, town
     paths left out.
-57. Routes by zoom, hiking and bikes alike: below z10 only long-distance routes, from z10 also regional ones (net 2),
-    from z12.5 every signed route; close in nothing changes (guard `StyleFormatTest.routeTiersByZoom`).
+57. Routes by zoom, hiking and bikes alike: below z10 only long-distance routes, from z10 also regional ones (net 2; 1.8 px at z10
+    as in the planner, `route.regional.width`),
+    from z12 every signed route (guard `StyleFormatTest.routeTiersByZoom`).
 
 **Labels**
 58. Labels are dark with a 1.5 px white halo. Countries z2–6, big cities z4–5, cities z6–14, towns from z8,
