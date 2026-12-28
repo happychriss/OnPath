@@ -72,6 +72,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -433,6 +434,29 @@ fun KindIcon(place: Place, size: Int = 36) = KindSign(place.kind, place.kindInfo
 /** "Mountain hut · 2 325 m · 3.4 km", "Town · Hohenelbe · 1.2 km" (second name), "Address · Lana · 1.2 km" (municipality of a village address), "… · online". */
 fun resultSubtitle(h: SearchHit): String = com.onpath.app.search.SearchLines.subtitle(h) // the planner's WebSearch.subtitle too
 
+/**
+ * The row's second line. Where it is too long (large type) its end is cut short first, then the kind and the town, never the
+ * distance (user-eye test 2026-12-27). The planner: search.ts subLine.
+ */
+@Composable
+private fun SubtitleLine(h: SearchHit) {
+    val parts = remember(h) { com.onpath.app.search.SearchLines.subtitleParts(h).toList() }
+    Layout({
+        parts.forEach {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        }
+    }) { texts, c ->
+        val (head, far, tail) = texts
+        val f = far.measure(c.copy(minWidth = 0))
+        val a = head.measure(c.copy(minWidth = 0, maxWidth = (c.maxWidth - f.width).coerceAtLeast(0)))
+        val e = tail.measure(c.copy(minWidth = 0, maxWidth = (c.maxWidth - f.width - a.width).coerceAtLeast(0)))
+        layout((a.width + f.width + e.width).coerceAtLeast(c.minWidth), maxOf(a.height, f.height, e.height)) {
+            a.placeRelative(0, 0); f.placeRelative(a.width, 0); e.placeRelative(a.width + f.width, 0)
+        }
+    }
+}
+
 @Composable
 private fun ResultRow(h: SearchHit, onPick: (Place) -> Unit) {
     Row(
@@ -444,8 +468,7 @@ private fun ResultRow(h: SearchHit, onPick: (Place) -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(h.place.title(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(resultSubtitle(h), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            SubtitleLine(h)
             h.place.address?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
