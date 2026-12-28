@@ -196,9 +196,9 @@ test("the country beside a name is understood, as people write it", async () => 
   }
   assert.equal((await ask("Toscana")).rows.filter((r) => r.kind === "region").length, 1, "its point and its outline are one");
   assert.ok(!(await ask("Siena")).rows.some((r) => r.kind === "region"), "called like its town");
-  // alone it is the country itself, in any language; first a well-known town of that name
+  // alone it is the country itself, in any language, before a town of that name
   for (const q of ["Schweiz", "Suisse", "Switzerland"]) assert.equal((await ask(q)).rows[0].kind, "country", q);
-  assert.deepEqual((await ask("Luxemburg")).rows.slice(0, 2).map((r) => r.kind), ["place", "country"]);
+  for (const near of [NEAR, { lat: 49.61, lon: 6.13 }]) assert.deepEqual((await ask("Luxemburg", new Map(), near)).rows.slice(0, 2).map((r) => r.kind), ["country", "place"]);
   assert.deepEqual((await ask("Wiltz")).rows.map((r) => r.kind).slice(0, 2), ["place", "region"], "the town before the region that is called after it");
 });
 

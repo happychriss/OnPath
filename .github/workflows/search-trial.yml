@@ -180,8 +180,6 @@ jobs:
           set -euo pipefail
           if [ "$PART" = try ]; then countries="$TRY"; else countries=$(sed -n "s/^$PART //p" tools/search-trial/extracts.txt); fi
           [ -n "$countries" ]
-          # some of GitHub's machines never reach the download server: known after two minutes, not after 25 tries; "re-run failed jobs" gets another one
-          curl -sSI --connect-timeout 20 --retry 3 --retry-all-errors --retry-delay 10 -o /dev/null https://download.geofabrik.de/ || { echo "::error::download.geofabrik.de cannot be reached from this machine: run the failed jobs again"; exit 1; }
           sudo apt-get update -q > /dev/null && sudo apt-get install -y -q osmium-tool > /dev/null
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "osmium==4.4.0" "shapely==2.2.0" "scipy==1.18.1" "numpy==2.5.3"

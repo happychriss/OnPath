@@ -158,3 +158,15 @@ USA
 Vatikan
 Italien
 Frankreich
+Luxemburg
+Luxemburg @ 49.75,6.4
+Montenegro
+Panama
+Singapur
+Florida
+Salzburg
+Salzburg @ 47.6,13.4
+Genf
+Neapel
+New York
+Valencia

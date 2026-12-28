@@ -33,7 +33,7 @@ service knows itself (`src/coverage.js`, written by `release.py`) – informatio
 **Which rows.** Rows that match exactly stand alone; without one the approximate ones appear. One exception: a far more
 important town stays beside them ("Bozn" begins "Bozner", but means Bozen). And small places on another continent do not hide the similar
 names. Outside Europe the local name stands first ("京都市 / Kyoto").
-A country's name in any language leads to the country, behind a well-known town of that name; a region stands behind the towns of its name when it is
+A country's name in any language leads to the country, before a town of that name ("Luxemburg"); a region stands behind the towns of its name when it is
 called after one of them.
 
 **Run it.** Tests: `node --test`. The index: Actions → Search trial → quality (on GitHub alone): once

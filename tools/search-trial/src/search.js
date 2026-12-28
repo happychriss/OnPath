@@ -449,8 +449,6 @@ async function find(text, near, reader, strict = false, land = null) {
     }
     // a town that is named beside words nobody knows: shown when nothing else matches
     for (const s of spaces) if (!s.typos && !s.begun && s.mask & must) rows.push({ names: s.names, i: s.at, lat: s.lat, lon: s.lon, imp: s.imp, value: s.value - 20, exact: false, begun: false, town: true, part: true });
-    // "Luxemburg", "Panama": the town of that name is where one goes, the country comes second
-    const capital = country && found.some(({ names, i }) => TOWNS.has(names.kindOf(i)) && names.areaOf(i) === country && names.imp[i] >= KNOWN_TOWN && same(names.name(i)));
     for (const h of found) {
       const { names: peaks, i } = h, kind = peaks.kindOf(i), station = kind === "train";
       if (TOWNS.has(kind) || abroad(peaks, i)) continue;
@@ -470,7 +468,7 @@ async function find(text, near, reader, strict = false, land = null) {
       // "Schweiz" is Switzerland, whatever language it writes its name in; the Vatican lies in the data of Italy
       const isCountry = kind === "country" && country && (peaks.areaOf(i) === country || country === "VA" && peaks.areaOf(i) === "IT") && exact(h, mask);
       const letter = !stop && LEADS.has(kind) && (kind !== "island" || imp >= KNOWN_ISLAND) && (same(peaks.name(i)) || isCountry || half(peaks.name(i)) && 0.5), own = letter ? 0 : peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
-      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - stop - noStreet(peaks.name(i)) - (other && !isCountry ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (isCountry && !capital ? COUNTRY : letter ? LEADS.get(kind) * letter * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun), lake: kind === "lake" && (same(peaks.name(i)) || half(peaks.name(i))) });
+      rows.push({ land: isCountry, names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - stop - noStreet(peaks.name(i)) - (other && !isCountry ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (isCountry ? COUNTRY : letter ? LEADS.get(kind) * letter * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun), lake: kind === "lake" && (same(peaks.name(i)) || half(peaks.name(i))) });
     }
 
     const areas = async (cells) => {
@@ -570,6 +568,9 @@ async function finish(rows, number, reader, near) {
   nearOnes(rows, near);
   lakesFirst(rows, near);
   regionsBehind(rows);
+  // "Luxemburg", asked in the town itself: the country, and the town below it
+  const land = rows.findIndex((r) => r.land);
+  if (land > 0) rows.unshift(...rows.splice(land, 1));
   const exact = rows.filter((r) => r.exact);
   let shown = rows;
   if (exact.length) {
