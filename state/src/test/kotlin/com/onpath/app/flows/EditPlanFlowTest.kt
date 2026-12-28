@@ -1,6 +1,9 @@
 package com.onpath.app.flows
 
 import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellReason
+import com.onpath.app.cells.CellSource
+import com.onpath.app.cells.CellTriggers
 import com.onpath.app.data.AppSettings
 import com.onpath.app.data.Geo
 import com.onpath.app.data.MultiDay
@@ -219,6 +222,23 @@ class EditPlanFlowTest {
         val planStore = MemoryPlanStore()
         val plan = PlanDocument(planStore)
 
+        /** The map areas asked for a newer version (the server has one for the installed area along the route), and the clock of the hour. */
+        val newerAsked = ArrayList<List<CellId>>()
+        var areaClock = 1_000_000L
+        private val areas = CellTriggers(object : CellSource {
+            override fun cellsAround(p: GeoPoint, radiusM: Double) = listOf(CellId(1, 1))
+            override fun cellsAlong(line: List<GeoPoint>, corridorM: Double) = listOf(CellId(1, 1))
+            override fun missing(cells: List<CellId>) = emptyList<CellId>()
+            override fun hasDetailedMap(p: GeoPoint) = true
+            override fun request(cells: List<CellId>, reason: CellReason, ownPoint: Boolean): List<CellId> {
+                if (reason == CellReason.REFRESH) newerAsked += cells
+                return cells
+            }
+            override fun installedAmong(cells: List<CellId>) = cells
+            override fun markUsed(cells: Collection<CellId>) = Unit
+            override val downloadsAvailable = true
+        }) { areaClock }
+
         val mapData = object : MapDataPort {
             override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?) = MapDataPort.PostRoute(listOf("E9_N50"), tilesMissing, listOf(CellId(1, 1)))
             override fun routingForLine(keys: List<String>) = Unit
@@ -226,7 +246,7 @@ class EditPlanFlowTest {
             override val routingComing: Boolean get() = false
             override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) = Unit
             override fun routeComputed(line: List<GeoPoint>, corridor: List<CellId>?, dest: GeoPoint?, activity: Activity?) = Unit
-            override fun freshenAlong(line: List<GeoPoint>, corridor: List<CellId>?, activity: Activity?) = Unit
+            override fun freshenAlong(line: List<GeoPoint>, corridor: List<CellId>?, activity: Activity?) { areas.freshenAlong(line, corridor, activity) }
         }
 
         lateinit var planRoute: PlanRouteSlice
@@ -989,6 +1009,8 @@ class EditPlanFlowTest {
      * Undo and Redo bring an earlier plan back (captain 2026-12-05: does Undo restore a remembered route without a run?): they change
      * the points and run again (PlanEditState.step → recalc; the legs come from the leg store) – after each, Save stores that plan
      * with its numbers.
+     * Field bug, Pixel 7 2026-12-28 (0.18.25, no tour): the areas on the phone kept their old map, a route after an edit asked for no
+     * newer one. Each route of the edited plan asks for the area along it when its hour is over, within the hour nothing more.
      */
     @Test fun afterUndoAndRedoSaveStoresThatPlanWithItsNumbers() {
         for (redo in listOf(false, true)) {
@@ -998,14 +1020,21 @@ class EditPlanFlowTest {
             val listed = phone.geplant()
             phone.lay(five)
             phone.settle(w, "$where: first plan")
+            val area = listOf(CellId(1, 1))
+            phone.newerAsked.clear(); phone.areaClock += CellTriggers.FRESH_CHECK_MS
             phone.add.addPlace(Place("goal-u", "Ziel am Hang", "place", 50.600, 9.380), AddRole.DESTINATION)
+            assertEquals("$where: newer maps are not asked for before the route is there", emptyList<List<CellId>>(), phone.newerAsked)
             phone.settle(w, "$where: a new destination")
+            assertEquals("$where: the edited plan's route asks for a newer map once", listOf(area), phone.newerAsked)
             phone.planEdit.undoStep()
             phone.settle(w, "$where: undo")
+            assertEquals("$where: within the hour not again", listOf(area), phone.newerAsked)
             assertEquals("$where: the five points again", five, phone.plan.points.toList())
             if (redo) {
+                phone.areaClock += CellTriggers.FRESH_CHECK_MS
                 phone.planEdit.redoStep()
                 phone.settle(w, "$where: redo")
+                assertEquals("$where: after the hour again", listOf(area, area), phone.newerAsked)
                 assertEquals("$where: six points", 6, phone.plan.points.size)
             }
             phone.saveAndCheck(listed, where, if (redo) "Nach Wiederholen" else "Nach Rückgängig")
