@@ -9,7 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (donald 2026-12-28, fix/regional-routes-stronger, Chriss): parity reason (4) changed the same – regional routes 2.6 px at z10, in routezooms.ts too (thin local lines with them); in full from z10 on both (shared Overview.merge). Look once.
+- → [hp] (donald 2026-12-28, fix/regional-routes-stronger, Chriss): parity reason (4) changed the same – regional routes 2.2 px at z10, in routezooms.ts too (thin local lines with them); in full from z10 on both (shared Overview.merge). Look once.
 - → [hp] (donald 2026-12-28, feat/route-band-earlier, Chriss): parity reason (3) shared style – bands from z12.5, hiking band mint, thin lines blue-green with a light edge; routezooms.ts follows. Look once.
 - → [hp] (donald 2026-12-28, fix/regional-routes-z10, Chriss): parity reason (2) the app now does as the planner; nothing to do.
 - → [hp] (donald 2026-12-28, fix/search-over-wait, Chriss): parity reason (4) changed the same – no wait window over the open search, app (PlanWait blocked) and planner (loadoverlay.ts searching); the map loads on, the window comes after the search. App only: „Google Maps“ above the system buttons. Nothing to do.
