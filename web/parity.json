@@ -3095,8 +3095,9 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/NetReader.kt": {
-      "blob": "e5357355a06bc2f2b906cfd9d0f5ffe04d4198e7",
+      "blob": "891fe75f7ee98f82d5d04a3337e6c9ba281b6b23",
       "perf": [
+        "if (m < (best[key]?.m ?: Double.MAX_VALUE)) best[key] = Under(tags,",
         "private inner class Tiles(val rc: RoutingContext, private val budget: Long) {",
         "if (bytes > budget) evict(key)",
         "/** Least recently used tiles first, those without queued nodes; tiles with queued nodes only above 4 × budget. */",
@@ -4283,7 +4284,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
-      "blob": "aab84c18519165b46ab864bbcd32374eee083fc8",
+      "blob": "cd03a7b1d96414f86d0a9e0fadbfc296ad2ac6ad",
       "perf": [
         "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
         "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",
@@ -4294,7 +4295,7 @@
         "// a day tour has no call budget that could run out before the tour does (owner: „lieber länger",
         "val budget = if (total <= THIN_EXACT_UP_TO_M) Int.MAX_VALUE / 8",
         "else maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0 * perKm).toInt())",
-        "else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))",
+        "else engine.route(listOf(pts[i], pts[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))",
         "finally { progress(calls, budget) }",
         "val out = { calls - start >= budget * 2 || stopped() }",
         "idx = greedy(t, along, fixed.sorted(), corridor, ::route, { calls - start >= budget * 2 || stopped() }, stepM, exactM)",
@@ -4689,6 +4690,18 @@
     },
     "core/src/main/kotlin/com/onpath/app/map/NameLines.kt": {
       "blob": "179eee345cdaa9f9828b37f9b079543066b768bc",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/TrackMend.kt": {
+      "blob": "e640301c7138ad5803e396f2b7faedcd4af387e8",
+      "perf": [
+        "const val MAX_PROBES = 400",
+        "val step = maxOf(PROBE_M, (along[b] - along[a]) / MAX_PROBES)",
+        "if (c < (enter[q][f]?.first ?: Double.MAX_VALUE)) enter[q][f] = c to Step(p, came.key, e)"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/TrackReasons.kt": {
+      "blob": "21daa380c98f8b3740decf499d1afb076d41153b",
       "perf": []
     }
   },
