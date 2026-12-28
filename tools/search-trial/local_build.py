@@ -128,7 +128,7 @@ def read(data, only):
         if only and key not in only or not os.path.exists(pbf):
             continue
         if only or not os.path.exists(done) or os.path.getmtime(done) < os.path.getmtime(pbf):
-            todo.append((2.5 + 3.0 * os.path.getsize(pbf) / 1e9, key, path, box))  # GB of memory at most, measured with whole countries
+            todo.append((2.2 + 1.0 * os.path.getsize(pbf) / 1e9, key, path, box))  # GB of memory at most, measured with whole countries
     todo.sort(key=lambda t: t[:2], reverse=True)
     free = lambda: int(re.search(r"MemAvailable:\s+(\d+)", open("/proc/meminfo").read())[1]) / 1e6
     running, failed, started = {}, [], time.time()
@@ -139,8 +139,8 @@ def read(data, only):
                 need, key, t0 = running.pop(f)
                 say(key, f"{time.time() - t0:.0f} s", f.exception() or "ok")
                 failed += [key] if f.exception() else []
-            # what the running ones may still take counts as taken
-            room = free() - RESERVE - sum(need for need, _, t0 in running.values()) * 0.7
+            # half of what the running ones need may still be to come
+            room = free() - RESERVE - sum(need for need, _, t0 in running.values()) * 0.5
             job = next((t for t in todo if t[0] < room), None) if len(running) < JOBS else None
             if job:
                 todo.remove(job)
