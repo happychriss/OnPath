@@ -182,7 +182,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RouteDialogs.kt",
-      "what": "PlanFromTrackDialog (a long GPX tour becomes a plan) = gpximport.ts busyBox: both show the share done of the shared TrackCorridor.thinned (by the place on the track, 2026-12-28: evenly, never back), one Cancel; the look differs so far (2026-12-28): the app the wait windows' bar without a number, the planner its spinner with „37 % · 1:12“ in the text",
+      "what": "PlanFromTrackDialog (a long GPX tour becomes a plan) = gpximport.ts busyBox: both show the share done of the shared TrackCorridor.thinned (by the place on the track, 2026-12-28: evenly, never back), one Cancel; the same look since 2026-12-28: the wait windows' bar under the title, no number and no clock",
       "web": [
         "web/app/src/gpximport.ts"
       ],

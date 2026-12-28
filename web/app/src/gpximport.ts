@@ -15,7 +15,6 @@ import type { EngineClient } from './engine/client';
 import type { Activity, PlanResult } from './engine/types';
 import { profileSvg } from './profile';
 import './gpximport.css';
-import { elapsed } from './msgcard';
 import { t, tp, distance, number } from './i18n';
 import { keepUnder, openKey, readUnder } from './trackunder';
 import { TRACK_UNDER, TRACK_DEV } from './trackcolours';
@@ -751,23 +750,27 @@ export function setupGpxImport(h: GpxHost) {
   return { importFile, pick, close, showGpx, planShown, saved, reopen, trackOn: () => !hidden, setTrack: setVisible, get shown() { return shown; }, get under() { return under; }, get kept() { return under ? keptAs : null; } };
 }
 
-/** The modal "Planning a route from the tour…" box with a spinner and Cancel (the app's PlanFromTrackDialog). */
+/**
+ * The modal "Planning a route from the tour…" box (the app's PlanFromTrackDialog): the wait windows' bar with the share done –
+ * no number, no clock, never back (captain 2026-12-28) – and Cancel.
+ */
 function busyBox(onCancel: () => void): HTMLDialogElement & { progress(text: string): void } {
   const d = document.createElement('dialog');
   d.className = 'share trackbusy';
   const html = `<h2>${esc(text('plan_from_track_busy_title'))}</h2>
-    <p class="busyline"><span class="msgspin" aria-hidden="true"></span><span>${esc(text('plan_from_track_busy_text'))} <b class="busypct"></b></span></p>
+    <div class="wwbar" role="progressbar" aria-label="${esc(text('plan_from_track_busy_title'))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0%"></i></div>
+    <p>${esc(text('plan_from_track_busy_text'))}</p>
     <div class="floatrow"><button id="cancelTrackPlan" class="out">${esc(text('common_cancel'))}</button></div>`;
   document.body.append(d);
   floatDialog(d, html);
   d.addEventListener('cancel', (e) => e.preventDefault()); // Escape does not dismiss it (the app: no outside dismiss)
   d.querySelector<HTMLButtonElement>('#cancelTrackPlan')!.onclick = () => { onCancel(); d.close(); };
-  // the share done and the time since it started (owner 2026-11-18: the clock shows it is alive), each second
-  const t0 = performance.now();
-  let pct = '';
-  const show = () => { const b = d.querySelector('.busypct'); if (b) b.textContent = [pct, elapsed(performance.now() - t0)].filter(Boolean).join(' · '); };
-  const clock = setInterval(show, 1000);
-  show();
-  d.addEventListener('close', () => { clearInterval(clock); });
-  return Object.assign(d, { progress: (s: string) => { pct = s; show(); } });
+  let done = 0;
+  return Object.assign(d, { progress: (s: string) => { // "37 %" (WebTrackToPlan)
+    const now = parseInt(s, 10);
+    if (!(now > done)) return;
+    done = Math.min(100, now);
+    const bar = d.querySelector<HTMLElement>('.wwbar');
+    if (bar) { bar.setAttribute('aria-valuenow', String(done)); bar.querySelector<HTMLElement>('i')!.style.width = `${done}%`; }
+  } });
 }

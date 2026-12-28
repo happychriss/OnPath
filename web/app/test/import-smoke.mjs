@@ -391,6 +391,11 @@ let importBtn = '#importGpx';
 if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; }
 check(await page.isVisible(importBtn) && await page.isEnabled(importBtn) && (await page.textContent(importBtn)).includes(importBtn === '#importGpx' ? 'GPX' : 'Import GPX') && (importBtn !== '#importGpx' || await page.getAttribute(importBtn, 'aria-label') === 'Import GPX'),
   'Import GPX: its own button „GPX“ with ↑ (wide, Chriss 2026-12-10; aria-label Import GPX) / in Plan ▾ (phone), also on an empty plan');
+// every state of the busy box: its bar (the wait windows', as the app's) and its words
+await page.evaluate(() => { window.__busy = [];
+  new MutationObserver(() => { const d = document.querySelector('dialog.trackbusy[open]'); if (!d) return;
+    const bar = d.querySelector('.wwbar i'); window.__busy.push({ w: bar ? parseFloat(bar.style.width || '0') : null, words: d.innerText });
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true }); });
 const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(importBtn)]);
 await replacing(page, () => chooser.setFiles(fixture('komoot-hike.gpx')));
 // the busy box comes by itself (no "Plan a route from it" to press)
@@ -399,6 +404,12 @@ check(autoBox, 'the plan is made at once: the busy box without a press');
 const grey = await page.evaluate(() => window.__gpx.under && (window.__map.getSource('gpx-track')?.serialize().data.features ?? []).some((f) => f.properties.c === 'under'));
 check(grey, 'the track is drawn dark grey while the plan is made');
 await page.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 });
+{
+  const busy = await page.evaluate(() => window.__busy), w = busy.map((x) => x.w);
+  check(w.length > 2 && w.every((x) => x != null) && w.every((x, i) => i === 0 || x >= w[i - 1]) && w[w.length - 1] > 50,
+    `the busy box shows how far it is as a bar, never back (${[...new Set(w)].join(' ')})`);
+  check(busy.every((x) => !/\d/.test(x.words)), `… without a number or a clock, as the app's (${JSON.stringify(busy.at(-1)?.words)})`);
+}
 await planned();
 await page.waitForFunction(() => !!window.__under, null, { timeout: 30_000 }).catch(() => {});
 check(!(await page.$('#trackPanel')) && !!(await page.$('#trackUnder')), 'no track panel: the bar above the plan');

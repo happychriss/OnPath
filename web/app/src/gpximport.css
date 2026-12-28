@@ -17,7 +17,7 @@
 #map.gpxdrop { outline: 4px dashed #8E24AA; outline-offset: -8px; }
 
 /* the modal box while a track is routed (the app's PlanFromTrackDialog) */
-dialog.trackbusy .busyline { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+dialog.trackbusy .wwbar { margin: 0 0 10px; }
 /* the GPX track's trim handles (gpximport.ts) */
 .trimhandle { background: var(--gpx); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 12px 12px 12px 2px; cursor: grab;
   box-shadow: var(--float-shadow); white-space: nowrap; }
