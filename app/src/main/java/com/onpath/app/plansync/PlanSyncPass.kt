@@ -125,12 +125,7 @@ class PlanSyncPass(
         ledger.hello(device, deviceName, now, SyncItem.ROLE_PHONE, tours = tours)
         val before = ledger.entries.mapValues { it.value.item }
         val outcome = SyncRound(keys, mailbox(keys), { random(12) }, aead).run(ledger)
-        // what the round changed (only the other side and the merge change items): new or different items, and the
-        // copies the merge kept – all to bring into the tours; kept places likewise into the phone's places
-        for ((id, e) in ledger.entries) if (e.item.isUserItem && e.item != before[id]) links.markPending(id, agreedStar(before[id]), before[id])
-        if (places != null) for (id in PlaceSync.changed(before, ledger)) links.markPending(id)
-        files.saveLinks(links)
-        files.saveLedger(ledger)
+        keepRound(ledger, links, before)
         val peer = ledger.devices(device).firstOrNull()?.name
         if (outcome is SyncRound.Outcome.Ended) return SyncPassResult(outcome, peer, placesChanged = placesChanged, toursChanged = redated)
         val touring = recording()
@@ -205,13 +200,21 @@ class PlanSyncPass(
         ledger.hello(device, deviceName, clock(), SyncItem.ROLE_PHONE, tours = tours)
         val before = ledger.entries.mapValues { it.value.item }
         val outcome = SyncRound(keys, mailbox(keys), { random(12) }, aead).run(ledger) { it.id == hello }
+        keepRound(ledger, links, before)
+        val peer = ledger.devices(device).firstOrNull()?.name
+        if (outcome is SyncRound.Outcome.Ended) return SyncPassResult(outcome, peer)
+        return SyncPassResult(outcome, peer, skippedForRecording = true)
+    }
+
+    /**
+     * After a round: what it changed since [before] (only the other side and the merge change items) is to come in – new or
+     * different items and the copies the merge kept into the tours, kept places into the phone's places. Links, then ledger.
+     */
+    private fun keepRound(ledger: SyncLedger, links: SyncLinks, before: Map<String, SyncItem>) {
         for ((id, e) in ledger.entries) if (e.item.isUserItem && e.item != before[id]) links.markPending(id, agreedStar(before[id]), before[id])
         if (places != null) for (id in PlaceSync.changed(before, ledger)) links.markPending(id)
         files.saveLinks(links)
         files.saveLedger(ledger)
-        val peer = ledger.devices(device).firstOrNull()?.name
-        if (outcome is SyncRound.Outcome.Ended) return SyncPassResult(outcome, peer)
-        return SyncPassResult(outcome, peer, skippedForRecording = true)
     }
 
     /** [tour] changed on this phone since [id] went pending: its name, plan or star differs from what both sides had. */

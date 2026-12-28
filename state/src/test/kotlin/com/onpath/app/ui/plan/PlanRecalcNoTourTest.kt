@@ -11,6 +11,7 @@ import com.onpath.app.routing.LegCache
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.RouteCancel
 import com.onpath.app.testkit.FakeRoutingEngine
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.ui.Background
 import com.onpath.app.ui.PlanSize
@@ -33,14 +34,6 @@ class PlanRecalcNoTourTest {
     private val a = GeoPoint(46.600, 11.100)
     private val b = GeoPoint(46.610, 11.130)
     private val rome = GeoPoint(41.90, 12.50)
-
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
-    }
 
     private val plan = PlanDocument(MemoryPlanStore())
     private val causes = RunCause()

@@ -616,6 +616,9 @@ class CorePlanSyncTest {
         // the browser shows its code: its hello waits in the new mailbox; it has a route of its own too
         browser.hello(web, "Chrome on Linux", clock, SyncItem.ROLE_BROWSER)
         browser.save(id(1), plan(listOf(a, b)), "From the browser", clock, web)
+        val peak = com.onpath.app.search.Place("n:12", "Mutspitze", "peak", 46.7203, 11.1251)
+        com.onpath.app.sync.PlaceSync(com.onpath.app.search.SearchStore::encode, com.onpath.app.search.SearchStore::decode)
+            .export(browser, com.onpath.app.search.SavedPlaces(null, listOf(peak)), clock, web)
         browserSync()
         recording = true
         // the scan (PlanSync.pair): the ledger forgotten, the pairing stored, one handshake armed
@@ -640,8 +643,9 @@ class CorePlanSyncTest {
             override fun toBin(t: com.onpath.app.data.Tour) = error("tour written during a tour")
             override fun fromBin(t: com.onpath.app.data.Tour) = error("tour written during a tour")
         }
+        val places = CorePlaceSyncTest.MemoryPlaces()
         val touring = PlanSyncPass(files, noTours, { server.box(it) }, { n -> rnd.nextBytes(n) }, { clock }, "Pixel 8",
-            { "Route" }, AesGcm)
+            { "Route" }, AesGcm, places = places)
         val r = touring.handshake()!!
         clock += 1000
         assertTrue(r.outcome is SyncRound.Outcome.Done)
@@ -649,6 +653,8 @@ class CorePlanSyncTest {
         assertEquals("Chrome on Linux", r.peer)
         assertEquals("the browser's hello seen", BrowserLink.CONNECTED, BrowserLink.of(files.ledger(), me))
         assertEquals("not a good pass: no 'synced' time", 0L, files.lastOk())
+        assertEquals("the kept place waits too", listOf(browser.places().single().id), files.links().pending.filter { files.ledger().get(it)?.kind == SyncItem.PLACE })
+        assertTrue(places.s.favourites.isEmpty())
         assertEquals("the phone's route stays to upload", listOf("Waalweg"),
             files.ledger().outbox().filter { it.item.kind == SyncItem.PLAN }.map { it.item.title })
         // the browser sees the phone – and no route of the phone yet

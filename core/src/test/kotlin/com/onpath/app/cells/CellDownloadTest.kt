@@ -162,9 +162,10 @@ class CellDownloadTest {
         mc.holdUpdates = true
         server.publish(a, "v2")
         mc.request(listOf(a), CellReason.REFRESH, ownPoint = false)
+        waitFor("update downloaded during the tour") { mc.state(a) == CellState.Downloaded }
         mc.request(listOf(b), CellReason.NEAR) // T5: a new area at the edge
         waitFor("new area on the map during the tour") { mc.state(b) == CellState.Ready("v1") }
-        waitFor("update downloaded during the tour") { mc.state(a) == CellState.Downloaded }
+        assertEquals("the new area's join leaves the waiting update as it is", CellState.Downloaded, mc.state(a))
         assertEquals("one switch, for the new area", gen + 1, mc.generation.value)
         assertEquals(mapOf(a to "v1", b to "v1"), mc.installed.value.associate { it.id to it.version })
         mc.holdUpdates = false

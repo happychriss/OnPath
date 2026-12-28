@@ -15,11 +15,6 @@ class RoutePicturesWiringTest {
     private fun has(src: String, what: String, regex: Boolean = false) =
         assertTrue("not found: $what", if (regex) Regex(what).containsMatchIn(src) else src.contains(what))
 
-    private fun block(start: String): String {
-        val a = vm.indexOf(start); assertTrue("not found: $start", a >= 0)
-        return vm.substring(a, vm.indexOf("        })\n", a))
-    }
-
     @Test fun thePicturesHostAdapterForwardsEachMemberToItsOwn() {
         val b = sourceFile("ui/AppRoutePicturesHost.kt").readText()
         for (l in listOf(

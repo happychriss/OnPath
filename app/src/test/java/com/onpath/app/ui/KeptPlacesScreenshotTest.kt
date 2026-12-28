@@ -42,11 +42,9 @@ object KeptPlacesShots {
         Place("m3", "Zons", "place", 51.12, 6.85, sub = "town", source = Place.Source.MAP) to 16_000.0,
     ).map { (p, d) -> hit(p, d) }
 
-    /** [unstarred]: the second favourite's ★ tapped off – the row stays, its star empty (owner 2026-11-28). */
-    fun search(paparazzi: Paparazzi, unstarred: Boolean = false) = paparazzi.snapshot {
+    fun search(paparazzi: Paparazzi) = paparazzi.snapshot {
         OnPathTheme {
-            SearchScreen(SearchUi(home = hit(home, 4_200.0), favourites = favourites, moreFavourites = 3, recent = recent,
-                unstarred = if (unstarred) listOf(favourites[1].place) else emptyList()),
+            SearchScreen(SearchUi(home = hit(home, 4_200.0), favourites = favourites, moreFavourites = 3, recent = recent),
                 SearchActions(), autoFocus = false)
         }
     }
@@ -70,7 +68,6 @@ abstract class KeptPlacesScreenshotTest {
     )
 
     @Test fun searchKeptPlaces() = KeptPlacesShots.search(paparazzi)
-    fun searchKeptPlacesOneUnstarred() = KeptPlacesShots.search(paparazzi, unstarred = true)
     @Test fun placeMenuKeep() = KeptPlacesShots.menu(paparazzi, set = false)
 }
 
@@ -90,6 +87,5 @@ class KeptPlacesLargeFontGermanTest {
     @After fun back() = Locale.setDefault(before)
 
     @Test fun searchKeptPlaces() = KeptPlacesShots.search(paparazzi)
-    fun searchKeptPlacesOneUnstarred() = KeptPlacesShots.search(paparazzi, unstarred = true)
     @Test fun placeMenuKeep() = KeptPlacesShots.menu(paparazzi, set = false)
 }

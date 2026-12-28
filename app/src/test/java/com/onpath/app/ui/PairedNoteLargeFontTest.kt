@@ -13,7 +13,7 @@ import java.util.Locale
  * (2.0): the whole sentence wraps, OK stays a 48 dp target. Same picture as [ScreenshotTest.planUnpairedOfflineNote], drawn
  * with this class's Paparazzi. The tallest note box at 2.0 in the top slot (title + four lines + OK on its own row): it keeps
  * the box's placement at this font whole-screen; "Paired." and "Unpaired." (not unreachable) are cells of
- * [PlanMessagesGalleryGermanLargeFontTest] (their texts and fit).
+ * [PlanMessagesGalleryGermanTest] (their texts and fit, at the font 1.0).
  */
 /** English frames dropped (test audit 2026-11-07: the German twin at the same font size is the check); the subclasses draw. */
 abstract class PairedNoteLargeFontTest {

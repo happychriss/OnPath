@@ -17,7 +17,8 @@
 #map.gpxdrop { outline: 4px dashed #8E24AA; outline-offset: -8px; }
 
 /* the modal box while a track is routed (the app's PlanFromTrackDialog) */
-dialog.trackbusy .busyline { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+dialog.trackbusy .wwbar { margin: 0 0 6px; }
+dialog.trackbusy .busyclock { margin: 0 0 8px; font-variant-numeric: tabular-nums; }
 /* the GPX track's trim handles (gpximport.ts) */
 .trimhandle { background: var(--gpx); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 12px 12px 12px 2px; cursor: grab;
   box-shadow: var(--float-shadow); white-space: nowrap; }
@@ -42,6 +43,7 @@ dialog.trackbusy .busyline { display: flex; align-items: center; gap: 12px; marg
 #gpxDevs .devrow { display: block; width: 100%; position: relative; padding: 5px 8px 5px 26px; border: 0; border-radius: 8px; background: none;
   color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 #gpxDevs .devrow::before { content: ''; position: absolute; left: 8px; top: 50%; width: 10px; height: 3px; margin-top: -1.5px; border-radius: 2px; background: #C62828; }
+#gpxDevs .devrow .why { display: block; opacity: .75; }
 #gpxDevs .devrow:hover { background: var(--chip); }
 #gpxDevs .devall { padding: 5px 8px; border: 0; background: none; color: var(--green-fg); font: inherit; font-weight: 600; cursor: pointer; }
 #sheet[data-step="small"] #gpxDevs { display: none; }

@@ -6,8 +6,8 @@
 //   that matter for performance / memory (caches, limits, timeouts, buffers – the phone's memory work) are shown
 //   added / removed, so the web side (Wasm heap, worker, prefetch) can be checked too.
 // - watch: app files with plan behaviour the web neither compiles nor mirrors: changes are listed.
-// - refs (2026-11-27, after the planner's search lost „Berlin“: search.ts built the Photon request itself, a copy of the
-//   app's PhotonProvider no list knew of): every place in web/app/src that names app code ("the app's PhotonProvider…")
+// - refs (after the planner's search lost „Berlin“: search.ts built the search request itself, a copy of the app's that no
+//   list knew of): every place in web/app/src that names app code ("the app's PlanStatus…")
 //   must be accounted for – either a mirror (the TS file in that app file's mirror) or a line in refs that says how the
 //   page uses it ("engine: …" = it asks the engine, holds no copy; "look: …" = named for context only). A new mention
 //   that is neither FAILS: decide whether it is a copy (→ mirror, then CI tracks it) or not (→ refs, with the reason).

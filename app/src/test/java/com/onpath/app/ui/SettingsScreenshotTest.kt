@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -91,7 +90,7 @@ class SettingsScreenshotTest {
     fun onTheWay() = paparazzi.snapshot { Screen(null, phone = phoneOk, onTheWay = true) }
     /** The same by bike: „Bildschirm beim Radfahren“ instead of the hiking row. */
     fun onTheWayBike() = paparazzi.snapshot { Screen(null, phone = phoneOk, onTheWay = true, activity = com.onpath.app.routing.Activity.BIKE_TOURING) }
-    /** The on-the-way list with something first ([LocalSettingsFirst] – live sharing's card, [LiveShareScreenshotTest]). */
+    /** The on-the-way list with something first ([LocalSettingsFirst] – live sharing's card, LiveShareScreenshotTest.kt). */
     fun onTheWayWith(first: @androidx.compose.runtime.Composable () -> Unit) = paparazzi.snapshot {
         androidx.compose.runtime.CompositionLocalProvider(LocalSettingsFirst provides first) { Screen(null, phone = phoneOk, onTheWay = true) }
     }
@@ -99,8 +98,6 @@ class SettingsScreenshotTest {
     fun livePage(entry: LiveShareEntry) = paparazzi.snapshot {
         androidx.compose.runtime.CompositionLocalProvider(LocalLiveShare provides entry) { Screen(SettingsPage.LIVE, phone = phoneOk) }
     }
-    /** The same with the location off: "Handy einrichten" at the top of the Navigation page (red, "Fehlt: …"). */
-    fun onTheWayPhoneMissing() = paparazzi.snapshot { Screen(null, phone = phoneOk.copy(locationOn = false), onTheWay = true) }
 
     fun list() = paparazzi.snapshot { Screen(null) }
     // Phone setup in the list (owner 2026-10-30)
@@ -108,8 +105,6 @@ class SettingsScreenshotTest {
         vibrationFelt = com.onpath.app.setup.Felt.YES)
     /** A tour needs something (location off): Phone setup on top, red mark, "1 item needed for tours". */
     fun listPhoneNeeded() = paparazzi.snapshot { Screen(null, phone = phoneOk.copy(locationOn = false, notificationsOn = false)) }
-    /** Only recommended items missing: Phone setup at its place in "App", amber "2 recommended". */
-    fun listPhoneRecommended() = paparazzi.snapshot { Screen(null, phone = phoneOk.copy(notificationsOn = false, backgroundRestricted = true)) }
     fun pace() = paparazzi.snapshot { Screen(SettingsPage.PACE) }
     /** Plan (owner 2026-11-27): your pace, then "Marked trails" Weniger · Standard · Mehr. */
     fun plan() = paparazzi.snapshot { Screen(SettingsPage.PLAN) }
@@ -200,17 +195,6 @@ class SettingsScreenshotTest {
     fun syncAsk() = paparazzi.snapshot { Screen(SettingsPage.SYNC, sync = SyncUi(askCheck = "395 514")) }
     /** Paired: the browser's name, "Last synced: 1 min ago", Unpair – no Sync now (it syncs every minute by itself). */
     fun syncPaired() = paparazzi.snapshot { Screen(SettingsPage.SYNC) }
-    /** Paired, offline (grey line), the last good pass 25 min ago. */
-    fun syncOffline() = paparazzi.snapshot {
-        Screen(SettingsPage.SYNC, sync = SyncUi(paired = true, peer = null, lastOkMs = now - 25 * 60_000,
-            problem = com.onpath.app.plansync.SyncProblem.Offline))
-    }
-
-    /** Unpaired in the browser (field bug 2026-10-31): the grey line, the steps + Open camera to pair again, Unpair. */
-    fun syncUnpairedInBrowser() = paparazzi.snapshot {
-        Screen(SettingsPage.SYNC, sync = SyncUi(paired = true, peer = null, lastOkMs = now - 60_000,
-            browser = com.onpath.app.plansync.BrowserLink.UNPAIRED))
-    }
 
     /** Offline maps → Clean up: what goes and what stays, before anything is removed. */
     @Test fun offlineMapsCleanUp() = paparazzi.snapshot {

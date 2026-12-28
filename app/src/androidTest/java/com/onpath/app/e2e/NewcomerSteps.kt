@@ -538,6 +538,12 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
             val dx = (tx - xy.first).coerceIn(-w * 0.35f, w * 0.35f); val dy = (ty - xy.second).coerceIn(-h * 0.25f, h * 0.25f)
             device.swipe(fx.toInt(), fy.toInt(), (fx + dx).toInt(), (fy + dy).toInt(), 60)
             pause(1_200, "the drag settles (no fling)")
+            // a slow device takes the drag's first moment for a hold: its menu goes with Back, as a person closes it, then the drag again
+            if (read { it.placeMenus.mapOverlayOpen }) {
+                android.util.Log.i("E2E", "the drag opened a map menu – Back")
+                device.pressBack()
+                waitUntil("the menu the drag opened is closed", 5_000, onTimeout = { pic("drag-menu"); state() }) { read { !it.placeMenus.mapOverlayOpen } }
+            }
             xy = onScreen(p)
         }
         if (!open(xy)) { pic("goal-not-on-map"); fail("the goal $p is not in the open map after dragging (screen $xy) – ${state()}") }

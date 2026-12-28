@@ -46,6 +46,7 @@
     <string name="search_place_quarter">Viertel</string>
     <string name="search_place_isolated_dwelling">Hof / Einzelhaus</string>
     <string name="search_place_locality">Flur / Örtlichkeit</string>
+    <string name="search_place_island">Insel</string>
     <string name="search_card_remove">Aus dem Plan entfernen</string>
     <string name="search_card_set_start">Als Start setzen</string>
     <string name="search_card_on_the_way">Als Halt auf dem Hinweg</string>

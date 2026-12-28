@@ -8,7 +8,6 @@ import com.onpath.app.navigation.NavKind
 import com.onpath.app.navigation.NavSession
 import com.onpath.app.navigation.NavState
 import com.onpath.app.navigation.Trace.line
-import com.onpath.app.navigation.Trace.pt
 import com.onpath.app.recording.RecState
 import com.onpath.app.recording.RecordingWire
 import com.onpath.app.rides.RideChoice
@@ -196,7 +195,6 @@ class TourEndFlowTest {
         val row: Tour?, val ioWaiting: Int, val noteCleared: Int, val unfinished: Tour?,
     )
     private val atSend = ArrayList<AtSend>()
-    private var notesCleared = 0
     private var rowOfTourAtSend: Long? = null
 
     init {

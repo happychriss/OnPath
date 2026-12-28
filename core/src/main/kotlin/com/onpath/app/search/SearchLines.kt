@@ -19,19 +19,22 @@ object SearchLines {
     }
 
     /**
-     * A search result's second line, app (SearchScreen) and planner (WebSearch) alike: „Schutzhütte · auf 2325 m · bei Marling · 3,4 km“ –
+     * A search result's second line, app (SearchScreen) and planner (WebSearch) alike: „Schutzhütte · auf 2.325 m · bei Marling · 3,4 km“ –
      * kind (not when it is the title), second name, a lift's line, the height marked as such, the municipality, the town it was
      * found at ([SearchHit.via]), the distance, near the route, online.
      */
-    fun subtitle(h: SearchHit): String {
+    fun subtitle(h: SearchHit): String = subtitleParts(h).let { (head, far, tail) -> head + far + tail }
+
+    /** [subtitle] in three, with their dots: before the distance, the distance (never cut short), after it (cut short first). */
+    fun subtitleParts(h: SearchHit): Triple<String, String, String> {
         val p = h.place
         val said = listOfNotNull(p.name, p.second, p.municipality).map { SearchText.normalize(it) }
         val line = if (p.kind == "lift") p.alt.firstOrNull { a -> SearchText.normalize(a).let { it.isNotEmpty() && it !in said } } else null
         val via = h.via?.takeIf { v -> SearchText.normalize(v).let { n -> n.isNotEmpty() && said.none { it == n } } }
-        return listOfNotNull(p.kindLine, p.second, line, p.ele?.let { Txt.s(Res.string.search_height, it.toString()) }, p.municipality,
-            via?.let { Txt.s(Res.string.search_at_place, it) }, Format.distance(h.distanceM),
+        return Triple(listOfNotNull(p.kindLine, p.second, line, p.ele?.let { Txt.s(Res.string.search_height, Format.whole(it.toDouble())) }, p.municipality,
+            via?.let { Txt.s(Res.string.search_at_place, it) }).joinToString(" · "), Format.distance(h.distanceM), listOfNotNull(
             if (h.nearRoute) Txt.s(Res.string.search_near_route) else null,
-            if (p.source == Place.Source.ONLINE && !h.kept) Txt.s(Res.string.search_online) else null).joinToString(" · ")
+            if (p.source == Place.Source.ONLINE && !h.kept) Txt.s(Res.string.search_online) else null).joinToString("") { " · $it" }).let { (head, far, tail) -> Triple(head, if (head.isEmpty()) far else " · $far", tail) }
     }
 
     fun clean(s: String?) = s.orEmpty().replace('\t', ' ').replace('\n', ' ')

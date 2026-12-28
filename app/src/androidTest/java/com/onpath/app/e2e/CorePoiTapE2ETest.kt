@@ -77,6 +77,8 @@ class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
         assertTrue("the map draws the inn's sign where the app looks for it", drawnAround(inn!!, ICON_LAYER, "poi-inn"))
         press(inn!!.first, inn!!.second, 60)
         waitFor("the inn's details after a tap on its moved sign") { read { it.selectedPoi?.id } == "poi-inn" }
+        // the sheet's window takes Back only ~0.1 s after the tap: earlier the key falls into the change of windows (GitHub run 52209379717)
+        assertNotNull("the sheet is up before Back", findFresh(By.text(INN_NAME), 5_000))
         device.pressBack()
         waitFor("the inn's details closed") { read { it.selectedPoi } == null }
         press(lift.first, lift.second, 60)
@@ -502,10 +504,11 @@ class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
         const val PAIR_LAT = 46.6520
         const val PAIR_LON = 11.1655
         const val PAIR_APART = 0.0004
+        const val INN_NAME = "Gasthof"
         val POIS = """{"type":"FeatureCollection","features":[
             {"type":"Feature","geometry":{"type":"Point","coordinates":[$POI_LON,$POI_LAT]},"properties":{"kind":"restaurant","name":"$POI_NAME","id":"$POI_ID"}},
             {"type":"Feature","geometry":{"type":"Point","coordinates":[$PAIR_LON,$PAIR_LAT]},"properties":{"kind":"lift","name":"Seilbahn","id":"poi-lift"}},
-            {"type":"Feature","geometry":{"type":"Point","coordinates":[${PAIR_LON + PAIR_APART},$PAIR_LAT]},"properties":{"kind":"restaurant","name":"Gasthof","id":"poi-inn"}}
+            {"type":"Feature","geometry":{"type":"Point","coordinates":[${PAIR_LON + PAIR_APART},$PAIR_LAT]},"properties":{"kind":"restaurant","name":"$INN_NAME","id":"poi-inn"}}
         ]}"""
     }
 }

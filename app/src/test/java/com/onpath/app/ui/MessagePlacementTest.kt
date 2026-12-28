@@ -1,6 +1,5 @@
 package com.onpath.app.ui
 
-import com.onpath.app.testkit.sourceFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,7 +10,6 @@ import org.junit.Test
  * tabs, Settings under the title. One rule, [MessagePlacement].
  */
 class MessagePlacementTest {
-    private fun src(name: String) = sourceFile("ui/$name").readText()
 
     @Test fun twelveDpUnderTheTopElement() {
         assertEquals(12, MessagePlacement.GAP_DP)

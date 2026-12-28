@@ -22,7 +22,6 @@ import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.PlanGpx
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.navigation.TourSplit
-import com.onpath.app.rides.RideRecord
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.Hotel
@@ -35,7 +34,9 @@ import com.onpath.app.search.Place
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
 import com.onpath.app.testkit.MemoryMultiDayPrefs
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.ProblemsRule
+import com.onpath.app.testkit.dispatcher
 import com.onpath.app.testkit.held
 import com.onpath.app.time.TourTimes
 import kotlinx.coroutines.launch
@@ -63,7 +64,6 @@ import com.onpath.strings.multiday_own_tour_trails
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -134,13 +134,6 @@ class MultiDaySliceTest {
     private val cellsAll = listOf(CellId(543, 361), CellId(543, 362), CellId(544, 362))
     private val cellsDay = listOf(CellId(543, 362))
 
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
-    }
 
     private class MemoryRoutePrefs(private val plan: PlanStore) : PlanRoutePrefs {
         override var activity: Activity = Activity.BIKE_TOURING
@@ -182,14 +175,7 @@ class MultiDaySliceTest {
     }
 
     /** A routing thread nothing ever runs on (the multi-day slice routes nothing). */
-    private fun exec(): kotlinx.coroutines.ExecutorCoroutineDispatcher = object : java.util.concurrent.AbstractExecutorService() {
-        override fun execute(command: Runnable) = error("nothing routes here")
-        override fun shutdown() = Unit
-        override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
-        override fun isShutdown() = false
-        override fun isTerminated() = false
-        override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
-    }.asCoroutineDispatcher()
+    private fun exec(): kotlinx.coroutines.ExecutorCoroutineDispatcher = dispatcher { error("nothing routes here") }
 
     private fun <T> ui(f: () -> T): T = Snapshot.withMutableSnapshot { f() }
 
@@ -1167,19 +1153,19 @@ class MultiDaySliceTest {
     }
 
     /**
-     * "Ganz neu berechnen" on a followed day (review of W3): the day's plan keeps its points and loses its detour points – that must
+     * A followed day (review of W3) whose plan keeps its points and loses its detour points: that must
      * reach the whole tour (Speichern writes it), and so must the Undo of it.
      */
-    @Test fun aClearAndItsUndoOnAFollowedDayReachTheWholeTour() {
+    @Test fun lostDetourPointsAndTheirUndoOnAFollowedDayReachTheWholeTour() {
         fun on(km: Int) = GeoPoint(line[km].lat, line[km].lon)
         val anchors = mapOf(2 to com.onpath.app.routing.Anchors(after = listOf(on(35))), 3 to com.onpath.app.routing.Anchors(before = listOf(on(50))))
         routePrefs.activity = Activity.HIKE
         val id = insertTour(activity = Activity.HIKE, anchors = anchors)
         val app = App()
         app.rideDay(id, dayRoute = dayLine)
-        assertTrue("the day carries its detour points", app.plan.hasDetours(Activity.HIKE, 2))
-        ui { app.plan.clearDetours() }; app.settle()
-        assertEquals("the whole tour heard the clear", emptyMap<Int, com.onpath.app.routing.Anchors>(), app.multiDay.flow.day!!.whole.anchors)
+        assertTrue("the day carries its detour points", app.plan.anchorsFor(Activity.HIKE, 2).isNotEmpty())
+        ui { val pts = app.plan.points.toList(); app.plan.arriving(pts, com.onpath.app.routing.AnchorSet.NONE); app.plan.edit { clear(); addAll(pts) } }; app.settle()
+        assertEquals("the whole tour heard it", emptyMap<Int, com.onpath.app.routing.Anchors>(), app.multiDay.flow.day!!.whole.anchors)
         ui { app.plan.replace(app.plan.undo()!!) }; app.settle()
         assertEquals("and the undo of it", anchors, app.multiDay.flow.day!!.whole.anchors)
     }

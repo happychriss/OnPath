@@ -212,13 +212,13 @@ object WebSearch {
         return if (found == null) "" else json(State.ui.results)
     }
 
-    private fun json(hits: List<SearchHit>): String = hits.joinToString(",", "[", "]") { h -> hitJson(h.place, subtitle(h)) }
+    private fun json(hits: List<SearchHit>): String = hits.joinToString(",", "[", "]") { h -> hitJson(h.place, subtitle(h), com.onpath.app.search.SearchLines.subtitleParts(h).toList()) }
 
-    /** One row of the list: the place's fields, the row's [subtitle] and its [WebKept] line (`code`, to keep it). */
-    internal fun hitJson(p: Place, subtitle: String): String =
+    /** One row of the list: the place's fields, the row's [subtitle], the same in three [parts] (the distance in the middle is never cut short) and its [WebKept] line (`code`, to keep it). */
+    internal fun hitJson(p: Place, subtitle: String, parts: List<String> = emptyList()): String =
         "{\"id\":" + s(p.id) + ",\"title\":" + s(p.title()) + ",\"name\":" + (p.name?.let { s(it) } ?: "null") +
             ",\"kind\":" + s(p.kind) + ",\"lat\":" + p.lat + ",\"lon\":" + p.lon +
-            ",\"subtitle\":" + s(subtitle) + ",\"address\":" + (p.address?.let { s(it) } ?: "null") +
+            ",\"subtitle\":" + s(subtitle) + ",\"parts\":" + parts.joinToString(",", "[", "]") { s(it) } + ",\"address\":" + (p.address?.let { s(it) } ?: "null") +
             ",\"glyph\":" + s(p.kindInfo.glyph) + (KindSigns.path(p.kind)?.let { ",\"sign\":" + s(it) } ?: "") + ",\"color\":" + s(color(p.kind)) +
             ",\"online\":" + (p.source == Place.Source.ONLINE) + ",\"code\":" + s(WebKept.encode(p)) +
             // a park's area [west, south, east, north]: picking it shows the whole park (captain 2026-12-11)

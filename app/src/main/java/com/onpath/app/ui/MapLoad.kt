@@ -19,7 +19,6 @@ import com.onpath.app.domain.StepClock
 import com.onpath.app.domain.StepShares
 import com.onpath.app.domain.TimeLeft
 import com.onpath.app.ui.progress.WaitButton
-import com.onpath.app.ui.progress.WaitWindowView
 
 /**
  * One wait for the map of a place, updated about every second (owner „each step measures itself“): the server
@@ -395,16 +394,9 @@ class MapLoadCallbacks(
     val onCancel: () -> Unit = {}, val onRetry: () -> Unit = {}, val onClose: () -> Unit = {},
     /** "Load now over mobile data" while it waits for Wi-Fi (once; the setting stays). */
     val onLoadOnMobile: () -> Unit = {},
-    /** „Einstellung ändern“: Settings → Offline maps (the window makes room and comes back). */
-    val onSetting: () -> Unit = {},
     /** A new map, the phone's first one, a place's: „Abbrechen“ really stops it. */
     val onStop: () -> Unit = {},
 )
-
-
-/** The window's content (also used by the screenshot tests, which cannot show a Dialog window). */
-@Composable
-fun MapLoadPanel(ui: MapLoadUi, cb: MapLoadCallbacks) = WaitWindowView(ui.window, mapLoadButtons(ui, cb), onSetting = cb.onSetting)
 
 /** „OK“ – the window goes, nothing stops (a new map, the phone's first one, a place's: + „Abbrechen“, it stops; + "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
 @Composable

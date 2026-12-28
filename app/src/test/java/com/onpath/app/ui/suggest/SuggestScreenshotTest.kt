@@ -30,10 +30,6 @@ object SuggestShots {
 
     fun wish() = SuggestWish.of(at, Activity.HIKE, 2).copy(hours = 2.5, ascent = 400.0, ziel = setOf("wasser"))
     fun flat() = SuggestWish.of(at, Activity.HIKE, 2).copy(ascent = com.onpath.app.suggest.SuggestAbout.FLAT)
-    /** A length instead of a time: the activity's usual one, as the first + gives it. */
-    fun length(activity: Activity = Activity.HIKE) = SuggestWish.of(at, activity, 2).copy(ascent = 150.0).stepKm(+1)
-    /** The sheet as it opens: all „egal“. */
-    fun egal() = SuggestWish.of(at, Activity.HIKE, 2)
 
     private fun cards() = listOf(
         SuggestCard(1, "Rund um den Elbsee", null, null, 9.4, 2.4, 60,
@@ -71,30 +67,6 @@ object SuggestShots {
     @androidx.compose.runtime.Composable
     private fun ProbedTheme(probe: CardProbe?, content: @androidx.compose.runtime.Composable () -> Unit) =
         com.onpath.app.ui.OnPathTheme { androidx.compose.runtime.CompositionLocalProvider(LocalCardProbe provides probe, content = content) }
-
-    /**
-     * The cards folded (owner 2026-11-28 15:36, variant A): „⌄ mehr“ at the end of the text line of a card with something
-     * cut, never cut itself, the line keeping room beside it; a card whose text fits shows none.
-     */
-    fun closed(paparazzi: Paparazzi) {
-        val probe = CardProbe()
-        val short = SuggestCard(4, "Am Bach", null, null, 4.1, 1.0, 20, "Kurz am Bach.", emptyList(), line)
-        paparazzi.snapshot {
-            ProbedTheme(probe) {
-                Box(Modifier.fillMaxSize()) {
-                    MapPlaceholder(Modifier.fillMaxSize())
-                    Box(Modifier.align(Alignment.BottomCenter)) {
-                        SuggestPanel(SuggestPanelUi(SuggestPhase.CARDS, "", listOf(longCard(), short), chosen = 0), SuggestPanelCallbacks())
-                    }
-                }
-            }
-        }
-        val long = longCard().name
-        org.junit.Assert.assertEquals("the long card shows „mehr“", true, probe.more[long])
-        org.junit.Assert.assertEquals("„mehr“ is never cut", false, probe.moreCut[long])
-        org.junit.Assert.assertTrue("the text line keeps room beside „mehr“", (probe.lineWidth[long] ?: 0) > 0)
-        org.junit.Assert.assertEquals("a text that fits: no „mehr“", false, probe.more[short.name])
-    }
 
     /** A signed loop with a long text (five sentences), in the language of the shot. */
     private fun longCard(): SuggestCard {

@@ -370,23 +370,11 @@ private val SHADOW_ROOM = 24.dp
 fun AnchoredOverlay(anchor: Offset, topPx: Int, bottomPx: Int, onGone: () -> Unit = {}, belowY: Float = anchor.y,
                     /** The pin's menu: may reach over the top bar / the sheet rather than cover the pin. */
                     loose: Boolean = false, content: @Composable () -> Unit) {
-    val d = LocalDensity.current
-    val margin = with(d) { 12.dp.roundToPx() }
-    val gap = with(d) { 22.dp.roundToPx() }
-    val maxW = with(d) { 320.dp.roundToPx() }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val w = constraints.maxWidth; val h = constraints.maxHeight
-        if (!MapGestures.anchorVisible(anchor.x, anchor.y, w, h)) {
-            LaunchedEffect(Unit) { onGone() }
-            return@BoxWithConstraints
-        }
-        Layout(content = { Box { content() } }, modifier = Modifier.fillMaxSize()) { measurables, cs ->
-            val pl = measurables.first().measure(cs.copy(minWidth = 0, minHeight = 0, maxWidth = minOf(maxW, w - 2 * margin)))
-            val (x, y) = MapGestures.placeOverlay(anchor.x, anchor.y, pl.width, pl.height, margin, topPx, w - margin, h - bottomPx, gap, belowY,
-                looseTop = margin.takeIf { loose }, looseBottom = (h - margin).takeIf { loose })
-            layout(w, h) { pl.place(x, y) }
-        }
-    }
+    val gap = with(LocalDensity.current) { 22.dp.roundToPx() }
+    AnchorFrame(anchor, onGone, place = { w, h, menuW, menuH, margin ->
+        MapGestures.placeOverlay(anchor.x, anchor.y, menuW, menuH, margin, topPx, w - margin, h - bottomPx, gap, belowY,
+            looseTop = margin.takeIf { loose }, looseBottom = (h - margin).takeIf { loose })
+    }, content = content)
 }
 
 /**
@@ -397,16 +385,9 @@ fun AnchoredOverlay(anchor: Offset, topPx: Int, bottomPx: Int, onGone: () -> Uni
 @Composable
 fun HoldAddOverlay(anchor: Offset, topPx: Int, bottomPx: Int, onGone: () -> Unit = {}, content: @Composable () -> Unit) {
     val d = LocalDensity.current
-    val margin = with(d) { 12.dp.roundToPx() }
     val gap = with(d) { HOLD_RING_DP.dp.roundToPx() + 10.dp.roundToPx() }
     val column = with(d) { (ControlsPlacement.END_DP.dp + MAP_FAB + 8.dp).roundToPx() }
-    val maxW = with(d) { 320.dp.roundToPx() }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val w = constraints.maxWidth; val h = constraints.maxHeight
-        if (!MapGestures.anchorVisible(anchor.x, anchor.y, w, h)) {
-            LaunchedEffect(Unit) { onGone() }
-            return@BoxWithConstraints
-        }
+    AnchorFrame(anchor, onGone, mark = {
         val ring = OnPathColors.ActionEdit
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             val r = HOLD_RING_DP.dp.toPx()
@@ -414,10 +395,31 @@ fun HoldAddOverlay(anchor: Offset, topPx: Int, bottomPx: Int, onGone: () -> Unit
             drawCircle(ring, radius = r, center = anchor, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx()))
             drawCircle(ring, radius = 3.dp.toPx(), center = anchor)
         }
+    }, place = { w, h, menuW, menuH, margin ->
+        MapGestures.placeBeside(anchor.x, anchor.y, menuW, menuH, margin, topPx, w - margin, h - bottomPx, gap, column)
+    }, content = content)
+}
+
+/**
+ * What the menus at a spot of the map share: gone with [onGone] when [anchor] leaves the box, else [mark] (drawn under it)
+ * and [content], at most 320 dp wide, where [place] (box width, box height, menu width, menu height, margin) puts it.
+ */
+@Composable
+private fun AnchorFrame(anchor: Offset, onGone: () -> Unit, mark: @Composable () -> Unit = {},
+                        place: (w: Int, h: Int, menuW: Int, menuH: Int, margin: Int) -> Pair<Int, Int>, content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    val margin = with(d) { 12.dp.roundToPx() }
+    val maxW = with(d) { 320.dp.roundToPx() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = constraints.maxWidth; val h = constraints.maxHeight
+        if (!MapGestures.anchorVisible(anchor.x, anchor.y, w, h)) {
+            LaunchedEffect(Unit) { onGone() }
+            return@BoxWithConstraints
+        }
+        mark()
         Layout(content = { Box { content() } }, modifier = Modifier.fillMaxSize()) { measurables, cs ->
             val pl = measurables.first().measure(cs.copy(minWidth = 0, minHeight = 0, maxWidth = minOf(maxW, w - 2 * margin)))
-            val (x, y) = MapGestures.placeBeside(anchor.x, anchor.y, pl.width, pl.height, margin, topPx, w - margin, h - bottomPx,
-                gap, column)
+            val (x, y) = place(w, h, pl.width, pl.height, margin)
             layout(w, h) { pl.place(x, y) }
         }
     }
@@ -500,8 +502,7 @@ fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifie
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)) {
             Text(place.title(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(place.kindInfo.label + (place.ele?.let { " · $it m" } ?: ""), style = MaterialTheme.typography.bodySmall,
-                color = Color(SearchKinds.argb(place.kind)), maxLines = 1)
+            place.menuLine?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color(SearchKinds.argb(place.kind)), maxLines = 1) }
             address?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)

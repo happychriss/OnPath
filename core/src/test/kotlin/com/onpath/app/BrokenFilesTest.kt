@@ -37,8 +37,6 @@ import java.io.File
  * stay (backup files, an installed map generation), and the next write / the next start works. One row per
  * (file kind x damage); a failing row is named in the message ("backup-index.json / truncated"). The readers that
  * still live in `:app` are in `BrokenAppFilesTest`.
- *
- * Replaces BrokenBackupIndexTest, BrokenCellFilesTest, BrokenProblemsFileTest and BrokenTimesFilesTest (audit group G01).
  */
 class BrokenFilesTest {
     @get:Rule val tmp = TemporaryFolder()

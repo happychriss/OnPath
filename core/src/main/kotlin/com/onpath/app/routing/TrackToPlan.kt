@@ -56,7 +56,9 @@ object TrackToPlan {
             cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
             progress: (Int, Int) -> Unit = { _, _ -> },
             /** Routing calls at most; null = [maxCalls] by the track's length. */
-            callLimit: Int? = null): Result {
+            callLimit: Int? = null,
+            /** 0..1: how far along the track the legs are done (they are taken in its order). */
+            share: (Double) -> Unit = {}): Result {
         val t = resample(track, STEP_M)
         if (t.size < 2) return Result(t, 1.0, 0, 0)
         val along = Geo.cumulative(t)
@@ -90,6 +92,7 @@ object TrackToPlan {
         val halves = HashSet<Pair<Int, Int>>()
         while (todo.isNotEmpty() && calls < maxCalls && !cancelled() && cancel?.isCancelled != true) {
             val (i, j) = todo.removeFirst()
+            if (along.last() > 0) share(along[i] / along.last())
             if (j - i < 2) continue
             val l = line(i, j)
             val split = if (l == null) {

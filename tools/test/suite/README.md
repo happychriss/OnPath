@@ -9,7 +9,7 @@ place the page gets from the internet address (`/near`), because the laptop is n
 | `suite-config.json` | planner URL, language, the candidate areas (next unbuilt one is taken), the T2 fallback, the times |
 | `lib/steps.mjs` | the shared helpers: named steps, `--only`, a picture at red, `waitState`, texts from the strings XML, the hand-over |
 | `ablauf2-browser.mjs` | Ablauf 2 (a day tour), browser steps 1–4 and 7 |
-| `ablauf4-browser.mjs` | Ablauf 4 (München → Venedig, a multi-day tour), browser steps 1, 2 and 4 |
+| `ablauf4-browser.mjs` | Ablauf 4 (München → Venedig, a multi-day tour), browser steps 1, 2, 4 and 5 (5: a long GPX with a free end made into a trip) |
 | `ablauf3-browser.mjs` | Ablauf 3, the browser's part of step 6: the recorded tour's link, GPX out and in again |
 | `lib/planner.mjs` | the planner helpers (browser profile, open, calm, planned, red line, GPX export / import, how far two lines lie apart) |
 | `report.mjs` | `bericht.md` from every `Ablauf*.json`: one line a step, at red the sentence and the picture |
@@ -44,6 +44,7 @@ Exit code 1 when a step was red. A red step ends only Ablauf 2 (the later steps 
 | `ablauf2-phone-after-unpair.json` | phone | `{}` – the new thing saved | browser, step 7: nothing may arrive |
 | `ablauf4-pair.json` / `ablauf4-paired.json` | browser / phone, Ablauf 4 step 1 | as in Ablauf 2 | each other |
 | `ablauf4-tour.json` | browser, Ablauf 4 step 2 | `{ title, days }` – the saved trip | the phone: opens it, Tag 1 |
+| `ablauf4-gpx.json` | browser, Ablauf 4 step 5 | `{ title, days }` – the trip from the GPX | the phone: opens every day |
 | `ablauf4-days-done.json` | phone, after step 3 | `{ recordings: [titles] }` | browser, Ablauf 4 step 4 (`ablauf4.minutes.phoneDays`) |
 | `ablauf3-link.json` | phone, step 6 | `{ link, km, title, gpx? }` – the tour's link, its km on the phone, optionally the path of the phone's GPX export | browser, Ablauf 3 step 6 (`ablauf3.minutes.phoneEvening`) |
 

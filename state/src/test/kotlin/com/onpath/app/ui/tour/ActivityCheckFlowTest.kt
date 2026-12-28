@@ -30,14 +30,15 @@ import com.onpath.app.testkit.FakeRecordingClient
 import com.onpath.app.testkit.FakeRoutingEngine
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPrefs
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.testkit.VirtualDelayDispatcher
+import com.onpath.app.testkit.held
 import com.onpath.app.time.TourTimes
 import com.onpath.app.ui.ActivityCheckUi
 import com.onpath.app.ui.ActivityRowState
 import com.onpath.app.ui.plan.PlanRouteHost
-import com.onpath.app.ui.plan.PlanRoutePrefs
 import com.onpath.app.ui.plan.PlanRouteSlice
 import com.onpath.app.ui.plan.RouterPort
 import com.onpath.app.ui.plan.RoutingThreads
@@ -82,16 +83,6 @@ class ActivityCheckFlowTest {
     private val log = ArrayList<String>()
 
     // the three threads of the check: main (the scope, inline), io (held), the check's routing thread (held), the pure computation (held)
-    /** A [ManualExecutor] as the executor service a [RoutingThreads] dispatcher wants. */
-    private class HeldService(val ex: ManualExecutor) : java.util.concurrent.AbstractExecutorService() {
-        override fun execute(command: Runnable) = ex.execute(command)
-        override fun shutdown() = Unit
-        override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
-        override fun isShutdown() = false
-        override fun isTerminated() = false
-        override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
-    }
-    private fun held(ex: ManualExecutor) = HeldService(ex).asCoroutineDispatcher()
 
     private val ioEx = ManualExecutor("io")
     private val checkEx = ManualExecutor("check")
@@ -139,7 +130,6 @@ class ActivityCheckFlowTest {
     private val engine = RowEngine()
     private var straight = false
 
-    private class MemoryPrefs(override var activity: Activity = Activity.HIKE, override var sac: Int = 3) : PlanRoutePrefs
     private val prefs = MemoryPrefs()
     private var mode = AppMode.NAVIGATE
     private var followFromPlan = true
@@ -257,7 +247,6 @@ class ActivityCheckFlowTest {
     private val fix = GeoPoint(pt(400.0, 0.0).lat, pt(400.0, 0.0).lon, 612.0)
 
     private fun rowsOf(ui: ActivityCheckUi? = slice.activityCheck): Map<Activity, ActivityRowState> = ui!!.rows.associate { it.activity to it.state }
-    private fun ready(a: Activity) = rowsOf()[a] as ActivityRowState.Ready
     private fun traced() = problems.traced("navigation")
     private fun tourRow() = db.getTour(tourId)!!.let { it.activity to it.sac }
     private fun sentActions() = client.actions

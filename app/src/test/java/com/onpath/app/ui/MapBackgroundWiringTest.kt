@@ -26,8 +26,7 @@ class MapBackgroundWiringTest {
 
     /** Bonn (Chriss 2026-11-30 21:43): a wait for a map has the box, never the pill before it (the first map too: 22:02); routing data alone and routes as before. */
     @Test fun theUsersOwnMapWaitHasNoPill() {
-        // the one owner (OneWait, its rules in OneWaitTest): a map the user asked for is WaitForm.of(…, map = true) – the box at 0.4 s, no pill
-        assertTrue(File("../state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt").readText().contains("map = map?.asked == true"))
+        // what the asked map's wait shows: OneWaitTest
         assertTrue("also the first map at the start", flow.contains("asked = focus.isNotEmpty()"))
     }
 

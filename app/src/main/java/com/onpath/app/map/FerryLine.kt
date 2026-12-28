@@ -16,7 +16,6 @@ import org.maplibre.geojson.Point
  */
 object FerryLine {
     const val SRC = RouteLayers.FERRY_SOURCE
-    const val COLOR = RouteLayers.FERRY_COLOR
     val LAYERS = listOf("$SRC-casing", SRC)
 
     /** Its source and two layers, added with [add] (MapController's addBelowPosition: under the position dot). */

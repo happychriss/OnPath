@@ -117,7 +117,7 @@ class WaitBar {
  * One router search's share 0..1 from how far its frontier is on the way to the goal (`BRouterEngine.searchProgress`): the
  * guide pass fills 0..[GUIDE], the exact pass the rest. Before the guide pass BRouter searches a little way back from the goal
  * (its island check), and between two passes the last one's frontier still lies at the goal: there the nearest node says
- * „arrived“ although nothing is searched yet (Chriss 2026-12-26: Villingen → Villingen-Schwenningen, the bar full from the
+ * „arrived“ although nothing is searched yet (Villingen → Villingen-Schwenningen, the bar full from the
  * first moment). So a pass counts only once its frontier was seen away from the goal. One per search; one poller.
  */
 class SearchShare {

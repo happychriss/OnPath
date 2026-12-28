@@ -75,6 +75,7 @@ button.outline { border: 1px solid var(--muted); background: var(--bg); color: v
 button.wide { width: 100%; min-height: 52px; display: flex; gap: 12px; align-items: center; justify-content: center; padding: 8px 20px; }
 .txt { display: flex; flex-direction: column; min-width: 0; }
 .txt > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.txt > .cutline { display: flex; } .cutline > span { white-space: pre; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .cutline > :nth-child(2) { flex: none; } .cutline > :last-child { flex-shrink: 9999; }
 
 /* ---- top bar: ONE unit – search field (flexible) | eye compass locate | Map content; undo / redo a pill below it ---- */
 .topbar { position: absolute; z-index: 5; top: 12px; left: 12px; width: min(860px, calc(100% - 24px)); height: 52px; box-sizing: border-box;
@@ -557,8 +558,8 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwtitle { flex: 1 1 auto; font-size: 17px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 /* the time left beside the title, under it when both do not fit on one line */
 .waitwin .wwleft { flex: none; font-size: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.waitwin .wwbar { height: 5px; margin-top: 10px; border-radius: 3px; background: var(--paper-deep); overflow: hidden; }
-.waitwin .wwbar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--go); transition: width .45s linear; }
+.waitwin .wwbar, dialog.trackbusy .wwbar { height: 5px; margin-top: 10px; border-radius: 3px; background: var(--paper-deep); overflow: hidden; }
+.waitwin .wwbar i, dialog.trackbusy .wwbar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--go); transition: width .45s linear; }
 .waitwin.paused .wwbar i { background: var(--muted); }
 /* the route: one piece per leg, the running one with a calm indeterminate stripe (no number) */
 .waitwin .wwbar.pieces { display: flex; gap: 3px; background: none; border-radius: 0; }
@@ -584,7 +585,7 @@ dialog.pair .check b { letter-spacing: .08em; }
   .waitwin { left: var(--float); right: var(--float); top: auto; bottom: var(--float-b); translate: none; width: auto; } /* the plan window's edges: nothing jumps */
   body.floatover #sheet { opacity: 0; } /* only covered: it keeps its points, its scroll and its open row */
 }
-@media (prefers-reduced-motion: reduce) { .waitwin .wwbar i { transition: none; } /* standing still, the stripe lies in the middle: neither a beginning nor an end */ .waitwin .wwbar.pieces .pc.run::after { animation: none; left: 35%; width: 30%; } }
+@media (prefers-reduced-motion: reduce) { .waitwin .wwbar i, dialog.trackbusy .wwbar i { transition: none; } /* standing still, the stripe lies in the middle: neither a beginning nor an end */ .waitwin .wwbar.pieces .pc.run::after { animation: none; left: 35%; width: 30%; } }
 /* one wait at a time (onewait.ts, owner 2026-11-13): body[data-wait] names the one that shows – the others step back */
 body[data-wait]:not([data-wait=""]):not([data-wait="strip"]) #mapnotes .mapnote.busy,
 #mapnotes .mapnote.busy ~ .mapnote.busy,

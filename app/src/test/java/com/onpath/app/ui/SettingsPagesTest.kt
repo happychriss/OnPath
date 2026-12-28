@@ -5,7 +5,6 @@ import com.onpath.app.setup.ResetStatus
 import com.onpath.app.ui.setup.checkWhy
 import com.onpath.app.ui.setup.notOnThisPhone
 import com.onpath.app.ui.setup.rowState
-import java.io.File
 import java.util.Locale
 import com.onpath.app.setup.LocationGrant
 import com.onpath.app.setup.Felt
@@ -15,7 +14,6 @@ import com.onpath.app.data.AppSettings
 import com.onpath.app.data.JunctionGuide
 import com.onpath.app.debug.Problems
 import com.onpath.app.plansync.BrowserLink
-import com.onpath.app.plansync.PlanSync
 import com.onpath.app.plansync.SyncProblem
 import com.onpath.app.plansync.SyncState
 import com.onpath.app.poi.PoiKinds
@@ -29,7 +27,6 @@ import com.onpath.app.update.AppUpdater
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.setup_bat_do
-import com.onpath.strings.setup_loc_do
 import com.onpath.strings.setup_notif_why
 import com.onpath.strings.setup_saver_ok_why
 import com.onpath.strings.setup_saver_why
@@ -54,13 +51,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Settings pages (converted from ProblemFoldTest, SettingRowsTest, SettingsOnTheWayTest, SettingsSummaryTest,
- * SyncSettingsTest, SetupTextsTest – test audit G12, in git history): row order, one-line summaries per topic, the sync status line and
- * landing, the phone-setup "why" texts that never contradict their state, the diagnostics fold. Every check of the old
- * files is kept; the source pins no JVM test can replace stay inside developerTools.
+ * Settings pages: row order, one-line summaries per topic, the sync status line and
+ * landing, the phone-setup "why" texts that never contradict their state, the diagnostics fold. The source pins no JVM test can replace stay inside developerTools.
  */
 class SettingsPagesTest {
-    // ---- from ProblemFoldTest.kt ----
+    // ---- ProblemFold ----
     // Owner 2026-11-02: Settings → Diagnostics starts with the problem list folded to one line ("127 entries, 3 errors ▸"),
     // so the developer tools under it are reached without scrolling; a tap unfolds it. English like the whole page.
     @Test fun oneLineWithEntriesAndErrors() {
@@ -140,9 +135,8 @@ class SettingsPagesTest {
             SettingsPage.ABOUT, SettingsPage.PHONE, SettingsPage.PACE, SettingsPage.OFFLINE_MAPS).forEach { assertFalse("$it", it in way) }
     }
 
-    // ---- from SettingsSummaryTest.kt ----
+    // ---- SettingsSummary ----
     // One-line summaries of the Settings topics.
-    private val utc = TimeZone.getTimeZone("UTC")
     private val now = 1_761_150_000_000L // 2025-10-22 16:20 UTC
     private val none = Summary.Attention.NONE
 
@@ -259,7 +253,7 @@ class SettingsPagesTest {
         assertEquals(true, SettingsSummary.phoneOnTop(PhoneCheck.all(good.copy(notificationsOn = false))))
     }
 
-    // ---- from SyncSettingsTest.kt ----
+    // ---- SyncSettings ----
     // Settings → Browser sync: the list line and the status line of the last pass follow the Messages rules.
     @Test fun listLine() {
         // the browser card on the Settings list (owner 2026-11-28 11:14): one line – Not connected / Connected (amber with a problem)
@@ -470,7 +464,7 @@ class SettingsPagesTest {
         assertTrue(SyncStatusText.plannerHost in setOf("plan.onpath.earth", "plan-test.onpath.earth"))
     }
 
-    // ---- from SetupTextsTest.kt ----
+    // ---- SetupTexts ----
     // Settings → Phone setup shows the same "why" text next to ✓, ⚠ and ✗, so a text must never contradict its state
     // (owner, 2026-10-30): battery saver has its own ✓ text, a phone without a vibrator gets "Not on this phone", not "Set up".
     private val phone = PhoneState(sdk = 35, manufacturer = "Google", location = LocationGrant.PRECISE, vibrationFelt = Felt.YES)

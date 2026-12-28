@@ -33,10 +33,6 @@ import java.util.Locale
  * [MessageCardLargeFontTest.planUnpairedOfflineNote] (the tallest box at 2.0). Unit tests of the rules: [MessagePlacementTest] (the
  * 12 dp under the top element, one box composable), [MessagesTest] (one box at a time, the sign colours),
  * [MapLoadFlowTest] (which map state is a box, which the quiet pill; the card texts).
- *
- * Replaces whole-screen pictures of: updateBanner, cellCardMobileQuestion, cellCardWifiOnlyWaiting, cellCardFailed,
- * cellCardNotAvailable (English), planPairedNote, planUnpairedNote (German) and, at the font 2.0, planPairedNote,
- * planUnpairedNote (German).
  */
 abstract class PlanMessagesGalleryTest(fontScale: Float = 1f, private val boxWidth: Dp = BOX_WIDTH_PHONE) {
     @get:Rule

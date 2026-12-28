@@ -1,6 +1,5 @@
 package com.onpath.app.ui.sync
 
-import androidx.compose.runtime.snapshots.Snapshot
 import com.onpath.app.data.AppSettings
 import com.onpath.app.data.Tour
 import com.onpath.app.data.TourKind
@@ -23,25 +22,23 @@ import com.onpath.app.sync.SyncRound
 import com.onpath.app.testkit.FakeRoutingEngine
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.ProblemsRule
+import com.onpath.app.testkit.dispatcher
 import com.onpath.app.time.TourTimes
 import com.onpath.app.ui.plan.PlanDocument
 import com.onpath.app.ui.plan.PlanRouteHost
 import com.onpath.app.ui.plan.PlanRoutePrefs
 import com.onpath.app.ui.plan.PlanRouteSlice
-import com.onpath.app.ui.plan.PlanStore
 import com.onpath.app.ui.plan.RouterPort
 import com.onpath.app.ui.plan.RoutingThreads
 import com.onpath.app.ui.plan.TimesStore
 import com.onpath.app.ui.routes.PlannedRow
 import com.onpath.app.ui.routes.SaveStore
-import com.onpath.strings.Res
-import com.onpath.strings.Txt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -55,7 +52,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.util.concurrent.AbstractExecutorService
 
 /**
  * Core feature C16, the phone's half of a plan that comes from the browser (rebuild phase 2 piece 15): [SyncedRoutingSlice] –
@@ -82,13 +78,6 @@ class SyncedRoutingFlowTest {
     private val b = GeoPoint(46.700, 11.120)
     private val c = GeoPoint(46.710, 11.100)
 
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
-    }
 
     private class MemoryPrefs : PlanRoutePrefs {
         override var activity: Activity = Activity.HIKE
@@ -107,14 +96,7 @@ class SyncedRoutingFlowTest {
     private inner class Rig {
         val mainEx = ManualExecutor("main"); val ioEx = ManualExecutor("io"); val bgEx = ManualExecutor("bg")
         var where = "test"
-        private fun disp(name: String, ex: ManualExecutor): ExecutorCoroutineDispatcher = object : AbstractExecutorService() {
-            override fun execute(r: Runnable) { ex.execute { val before = where; where = name; try { r.run() } finally { where = before } } }
-            override fun shutdown() {}
-            override fun shutdownNow(): MutableList<Runnable> = ArrayList()
-            override fun isShutdown() = false
-            override fun isTerminated() = false
-            override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
-        }.asCoroutineDispatcher()
+        private fun disp(name: String, ex: ManualExecutor): ExecutorCoroutineDispatcher = dispatcher { r -> ex.execute { val before = where; where = name; try { r.run() } finally { where = before } } }
         val main: CoroutineDispatcher = disp("main", mainEx)
         val io = disp("io", ioEx); val bg = disp("bg", bgEx)
         val scope = CoroutineScope(SupervisorJob() + main)

@@ -68,9 +68,17 @@ export function number(v: number, decimals: number): string {
   return new Intl.NumberFormat(lang === 'en' ? 'en-US' : lang, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }).format(v);
 }
 
+/** A whole number with grouped thousands: "5,389" / "5.389" (the app's Format.whole). */
+export function whole(v: number): string {
+  return new Intl.NumberFormat(lang === 'en' ? 'en-US' : lang, { maximumFractionDigits: 0 }).format(Math.round(v) || 0);
+}
+
+/** Whole metres: "1,128 m" / "1.128 m" (the app's Format.meters) – the one text for metres on the page. */
+export function meters(m: number): string { return `${whole(m)} m`; }
+
 /** The app's Format.distance: "850 m", "12.5 km" / "12,5 km", "123 km". */
 export function distance(m: number): string {
-  return m < 1000 ? `${Math.trunc(m)} m` : m < 100_000 ? `${number(m / 1000, 1)} km` : `${Math.round(m / 1000)} km`;
+  return m < 1000 ? `${Math.trunc(m)} m` : m < 100_000 ? `${number(m / 1000, 1)} km` : `${whole(m / 1000)} km`;
 }
 
 /** Locale tag for dates and times in the page's language. */

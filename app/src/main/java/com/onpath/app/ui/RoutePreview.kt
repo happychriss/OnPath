@@ -246,7 +246,7 @@ internal fun RouteOverview(
             Text(t.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // a value never breaks inside ("6 h 06 min" whole) – the line wraps only between the values
             // numbers not known yet (Tour.numbersUnknown, stored 0): no line at all, never „0 m · ↑0 m · 0 min“
-            if (!t.numbersUnknown) Text(instrument(listOf(Format.distance(t.distanceM), "↑${Format.meters(t.ascentM)}", Format.duration(t.durationS))
+            if (!t.numbersUnknown) Text(instrument(listOf(Format.distance(t.shownDistanceM), "↑${Format.meters(t.ascentM)}", Format.duration(t.durationS))
                 .let { l -> if (t.kind != TourKind.PLANNED) l else PlannedNumbers.ofTour(t).let { n ->
                     listOf(l[0], "↑${Format.meters(n.ascentM)}", PlannedNumbers.shown(n.timeS)) } }
                 .joinToString(" · ") { it.replace(' ', ' ') },

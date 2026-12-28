@@ -605,7 +605,7 @@ class MapCells(
         _generation.value = gen ?: store.current()?.number ?: 0
         update { m ->
             m.entries.removeAll { (c, s) -> s is CellState.Ready && inst.none { it.id == c } }
-            inst.forEach { if (it.id !in queue || m[it.id] == null) m[it.id] = CellState.Ready(it.version) }
+            inst.forEach { if ((it.id !in queue && !(holdUpdates && m[it.id] == CellState.Downloaded)) || m[it.id] == null) m[it.id] = CellState.Ready(it.version) } // Downloaded: its update waits for the end of the tour
         }
     }
 

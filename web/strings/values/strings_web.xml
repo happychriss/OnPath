@@ -120,6 +120,17 @@
     </plurals>
     <!-- %1$s = km along the track where it starts, %2$s = its length, %3$s = how far from the planned route at most -->
     <string name="web_gpx_dev_row">km %1$s · %2$s off the track · up to %3$s away</string>
+    <!-- an extra way of the plan where the track itself is followed: %1$s = km along the track, %2$s = extra length, %3$s = how far away at most -->
+    <string name="web_gpx_detour_row">km %1$s · %2$s detour · up to %3$s away</string>
+    <!-- under such a row: why the plan is not on the track there (read from the routing data) -->
+    <string name="web_gpx_why_construction">Building site</string>
+    <string name="web_gpx_why_blocked">Way blocked</string>
+    <string name="web_gpx_why_no_bike">Not allowed for bikes</string>
+    <string name="web_gpx_why_no_foot">Not allowed on foot</string>
+    <string name="web_gpx_why_private">Private way</string>
+    <string name="web_gpx_why_oneway">One-way street</string>
+    <string name="web_gpx_why_hard">Too difficult for this activity</string>
+    <string name="web_gpx_why_no_way">No way on the map</string>
     <string name="web_gpx_devs_all">Show all %1$d</string>
     <string name="web_gpx_track_close">Remove track</string>
 

@@ -135,6 +135,121 @@ class NetReader(private val segmentsDir: File) {
         return false
     }
 
+    /** A way under a line ([under]): BRouter's tag text, the profile's cost factor in the line's direction and against it, [m] away. */
+    class Under(val tags: String, val costFactor: Float, val against: Float, val m: Double)
+
+    /** What lies under one place of a line: the ways running with it, whether any way is near, the tags of a node with a barrier. */
+    class Place(val ways: List<Under>, val anyWay: Boolean, val barrier: String?)
+
+    /**
+     * The ways under [line] (lon, lat; places a few metres apart), all of them – also those [profile] may not take: per place
+     * those within [withinM] that run in the line's direction (± 35°). Null for a place without routing data. For the reason why
+     * a plan leaves its GPX track (routing/TrackReasons). Reads the micro tiles round the places (~1 km).
+     */
+    fun under(profile: Profile, line: List<DoubleArray>, withinM: Double): List<Place?> {
+        val rc = RoutingContext()
+        rc.localFunction = profile.file.absolutePath
+        rc.keyValues = HashMap(profile.keyValues).apply { put("processUnusedTags", "1") } // the construction and barrier tags too
+        ProfileCache.parseProfile(rc)
+        val tiles = Tiles(rc, 4 * DEFAULT_TILE_BUDGET)
+        tiles.texts = ArrayList()
+        try { return UnderLine(rc, tiles, withinM).run(line) } finally {
+            tiles.close()
+            ProfileCache.releaseProfile(rc)
+        }
+    }
+
+    private class UnderLine(private val rc: RoutingContext, private val tiles: Tiles, private val withinM: Double) {
+        /** One straight piece of a way, from → to as stored. */
+        private class Piece(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val kind: Int)
+        private val pieces = HashMap<Long, ArrayList<Piece>>()
+        private val barriers = HashMap<Long, ArrayList<IntArray>>()
+        private val loaded = HashMap<Long, Boolean>()
+
+        // cells of 500 micro-degrees (~55 × 38 m)
+        private fun cell(x: Int, y: Int) = ((x / CELL).toLong() shl 32) or (y / CELL).toLong()
+
+        private fun add(p: Piece) {
+            // a long straight piece lies in many cells: walked in steps of half a cell
+            val n = maxOf(1, maxOf(kotlin.math.abs(p.x1 - p.x0), kotlin.math.abs(p.y1 - p.y0)) / (CELL / 2))
+            var last = -1L
+            for (k in 0..n) {
+                val c = cell(p.x0 + ((p.x1 - p.x0).toLong() * k / n).toInt(), p.y0 + ((p.y1 - p.y0).toLong() * k / n).toInt())
+                if (c != last) { pieces.getOrPut(c) { ArrayList(4) }.add(p); last = c }
+            }
+        }
+
+        private fun way(t: RawTile, i: Int, k: Int) {
+            val tLon = t.entLon[k]; val tLat = t.entLat[k]; val fwd = t.entFwd[k]
+            val src = OsmNode(t.baseLon + (t.keys[i] ushr 15), t.baseLat + (t.keys[i] and 0x7fff)); val dst = OsmNode(tLon, tLat)
+            var x = src.ilon; var y = src.ilat
+            var n = t.geometry(fwd)?.let { rc.geometryDecoder.decodeGeometry(it, src, dst, false) }
+            while (n != null) { add(Piece(x, y, n.ilon, n.ilat, t.fwdKind[fwd])); x = n.ilon; y = n.ilat; n = n.next }
+            add(Piece(x, y, tLon, tLat, t.fwdKind[fwd]))
+        }
+
+        /** The ways stored in the tile of this place; false = no routing data there. */
+        private fun load(ilon: Int, ilat: Int): Boolean {
+            val t = tiles.tile(ilon, ilat) ?: return false
+            return loaded.getOrPut((t.baseLon.toLong() shl 32) or t.baseLat.toLong()) {
+                for (i in t.keys.indices) {
+                    for (k in t.entryOff[i] until t.entryOff[i + 1]) if (t.entFwd[k] >= 0) way(t, i, k)
+                    if (t.nodeKind[i] >= 0 && tiles.nodeText(t.nodeKind[i]).contains("barrier=")) {
+                        val x = t.baseLon + (t.keys[i] ushr 15); val y = t.baseLat + (t.keys[i] and 0x7fff)
+                        barriers.getOrPut(cell(x, y)) { ArrayList(1) }.add(intArrayOf(x, y, t.nodeKind[i]))
+                    }
+                }
+                true
+            }
+        }
+
+        fun run(line: List<DoubleArray>): List<Place?> {
+            val at = line.map { WayNet.ilon(it[0]) to WayNet.ilat(it[1]) }
+            return at.indices.map { n ->
+                val (x, y) = at[n]
+                if (!load(x, y)) return@map null
+                // the tiles beside it: a way is stored where one of its ends lies
+                for (dx in -1..1) for (dy in -1..1) if (dx != 0 || dy != 0) load(x + dx * NEAR, y + dy * NEAR)
+                val a = at[maxOf(0, n - 1)]; val b = at[minOf(at.lastIndex, n + 1)]
+                val kx = kotlin.math.cos(Math.toRadians(y / 1e6 - 90.0)) * 0.11132; val ky = 0.11132
+                val dirX = (b.first - a.first) * kx; val dirY = (b.second - a.second) * ky; val dir = kotlin.math.hypot(dirX, dirY)
+                val best = HashMap<Int, Under>(); var any = false; var barrier: String? = null; var barrierM = withinM
+                for (cx in -1..1) for (cy in -1..1) {
+                    val c = cell(x + cx * CELL, y + cy * CELL)
+                    for (p in pieces[c].orEmpty()) {
+                        val wx = (p.x1 - p.x0) * kx; val wy = (p.y1 - p.y0) * ky; val len = kotlin.math.hypot(wx, wy)
+                        val px = (x - p.x0) * kx; val py = (y - p.y0) * ky
+                        val f = if (len == 0.0) 0.0 else ((px * wx + py * wy) / (len * len)).coerceIn(0.0, 1.0)
+                        val m = kotlin.math.hypot(px - f * wx, py - f * wy)
+                        if (m > withinM) continue
+                        val tags = tiles.texts!![p.kind]
+                        if (NOT_THERE.any { it in tags } || "highway=" !in tags && "route=ferry" !in tags) continue // a rail, a way only planned
+                        any = true
+                        val cos = if (len == 0.0 || dir == 0.0) 0.0 else (wx * dirX + wy * dirY) / (len * dir)
+                        if (kotlin.math.abs(cos) < ALONG) continue
+                        val key = p.kind * 2 + (if (cos < 0) 1 else 0)
+                        if (m < (best[key]?.m ?: Double.MAX_VALUE)) best[key] = Under(tags,
+                            tiles.kinds.costFactor(p.kind, cos < 0), tiles.kinds.costFactor(p.kind, cos > 0), m)
+                    }
+                    for (q in barriers[c].orEmpty()) {
+                        val m = kotlin.math.hypot((x - q[0]) * kx, (y - q[1]) * ky)
+                        if (m <= barrierM) { barrierM = m; barrier = tiles.nodeText(q[2]) }
+                    }
+                }
+                Place(best.values.sortedBy { it.m }, any, barrier)
+            }
+        }
+
+        private companion object {
+            const val CELL = 500
+            /** ~1 km in micro-degrees of latitude */
+            const val NEAR = 9_000
+            /** cos 35° */
+            const val ALONG = 0.82
+            val NOT_THERE = listOf("highway=proposed", "highway=abandoned")
+        }
+    }
+
     /** BRouter's own snapping (as `RoutingEngine` and the POC): the first node of the way next to the point. */
     private fun matchStart(rc: RoutingContext, lon: Double, lat: Double, snapM: Double): Long {
         val nc = NodesCache(segmentsDir, rc.expctxWay, rc.forceSecondaryData, 64L shl 20, null, true)
@@ -216,6 +331,8 @@ class NetReader(private val segmentsDir: File) {
         private val nodeDescs = ArrayList<ByteArray>()
         private val nodeBarred = HashMap<Int, Boolean>()
         var coarse: Coarse = Coarse.NONE
+        /** the tag text per way kind, kept only when set before the first tile ([under]) */
+        var texts: ArrayList<String>? = null
 
         init { rc.expctxWay.setDecodeForbidden(true) }  // as NodesCache(…, detailed = true): forbidden ways stay in the data
 
@@ -287,7 +404,7 @@ class NetReader(private val segmentsDir: File) {
         }
 
         private fun decode(f: OsmFile, lonIdx: Int, latIdx: Int, cellsize: Int): RawTile {
-            val mc: MicroCache = f.createMicroCache(lonIdx, latIdx, buffers, rc.expctxWay, null, true, null)
+            val mc: MicroCache = f.createMicroCache(lonIdx, latIdx, buffers, if (texts == null) rc.expctxWay else EveryWay(rc.expctxWay), null, true, null)
             val n = mc.size
             val baseLon = lonIdx * cellsize; val baseLat = latIdx * cellsize
             // nodes in position order (local offsets < 2^15), the cache index in the low 20 bits
@@ -370,6 +487,7 @@ class NetReader(private val segmentsDir: File) {
             val grantB = way.nodeAccessGranted != 0f
             val textF = way.getKeyValueDescription(false, desc)
             val k = kinds.add(cf, cb, textF)
+            texts?.add(textF)
             if (k >= kindBits.size) { kindBits = kindBits.copyOf(kindBits.size * 2); wayCheck = wayCheck.copyOf(kindBits.size) }
             // the reverse text only where the coarse filter reads it
             val skipB = coarse.skip != null && skips(reverseText(desc, textF))
@@ -416,6 +534,9 @@ class NetReader(private val segmentsDir: File) {
             return nodeByContent[key] ?: (nodeDescs.size).also { nodeDescs.add(desc); nodeByContent[key] = it }
         }
 
+        fun nodeText(nodeKind: Int): String = nodeTexts.getOrPut(nodeKind) { rc.expctxNode.getKeyValueDescription(false, nodeDescs[nodeKind]) }
+        private val nodeTexts = HashMap<Int, String>()
+
         /** BRouter's node rule (StdPath.processTargetNode): entering a node with this description is barred. */
         fun barred(nodeKind: Int, accessGranted: Boolean): Boolean {
             if (nodeKind < 0) return false
@@ -439,6 +560,11 @@ class NetReader(private val segmentsDir: File) {
             releaseTiles()
             for (p in files.values) p?.close()
         }
+    }
+
+    /** Every way comes out of the data, also what the profile leaves out for good (cost 10 000: ways being built, motorways). */
+    private class EveryWay(way: btools.codec.TagValueValidator) : btools.codec.TagValueValidator by way {
+        override fun accessType(description: ByteArray?): Int = 2
     }
 
     /** One whole degree of an rd5 file and its micro tile size (micro-degrees). */

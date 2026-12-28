@@ -33,6 +33,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## In progress
 - [donald] **a tour's activity changes only in Plan** (Chriss 2026-12-28, asked for 0.18.25), branch `fix/activity-only-in-plan-0.18.25` on main 3791020f3: NavigateScreen, AppTourSessionHost, flow14. Parity: reason 1, app only (the planner has no running tour) – since 2026-12-28
+- [donald] **a place without a name says „Ort“ once in its menu** (captain 2026-12-28, for the train after 0.18.25), branch `fix/nameless-place-once` on chore/tidy-2026-12-28: core search/Place.menuLine, MapOverlays PoiMenu, WebApi.poiMenu. Parity: the planner takes the same line from the core, its menu needs no change of its own.
 - [donald] **crash when a day of a trip is opened: the profile past its last height** (Chriss 2026-12-27), branch `fix/profile-past-the-end` on feat/joint-2026-12-28: ProfileRules, ElevationProfile, profile.ts, terrainview.ts, WebApi (`total`) – since 2026-12-27
 - [donald] **lifts, ferry landings, funicular stations, observation towers for one map build** (Chriss 2026-12-27), branch `feat/map-lifts-ferries` on feat/poi-by-surroundings. Parity: reason 4, planner changed alike. No build or upload before Chriss saw the numbers → [detail](items/2026-12-27-map-build-lifts-ferries-towers.md) – since 2026-12-27
 - [donald] **the search understands what is asked** (Chriss 2026-12-27, before the next release; captain reads it), branch `feat/search-understands` on fix/map-is-one: core search/QueryMeaning (new), OfflineIndex, SearchText, app DiskIndex – since 2026-12-27
@@ -211,7 +212,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
-- [app] **Left over from the tidy: class 1 (`Rd5PartStore.bytesToLoad`, similar blocks in PlanSyncPass and TourDb)** – only with its own plan and the sync E2E tests (captain 2026-12-27) → [detail](items/2026-12-27-tidy-leftovers.md)
+- [app] **Left over from the tidy: dates in the search comments, ranking without `exact`** – after the search bundle 42cbba3d6 → [detail](items/2026-12-27-tidy-leftovers.md)
 - [app] `UpdateTrailTest` cannot be repeated in one process → [detail](items/2026-12-25-updatetrailtest-cannot-be-repeated-in-on.md)
 - [app] **First route's fit pulls the map off a place…** → [detail](items/2026-12-25-first-route-s-fit-pulls-the-map-off-a-pl.md)
 - „Nur Übersichtskarte“ can still show briefly → [detail](items/2026-12-25-nur-ubersichtskarte-can-still-show-brief.md)

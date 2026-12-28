@@ -5,7 +5,6 @@ import com.onpath.app.data.AppSettings
 import com.onpath.app.data.Geo
 import com.onpath.app.data.MultiDay
 import com.onpath.app.data.RoutingDataNotice
-import com.onpath.app.data.Tour
 import com.onpath.app.data.TourKind
 import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.NotRouted
@@ -35,11 +34,13 @@ import com.onpath.app.testkit.FakeRoutingEngine
 import com.onpath.app.testkit.JdbcTourRows
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.testkit.RealLife
 import com.onpath.app.testkit.RouterFailure
 import com.onpath.app.testkit.VirtualDelayDispatcher
+import com.onpath.app.testkit.held
 import com.onpath.app.time.TourTimes
 import com.onpath.app.ui.Camera
 import com.onpath.app.ui.MapViewHost
@@ -65,7 +66,6 @@ import com.onpath.app.ui.plan.PlanRoutePrefs
 import com.onpath.app.ui.plan.PlanRouteSlice
 import com.onpath.app.ui.plan.PlanRunHost
 import com.onpath.app.ui.plan.PlanRunSlice
-import com.onpath.app.ui.plan.PlanStore
 import com.onpath.app.ui.plan.PointNames
 import com.onpath.app.ui.plan.RouteSearchProgress
 import com.onpath.app.ui.plan.RouterPort
@@ -93,7 +93,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -217,20 +216,8 @@ class EditPlanFlowTest {
         val names = HashMap<GeoPoint, String>()
         val client = FakeRecordingClient()
 
-        val planStore = object : PlanStore {
-            override var points: List<GeoPoint> = emptyList(); override var pinned: Set<GeoPoint> = emptySet()
-            override var savedName: String? = null; override var savedId: Long = -1L; override var savedPoints: List<GeoPoint>? = null
-        }
+        val planStore = MemoryPlanStore()
         val plan = PlanDocument(planStore)
-
-        private fun exec(ex: ManualExecutor): kotlinx.coroutines.ExecutorCoroutineDispatcher = object : java.util.concurrent.AbstractExecutorService() {
-            override fun execute(command: Runnable) = ex.execute(command)
-            override fun shutdown() = Unit
-            override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
-            override fun isShutdown() = false
-            override fun isTerminated() = false
-            override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
-        }.asCoroutineDispatcher()
 
         val mapData = object : MapDataPort {
             override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?) = MapDataPort.PostRoute(listOf("E9_N50"), tilesMissing, listOf(CellId(1, 1)))
@@ -381,7 +368,7 @@ class EditPlanFlowTest {
                     override fun clearShownNote() = Unit
                     override fun showWhole(points: List<GeoPoint>) = Unit
                 },
-                threads = RoutingThreads(routing = exec(routingEx), background = exec(bgEx), check = exec(ManualExecutor("check")), hold = exec(ManualExecutor("hold"))),
+                threads = RoutingThreads(routing = held(routingEx), background = held(bgEx), check = held(ManualExecutor("check")), hold = held(ManualExecutor("hold"))),
             )
             planRun = PlanRunSlice(planRoute.runCauses, object : PlanRunHost {
                 override fun points() = plan.points.toList()
@@ -497,7 +484,7 @@ class EditPlanFlowTest {
                 override fun rememberPoiKind(p: GeoPoint, kind: String?) = Unit
                 override fun stopIndexAt(lat: Double, lon: Double): Int = plan.points.indexOfFirst { it.lat == lat && it.lon == lon }
                 override fun routeIndexOf(place: Place): Int? = plan.points.indexOfFirst { it.lat == place.lat && it.lon == place.lon }.takeIf { it >= 0 }
-            }, HoldRouter { _, _, _, _, _ -> error("no hold measured in this flow") }, exec(ManualExecutor("hold")), scope)
+            }, HoldRouter { _, _, _, _, _ -> error("no hold measured in this flow") }, held(ManualExecutor("hold")), scope)
             refresh()
         }
 

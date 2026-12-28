@@ -12,6 +12,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedLeg
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.search.Place
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.ui.PlanSize
@@ -37,9 +38,6 @@ import kotlin.coroutines.CoroutineContext
  * coroutine). The host records each call IN ORDER together with the plan as stored AT THAT MOMENT and the slice's state, so
  * the order of effects is what the test reads, not what it says. The tour's own code (the view model's `splitOf`,
  * `oneLeftGoesFromHere`, `endGuidanceIfPlanEmpty`) is a recorded call with a scripted answer here.
- *
- * Replaces the source pins on the view model's `change` / `cancelRun` (WholeRouteTest.firstRouteIsFitted: the first route
- * asks the fit; FarDestinationTest.cancelOfARunShowsThePinOfTheAddItTookBack: Cancel brings the pin back, a newer edit forgets it).
  */
 class PlanEditFlowTest {
     @get:Rule val composeState = OwnComposeSnapshot()
@@ -52,14 +50,6 @@ class PlanEditFlowTest {
     private val letters = mapOf(a to "a", b to "b", c to "c", d to "d")
     private fun ids(l: List<GeoPoint>?) = l?.joinToString("") { letters[it] ?: "?" } ?: "-"
     private val far = Place("photon:1", "Mechernich", "place", 50.5947, 6.6517, sub = "town")
-
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
-    }
 
     private inner class App(initial: List<GeoPoint> = emptyList(), io: CoroutineDispatcher = Dispatchers.Unconfined) {
         val store = MemoryPlanStore().also { it.points = initial }

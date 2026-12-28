@@ -1,5 +1,6 @@
 package com.onpath.app.suggest
 
+import com.onpath.app.data.Format
 import com.onpath.strings.*
 
 /**
@@ -81,7 +82,7 @@ object SuggestText {
         for (a in aims.sortedWith(compareBy<Aims.Reached>({ !it.goal }, { it.at }))) {
             val nm = a.name
             when {
-                a.what == "peak" -> out.add(if (a.ele != 0) Txt.s(Res.string.suggest_aim_peak_height, nm, a.ele.toString()) else Txt.s(Res.string.suggest_aim_peak, nm))
+                a.what == "peak" -> out.add(if (a.ele != 0) Txt.s(Res.string.suggest_aim_peak_height, nm, Format.whole(a.ele.toDouble())) else Txt.s(Res.string.suggest_aim_peak, nm))
                 a.what == "lake" && a.round >= 0.7 -> out.add(um(nm))
                 a.what in FOOD && a.at >= 0.2 && a.at <= 0.8 && !food -> {
                     var mid: Aims.Reached? = null
@@ -145,13 +146,13 @@ object SuggestText {
         val n = c.numbers; val h = ch.sizeOf(c)
         fun edge(v: Double, lo: Double, hi: Double): Double = if (hi > lo) (v - lo) / (hi - lo) else 0.0
         val out = ArrayList<String>()
-        if (c.up > ch.upCap) out.add(Txt.s(Res.string.suggest_hint_ascent_over, c.up.toInt().toString(), ch.up[1].toInt().toString()))
+        if (c.up > ch.upCap) out.add(Txt.s(Res.string.suggest_hint_ascent_over, Format.whole(c.up), Format.whole(ch.up[1])))
         if (h < ch.range[0]) out.add(Txt.s(Res.string.suggest_hint_shorter))
         else if (h > ch.range[1]) out.add(Txt.s(Res.string.suggest_hint_longer))
         else if (!ch.byKm && edge(h, ch.range[0], ch.range[1]) > 0.9) out.add(Txt.s(Res.string.suggest_hint_time_edge))
         if (c.up < ch.up[0]) out.add(Txt.s(Res.string.suggest_hint_less_ascent))
         else if (ch.upCap < Double.POSITIVE_INFINITY) { val e = edge(c.up, ch.up[0], ch.up[1]); if (0.9 < e && e <= 1.0) out.add(Txt.s(Res.string.suggest_hint_ascent_edge)) }
-        if (n.roadLongestM >= 200) out.add(Txt.s(Res.string.suggest_hint_road, n.roadLongestM.toString()))
+        if (n.roadLongestM >= 200) out.add(Txt.s(Res.string.suggest_hint_road, Format.whole(n.roadLongestM.toDouble())))
         if (n.doubledPct >= 8) out.add(Txt.s(Res.string.suggest_hint_doubled, n.doubledPct.toString()))
         if (n.selfCross != 0) out.add(Txt.s(Res.string.suggest_hint_crosses))
         if (n.townPct >= 30) out.add(Txt.s(Res.string.suggest_hint_town, n.townPct.toString()))
@@ -182,8 +183,8 @@ object SuggestText {
 
     // --- the run's notes (suggest.py)
     fun noteMapUpdating() = Txt.s(Res.string.suggest_note_map_updating)
-    fun noteStartMoved(metres: Int) = Txt.s(Res.string.suggest_note_start_moved, metres.toString())
-    fun noteSteep(upTo: Int, least: Int, byKm: Boolean) = Txt.s(if (byKm) Res.string.suggest_note_steep_length else Res.string.suggest_note_steep, upTo.toString(), least.toString())
+    fun noteStartMoved(metres: Int) = Txt.s(Res.string.suggest_note_start_moved, Format.whole(metres.toDouble()))
+    fun noteSteep(upTo: Int, least: Int, byKm: Boolean) = Txt.s(if (byKm) Res.string.suggest_note_steep_length else Res.string.suggest_note_steep, Format.whole(upTo.toDouble()), Format.whole(least.toDouble()))
     fun noteNone() = Txt.s(Res.string.suggest_note_none)
     /** „möglichst eben“ and nothing that flat in reach (owner): the flattest are shown. */
     fun noteFlat() = Txt.s(Res.string.suggest_note_flat)

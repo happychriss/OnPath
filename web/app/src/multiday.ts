@@ -11,7 +11,7 @@ import { encPoints as enc, type EngineClient } from './engine/client';
 import type { Activity, Hit, PlanResult } from './engine/types';
 import type { MenuItem } from './menus';
 import { icon } from './icons';
-import { t, tp, locale } from './i18n';
+import { t, tp, locale, whole } from './i18n';
 import { tourText, type Tour } from './tourtext';
 import { lineOf, wayLength } from './profile';
 import './multiday.css';
@@ -48,6 +48,8 @@ interface DaysView {
 }
 
 export interface DaysHost {
+  /** The trip's days are worked out for the shown route (main.ts keeps the saved row's sums of them). */
+  daysShown?(): void;
   map: maplibregl.Map;
   engine: EngineClient;
   points(): LatLon[];
@@ -317,6 +319,7 @@ export class MultiDay {
       if (my !== this.viewAsk) return;
       this.view = v; this.viewFor = v ? key : ''; this.viewPlan = plan;
       this.overview(); this.symbols(); this.borders(); this.nightTitles();
+      if (v) this.h.daysShown?.();
     }, (e) => console.warn('[Problems] WARN days: the days were not worked out', e));
   }
 
@@ -335,7 +338,7 @@ export class MultiDay {
     const chip = (id: string, text: string, cls = '') => `<button class="tochip${cls}" id="${id}">${text}</button>`;
     this.box.innerHTML = `<div class="tochips"><span class="tolabel">${esc(t('days_planning'))}</span>${chip('toDays', `${esc(v.countText)} ${icon('edit', 14)}`)}${
         lim.timeMin ? chip('toHours', esc(t('days_chip_hours', num(lim.timeMin / 60)))) : ''}${
-        lim.ascentM ? chip('toAscent', esc(t('days_chip_ascent', num(lim.ascentM)))) : ''}${
+        lim.ascentM ? chip('toAscent', esc(t('days_chip_ascent', whole(lim.ascentM)))) : ''}${
         !lim.timeMin && !lim.ascentM ? chip('toLimit', esc(t('web_days_chip_add_limit')), ' add') : ''}</div>
       ${this.gap(v) ?? (this.opened && this.selected != null && v.rows[this.selected - 1] ? this.dayHtml(v, v.rows[this.selected - 1]) : this.tableHtml(v))}`;
     const ga = this.box.querySelector<HTMLButtonElement>('#toGapAct');

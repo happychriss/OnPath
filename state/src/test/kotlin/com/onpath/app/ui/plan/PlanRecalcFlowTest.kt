@@ -12,7 +12,6 @@ import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.navigation.FollowStore
 import com.onpath.app.recording.RecState
-import com.onpath.app.recording.RecordingWire
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedLeg
@@ -30,14 +29,16 @@ import com.onpath.app.testkit.FakeRoutingEngine
 import com.onpath.app.testkit.JdbcTourRows
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPlanStore
+import com.onpath.app.testkit.MemoryPrefs
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.testkit.VirtualDelayDispatcher
+import com.onpath.app.testkit.dispatcher
 import com.onpath.app.time.TourTimes
 import com.onpath.app.ui.MapViewHost
 import com.onpath.app.ui.MapViewSlice
 import com.onpath.app.ui.NoticeBoard
-import com.onpath.app.ui.NoticeKind
 import com.onpath.app.ui.NoticePlace
 import com.onpath.app.ui.PlanSize
 import com.onpath.app.ui.Position
@@ -57,16 +58,13 @@ import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -114,14 +112,7 @@ class PlanRecalcFlowTest {
     private val scope = CoroutineScope(main + SupervisorJob())
     private fun <T> ui(f: () -> T): T = on("main", f)
 
-    private fun exec(ex: ManualExecutor, name: String): ExecutorCoroutineDispatcher = object : java.util.concurrent.AbstractExecutorService() {
-        override fun execute(command: Runnable) = ex.execute { on(name) { command.run() } }
-        override fun shutdown() = Unit
-        override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
-        override fun isShutdown() = false
-        override fun isTerminated() = false
-        override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
-    }.asCoroutineDispatcher()
+    private fun exec(ex: ManualExecutor, name: String): ExecutorCoroutineDispatcher = dispatcher { command -> ex.execute { on(name) { command.run() } } }
 
     private fun stepRouting() = routingEx.runAll()
     private fun stepDefault() = defaultEx.runAll()
@@ -207,16 +198,8 @@ class PlanRecalcFlowTest {
 
     // ---------------- the real neighbours ----------------
 
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
-    }
     private val planStore = MemoryPlanStore()
     private val plan = PlanDocument(planStore)
-    private class MemoryPrefs(override var activity: Activity = Activity.HIKE, override var sac: Int = 3) : PlanRoutePrefs
     private val routePrefs = MemoryPrefs()
     private var modeNow = AppMode.PLAN
     private var here: GeoPoint? = null
@@ -1544,23 +1527,26 @@ class PlanRecalcFlowTest {
         assertEquals(3, asked)
     }
 
-    /** What "Ganz neu berechnen" does to the run chain (PlanEditState.recalcFromScratch): the anchors go in one step, the plan is routed again. */
-    private fun recalcFromScratchNow() = ui { assertTrue(plan.clearDetours()); recalc.recalc() }
-
-    @Test fun ganzNeuBerechnenDuringTheSettlingStopsItAndTheLegInHandIsNotWritten() {
-        anchoredPlanTaken()
-        val base = engine.inner.calls.size
-        engine.onRoute = { n -> if (n == base + 2) recalcFromScratchNow() }
-        stepRouting()
-        assertTrue("the run of the cleared plan is going", planRun.routing)
-        assertEquals("nothing asked after the cancel", base + 2, engine.inner.calls.size)
-        assertTrue("the cleared plan has no detour points", plan.anchorsFor(planRoute.activity, planRoute.sac).isEmpty())
-        engine.onRoute = { }
-        advance(60_000); stepRouting()
-        assertTrue("the settling did not go on after the clear", problems.traced("routing").count { it.startsWith("Settling started") } == 1)
+    /** The same points arrive without any detour point (a plan opened over it) and are routed. */
+    private fun arriveBareNow() = ui {
+        val pts = plan.points.toList()
+        plan.arriving(pts, com.onpath.app.routing.AnchorSet.NONE); plan.edit { clear(); addAll(pts) }; recalc.recalc()
     }
 
-    @Test fun ganzNeuBerechnenResetsTheFailureCapOfTheSettling() {
+    @Test fun aPlanWithoutDetourPointsDuringTheSettlingStopsItAndTheLegInHandIsNotWritten() {
+        anchoredPlanTaken()
+        val base = engine.inner.calls.size
+        engine.onRoute = { n -> if (n == base + 2) arriveBareNow() }
+        stepRouting()
+        assertTrue("the run of the new plan is going", planRun.routing)
+        assertEquals("nothing asked after the cancel", base + 2, engine.inner.calls.size)
+        assertTrue("it has no detour points", plan.anchorsFor(planRoute.activity, planRoute.sac).isEmpty())
+        engine.onRoute = { }
+        advance(60_000); stepRouting()
+        assertTrue("the settling did not go on", problems.traced("routing").count { it.startsWith("Settling started") } == 1)
+    }
+
+    @Test fun aPlanWithoutDetourPointsResetsTheFailureCapOfTheSettling() {
         anchoredPlanTaken()
         val e = expandedNow()
         val from = com.onpath.app.routing.PlanAnchors.exact(e.points[1])
@@ -1571,12 +1557,12 @@ class PlanRecalcFlowTest {
         recalcNow(); finishRun(); settleRound()
         recalcNow(); finishRun(); settleRound()
         assertEquals("the leg is at its cap: skipped", 2, asked)
-        recalcFromScratchNow(); finishRun(); settleRound()
+        arriveBareNow(); finishRun(); settleRound()
         assertEquals("no detour points, no settling", 2, asked)
         ui { plan.replace(plan.undo()!!) }
         assertTrue(plan.anchorsFor(planRoute.activity, planRoute.sac).isNotEmpty())
         recalcNow(); finishRun(); settleRound()
-        assertEquals("the from-scratch run began the cap anew: the leg is tried again", 3, asked)
+        assertEquals("the run without detour points began the cap anew: the leg is tried again", 3, asked)
     }
 
     @Test fun aClearOfTheCacheDuringTheSettlingLeavesNoOldLegBehind() {
@@ -1722,5 +1708,4 @@ class PlanRecalcFlowTest {
         assertEquals("legs routed on the old engine after the new data came must not count as exact (written before: $written)", 0, settledLegs())
     }
 
-    private fun assertNotSame(a: Any?, b: Any?) = assertTrue("same object", a !== b)
 }

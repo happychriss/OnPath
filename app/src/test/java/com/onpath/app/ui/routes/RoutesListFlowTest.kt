@@ -26,8 +26,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * My routes' list as the screen builds it (converted from ActivityFilterTest, RoutesOpeningTest, RouteTagTest – test-audit
- * G13): activity filter, every opening starts the same way, New / Changed tags. The Compose-file wiring pins that no JVM
+ * My routes' list as the screen builds it: activity filter, every opening starts the same way, New / Changed tags. The Compose-file wiring pins that no JVM
  * test can run stay at the end. The pure rules (sort, list top, overview pages) are in core's RoutesListRulesTest, the
  * tabs / search in RoutesTabTest, the round-trip label in RoundTripTest.
  */

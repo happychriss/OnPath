@@ -1,6 +1,7 @@
 package com.onpath.app.ui.plan
 
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.ProblemsRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -14,12 +15,7 @@ import org.junit.Test
 class PlanEditsCountTest {
     @get:Rule val problems = ProblemsRule()
 
-    private class Store : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
+    private class Store : MemoryPlanStore() {
         override var anchorsJson: String? = null
     }
 

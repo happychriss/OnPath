@@ -6,11 +6,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The plan sheet's and Navigate card's gestures (converted from ExpandGestureTest and SheetRiseTest – test audit G11, in git history):
+ * The plan sheet's and Navigate card's gestures:
  * tap and drag open / close, the first route raises the sheet once.
  */
 class SheetGestureTest {
-    // ---- from ExpandGestureTest.kt ----
+    // ---- ExpandGesture ----
     // Tap and drag both open / close (owner 2026-11-06 23:42): Navigate's card and the plan sheet's handle.
     private val t = 60f
 
@@ -40,7 +40,7 @@ class SheetGestureTest {
         assertFalse(ExpandGesture.handleGrows(PlanSize.FULL))
     }
 
-    // ---- from SheetRiseTest.kt ----
+    // ---- SheetRise ----
     // Owner 2026-11-08 (father's feedback: nobody found that the plan sheet pulls up): the plan's first route raises the
     // sheet once – evening, on the Pixel: only so far that "✕ Neu planen · ⇅ Umkehren · ↻ Rundtour" is fully in view (the
     // summary step), not to the profile; never on a re-route, never during a tour, never down from a higher step.

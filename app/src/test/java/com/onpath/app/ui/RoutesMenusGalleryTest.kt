@@ -22,12 +22,6 @@ import java.util.Locale
  * = [ScreenshotTest.routesActivityHike] (English), [GermanScreenshotTest.routesActivityHike] and
  * [RouteSortLargeFontGermanTest.routesActivityHike] (German 2.0); routesItemMenu*'s lists = tours / toursDone of
  * [GermanScreenshotTest] (German 1.0).
- *
- * Replaces: ScreenshotTest.routesActivityMenu, GermanScreenshotTest.routesActivityMenu,
- * RouteSortLargeFontGermanTest.routesActivityMenu, GermanScreenshotTest.routesItemMenuPlanned and
- * routesItemMenuDoneWithPlan. The English routesItemMenu* ([ScreenshotTest]) and both languages at font 2.0
- * ([SlideLabelLargeFontTest]) stay whole-screen pictures – no other picture shows their lists – the cells here repeat
- * their menus.
  */
 abstract class RoutesMenusGalleryTest(fontScale: Float = 1f) {
     @get:Rule

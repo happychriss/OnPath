@@ -22,12 +22,6 @@ import java.util.Locale
  * The ☰ menu of Plan in all its states, three small pictures per language (two states side by side): per cell the top bar (search pill, mode pill and ☰
  * with its dot) and under it the open menu's rows.
  *
- * Replaces eight whole-screen pictures of [ScreenshotTest] / [GermanScreenshotTest] (planMenuEmpty, planMenuNavigating
- * in English; planMenuOpen, planMenuUnsaved, planMenuPhoneSetup, planMenuSyncPaired, planMenuSyncProblem,
- * planMenuSyncUnpairedInBrowser in German) whose point was the menu's rows and the sign on ☰, not the screen: the
- * plan sheet under them has its own pictures (plan, planUnsaved, planEmpty, planTourRunning), and the card's place was
- * the test's imitation of a popup. Every state is now drawn in both languages (before: each in one).
- * planMenuUnsaved and planMenuSyncUnpairedInBrowser have no cell: their old pictures were byte for byte planMenuOpen's.
  * The menu has no sign for unsaved changes since the owner's word of 2026-11-06 (the unsaved sheet
  * is in planUnsaved), and "unpaired in the browser" does not show in the menu (the state: SettingsPagesTest
  * .unpairedInTheBrowser, PairEntryTest; the dot rule: SettingsPagesTest.menuDotRule).
