@@ -58,7 +58,9 @@ def load_one(data, path, refused):
             refused.append(path)
             say(path, "refused", code)
             return False
-        if md5 and out_of(["md5sum", to + ".part"])[:32] == md5:
+        # now and then the server has no md5 for a file: then every block of it has to be readable
+        whole = out_of(["md5sum", to + ".part"])[:32] == md5 if md5 else code == "200" and subprocess.run(["osmium", "fileinfo", "-e", "-F", "pbf", to + ".part"], capture_output=True).returncode == 0
+        if whole:
             os.rename(to + ".part", to)
             say(path, os.path.getsize(to))
             return True
