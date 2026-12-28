@@ -39,7 +39,7 @@ class OneWait {
         val question: Boolean = false,
         /** The day of a multi-day trip that is opened (its number), null = none. */
         val day: Int? = null,
-        /** The phone setup or Settings stand over the map: nothing shows, the wait is kept. */
+        /** The phone setup, Settings or the open search stand over the map: nothing shows, the wait is kept – while something still loads. */
         val blocked: Boolean = false,
     )
 
@@ -65,6 +65,8 @@ class OneWait {
 
     private var start = -1L
     private var lastOn = -1L
+    /** When a map or a route was last waited for (not only kept by [In.blocked]). */
+    private var lastWait = -1L
     private var sawMap = false
     private var sawRoute = false
     private var multiDay = false
@@ -94,7 +96,11 @@ class OneWait {
     fun stop() { end(); shown = Shown.NONE; shownAt = -1L }
 
     fun next(i: In, now: Long): Shown {
-        val on = i.map != null || i.route != null || (i.blocked && start >= 0)
+        val waits = i.map != null || i.route != null
+        if (waits) lastWait = now
+        // all there while something stood over the map: the wait is over, no box with its last picture after it
+        if (i.blocked && !waits && start >= 0 && now - lastWait > GAP_MS) { stop(); return shown }
+        val on = waits || (i.blocked && start >= 0)
         if (on) {
             if (start < 0 || now - lastOn > GAP_MS) begin(now)
             lastOn = now
@@ -107,7 +113,7 @@ class OneWait {
         }
         if (start < 0) return show(Shown.NONE, now)
         val silent = !hidden
-        // the user's own act (the button, the setup or Settings opened) closes it at once – rule 2 is for what the app does
+        // the user's own act (the button, the setup, Settings or the search opened) closes it at once – rule 2 is for what the app does
         if (hidden || i.blocked) return show(Shown(Sign.NONE, chipSilent = silent), now, force = true)
         if (i.question) return show(Shown(Sign.NONE, chipSilent = true), now, force = true)
         val map = i.map

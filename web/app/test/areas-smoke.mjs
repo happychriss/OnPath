@@ -842,6 +842,18 @@ for (const [name, long, offline] of [['server, short', false, false], ['server, 
   const stays = await win();
   check(first && !afterOk && !away && back && !stays,
     `back at a map still being built: its window again, once – not after „OK“ while there (${JSON.stringify({ first, afterOk, away, back, stays })})`);
+  // the search open (Chriss 2026-12-28, field, as the app): no wait window over it, the areas load on; closed, the window is there
+  const polled = () => page.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('/maps/v1/cells/')).length);
+  await go(7.5, 51.0);
+  await page.focus('#q');
+  await page.waitForFunction(() => !document.getElementById('results').hidden, null, { timeout: 10_000 }).catch(() => {});
+  const polledThen = await polled();
+  await go(11.16, 46.67);
+  const over = await newMap(6_000);
+  const list = await page.evaluate(() => !document.getElementById('results').hidden), on = await polled() - polledThen;
+  await page.evaluate(() => { document.getElementById('results').hidden = true; });
+  const later = await newMap(10_000);
+  check(list && !over && on > 0 && later, `the search open: no wait window over it, the map loads on, the window after it (${JSON.stringify({ list, over, on, later })})`);
   await ctx.close(); server.close();
   fs.rmSync(backStore, { recursive: true, force: true });
 }

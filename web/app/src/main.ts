@@ -3408,6 +3408,10 @@ placeCard = setupSearch({
     areas?.wantPoint(lat, lon, 'searched'); // T2
   },
 }, $('searchbox'), $('placecard'));
+{ // the search list opens and closes at several places (search.ts, press): its own hidden mark says it
+  const list = $('results'), look = () => overlay.searching(!list.hidden);
+  new MutationObserver(look).observe(list, { attributes: true, attributeFilter: ['hidden'] }); look();
+}
 
 /**
  * The place card's actions, as the app's addPlace: a pinned stop named after the place (passed exactly). "Add to

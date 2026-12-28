@@ -348,6 +348,9 @@ class OneWaitTest {
         b.next(OneWait.In(map = mapLoading), 500)
         for (t in 1_000L..19_500L step 500) assertEquals(OneWait.Sign.NONE, b.next(OneWait.In(map = mapLoading, blocked = true), t).sign)
         assertEquals(OneWait.Sign.BOX, b.next(OneWait.In(map = mapLoading), 20_000).sign)
+        // the map came in while the search was open: no box with its last picture after it (Chriss 2026-12-28)
+        for (t in 20_500L..30_000L step 500) assertEquals(OneWait.Sign.NONE, b.next(OneWait.In(blocked = true), t).sign)
+        for (t in 30_500L..33_000L step 500) assertEquals("at $t", OneWait.Sign.NONE, b.next(OneWait.In(), t).sign)
         assertEquals(LoadStep.DOWNLOAD, mapLoading.step)
     }
 

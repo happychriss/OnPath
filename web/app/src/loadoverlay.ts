@@ -295,6 +295,15 @@ export class LoadOverlay {
     if (up && this.visible && !this.askingNow) this.hide();
     if (!up && this.active) this.update();
   }
+  /** The search list is open (true): no window over it, everything loads on; closed, the window comes if there is still
+   *  something to wait for (Chriss 2026-12-28; the app's PlanWait blocked). */
+  private searchUp = false;
+  searching(up: boolean) {
+    if (up === this.searchUp) return;
+    this.searchUp = up;
+    if (up && this.visible) { clearTimeout(this.hideTimer); this.hide(); }
+    if (!up && this.active) this.update();
+  }
   /** areas.ts looks up whether an area the user asked for is built (true): its answer decides the window – it holds back. */
   private askingNow = false;
   asking(on: boolean, timedOut = false) {
@@ -460,7 +469,7 @@ export class LoadOverlay {
   }
 
   private show() {
-    if (this.visible || !this.active || this.dismissed) return;
+    if (this.visible || !this.active || this.dismissed || this.searchUp) return;
     if (this.declined && !this.areasOpen() && this.mapsOnly()) return;
     if (this.answerUp && this.mapsOnly()) return; // the line says why the asked map does not come: tiles loading beside it never cover it
     // the window's engine is still loading (a first visit): a moment more – its rows and words, not a bare bar first
