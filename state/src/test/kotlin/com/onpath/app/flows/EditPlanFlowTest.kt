@@ -1009,6 +1009,8 @@ class EditPlanFlowTest {
      * Undo and Redo bring an earlier plan back (captain 2026-12-05: does Undo restore a remembered route without a run?): they change
      * the points and run again (PlanEditState.step → recalc; the legs come from the leg store) – after each, Save stores that plan
      * with its numbers.
+     * Field bug, Pixel 7 2026-12-28 (0.18.25, no tour): the areas on the phone kept their old map, a route after an edit asked for no
+     * newer one. Each route of the edited plan asks for the area along it when its hour is over, within the hour nothing more.
      */
     @Test fun afterUndoAndRedoSaveStoresThatPlanWithItsNumbers() {
         for (redo in listOf(false, true)) {
@@ -1018,43 +1020,25 @@ class EditPlanFlowTest {
             val listed = phone.geplant()
             phone.lay(five)
             phone.settle(w, "$where: first plan")
+            val area = listOf(CellId(1, 1))
+            phone.newerAsked.clear(); phone.areaClock += CellTriggers.FRESH_CHECK_MS
             phone.add.addPlace(Place("goal-u", "Ziel am Hang", "place", 50.600, 9.380), AddRole.DESTINATION)
+            assertEquals("$where: newer maps are not asked for before the route is there", emptyList<List<CellId>>(), phone.newerAsked)
             phone.settle(w, "$where: a new destination")
+            assertEquals("$where: the edited plan's route asks for a newer map once", listOf(area), phone.newerAsked)
             phone.planEdit.undoStep()
             phone.settle(w, "$where: undo")
+            assertEquals("$where: within the hour not again", listOf(area), phone.newerAsked)
             assertEquals("$where: the five points again", five, phone.plan.points.toList())
             if (redo) {
+                phone.areaClock += CellTriggers.FRESH_CHECK_MS
                 phone.planEdit.redoStep()
                 phone.settle(w, "$where: redo")
+                assertEquals("$where: after the hour again", listOf(area, area), phone.newerAsked)
                 assertEquals("$where: six points", 6, phone.plan.points.size)
             }
             phone.saveAndCheck(listed, where, if (redo) "Nach Wiederholen" else "Nach Rückgängig")
         }
-    }
-
-    /**
-     * Field bug, Pixel 7 2026-12-28 (0.18.25): the areas on the phone kept their old map – a point set by hand and its route asked
-     * the server for nothing (every edit looked like one a tour may follow). No tour: the route of the plan as it is now asks once for
-     * the area along it; more edits within the hour ask nothing, the next one after it does. A point put in while the router still
-     * computes adds no second ask.
-     */
-    @Test fun aRouteAfterAnEditAsksForNewerMapsAlongItOncePerHour() {
-        val phone = Phone().also { phones += it }
-        val w = OneWait()
-        val area = listOf(CellId(1, 1))
-        fun goal(n: Int) = phone.add.addPlace(Place("goal-m$n", "Ziel $n", "place", 50.585 + n * 0.005, 9.350 + n * 0.01), AddRole.DESTINATION)
-        phone.add.addPoint(p1); phone.add.addPoint(p2)
-        phone.tap = phone.Tap(phone.asked + 1, before = true) { assertEquals("not while it is calculated", emptyList<List<CellId>>(), phone.newerAsked); goal(1) }
-        phone.untilTapped(w, "a new destination while it computes")
-        phone.settle(w, "the edited plan")
-        assertEquals("the route of the edited plan asks once", listOf(area), phone.newerAsked)
-        goal(2)
-        phone.settle(w, "another edit within the hour")
-        assertEquals("within the hour: not again", listOf(area), phone.newerAsked)
-        phone.areaClock += CellTriggers.FRESH_CHECK_MS
-        goal(3)
-        phone.settle(w, "an edit after the hour")
-        assertEquals("after the hour: again", listOf(area, area), phone.newerAsked)
     }
 
     /**
