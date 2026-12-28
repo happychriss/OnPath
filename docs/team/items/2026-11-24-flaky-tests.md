@@ -64,6 +64,7 @@ for 15 s). Shown on GitHub 2026-12-27 with a throwaway probe (a 638 px move, the
 bad_alloc in every start): 5e3cee4d4 stopped 2 of 10 times, at 342 and 460 px, and one more frame brought the map home (run
 52030243914); with fix/lost-map-frame 5b5281765 0 of 10 (run 52030256865). That the red run was this same loss is inferred: its
 logcat shows only the first bad_alloc of the process. A small number, but it fits the mechanism.
+CorePlanE2ETest, second place: run 52324115997 (train/9 78cc720fe, green on its one rerun): „‚Abbrechen‘ removes the pin (points: 2) – menu open true, pin there true“, same pattern (menu and pin at the map frame).
 
 ## Real, not flaky
 areas-smoke „while built … left“ (neighbour request) · areas/parity „2 h 15 min“ line break · GermanScreenshotTest
@@ -73,4 +74,3 @@ TourDbMigrationTest schema 9.
 ## Watch
 Fixed waits are the likeliest next flakes: `waitForTimeout` in flows-shots, search-smoke, parity-smoke, zuletzt-smoke,
 robust-smoke, areas-smoke; 139 `pause()` calls in the E2E.
-Second place, run 52324115997 (train/9 78cc720fe, green on its one rerun): „‚Abbrechen‘ removes the pin (points: 2) – menu open true, pin there true“, same pattern (menu and pin at the map frame).
