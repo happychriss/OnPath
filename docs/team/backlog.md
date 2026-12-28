@@ -210,7 +210,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
-- [app] **Left over from the tidy: MapLoadPanel, equal blocks in MapOverlays, unused screenshot helpers** – after feat/floating-window-2 → [detail](items/2026-12-27-tidy-leftovers.md)
+- [app] **Left over from the tidy: dates in the search comments, ranking without `exact`** – after the search bundle 42cbba3d6 → [detail](items/2026-12-27-tidy-leftovers.md)
 - [app] `UpdateTrailTest` cannot be repeated in one process → [detail](items/2026-12-25-updatetrailtest-cannot-be-repeated-in-on.md)
 - [app] **First route's fit pulls the map off a place…** → [detail](items/2026-12-25-first-route-s-fit-pulls-the-map-off-a-pl.md)
 - „Nur Übersichtskarte“ can still show briefly → [detail](items/2026-12-25-nur-ubersichtskarte-can-still-show-brief.md)
