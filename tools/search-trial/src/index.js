@@ -1,8 +1,8 @@
 // The trial's worker: GET / the page that measures (production: what this is) · /ping an empty answer, the way through the network alone ·
 // /api/?q=…&lat=…&lon=…&limit=…&lang=… the answer of the app's online search, in Photon's form (photon.js) ·
-// /sources the map extracts of the index online, with their dates ·
+// /sources the map extracts of the index online, with their dates, and whom Overture's towns come from ·
 // /search?q=…&lat=…&lon=… → rows, and how long each step waited for the storage.
-import { ABOUT, PAGE } from "./page.js";
+import { ABOUT, PAGE, TOWNS_FROM } from "./page.js";
 import { photon } from "./photon.js";
 import { Reader, search, twice } from "./search.js";
 
@@ -47,7 +47,7 @@ export default {
     if (url.pathname === "/") return new Response(env.RATE_EACH ? ABOUT : PAGE, { headers: { ...headers, "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'" } });
     if (url.pathname === "/sources") {
       const list = await env.INDEX.get(`${env.INDEX_DIR ?? ""}sources.txt`);
-      return new Response(list?.body ?? "unknown", { status: list ? 200 : 404, headers: { ...headers, "content-type": "text/plain; charset=utf-8" } });
+      return new Response(list ? await new Response(list.body).text() + TOWNS_FROM : "unknown", { status: list ? 200 : 404, headers: { ...headers, "content-type": "text/plain; charset=utf-8" } });
     }
     if (url.pathname === "/ping") return answer({});
     const q = (url.searchParams.get("q") ?? "").slice(0, 120), num = (k, d, max) => { const v = Number(url.searchParams.get(k) ?? d); return Math.abs(v) <= max ? v : d; };

@@ -385,7 +385,7 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   await limited(true, "1.2.3.5");
   assert.ok(keys[0] === keys[1] && keys[1] !== keys[2] && keys.every((k) => /^[0-9a-f]{32}$/.test(k)), "each device counted by itself, by a hash");
   writeFileSync(join(dir, "sources.txt"), "europe/germany\t2026-12-26T20:21:00Z\n");
-  assert.match(await (await get("/sources", store)).text(), /^europe\/germany\t2026/);
+  assert.match(await (await get("/sources", store)).text(), /^europe\/germany\t2026[^]*LINZ[^]*Esri/);
   assert.equal((await get("/ping", store)).status, 200);
   assert.equal((await get("/other", store)).status, 404);
 });

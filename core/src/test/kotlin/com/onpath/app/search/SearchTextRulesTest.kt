@@ -334,6 +334,9 @@ class SearchTextRulesTest {
         assertEquals(1, stops.size)
         assertEquals("train", rank("Bahnhof", pl("Bahnhofstraße", "street", 46.66, 11.12), pl("Marling", "train", 46.7, 11.12), lat = 46.66, lon = 11.12).first().place.kind)
         assertTrue(line, line.contains(Txt.s(Res.string.search_at_place, "Marling")))
+        // a place from the online search says nothing about where it came from (Chriss 2026-12-28); distance and route stay
+        val far = SearchHit(pl("Zur Linde", "restaurant", 46.652, 11.121, online = true), 0.0, 2, 900.0, true)
+        assertEquals(" · " + com.onpath.app.data.Format.distance(900.0) to " · " + Txt.s(Res.string.search_near_route), SearchLines.subtitleParts(far).let { it.second to it.third })
         // the height is marked as one, never two numbers in metres side by side („695 m · 605 m“)
         val peak = SearchLines.subtitle(SearchHit(pl("Hirzer", "peak", 46.7, 11.2).copy(ele = 2781), 0.0, 2, 605.0, false))
         assertTrue(peak, peak.contains(Txt.s(Res.string.search_height, com.onpath.app.data.Format.whole(2781.0))))

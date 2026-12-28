@@ -28,10 +28,9 @@ data class SearchQuery(
  * [score]: text match, kind boost, minus distance (higher = better); see [SearchRanking.ORDER].
  * [people]: how many live there, for a town the [TownList] knows; else 0. [part]: only some of the typed words fit (a street
  * for „Restaurant Olive Hilden“ by „Olive“ alone); it goes below every full match and waits for the online
- * search ([com.onpath.app.ui.search.SearchState]). [kept]: a place picked before or a favourite, found on the device.
+ * search ([com.onpath.app.ui.search.SearchState]).
  */
 data class SearchHit(val place: Place, val score: Double, val tier: Int, val distanceM: Double, val nearRoute: Boolean, val people: Int = 0, val part: Boolean = false,
-                     val kept: Boolean = false,
                      /** The name of the town, peak or pass the hit was found at („Kirche Marling“: Marling), or null. */
                      val via: String? = null)
 
@@ -536,7 +535,7 @@ object SearchRanking {
             if (q.category != null && p.kind !in q.category.kinds) continue
             val fit = fits(meaning, p) ?: continue
             val d = Geo.distance(q.refLat, q.refLon, p.lat, p.lon)
-            val h = SearchHit(p, 100.0 * fit.text + boost(meaning, p.kind, p.sub) - distancePenalty(d), fit.tier, d, false, kept = true)
+            val h = SearchHit(p, 100.0 * fit.text + boost(meaning, p.kind, p.sub) - distancePenalty(d), fit.tier, d, false)
             val at = out.indexOfFirst { SearchMerge.oneRow(it.place, p) }
             if (at < 0) out += h
             else out[at] = out[at].let { it.copy(score = maxOf(it.score, h.score), tier = maxOf(it.tier, h.tier), part = false) }

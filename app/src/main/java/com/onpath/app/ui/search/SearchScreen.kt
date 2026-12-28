@@ -117,7 +117,7 @@ data class SearchActions(
  * „Abbrechen“; under it the categories as one row of round coloured signs ([CATEGORY_ROW], the map's POI colours) –
  * always, while typing too (a filter on the typed text); favourites, recent searches and the hits in light rounded groups, every row
  * with its kind's coloured sign; ONE mixed result list – offline places, POIs, trails, addresses and online results,
- * best match first, each row saying "near your route" / "online"; and one fixed row above the keyboard that hands the
+ * best match first, each row on the route saying "near your route"; and one fixed row above the keyboard that hands the
  * query to Google Maps („Google Maps ↗“).
  */
 @Composable
@@ -431,7 +431,7 @@ private fun Hint(text: String) {
 @Composable
 fun KindIcon(place: Place, size: Int = 36) = KindSign(place.kind, place.kindInfo.glyph, Color(SearchKinds.argb(place.kind)), size.dp)
 
-/** "Mountain hut · 2 325 m · 3.4 km", "Town · Hohenelbe · 1.2 km" (second name), "Address · Lana · 1.2 km" (municipality of a village address), "… · online". */
+/** "Mountain hut · 2 325 m · 3.4 km", "Town · Hohenelbe · 1.2 km" (second name), "Address · Lana · 1.2 km" (municipality of a village address). */
 fun resultSubtitle(h: SearchHit): String = com.onpath.app.search.SearchLines.subtitle(h) // the planner's WebSearch.subtitle too
 
 /**

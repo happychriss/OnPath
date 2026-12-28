@@ -81,7 +81,8 @@ answers in the first three rows. `coverage` says so in every answer; nothing dep
 `src/coverage.js` from the counts of both (`photon.tsv`); "quality" prints that file, to be copied by hand after reading. Its `coverage.js` in the
 index artifact is only for looking: it uses fixed limits, 95 of 100 places, 90 peaks, 80 addresses, 80 restaurants.
 
-**Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Everything else: Geofabrik
+**Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation; a few thousand of them from Land Information New Zealand (LINZ)
+and Esri Community Maps, CC BY 4.0, named at `/sources`. Everything else: Geofabrik
 extracts, © OpenStreetMap contributors. Questions: GeoNames, CC BY 4.0, Overture Maps and Wikidata, CC0. Index files are never committed.
 The search index is a derivative of OpenStreetMap data under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Build it yourself with
 [this code](https://github.com/happychriss/OnPath/tree/main/tools/search-trial), or ask us for the files: info@onpath.earth. `sources.txt` in every index, online at
