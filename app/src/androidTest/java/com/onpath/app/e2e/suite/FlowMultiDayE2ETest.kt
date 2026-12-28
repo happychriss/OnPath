@@ -251,7 +251,13 @@ class FlowMultiDayE2ETest : SuiteFlow() {
 
     /** „Tag [d]“ tapped in the open day sheet: that day is the plan, routed. */
     private fun pickDay(d: Int) {
-        (hands.findFresh(By.text(DayRowText.day(d)), 8_000) ?: throw AssertionError("„${DayRowText.day(d)}“ not in the day sheet – ${p.seenTexts()}")).click()
+        val row = By.text(DayRowText.day(d))
+        // a long trip's last days are below the edge of a small screen (8 days on the emulator): scrolled to, as a person does
+        for (i in 0 until 6) {
+            if (hands.findFresh(row, 1_500) != null) break
+            hands.device.findObject(By.scrollable(true))?.scroll(androidx.test.uiautomator.Direction.DOWN, 0.5f) ?: break
+        }
+        (hands.findFresh(row, 8_000) ?: throw AssertionError("„${DayRowText.day(d)}“ not in the day sheet – ${p.seenTexts()}")).click()
         hands.waitUntil("day $d is the plan", 15_000, { "day ${read { it.multiDay.flow.day?.part }}, following ${read { it.multiDay.flow.following }} – ${hands.state()}" }) { read { it.multiDay.flow.following && it.multiDay.flow.day?.part?.first == d } }
         hands.waitUntil("day $d routed – ${hands.state()}", 15_000L) { read { v -> !v.planRun.routing && v.route != null && v.route!!.legs.size >= v.plan.points.size - 1 } }
     }
