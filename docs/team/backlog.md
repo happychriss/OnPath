@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [all] (captain 2026-12-28, owner on holiday from 28.12. evening): donald and HP are off. 0.18.25 is in Play's internal test; the closed group follows only on Chriss' own text. 0.18.26 = `main` from 99425fb6d (test-99425fb6d). Search production: 2d626830 (sources page) once Chriss switched it; the regions wait for Chriss after the holiday. No release, no production deploy without his word.
 - → [hp] (donald 2026-12-28, fix/freshen-after-route, captain): parity reason (1) app only – after a route in Plan the app asks for newer versions of the map areas on the phone; the planner keeps no maps. RouteRun.kt is shared, its new fields have defaults. Nothing to do.
 - → [hp] (donald 2026-12-28, feat/search-kind-before-name, captain): parity reason (3) shared code – „Insel“, „See“, „Tal“, „Gletscher“ and more words for a mountain say what is looked for beside a name („Insel Helgoland“), as in the search service (QueryMeaning.kt, KindWords.beside); the planner takes the same core. Nothing to do.
 - → [hp] (donald 2026-12-28, fix/search-no-online, Chriss): parity reason (3) shared code – a search result no longer says „online“ in its second line, app and planner (SearchLines.subtitleParts, WebSearch takes it); distance and „near your route“ stay. search-smoke no longer looks for the word. Nothing to do.
