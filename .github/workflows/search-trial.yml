@@ -40,7 +40,7 @@ permissions:
   actions: read # the artifacts of an earlier run
 
 concurrency:
-  group: search-trial-${{ contains(fromJSON('["deploy","switch","back","remove"]'), inputs.action) && format('online-{0}', inputs.environment) || format('{0}{1}', inputs.action, inputs.countries == 'ask' && '-ask' || inputs.reuse && '-again' || '') }} # a build never holds up what is online
+  group: search-trial-${{ contains(fromJSON('["deploy","switch","back","remove"]'), inputs.action) && format('online-{0}', inputs.environment) || format('{0}{1}', inputs.action, inputs.countries == 'ask' && '-ask' || startsWith(inputs.countries, '[') && inputs.countries || inputs.reuse && '-again' || '') }} # a build never holds up what is online
   cancel-in-progress: false
 
 env:
@@ -188,7 +188,7 @@ jobs:
             path=${c#*:} box=
             if [[ "$path" == *@* ]]; then box=${path#*@} path=${path%@*}; fi # a part of the extract
             if [ "$path" != "${got:-}" ]; then # the next box may be in the same one
-              curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o "$RUNNER_TEMP/whole.osm.pbf" "https://download.geofabrik.de/$path-latest.osm.pbf"
+              curl -fsSL --retry 25 --retry-all-errors --retry-delay 60 -o "$RUNNER_TEMP/whole.osm.pbf" "https://download.geofabrik.de/$path-latest.osm.pbf"
               got=$path
               # the state of the map, for whoever builds the same index again (the licence asks for it)
               printf '%s\t%s\n' "$path" "$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$RUNNER_TEMP/whole.osm.pbf")" >> "names/$PART.date"
@@ -295,9 +295,10 @@ jobs:
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
+          sudo fallocate -l 24G /names.swap && sudo chmod 600 /names.swap && sudo mkswap -q /names.swap && sudo swapon /names.swap # ten million names at once
           mkdir parts
           for f in data/*.cells.tar.zst; do tar -C parts -I zstd -xf "$f" && rm "$f"; done
-          python3 tools/search-trial/build_index.py index cells parts | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/search-trial/build_index.py index cells parts $(ls data/*.tsv | grep -E "/[A-Za-z_-]+\.tsv$" | grep -vE "/(questions|overture|sights|world)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
           rm -rf parts
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/*.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/search-trial/build_index.py index peaks $(ls data/*.tsv | grep -E "/[A-Za-z_-]+(\.stations|\.sights)?\.tsv$" | grep -vE "/(questions|overture|sights|world)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
@@ -314,6 +315,7 @@ jobs:
           wait $one $two
           { grep -h " · " hits-?.txt || true; }
           grep -hv " · " hits-?.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          ask tools/search-trial/questions-goals.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # lifts, stops, huts …
           if [ -f data/world.tsv ]; then # every country by itself, four lists side by side
             awk -F'\t' '{ cc = substr($1, index($1, ", ") + 2, 2); if (!(cc in at)) at[cc] = n++ % 4; print > ("world-" at[cc] ".tsv") }' data/world.tsv
             for k in 0 1 2 3; do ask world-$k.tsv near show > world-$k.txt & done; wait
@@ -331,6 +333,8 @@ jobs:
             "$RUNNER_TEMP/venv/bin/python" tools/search-trial/release.py tools/search-trial/photon.tsv index/countries.tsv beside.js 85
             cat beside.js
           fi
+          ask tools/search-trial/questions-islands.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # with and without the country
+          ask tools/search-trial/questions-namesakes.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # "30 km away" is beside the other of that name
           ask tools/search-trial/examples.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() && inputs.countries == '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

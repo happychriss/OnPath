@@ -5,8 +5,12 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parts, Reader, search } from "../src/search.js";
+import { parts, Reader, search, twice } from "../src/search.js";
+import { onlyKind } from "../src/kinds.js";
+import { landIn } from "../src/lands.js";
+import { queryWords } from "../src/names.js";
 import worker from "../src/index.js";
+import { photon } from "../src/photon.js";
 import { measure, report } from "../src/page.js";
 
 const HERE = new URL("..", import.meta.url).pathname, NEAR = { lat: 51.17, lon: 6.93 };
@@ -37,7 +41,7 @@ def item(name, lat, lon, imp, kind, area="", **more):
     return dict(name=name, words=words_of(name), lat=round(lat * 1e5), lon=round(lon * 1e5), imp=imp, kind=kind, area=area, **more)
 write_names(out + "/towns.bin.gz", [
     item("Bozen / Bolzano", 46.498, 11.354, 50, "city", "IT"), item("Bozna", 45.0, 25.0, 25, "village", "RO"),
-    item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
+    item("Meran", 46.6715, 11.1595, 47, "town", "IT", cells=[543 << 10 | 361]), *(item("Posta", 40 + i, 25, 22, "village", "RO") for i in range(6)), item("Fountain Green", 39.6, -111.6, 24, "village", "US"), item("Green Mountain", 39.7, -111.7, 20, "village", "US"), item("Kneipe", 53.0, 8.0, 24, "village", "DE"), item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
     item("Weitstadt", 50.0, 9.0, 45, "town", "DE", cells=[531 << 10 | 342]),
     item("Burg", 52.27, 11.85, 43, "town", "DE", cells=[531 << 10 | 342]),
     item("京都市 / Kyoto", 35.01, 135.77, 61, "city", "JP"),
@@ -50,6 +54,14 @@ write_names(out + "/towns.bin.gz", [
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
 peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
+peak\tn31\t鳳凰山 Lantau Peak\t\t22.249\t113.92\t934\t0
+peak\tn32\t鳳凰山\tFenghuangshan\t23.40\t120.60\t1500\t0
+locality\tn33\tPosta Romania\t\t45.0\t24.0\t\t0
+peak\tn34\tSanto Antão\t\t41.0\t-8.0\t900\t0
+island\tr61\tSanto Antão\t\t17.07\t-25.17\t40\t2
+isolated_dwelling\tw20\tKohleralm\t\t47.75\t12.80\t\t0
+locality\tw21\tKohleralm\t\t47.7502\t12.8004\t\t0
+locality\tw22\tStiegel-Alm\t\t47.73\t12.21\t\t0
 hamlet\tn4\tKleinweiler\t\t47.30\t10.30\t\t0
 island\tr6\tKleinholm\t\t51.16\t6.93\t5\t1
 island\tr6\tKleinholm\t\t51.16\t6.93\t5\t1
@@ -60,12 +72,14 @@ open(out + "/DE.stations.tsv", "w").write("train\\ts1\\tHaan Hauptbahnhof\\t\\t5
 open(out + "/DE.sights.tsv", "w").write("""castle\\tw7\\tSchloss Neuschwanstein\\tNeuschwanstein Castle\\t47.5576\\t10.7498\\t60\\t2
 hotel\\tr8\\tRheinkempinski\\tHotel Rheinadlon\\t51.17\\t6.935\\t0\\t2
 church\\tw9\\tSankt Unbekannt\\t\\t47.0\\t11.0\\t0\\t1
+lift\\tn12\\tHirzer Seilbahn\\tFunivia Hirzer\\t46.7\\t11.2\\t0\\t0
+viewpoint\\tn1\\tRothorn\\t\\t46.70\\t8.20\\t0\\t0
+waterfall\\tn13\\tPartschinser Wasserfall\\t\\t46.69\\t11.05\\t3\\t1
 attraction\\tw11\\tAeroporto di Bologna\\t\\t44.535\\t11.288\\t12\\t2
 castle\\tw10\\tSchloss Gruiten\\t\\t51.191\\t7.011\\t3\\t1
 """)
 open(out + "/AT.sights.tsv", "w").write(open(out + "/DE.sights.tsv").read().splitlines()[0] + "\\n") # on the border: in both extracts
 open(out + "/countries.tsv", "w").write("DE\\t4757000\\t1074000\\nAT\\t4749000\\t1072000\\n")
-build_peaks(out, [out + "/AT.sights.tsv", out + "/AT.tsv", out + "/DE.stations.tsv", out + "/DE.sights.tsv"])
 houses = "40\\t0\\t0\\n40a\\t10\\t10".encode()
 far = "7\\t0\\t0".encode()
 piece = "90\\t0\\t0\\n12~30~2\\t0\\t0\\t180\\t-90".encode()
@@ -80,7 +94,25 @@ write_names(out + "/cells/531-342.bin.gz", [
     item("Mittelstraße", 51.169, 6.933, 5, "street", "Hilden", houses=(0, len(houses))),
     item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far))),
     item("Mittelstraße", 51.172, 6.937, 5, "street", "Hilden", houses=(len(houses) + len(far), len(piece)))])
+write_names(out + "/cells/543-361.bin.gz", [{**item(n, la, lo, 5, k, "Meran"), "words": build_index.peak_words(n)} for k, n, la, lo in [
+    ("train", "Meran", 46.6735, 11.1500), ("train", "Marling", 46.6560, 11.1390), ("bus", "Meran, Posta", 46.6700, 11.1700), ("train", "Untermais", 46.6590, 11.1620),
+    ("bus", "Rennweg", 46.6712, 11.1600), ("bus", "Bahnhof Marling", 46.6562, 11.1392), ("bus", "Haltestelle Vellau", 46.6880, 11.1200), ("bus", "Bahnhofstraße", 46.6720, 11.1510),
+    ("lift", "Korblift Vellau", 46.6950, 11.1180), ("lift", "Sessellift Vellau", 46.6880, 11.1210), ("lift", "Hirzer", 46.7000, 11.2000),
+    ("restaurant", "Gasthof Sessellift", 46.6890, 11.1220), ("restaurant", "Pizzeria Francesco", 46.6800, 11.1700), ("restaurant", "Pizzeria Mamma", 46.6720, 11.1580), ("restaurant", "Zum Francesco", 46.6716, 11.1596),
+    ("restaurant", "Forsterbräu", 46.6718, 11.1605), ("hut", "Meranerhütte", 46.6990, 11.2100), ("bus", "Rennweg", 46.6728, 11.1605), ("restaurant", "Olive Garten", 46.7400, 11.2400), ("restaurant", "Olive Garten Meran", 46.6714, 11.1590), ("cafe", "Café Alma", 46.6905, 11.1555), ("hamlet", "Dorf Tirol", 46.6900, 11.1550), ("hut", "Dreizinnenhütte", 46.6900, 11.2300), ("lift", "Seilbahn Latemar", 46.6100, 11.0800), ("hamlet", "Karersee", 46.6110, 11.0800), ("hut", "Leiteralm", 46.6980, 11.1150), ("bivouac", "Glocknerbiwak", 46.6990, 11.1100), ("street", "Bahnhofstraße", 46.6725, 11.1520),
+    ("castle", "Schloss Tirol", 46.6930, 11.1440), ("castle", "Landesfürstliche Burg", 46.6722, 11.1610)]])
+open(out + "/cells/543-361.houses", "wb").close()
 open(out + "/cells/531-342.houses", "wb").write(houses + far + piece + road)
+os.makedirs(out + "/parts/DE") # an area through the builder: the stop without a name, the hut from the other list
+open(out + "/parts/DE/531-341.tsv", "w").write("bus\\t\\t\\tHaan\\t5\\t5150000\\t690000\\t\\nbus\\tRathaus\\t\\tHaan\\t5\\t5151000\\t690000\\t\\n")
+open(out + "/parts/DE/540-341.tsv", "w").write("street\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151200\\t1000000\\t\\nrestaurant\\tTurnerova chata\\t\\tHaan\\t5\\t5151210\\t1000010\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151210\\t1000010\\t\\n")
+open(out + "/DE.tsv", "w").write("hut\\tn77\\tWaldhütte\\t\\t51.52\\t6.9\\t\\t0\\n")
+import shutil
+shutil.move(out + "/cells", out + "/kept")
+build_index.pack = lambda out: None
+build_index.build_cells(out, out + "/parts", [out + "/DE.tsv"])
+build_peaks(out, [out + "/AT.sights.tsv", out + "/AT.tsv", out + "/DE.stations.tsv", out + "/DE.sights.tsv"])
+for f in os.listdir(out + "/kept"): shutil.move(out + "/kept/" + f, out + "/cells/" + f)
 pack(out)
 build_shards(out)
 `]);
@@ -118,6 +150,31 @@ test("a station is the one of the town in the query, also with a mistake in the 
   for (const q of ["Hauptbahnhof Hilden", "Hilden Hbf", "Hautpbahnhof Hilden"]) assert.deepEqual((await ask(q, new Map(), { lat: 51.19, lon: 7.02 })).rows.filter((r) => r.kind === "train").map((r) => r.name), ["Hilden Hauptbahnhof"], q);
 });
 
+test("the country beside a name is understood, as people write it", async () => {
+  const land = (q) => { const l = landIn(q); return l && [l.codes[0], l.rest]; };
+  assert.deepEqual(["Santo Antao kap verden", "Schweiz, Bern", "Kapverden", "Bern", "Rue 5, Fribourg, Schweiz", "Granada Nicaragua", "Réunion Frankreich"].map(land), [["CV", "Santo Antao"], ["CH", "Bern"], null, null, ["CH", "Rue 5 Fribourg"], ["NI", "Granada"], ["FR", "Réunion"]]);
+  assert.ok(landIn("Réunion Frankreich").codes.includes("RE"));
+  for (const q of ["Santo Antao Österreich", "Santo Antão, Austria"]) assert.deepEqual((await ask(q)).rows.map((r) => r.kind), ["island", "peak"], q);
+  assert.ok(!(await ask("Santo Antao Kapverden")).rows.some((r) => r.exact), "not the one of another country");
+  for (const [q, area] of [["Bergen Deutschland", "DE"], ["Neuhof Rumänien", "RO"], ["Neuhof, Germany", "DE"]]) for (const near of [NEAR, { lat: 42, lon: 20 }]) {
+    const { rows } = await ask(q, new Map(), near);
+    assert.ok(rows[0].exact && rows.every((r) => r.area === area), `${q}: ${rows.map((r) => r.name + r.area)}`);
+  }
+  assert.deepEqual([(await ask("Rothorn Österreich", new Map(), { lat: 47.1, lon: 10.1 })).rows[0].lat], [47.2], "a peak");
+  assert.deepEqual((await ask("Posta Romania")).rows.map((r) => r.name).filter((n, k, all) => all.indexOf(n) === k), ["Posta", "Posta Romania"], "the town before what is called like both");
+});
+
+test("the landing stage is a word for the ferry, as the app says it", () => {
+  for (const q of ["Fähranleger", "Faehranleger", "Anlegestelle", "ferry terminal", "imbarcadero"]) assert.ok(onlyKind(queryWords(q))?.main.has("ferry"), q);
+});
+
+test("a stop is found from far away by its name, not one that is only called like its street", async () => {
+  const far = { lat: 48, lon: 11 };
+  for (const q of ["Juliette Dodu", "Haltestelle Juliette Dodu"]) assert.deepEqual((await ask(q, new Map(), far)).rows.map((r) => [r.name, r.kind, r.area]), [["Juliette Dodu", "bus", "DE"]], q);
+  assert.equal((await ask("Turnerova chata", new Map(), far)).rows[0]?.name, "Turnerova chata", "a hut that is a restaurant on the map");
+  assert.ok(!(await ask("Goetheweg", new Map(), far)).rows.some((r) => r.kind === "bus"));
+});
+
 test("exact rows stand alone, but a far more important town stays beside names that only begin like the query", async () => {
   assert.deepEqual((await ask("Bozn")).rows.map((r) => r.name), ["Bozen / Bolzano", "Bozna"]);
   assert.deepEqual((await ask("Haan")).rows.map((r) => r.name), ["Haan", "Haan Hauptbahnhof"]);
@@ -126,8 +183,13 @@ test("exact rows stand alone, but a far more important town stays beside names t
 
 test("a hut or peak is found without a town, written together, apart or with a mistake; of equal names the near one comes first", async () => {
   for (const q of ["Olpererhütte", "Olperer Hütte", "Olperehütte"]) assert.equal((await ask(q)).rows[0]?.name, "Olperer Hütte", q);
+  for (const [q, name] of [["Kohleralpe", "Kohleralm"], ["Kohler Alm", "Kohleralm"], ["Stiegel Alpe", "Stiegel-Alm"], ["Stiegelalm", "Stiegel-Alm"]]) {
+    assert.deepEqual((await ask(q, new Map(), { lat: 47.7, lon: 12.5 })).rows.map((r) => r.name), [name], `${q}: an alp is an Alm or an Alpe, and there once`);
+  }
   const rothorn = async (lat, lon) => (await ask("Rothorn", new Map(), { lat, lon })).rows[0].lat;
+  assert.equal((await ask("Rothorn", new Map(), { lat: 46.8, lon: 8.3 })).rows[0].kind, "peak", "also a viewpoint");
   assert.deepEqual([await rothorn(46.8, 8.3), await rothorn(47.1, 10.1)], [46.7, 47.2]);
+  assert.equal((await ask("鳳凰山", new Map(), { lat: 22.4, lon: 114.1 })).rows[0].name, "鳳凰山 Lantau Peak", "one half of the name is the question to the letter");
   assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), ["Hilden"], "a common word and a town are no peak");
 });
 
@@ -140,7 +202,7 @@ test("the whole world: by the local name and the one in Latin letters, beside a 
   }
   assert.equal((await ask("Randweg, Bergen", new Map(), { lat: 40, lon: 0 })).rows[0]?.name, "Randweg", "a town with a common name behind the comma");
   assert.equal((await ask("Randweg, Neuhof", new Map(), { lat: 40, lon: 0 })).rows[0]?.name, "Randweg", "the sixth town of that name has it");
-  assert.equal((await ask("San")).rows.length, 4);
+  assert.equal((await ask("San")).rows.length, 6);
   assert.equal((await ask("Ouray")).rows[0]?.name, "Ouray");
   assert.deepEqual((await ask("Hilen")).rows.slice(0, 2).map((r) => r.name), ["Hilen", "Hilden"], "a village on another continent does not hide the town that was meant");
   assert.equal((await ask("Ourray", new Map(), { lat: 37, lon: -108 })).rows[0]?.name, "Ouray");
@@ -175,6 +237,7 @@ test("a hamlet and a lake are found by name from far away", async () => {
 
 test("a well-known sight is found from far away, also by another name or with a mistake; a hotel by its everyday name with its town", async () => {
   for (const q of ["Attraktion Neuschwanstein", "Sehenswürdigkeit Neuschwanstein", "Attraction Neuschwanstein"]) assert.equal((await ask(q)).rows[0].name, "Schloss Neuschwanstein", q);
+  assert.equal((await ask("Rothorn Peak")).rows[0]?.kind, "peak", "the map says only Rothorn");
   assert.deepEqual((await ask("Gipfel Rothorn")).rows.map((r) => r.kind), ["peak", "peak"]);
   for (const q of ["Schloss Neuschwanstein", "Neuschwanstein", "Neuschwanstein Castle", "Château Neuschwanstein", "Schloss Neuschwanstien"]) assert.equal((await ask(q)).rows[0]?.name, "Schloss Neuschwanstein", q);
   assert.equal((await ask("Schloss Neuschwanstein")).rows[0].area, "DE", "the side of the border");
@@ -185,6 +248,55 @@ test("a well-known sight is found from far away, also by another name or with a 
 
 test("a sight that stands in the list and in its area is one row, with its town", async () => {
   assert.deepEqual((await ask("Schloss Gruiten")).rows.filter((r) => r.kind === "castle").map((r) => [r.name, r.area]), [["Schloss Gruiten", "Haan"]]);
+});
+
+test("a lift and a waterfall are found from far away, and the app gets to know what they are", async () => {
+  const first = async (q) => photon((await ask(q)).rows, "de", 10, NEAR).features[0].properties;
+  for (const [q, name, key] of [["Hirzer Seilbahn", "Hirzer Seilbahn", "aerialway"], ["Seilbahn Hirzer", "Hirzer Seilbahn", "aerialway"], ["Partschinser Wasserfal", "Partschinser Wasserfall", "waterway"]]) {
+    const row = await first(q);
+    assert.deepEqual([row.name, row.osm_key], [name, key], q);
+  }
+});
+
+test("only the word for a kind means the next one, also without a name; with a name nothing without one appears", async () => {
+  const names = async (q, near) => photon((await ask(q, new Map(), near)).rows, "de", 10, NEAR).features.map((f) => f.properties.name);
+  assert.deepEqual(await names("Bushaltestelle", { lat: 51.49, lon: 6.9 }), ["Bushaltestelle", "Rathaus"]);
+  assert.deepEqual(await names("Bushaltestelle"), ["Bushaltestelle", "Rathaus"], "none in the own area: the ones around");
+  assert.deepEqual(await names("Hütte", { lat: 51.49, lon: 6.9 }), ["Waldhütte"]);
+  assert.deepEqual(await names("Restaurant"), ["Restaurant Olive", "Prego Restaurant"]);
+  assert.ok(!(await names("Rathaus Haan", { lat: 51.49, lon: 6.9 })).includes("Bushaltestelle"));
+});
+
+test("a word for a kind says what is looked for, the other words what it is called, in any order and with a typing mistake", async () => {
+  const MERAN = { lat: 46.6715, lon: 11.1595 }, rows = async (q) => (await ask(q, new Map(), MERAN)).rows, first = async (q) => { const [r] = await rows(q); return r && `${r.kind} ${r.name}`; };
+  for (const [q, want] of [
+    ["Bahnhof", "train Meran"], ["Banhof", "train Meran"], ["Bahnhof Marling", "train Marling"], ["Marling Bahnhof", "train Marling"], ["Banhof Marling", "train Marling"], ["Marling S", "train Marling"], ["Marling S-Bahn", "train Marling"], ["S-Bahn", "train Meran"],
+    ["Korblift Vellau", "lift Korblift Vellau"], ["Sessellift Vellau", "lift Sessellift Vellau"], ["Vellau Sessellift", "lift Sessellift Vellau"], ["Sesellift Vellau", "lift Sessellift Vellau"],
+    ["Sessellift", "lift Sessellift Vellau"], ["Sesellift", "lift Sessellift Vellau"], ["Gasthof Sessellift", "restaurant Gasthof Sessellift"],
+    ["Meraner Hütte", "hut Meranerhütte"], ["Meraner Huette", "hut Meranerhütte"], ["Meraner Hüte", "hut Meranerhütte"], ["Hüte", "hut Leiteralm"], ["Glockner Biwk", "bivouac Glocknerbiwak"], ["Alm", "hut Leiteralm"], ["Drei Zinnen Hütte", "hut Dreizinnenhütte"], ["Karerseeseilbahn", "lift Seilbahn Latemar"], ["Glockner-Biwak", "bivouac Glocknerbiwak"], ["Biwak Glockner", "bivouac Glocknerbiwak"], ["Schloss Tirol", "castle Schloss Tirol"], ["Schloss", "castle Landesfürstliche Burg"],
+    ["Bushaltestelle", "bus Rennweg"], ["Bushaltestele", "bus Rennweg"], ["Haltestelle Vellau", "bus Haltestelle Vellau"],
+    ["Pizzeria", "restaurant Pizzeria Mamma"], ["Pizzeria Francesco", "restaurant Pizzeria Francesco"], ["Francesco Pizzeria", "restaurant Pizzeria Francesco"], ["Pizeria Francesco", "restaurant Pizzeria Francesco"], ["Sessellift Velau", "lift Sessellift Vellau"], ["Meranner Hütte", "hut Meranerhütte"], ["Francesko Pizzeria", "restaurant Pizzeria Francesco"]]) assert.equal(await first(q), want, q);
+  assert.deepEqual((await rows("Café Tirol Dorf")).map((r) => r.name).slice(0, 1), ["Café Alma"], "none is called so: the ones in the village");
+  assert.deepEqual((await ask("Green Mountain", new Map(), { lat: 39.6, lon: -111.6 })).rows.map((r) => r.name), ["Green Mountain"], "a mountain is no mistyped fountain");
+  assert.deepEqual((await rows("Kneipe")).map((r) => r.name), [], "none near by: no village of that name far away");
+  assert.deepEqual((await rows("Kaffee und Kuchen")).map((r) => r.name).slice(0, 1), ["Café Alma"]);
+  assert.equal((await rows("Olive Garten"))[0].name, "Olive Garten Meran", "the near one, not the one that is called just so");
+  assert.equal((await rows("Rennweg")).length, 1, "both sides of the road are one stop");
+  assert.equal((await ask("Meran, Posta")).rows[0].name, "Meran, Posta", "a stop as Switzerland writes it, from far away");
+  for (const q of ["Seilbahn Vellau", "Gondel Vellau", "Korblift Vellau", "Sessellift Vellau"]) assert.deepEqual((await rows(q)).slice(0, 2).map((r) => r.kind), ["lift", "lift"], q);
+  assert.deepEqual((await rows("Bahnhof")).slice(0, 3).map((r) => r.kind), ["train", "train", "train"]);
+  assert.deepEqual((await rows("Gasthof Sessellift")).map((r) => r.name), ["Gasthof Sessellift"]);
+  assert.ok((await rows("Bahnhofstraße")).every((r) => r.kind !== "train"));
+});
+
+test("a slow or failed read from the storage is started once more, a missing file is not an error", async () => {
+  let n = 0;
+  const hangs = (first) => () => (n++ ? Promise.resolve("data") : first());
+  assert.equal(await twice(hangs(() => new Promise(() => {})), undefined, 5), "data");
+  n = 0;
+  assert.equal(await twice(hangs(() => Promise.reject(new Error("gone"))), undefined, 5), "data");
+  assert.equal(await twice(() => Promise.resolve(null), undefined, 5), null);
+  await assert.rejects(twice(() => Promise.reject(new Error("gone")), () => false, 5), /gone/);
 });
 
 test("the worker reads the index of its own version", async () => {

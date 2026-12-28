@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Peaks, mountain huts, small places, islands and lakes of one country from its OpenStreetMap extract (needs osmium-tool).
+"""Peaks, mountain huts, valleys, glaciers, small places, islands and lakes of one country from its OpenStreetMap extract (needs osmium-tool).
 
   extract_osm.py COUNTRY.osm.pbf OUT.tsv
 
@@ -14,11 +14,35 @@ import sys
 
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 LATIN_NAME = re.compile("name:[a-z]{2}([-_]Latn|_rm|_pinyin|[-_]Latn-pinyin)")  # the local name in Latin letters
-KINDS = {"tourism": {"alpine_hut": "hut", "wilderness_hut": "hut"},
-         "natural": {"peak": "peak", "volcano": "peak", "hill": "hill", "ridge": "ridge", "arete": "ridge", "saddle": "saddle", "water": "lake"},
+KINDS = {"tourism": {"alpine_hut": "hut", "wilderness_hut": "bivouac"},
+         "natural": {"peak": "peak", "volcano": "peak", "hill": "hill", "ridge": "ridge", "arete": "ridge", "saddle": "saddle", "valley": "valley", "gorge": "valley", "glacier": "glacier", "water": "lake"},
          "mountain_pass": {"yes": "saddle"},
          "place": {**{k: k for k in ("hamlet", "isolated_dwelling", "farm", "locality", "neighbourhood")}, "island": "island", "islet": "island", "archipelago": "island"}}
+# Alps, huts and bivouacs that are only a building, a meadow or a shelter on the map, by a word of their name. With one of
+# the other tags they are a hut, a restaurant or a hotel already.
+HUT = re.compile(r"alm|alpe?|alpen?hütte|hütte|hytt[ae]|hütta|stuga|baita|malga|casera|capanna|cabane|rifugio|chata|koča|schronisko|bivacco|biva[ck]|biwak|bivouac|refuge|refugio|schutzhaus", re.I)
+HUT_END = re.compile(r"\w{3,}(?:alm|alpe|hütte|hytt[ae]|stuga|stugan|biwak)$", re.I)
+BUILT = {"landuse": {"meadow": "locality", "grass": "locality", "farmyard": "isolated_dwelling"}, "natural": {"grassland": "locality"}}
 FILTER = [f"nwr/{k}={','.join(v for v in d if v != 'water')}" for k, d in KINDS.items()]
+MORE = ["nwr/building", "nwr/amenity=shelter", *(f"nwr/{k}={','.join(d)}" for k, d in BUILT.items())]
+
+
+def is_hut(name):
+    return any(HUT.fullmatch(w) or HUT_END.fullmatch(w) for w in re.split(r"[^\w]+", name))
+
+
+def alp(t):
+    """What a named building, meadow or shelter is: a hut or bivouac to sleep in, a house on an alp, a place – or None."""
+    name = t.get("name", "")
+    if not is_hut(name):
+        return None
+    if t.get("amenity") == "shelter":
+        return ("bivouac" if re.search("biva|biwak|bivouac", name, re.I) else "hut") if t.get("shelter_type") not in ("public_transport", "picnic_shelter", "sun_shelter") else None
+    if any(k in t for k in ("amenity", "tourism", "shop", "office", "craft", "highway")):
+        return None
+    if t.get("building", "no") != "no":
+        return "isolated_dwelling"
+    return next((d[t[k]] for k, d in BUILT.items() if t.get(k) in d), None)
 
 
 def corners(c):
@@ -29,30 +53,32 @@ def corners(c):
             yield from corners(x)
 
 
-def named_lakes(pbf, out):
-    """Most water has no name, and is far more than everything else here: first only what has one, then its shores."""
+def named(pbf, out, what):
+    """Most water, buildings and meadows have no name, and are far more than everything else here: first only what has one,
+    then its corners. False: there is none, and no file."""
     osmium = lambda *a: subprocess.run(["osmium", *a, "--overwrite"], check=True)
-    osmium("tags-filter", "-R", pbf, "wr/natural=water", "-o", out + ".1.osm.pbf")
+    osmium("tags-filter", "-R", pbf, *what, "-o", out + ".1.osm.pbf")
     osmium("tags-filter", "-R", out + ".1.osm.pbf", "name", "-o", out + ".2.osm.pbf")
     count = lambda what: int(subprocess.run(["osmium", "fileinfo", "-e", "-g", f"data.count.{what}", out + ".2.osm.pbf"], check=True, capture_output=True, text=True).stdout)
-    some = count("ways") + count("relations") > 0  # osmium does not take an empty list of ids
+    some = sum(map(count, ("nodes", "ways", "relations"))) > 0  # osmium does not take an empty list of ids
     if some:
         done = subprocess.run(["osmium", "getid", "-r", "-I", out + ".2.osm.pbf", pbf, "-o", out, "--overwrite"])
-        if done.returncode not in (0, 1):  # 1: some shores lie outside the extract
+        if done.returncode not in (0, 1):  # 1: some corners lie outside the extract
             done.check_returncode()
+    for path in (out + ".1.osm.pbf", out + ".2.osm.pbf"):
+        os.remove(path)
     return some
 
 
 def main(pbf, out):
-    small, water = out + ".osm.pbf", out + ".water.osm.pbf"
-    subprocess.run(["osmium", "tags-filter", "--overwrite", "-o", small, pbf, *FILTER], check=True)
-    lakes = named_lakes(pbf, water)
+    seen, parts = set(), [out + f".{i}.osm.pbf" for i in range(3)]
+    subprocess.run(["osmium", "tags-filter", "--overwrite", "-o", parts[0], pbf, *FILTER], check=True)
+    found = [True, named(pbf, parts[1], MORE), named(pbf, parts[2], ["wr/natural=water"])]
     with open(out, "w", encoding="utf-8") as f:
-        seen = write(small, f, set())
-        if lakes:
-            write(water, f, seen)
-    for path in (small, water + ".1.osm.pbf", water + ".2.osm.pbf", *([water] if lakes else [])):
-        os.remove(path)
+        for path, some in zip(parts, found):
+            if some:
+                write(path, f, seen)
+                os.remove(path)
     print(f"{out}: {len(seen)} names")
 
 
@@ -63,7 +89,7 @@ def write(small, f, seen):
     for line in filter(str.strip, export.stdout):
         o = json.loads(line)
         t = o["properties"]
-        what = next((d[t[k]] for k, d in KINDS.items() if t.get(k) in d), None)
+        what = next((d[t[k]] for k, d in KINDS.items() if t.get(k) in d), None) or alp(t)
         if not t.get("name") or not what:
             continue
         kind, num = o["id"][0], int(o["id"][1:])
@@ -75,7 +101,7 @@ def write(small, f, seen):
         seen.add(osm)
         pts = list(corners(o["geometry"]["coordinates"]))
         lon, lat = ((min(p[i] for p in pts) + max(p[i] for p in pts)) / 2 for i in (0, 1))
-        others = [v for k in ("alt_name", "short_name", "official_name", "int_name", *(f"name:{x}" for x in LANGS), *(k for k in t if LATIN_NAME.fullmatch(k)))
+        others = [v for k in ("alt_name", "short_name", "official_name", "old_name", "loc_name", "int_name", *(f"name:{x}" for x in LANGS), *(k for k in t if LATIN_NAME.fullmatch(k)))
                   for v in (t.get(k) or "").split(";")]
         others = [v.strip() for v in dict.fromkeys(others) if v.strip() and v != t["name"]]
         ele = re.match(r"\d+", t.get("ele", ""))

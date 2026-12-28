@@ -4,7 +4,7 @@
 // /search?q=…&lat=…&lon=… → rows, and how long each step waited for the storage.
 import { ABOUT, PAGE } from "./page.js";
 import { photon } from "./photon.js";
-import { Reader, search } from "./search.js";
+import { Reader, search, twice } from "./search.js";
 
 const memory = new Map(); // lives as long as this instance: the pieces and areas asked for last
 let fresh = true;
@@ -13,15 +13,16 @@ let fresh = true;
  *  new index has a folder of its own. [cached] = false reads past it, to measure. */
 function storeOf(env, ctx, host, cached) {
   const cache = globalThis.caches?.default, dir = env.INDEX_DIR ?? "";
+  let again = 0; // second reads of this question, at most 8
+  const load = async (key, o) => { const found = await env.INDEX.get(dir + key, o); return found && await found.arrayBuffer(); };
   return {
     async get(key, o) {
       if (!cache) return env.INDEX.get(dir + key, o);
       const at = new Request(`https://${host}/index/${dir}${key}?${o ? `${o.range.offset}+${o.range.length}` : ""}`);
       const kept = cached && await cache.match(at);
       if (kept) return { size: Number(kept.headers.get("content-length")), body: kept.body };
-      const found = await env.INDEX.get(dir + key, o);
-      if (!found) return null;
-      const data = await found.arrayBuffer();
+      const data = await twice(() => load(key, o), () => again++ < 8);
+      if (!data) return null;
       ctx.waitUntil(cache.put(at, new Response(data, { headers: { "cache-control": "public, max-age=2592000", "content-length": data.byteLength } })));
       return { size: data.byteLength, body: new Response(data).body };
     },

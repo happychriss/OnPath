@@ -1,0 +1,58 @@
+namesake	dev	Bergen Norwegen	60.3900	5.3200	52.6700	4.7000
+namesake	dev	Bergen Niederlande	52.6700	4.7000	60.3900	5.3200
+namesake	dev	Valencia Spanien	39.4700	-0.3760	10.1700	-68.0000
+namesake	dev	Valencia Venezuela	10.1700	-68.0000	39.4700	-0.3760
+namesake	dev	Córdoba Spanien	37.8850	-4.7800	-31.4170	-64.1830
+namesake	dev	Córdoba Argentinien	-31.4170	-64.1830	37.8850	-4.7800
+namesake	dev	Santiago Chile	-33.4500	-70.6600	42.8800	-8.5450
+namesake	dev	Santiago de Compostela Spanien	42.8800	-8.5450	-33.4500	-70.6600
+namesake	dev	Freiburg Schweiz	46.8060	7.1620	47.9960	7.8500
+namesake	dev	Freiburg Deutschland	47.9960	7.8500	46.8060	7.1620
+namesake	dev	San José Costa Rica	9.9300	-84.0800	37.3360	-121.8900
+namesake	dev	San José USA	37.3360	-121.8900	9.9300	-84.0800
+namesake	dev	Granada Spanien	37.1770	-3.6000	11.9300	-85.9560
+namesake	dev	Granada Nicaragua	11.9300	-85.9560	37.1770	-3.6000
+namesake	dev	León Spanien	42.6000	-5.5700	21.1200	-101.6800
+namesake	dev	León Mexiko	21.1200	-101.6800	42.6000	-5.5700
+namesake	dev	León Nicaragua	12.4350	-86.8800	42.6000	-5.5700
+namesake	dev	Mérida Spanien	38.9160	-6.3440	20.9670	-89.6200
+namesake	dev	Mérida Mexiko	20.9670	-89.6200	38.9160	-6.3440
+namesake	dev	Cartagena Spanien	37.6050	-0.9900	10.4000	-75.5000
+namesake	dev	Cartagena Kolumbien	10.4000	-75.5000	37.6050	-0.9900
+namesake	dev	Toledo Spanien	39.8600	-4.0200	41.6500	-83.5400
+namesake	dev	Toledo USA	41.6500	-83.5400	39.8600	-4.0200
+namesake	dev	Birmingham England	52.4800	-1.9000	33.5200	-86.8000
+namesake	dev	Birmingham USA	33.5200	-86.8000	52.4800	-1.9000
+namesake	dev	Cambridge England	52.2050	0.1190	42.3750	-71.1060
+namesake	dev	Cambridge USA	42.3750	-71.1060	52.2050	0.1190
+namesake	dev	London Kanada	42.9800	-81.2450	51.5070	-0.1280
+namesake	dev	London England	51.5070	-0.1280	42.9800	-81.2450
+namesake	dev	Perth Schottland	56.3960	-3.4370	-31.9500	115.8600
+namesake	dev	Perth Australien	-31.9500	115.8600	56.3960	-3.4370
+namesake	dev	Newcastle Australien	-32.9270	151.7760	54.9700	-1.6100
+namesake	dev	Hamilton Neuseeland	-37.7870	175.2800	43.2560	-79.8700
+namesake	dev	Hamilton Kanada	43.2560	-79.8700	-37.7870	175.2800
+namesake	dev	Trinidad Bolivien	-14.8300	-64.9000	21.8000	-79.9800
+namesake	dev	Trinidad Kuba	21.8000	-79.9800	-14.8300	-64.9000
+namesake	dev	Tripoli Griechenland	37.5100	22.3700	32.8870	13.1900
+namesake	dev	Tripolis Libanon	34.4360	35.8500	32.8870	13.1900
+namesake	dev	Neustadt Österreich	47.8100	16.2400	49.3500	8.1400
+namesake	dev	Buchs Schweiz	47.1670	9.4780	49.4600	11.1000
+namesake	dev	Baden Österreich	48.0060	16.2340	47.4730	8.3070
+namesake	dev	Baden Schweiz	47.4730	8.3070	48.0060	16.2340
+namesake	dev	Aarau Schweiz	47.3900	8.0450	51.1700	6.9300
+namesake	dev	Eibenstock Deutschland	50.4940	12.6000	47.0000	8.0000
+namesake peak	dev	Triglav Slowenien	46.3783	13.8367	42.0000	24.0000
+namesake peak	dev	Monte Rosa Schweiz	45.9370	7.8670	45.0000	11.0000
+namesake peak	dev	Olymp Griechenland	40.0859	22.3583	47.0000	8.0000
+namesake peak	dev	Hochkönig Österreich	47.4203	13.0625	47.8000	10.0000
+namesake peak	dev	Schneeberg Österreich	47.7675	15.8075	50.0500	11.8530
+namesake peak	dev	Schneeberg Deutschland	50.0517	11.8530	47.7675	15.8075
+namesake peak	dev	Großer Priel Österreich	47.7169	14.0628	48.0000	11.0000
+namesake street	dev	Bahnhofstrasse Zürich Schweiz	47.3720	8.5393	50.0000	8.0000
+namesake street	dev	Rue de Lausanne Fribourg Schweiz	46.8050	7.1550	48.0000	7.8500
+namesake street	dev	Schildergasse Köln Deutschland	50.9365	6.9520	48.2000	16.3700
+namesake street	dev	Princes Street Edinburgh Schottland	55.9520	-3.1960	-45.8800	170.5000
+namesake street	dev	Princes Street Dunedin Neuseeland	-45.8785	170.5000	55.9520	-3.1960
+namesake street	dev	Getreidegasse Salzburg Österreich	47.8000	13.0435	50.0000	8.0000
+namesake street	dev	Karl Johans gate Oslo Norwegen	59.9130	10.7400	55.0000	10.0000
