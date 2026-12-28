@@ -468,7 +468,8 @@ object SearchRanking {
         val qFull = meaning.full
         val farOff = HashSet<Place>() // far away and two typing mistakes from the text: not lifted by the service's order
         return places.mapIndexedNotNull { i, p ->
-            val judged = textMatch(meaning, onlineEntry(p))
+            // beside „Insel“ or „See“ another kind of place is one of the service's own, as without the word („Zürich Landesmuseum (See)“)
+            val judged = textMatch(meaning, onlineEntry(p))?.takeIf { it.tier > 0 || meaning.asksKind }
             val match = judged?.takeIf { it.tier > 0 }
             val text = match?.text ?: 0.5
             val tier = judged?.tier ?: 1 // 0: of another kind, it stands only where nothing else is found ([mix])

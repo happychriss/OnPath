@@ -2936,7 +2936,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "85404f8891d5567ecb1c896b9a42bdca5ac901e0",
+      "blob": "93cbe4d5a80c6ec7d3ebeb65610bd113fc1b8457",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
