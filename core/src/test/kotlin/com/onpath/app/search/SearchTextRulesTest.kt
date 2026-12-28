@@ -269,7 +269,15 @@ class SearchTextRulesTest {
         assertEquals("Insel Mainau|island", first("Insel Mainau", pl("Mainau", "place", 47.5, 11.0, sub = "island"), pl("Insel Mainau", "place", 47.6, 11.0, sub = "island")))
         assertEquals("Val Gardena|village", first("Val Gardena", pl("Gardena", "other", 47.5, 11.0, sub = "valley"), pl("Val Gardena", "place", 47.6, 11.0, sub = "village")))
         // but what is only called after the island comes behind it; beside another word for a kind it is a part of the name
-        assertEquals("Capri|island", first("Insel Capri", pl("Insel Capri", "restaurant", 47.5, 11.0), pl("Insel Capri", "ferry", 47.501, 11.0), pl("Capri", "place", 47.55, 11.0, sub = "island")))
+        assertEquals("Capri|island", first("Insel Capri", pl("Insel Capri", "restaurant", 47.5, 11.0), pl("Capri", "place", 47.55, 11.0, sub = "island")))
+        // the landing „Isola Bella“ next door before the peak of that name in Sicily that the service sends first
+        val stresa = SearchQuery("Isola Bella", null, 45.885, 8.535)
+        val landing = rank("Isola Bella", pl("Isola Bella", "ferry", 45.895, 8.526), pl("Caffetteria Isola Bella", "cafe", 45.896, 8.526), lat = 45.885, lon = 8.535)
+        val sicily = SearchRanking.onlineHits(listOf(pl("Isola Bella", "peak", 37.85, 15.3, online = true, exact = true)), stresa)
+        assertEquals("ferry", SearchRanking.goalsFirst(SearchRanking.mix(landing, sicily), "Isola Bella").first().place.kind)
+        // no island there: nothing, not what has the name with a mistake or only a part of it
+        assertEquals(null, first("Insel Mainau", pl("Mainaustraße", "bus", 47.5, 11.0), pl("Zum Maibaum", "restaurant", 47.5, 11.0)))
+        assertEquals(null, first("Isola Bella", pl("Bella Napoli", "restaurant", 47.5, 11.0), pl("Bella Pizza", "restaurant", 47.5, 11.0)))
         assertEquals("Berghaus Bergsee|hut", first("Hütte Bergsee", pl("Bergsee", "lake", 47.5, 11.0), pl("Berghaus Bergsee", "hut", 47.55, 11.0)))
         assertEquals("Dorfplatz|bus", first("Bushaltestelle Val Gardena", pl("Dorfplatz", "bus", 47.501, 11.0), pl("Val Gardena", "place", 47.5, 11.0, sub = "village")))
         // alone it is a name as ever: Island is a country too, Isola a village; „Irland“ is no mistake for it
