@@ -3,6 +3,7 @@ package com.onpath.app.ui.progress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -13,8 +14,12 @@ import com.onpath.app.ui.MapLoadCallbacks
 import com.onpath.app.ui.LoadAmount
 import com.onpath.app.ui.MapLoadUi
 import com.onpath.app.ui.MapPlaceholder
+import com.onpath.app.ui.OnPathShapes
 import com.onpath.app.ui.OnPathTheme
+import com.onpath.app.ui.common.FloatCard
 import com.onpath.app.ui.mapLoadButtons
+import com.onpath.app.ui.planFromTrackButtons
+import com.onpath.app.ui.planFromTrackCard
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -52,6 +57,9 @@ abstract class BuildWaitShots(widthPx: Int, density: Int, fontScale: Float) {
     @Test fun mapHintMobile() = map(trip.copy(route = false, regions = 5, failed = 1, mobile = true))
     @Test fun routeHintMobile() = flow(trip.copy(regions = 5, failed = 1, mobile = true), null)
 
+    /** A long GPX tour becomes a plan (coordinator 2026-12-28): the same bar, „Abbrechen“ alone. */
+    @Test fun planFromTrack() = frame { FloatCard(planFromTrackCard(42), planFromTrackButtons {}, Modifier.padding(OnPathShapes.THUMB_EDGE_DP.dp)) }
+
     private fun run(m: MapLoadUi, day: Int?): WaitWindowUi {
         val w = OneWait()
         w.next(OneWait.In(map = m, day = day), 0)
@@ -61,14 +69,15 @@ abstract class BuildWaitShots(widthPx: Int, density: Int, fontScale: Float) {
     private fun map(m: MapLoadUi) = snap(run(m, null), m)
     private fun flow(m: MapLoadUi, day: Int?, unfolded: Boolean = false) = snap(run(m, day), null, m, unfolded)
 
-    private fun snap(window: WaitWindowUi, map: MapLoadUi?, flow: MapLoadUi? = null, unfolded: Boolean = false) = paparazzi.snapshot {
+    private fun snap(window: WaitWindowUi, map: MapLoadUi?, flow: MapLoadUi? = null, unfolded: Boolean = false) = frame {
+        WaitWindowView(window, if (map != null) mapLoadButtons(map, MapLoadCallbacks()) else flowButtons(flow, MapLoadCallbacks()), unfolded = unfolded)
+    }
+
+    private fun frame(card: @Composable () -> Unit) = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
-                    WaitWindowView(window, if (map != null) mapLoadButtons(map, MapLoadCallbacks())
-                        else flowButtons(flow, MapLoadCallbacks()), unfolded = unfolded)
-                }
+                Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) { card() }
             }
         }
     }

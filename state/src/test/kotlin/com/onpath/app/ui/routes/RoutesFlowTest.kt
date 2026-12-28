@@ -513,10 +513,17 @@ class RoutesFlowTest : RoutesFlowBase() {
         app.draw(c, b)
         shownTrack(app)
         var result: Boolean? = null
-        app.slice.planFromLine(listOf(a, b, c), listOf("p"), Activity.HIKE, 2) { result = it; app.log += "${app.where}: done $it" }
+        var share = -1
+        app.slice.planFromLine(listOf(a, b, c), listOf("p"), Activity.HIKE, 2) { result = it; share = app.slice.planFromTrackPercent; app.log += "${app.where}: done $it" }
         assertEquals("nothing before the router has run", null, result)
+        assertEquals("the box's bar starts empty", 0, app.slice.planFromTrackPercent)
         app.settle()
         assertEquals(true, result)
+        assertTrue("the bar went on while the router ran ($share %)", share in 1..100)
+        app.slice.planFromLine(listOf(a, b), listOf("p"), Activity.HIKE, 2) {}
+        assertEquals("the next track's bar starts empty again", 0, app.slice.planFromTrackPercent)
+        app.slice.cancelPlanFromTrack(); app.settle()
+        assertEquals("a cancelled run moves no bar any more", 0, app.slice.planFromTrackPercent)
         val n = app.log.indexOfFirst { it.startsWith("main: change") }
         assertTrue("done(true) is told just before the plan changes", n > app.log.indexOf("main: done true"))
         assertTrue("the old plan was kept first: drafts=1 at the change", app.log[n].contains("drafts=1"))

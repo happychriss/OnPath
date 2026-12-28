@@ -87,7 +87,7 @@ object WebTrackToPlan {
                 override fun rememberPlaceName(p: GeoPoint, name: String) { names[p] = name }
                 override fun say(text: String, kind: NoticeKind, place: NoticePlace) { said += text }
             }
-            val fitter = TrackFitter { track, a, level, cancel, got ->
+            val fitter = TrackFitter { track, a, level, cancel, _, got ->
                 got(try { com.onpath.app.routing.TrackCorridor.thinned(track, Engine.engine(), a, level, cancel = cancel, progress = progress) } catch (e: Exception) {
                     Problems.error("routing", "Track could not be turned into a plan", e); null
                 })

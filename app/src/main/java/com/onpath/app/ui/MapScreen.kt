@@ -303,7 +303,7 @@ fun MapScreen(
             onDelete = { vm.tourEnd.endTourAndDelete() }, onDismiss = { vm.tour.dismissEndAsk() })
         null -> {}
     }
-    if (vm.routesFlow.planFromTrackBusy) PlanFromTrackDialog(onCancel = vm.routesFlow::cancelPlanFromTrack)
+    if (vm.routesFlow.planFromTrackBusy) PlanFromTrackDialog(vm.routesFlow.planFromTrackPercent, onCancel = vm.routesFlow::cancelPlanFromTrack)
     // arrival "Tour beenden" goes the End tour way: a bus / car / lift found → the ride summary, else saved at once
     // Plan is silent (owner): "Du bist angekommen" waits for Navigate
     if (com.onpath.app.domain.tour.TourEndFlow.arrivalBoxShows(vm.tour.arrivalAsk, rec != null, vm.tourSession.mode == AppMode.NAVIGATE)) ArrivalDialog(onEnd = { vm.tourEnd.askEndTour(saveIfNoRides = true) }, onDelete = vm.tourEnd::endTourAndDelete,

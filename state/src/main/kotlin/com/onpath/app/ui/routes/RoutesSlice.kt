@@ -385,6 +385,9 @@ class RoutesSlice(
      */
     val planFromTrackBusy: Boolean get() = trackToPlan.busy
 
+    /** How far that is, 0..100: the box's bar. */
+    val planFromTrackPercent: Int get() = trackToPlan.percent
+
     fun cancelPlanFromTrack() = trackToPlan.cancel()
 
     /** The track sheet's "Als Plan übernehmen" ([TrackToPlanState.planFromShown]). */
@@ -451,13 +454,17 @@ class RoutesSlice(
  */
 class CoroutineTrackFitter(private val scope: CoroutineScope, private val planRoute: PlanRouteSlice) : TrackFitter {
     override fun fit(track: List<GeoPoint>, act: Activity, level: Int, cancel: RouteCancel,
-                     got: (TrackToPlan.Result?) -> Unit) {
+                     progress: (Int) -> Unit, got: (TrackToPlan.Result?) -> Unit) {
         scope.launchSafe("app", "planFromLine") {
+            var said = 0 // thousands of routing calls: only a new percent goes to the caller's thread
             val r = withContext(planRoute.threads.background) {
                 try {
                     val eng = planRoute.routingEngine(null) // a new plan: the device's marked-trails level
                     if (eng is StraightLineEngine) null
-                    else TrackCorridor.thinned(track, eng, act, level, cancel = cancel) // the import with the fewest points (captain)
+                    else TrackCorridor.thinned(track, eng, act, level, cancel = cancel, progress = { done, max ->
+                        val now = (100L * done / max.coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                        if (now > said) { said = now; scope.launchSafe("app", "planFromLine progress") { progress(now) } }
+                    }) // the import with the fewest points (captain)
                 } catch (e: Exception) {
                     if (!cancel.isCancelled) Problems.error("routing", "Track could not be turned into a plan", e); null
                 }

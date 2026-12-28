@@ -19,10 +19,11 @@ import com.onpath.strings.*
 /**
  * Re-traces a track off the caller's thread ([TrackToPlan.fit] with our router): [got] runs on the caller's thread with the
  * fit, or null (the straight-line engine, or a failure – reported as before unless [cancel] was asked). The app:
- * `CoroutineTrackFitter` (the routing background thread); the planner: its routing worker.
+ * `CoroutineTrackFitter` (the routing background thread); the planner: its routing worker. [progress]: the share done in
+ * percent, on the caller's thread too.
  */
 fun interface TrackFitter {
-    fun fit(track: List<GeoPoint>, act: Activity, level: Int, cancel: RouteCancel, got: (TrackToPlan.Result?) -> Unit)
+    fun fit(track: List<GeoPoint>, act: Activity, level: Int, cancel: RouteCancel, progress: (Int) -> Unit, got: (TrackToPlan.Result?) -> Unit)
 }
 
 /** What [TrackToPlanState] asks of the rest of the app (the main thread). */
@@ -67,6 +68,10 @@ class TrackToPlanState(
     private val elapsedMs: () -> Long,
 ) {
     var busy by mutableStateOf(false)
+        private set
+
+    /** The share of the running take that is done, 0..100 – never back (a long tour takes minutes, 4:26 on a Pixel 7 for 624 km). */
+    var percent by mutableStateOf(0)
         private set
     private var cancelRun: RouteCancel? = null
 
@@ -117,9 +122,11 @@ class TrackToPlanState(
         }
         if (missing.isNotEmpty()) { sayError(Txt.s(Res.string.plan_from_track_wait), NoticePlace.MAP); return done(false) }
         busy = true
+        percent = 0
         val cancel = RouteCancel().also { cancelRun = it }
         val t0 = elapsedMs()
-        fitter.fit(track, act, level, cancel) { r ->
+        // a cancelled run may still tell its share: not in the box of the next one
+        fitter.fit(track, act, level, cancel, { if (cancelRun === cancel && it > percent) percent = it.coerceAtMost(100) }) { r ->
             if (cancelRun === cancel) cancelRun = null
             if (cancel.isCancelled) done(false) // the user cancelled: nothing changes
             else {
