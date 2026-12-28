@@ -826,14 +826,17 @@ for (const [name, long, offline] of [['server, short', false, false], ['server, 
   const ok = async () => { await page.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === window.__t('maps_to_background'), null, { timeout: 60_000 }).catch(() => {});
     await page.click('#waitwin .wwcancel', { timeout: 5_000 }).catch(() => {}); await page.waitForTimeout(1000); };
   const go = async (lon, lat) => { await page.evaluate(([lo, la]) => window.__map.jumpTo({ center: [lo, la], zoom: 12 }), [lon, lat]); await page.waitForTimeout(1500); };
-  await page.waitForSelector('#waitwin', { timeout: 30_000 }).catch(() => {});
+  // the new map's own window, by its title: on a slow runner the page's first window („Map for your area“) was just closing
+  // here and was taken for it (run 52241127150, 2026-12-28)
+  const newMap = (ms) => page.waitForFunction((title) => document.querySelector('#waitwin .wwtitle')?.textContent === title, word('maps_build_new_title'), { timeout: ms }).then(() => true, () => false);
+  await newMap(30_000);
   const first = await win();
   await ok();
   const afterOk = await win();
   await go(7.5, 51.0); // far away
   const away = await win();
   await go(11.16, 46.67); // back at the route's first area, still being built
-  const back = await page.waitForSelector('#waitwin', { timeout: 10_000 }).then(() => true, () => false);
+  const back = await newMap(10_000);
   await ok();
   await go(11.17, 46.675); // a step inside the same area
   const stays = await win();
