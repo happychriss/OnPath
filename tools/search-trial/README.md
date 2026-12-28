@@ -47,6 +47,12 @@ for about a minute: it asks fixed questions, sends no position, stores nothing, 
 Or Actions → Search trial → time, with `reuse` = the run that holds the questions: a GitHub machine asks the service as the
 app does (`time_service.mjs`). Those machines mostly stand in America, so a phone in Europe is faster.
 
+**On a computer of our own** (`local_build.py`): it keeps the extracts (85 GB) and afterwards loads only the changes, reads each country once and
+builds the index, only to count. What goes online still comes from GitHub. `load`, `update`, `read`, `index`: see the file.
+
+**Regions and countries.** `extract_osm.py` takes countries, states, regions and mountain groups with a point of their own, else by their outline (levels 3 and 4);
+counties and provinces (5 and 6) when Wikidata knows them and one of their names says no town near by: "Südtirol", "Cornwall", not "Provincia di Siena".
+
 **Production.** search.onpath.earth is a worker and a bucket of its own (`onpath-search-production`, `wrangler.toml`) for the published app and
 planner. Actions → Search production, from main only, waits for the owner's approval. First: deploy with `reuse` = the quality run whose
 index the test service has proven; there is no version before it, so it goes online at once. Later: deploy, `time` twice with `version`,

@@ -49,7 +49,7 @@ GOAL = {"natural": {"waterfall": "waterfall", "cave_entrance": "cave", "spring":
         "boundary": {"national_park": "park", "protected_area": "park"}, "leisure": {"nature_reserve": "park"}, "highway": {"bus_stop": "bus"}, "aerialway": {"station": "lift"}, "railway": {"tram_stop": "tram"}}
 LIFT = ("cable_car", "gondola", "mixed_lift", "chair_lift", "drag_lift", "t-bar", "j-bar", "platter", "rope_tow", "magic_carpet")  # lines, often the only thing with the lift's name
 FAR = ("lift", "viewpoint", "waterfall", "cave", "spring", "ruins", "shelter", "park", "ferry")  # also found from far away
-TOURISM = {"hotel": "hotel", "motel": "hotel", "guest_house": "guest_house", "hostel": "hostel", "museum": "museum", "camp_site": "camping", "caravan_site": "camping", "viewpoint": "viewpoint", "picnic_site": "picnic"}
+TOURISM = {"hotel": "hotel", "motel": "hotel", "guest_house": "guest_house", "chalet": "guest_house", "hostel": "hostel", "museum": "museum", "camp_site": "camping", "caravan_site": "camping", "viewpoint": "viewpoint", "picnic_site": "picnic"}
 IMP = {"train": 25, "hamlet": 15, "museum": 20, "castle": 22, "hotel": 12, "camping": 12, "attraction": 18, "church": 14, "lift": 16, "waterfall": 14, "park": 14, "viewpoint": 12, "cave": 12, "ruins": 12,
        "shop": 8, "shelter": 8, "picnic": 6, "info": 8, "water": 5, "ferry": 14, "bus": 5, "tram": 5, "parking": 5, "bike_shop": 6, "toilets": 3, "charging": 3}
 SIGHT = ("castle", "museum", "attraction", "church", "hotel")
@@ -88,6 +88,8 @@ def kind_of(t):
         return "church"
     if t.get("amenity") == "shelter" and t.get("shelter_type") != "public_transport":
         return "shelter"
+    if t.get("man_made") == "tower" and t.get("tower:type") == "observation":
+        return "viewpoint"
     if t.get("tourism") == "information" and t.get("information") in ("office", "visitor_centre"):
         return "info"
     if is_in(ATTRACTION) or known(t) and is_in(KNOWN):

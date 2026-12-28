@@ -33,6 +33,7 @@ from extract_osm import is_hut
 
 OVERTURE = "overturemaps-us-west-2/release/2026-12-16.0/theme=divisions/type=division/"
 PACK = 200_000_000  # bytes; wrangler puts at most 300 MB at once
+JOBS = int(os.environ.get("JOBS", 0)) or None  # processes side by side; every one needs memory of its own
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 CLASS_IMP = {"city": 50, "town": 40, "village": 25}
 # countries where a town with a German name shows that first ("Bozen / Bolzano"); elsewhere the local name stands first ("京都市 / Kyoto")
@@ -355,6 +356,10 @@ def worth(kind, ele, known):
         return SMALL[kind] + 4 * int(known)
     if kind in GOALS:
         return GOALS[kind] + min(26, round(5 * math.log2(1 + int(ele)))) + 2 * int(known)
+    if kind == "county":
+        return 7 + min(20, round(4 * math.log2(1 + int(ele))))
+    if kind in ("region", "country"):  # behind the city of that name: Luxembourg, Salzburg
+        return 9 + min(28, round(5 * math.log2(1 + int(ele)))) + 3 * int(known)
     if kind in ("island", "lake"):  # by the languages of their names
         return 9 + min(32, round(5 * math.log2(1 + int(ele)))) + 3 * int(known)
     if kind not in SIGHTS:
@@ -363,6 +368,13 @@ def worth(kind, ele, known):
     if languages + (known == "2") < {"church": 3, "hotel": 0}.get(kind, 1):
         return None
     return 14 + min(32, round(5 * math.log2(1 + languages))) + 2 * int(known)
+
+
+def spoken():
+    """The names people also use for a country, from src/lands.js. Not Great Britain's: England, Scotland and Wales are goals of their own."""
+    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "lands.js"), encoding="utf-8").read()
+    rows = re.findall(r'([A-Z]{2}): "([^"]*)"', text[text.index("const ALSO"):text.index("};")])
+    return [names.split(", ") for code, names in rows if code != "GB"]
 
 
 class Countries:
@@ -379,6 +391,25 @@ class Countries:
         return min(near)[1] if near else among[0]
 
 
+class Towns:
+    """The towns of one extract, for the counties and provinces: most are called like their town, and then the town is meant."""
+    def __init__(self, path):
+        self.at = defaultdict(list)
+        path = re.sub(r"(\.regions)?\.tsv$", ".places.tsv", path)
+        for line in open(path, encoding="utf-8") if os.path.exists(path) else ():
+            kind, name, others, lat, lon, _ = line.rstrip("\n").split("\t")
+            if kind in ("city", "town"):
+                for words in {normalize(n) for n in (name, *others.split("|"))} - {""}:
+                    self.at[words.split()[0]].append((words.split(), float(lat), float(lon)))
+
+    def own_names(self, names, lat, lon):
+        """The names that say no town within about 100 km: "Osttirol" of "Bezirk Lienz", none of "Provincia di Siena"."""
+        def says(name):
+            w = normalize(name).split()
+            return any(w[i:i + len(t)] == t for i in range(len(w)) for t, a, o in self.at.get(w[i], ()) if abs(a - lat) < 1 and abs(o - lon) < 1.5)
+        return [n for n in names if len(n) > 3 and not says(n)]
+
+
 def few(words):
     """In little memory: ten million names have to fit into a machine of 16 GB."""
     return tuple(map(sys.intern, words))
@@ -386,15 +417,29 @@ def few(words):
 
 def build_peaks(out, files):
     items, seen, alps, count, countries = [], {}, set(), defaultdict(int), Countries(os.path.join(out, "countries.tsv"))
+    lands, regions = spoken(), []
     more = set()  # a summit or hut that is a viewpoint as well is the summit or the hut
     for path in files:
         if not re.search(r"\.(sights|stations)\.tsv$", path):
             more.update(l.split("\t", 2)[1] for l in open(path, encoding="utf-8") if l.startswith(("peak\t", "saddle\t", "hut\t", "bivouac\t")))
     for path in files:
+        towns = None
         for line in open(path, encoding="utf-8"):
             kind, osm, name, others, lat, lon, ele, known = line.rstrip("\n").split("\t")
             if kind in ("viewpoint", "shelter") and osm in more:
                 continue
+            if kind == "county":
+                towns = towns or Towns(path)
+                own = towns.own_names([name, *others.split("|")], float(lat), float(lon))
+                if not own:
+                    count[kind, False] += 1
+                    continue
+                name, others = own[0], "|".join(own[1:])
+            if kind in ("region", "county"):
+                name = name.replace(" - ", " / ")  # two languages, each is what it is called: "Alto Adige / Südtirol"
+            if kind == "country":
+                says = {normalize(n) for n in (name, *others.split("|"))}
+                others = "|".join([others, *(n for names in lands if says & set(map(normalize, names)) for n in names)])
             words, codes = peak_words(name, *others.split("|")), codes_of(path)
             if kind != "train" and osm in seen:  # near a border it stands in both countries' extracts
                 seen[osm] += [c for c in codes if c not in seen[osm]]
@@ -416,11 +461,17 @@ def build_peaks(out, files):
                 continue
             if kind == "attraction" and words & AIRPORT:
                 kind = "airport"
+            if kind in ("region", "county", "country"):  # its point and its outline, written in two ways: "Friuli Venezia Giulia", "Friuli-Venezia Giulia"
+                kind = "region" if kind == "county" else kind
+                called, y, x = {normalize(n) for n in name.split(" / ")}, float(lat), float(lon)
+                if any(kind == k and called & c and abs(a - y) < 1 and abs(o - x) < 1.5 for k, c, a, o in regions):
+                    continue
+                regions.append((kind, called, y, x))
             items.append({"name": name if codes[0] in GERMAN_FIRST else beside(name, others.split("|")), "words": few(words), "imp": imp, "kind": kind, "area": codes[0], "osm": osm,
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
     where = lambda name, lat, lon, stop: hash((normalize(name), lat // 1000, lon // 1000, stop))  # both sides of the road, about 1 km
     stops = os.path.join(out, "stops.tsv")
-    once = {where(it["name"], it["lat"], it["lon"], False) for it in items if it["kind"] not in SMALL and it["kind"] not in ("peak", "train", "lake", "island")}
+    once = {where(it["name"], it["lat"], it["lon"], False) for it in items if it["kind"] not in SMALL and it["kind"] not in ("peak", "train", "lake", "island", "region", "country")}
     for line in open(stops, encoding="utf-8") if os.path.exists(stops) else ():
         kind, name, words, codes, lat, lon = line.rstrip("\n").split("\t")
         stop = kind in ("bus", "tram")
@@ -519,7 +570,7 @@ def build_cells(out, parts, files):
             if kind in ("hut", "bivouac") and osm not in seen:
                 seen.add(osm)
                 huts[cell_of(float(lat), float(lon))].append({"name": name, "words": (), "imp": 28, "kind": kind, "area": codes_of(path)[0], "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
-    with Pool() as pool:
+    with Pool(JOBS) as pool:
         done = pool.map(build_one, [(out, c, cells.get(c, []), huts.get(c, [])) for c in sorted({*cells, *huts})], chunksize=20)
     with open(os.path.join(out, "extent.tsv"), "w", encoding="utf-8") as f:
         f.writelines("\t".join(map(str, e)) + "\n" for d in done for e in d[3])
@@ -698,7 +749,7 @@ def build_shards(out):
     known, towns = Counter(w for it in ITEMS if it["imp"] >= RARELY for w in it["words"]), {normalize(n) for it in ITEMS if it["imp"] >= 30 and it["kind"] in CLASS_IMP for n in it["name"].split(" / ")}
     heavy = {w: c for w, c in COUNT.items() if c > HEAVY and w not in JOIN and (known[w] > HEAVY or w not in towns)}
     keys, packs, place, length = sorted(pieces), Packs(out, "pieces"), array("I"), array("I")
-    with get_context("fork").Pool(maxtasksperchild=40) as pool:
+    with get_context("fork").Pool(JOBS, maxtasksperchild=40) as pool:
         for data in pool.imap(write_piece, ((os.path.join(out, k + ".tmp"), k, pieces[k]) for k in keys), chunksize=8):
             place.append(packs.add(data))
             length.append(len(data))

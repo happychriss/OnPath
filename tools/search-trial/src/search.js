@@ -27,12 +27,15 @@ const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd bouleva
 const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel", "airport"]); // the well-known ones, in memory
 export const KIND = new Set([...KIND_WORDS, ...WAY]); // words that need not match
 const AND = new Set("und and e et y".split(" "));
-const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island".split(" "));
+const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island region country".split(" "));
 // what is called just so, to the letter, leads; a summit before the lift and the viewpoint of its name. Not stations and hamlets: a town may have the name
 const KNOWN_ISLAND = 25; // its name is written in about eight languages
-const LEADS = new Map([["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
+const LEADS = new Map([["region", 1.5], ["country", 1.5], ["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
 const TWO_SCRIPTS = /(?<=[^\p{Script=Latin}\P{L}]) +(?=\p{Script=Latin})|(?<=\p{Script=Latin}) +(?=[^\p{Script=Latin}\P{L}])/u; // "鳳凰山 Lantau Peak"
 // where to eat, sleep and shop: many have the same name, the near one is meant, not the one that is called so to the letter
+const WIDE = new Set(["glacier", "ridge"]); // often drawn in several pieces
+const UNDER_LAKE = new Set("lift bus tram ferry train restaurant cafe bar fast_food hotel guest_house hostel camping parking".split(" ")); // often have the name of a lake
+const ALM = new Set("hut bivouac isolated_dwelling farm locality hamlet restaurant cafe bar hotel guest_house".split(" "));
 const NEAR_ONES = new Set("restaurant cafe bar fast_food bakery shop bike_shop hotel guest_house hostel charging parking".split(" "));
 const STOPS = new Set(["bus", "tram"]);
 const LONG_KINDS = KIND_WORDS.filter((w) => w.length > 6 && !alsoTown(w));
@@ -381,6 +384,7 @@ async function find(text, near, reader, strict = false, land = null) {
   // the stops of Switzerland are written the other way round: "Bergün/Bravuogn, posta"; "81A Ranfurly Road, Epsom" is not in Ranfurly
   const front = from > 0 && !number && !words.some((w) => WAY.has(w)) ? full & ~tail : 0;
   const asked = tokens(text).join(" "), same = (name) => [...name.split(" / "), ...name.split(TWO_SCRIPTS)].some((n) => tokens(n).join(" ") === asked); // to the letter: "Brandstadl I", "Kalthäusern, Dorf"
+  const half = (name) => name.split(/ [–-] /).some((n) => tokens(n).join(" ") === asked); // "Pragser Wildsee - Lago di Braies": a little less than the whole name
   const rare = words.map((w, b) => (dull[b] || !(full & 1 << b) ? Infinity : common.get(w) ?? 0)), leastOf = (some) => some.reduce((m, v, b) => (v < (some[m] ?? Infinity) ? b : m), -1);
   const least = new Set([leastOf(rare), leastOf(rare.map((v, b) => (b < from ? Infinity : v)))]);
   words.forEach((w, b) => { if (!least.has(b) && common.has(w)) dull[b] = true; });
@@ -459,8 +463,8 @@ async function find(text, near, reader, strict = false, land = null) {
       // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
       const other = byOtherName(peaks.name(i), h, words);
       const stop = STOPS.has(kind) && !kinds.some(Boolean) ? 1.5 : 0; // the last one meant of what is called so
-      const letter = !stop && LEADS.has(kind) && (kind !== "island" || imp >= KNOWN_ISLAND) && same(peaks.name(i)), own = letter ? 0 : peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
-      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - stop - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (letter ? LEADS.get(kind) * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
+      const letter = !stop && LEADS.has(kind) && (kind !== "island" || imp >= KNOWN_ISLAND) && (same(peaks.name(i)) || half(peaks.name(i)) && 0.5), own = letter ? 0 : peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
+      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - stop - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (letter ? LEADS.get(kind) * letter * (words.length > 1 && (right || !kinds.some(Boolean)) ? 2 : 1) : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun), lake: kind === "lake" && (same(peaks.name(i)) || half(peaks.name(i))) });
     }
 
     const areas = async (cells) => {
@@ -517,10 +521,34 @@ async function find(text, near, reader, strict = false, land = null) {
   }
 }
 
+/** An alp near by stands before the inn of the same name much further away. */
+function nearOnes(rows, near) {
+  const away = (r) => km(near.lat, near.lon, r.lat, r.lon), called = (r) => tokens(r.names.name(r.i)).join(" ");
+  const some = rows.slice(0, 2 * ROWS).filter((r) => r.exact && ALM.has(r.names.kindOf(r.i)));
+  for (const r of some) {
+    if (away(r) > AROUND_KM) continue;
+    const before = some.find((o) => rows.indexOf(o) < rows.indexOf(r) && away(o) > away(r) + 30 && called(o) === called(r));
+    if (before) rows.splice(rows.indexOf(before), 0, ...rows.splice(rows.indexOf(r), 1));
+  }
+}
+
+/** A lake that is called just so stands before the lifts, stops and houses that have its name, never before a town; one near the person stays before a far lake. */
+function lakesFirst(rows, near) {
+  const by = (r) => km(near.lat, near.lon, r.lat, r.lon) < AROUND_KM;
+  for (const r of rows.filter((r) => r.lake && r.exact)) {
+    const from = rows.indexOf(r);
+    let to = from;
+    while (to > 0 && !rows[to - 1].town && UNDER_LAKE.has(rows[to - 1].names.kindOf(rows[to - 1].i)) && (by(r) || !by(rows[to - 1]))) to--;
+    rows.splice(to, 0, ...rows.splice(from, 1));
+  }
+}
+
 /** Exact matches alone; without one the approximate ones; a far more important town always stays (README.md "Which rows"). */
 async function finish(rows, number, reader, near) {
   if (rows.some((r) => !r.part)) rows = rows.filter((r) => !r.part);
   rows.sort((a, b) => b.value - a.value);
+  nearOnes(rows, near);
+  lakesFirst(rows, near);
   const exact = rows.filter((r) => r.exact);
   let shown = rows;
   if (exact.length) {
@@ -531,7 +559,7 @@ async function finish(rows, number, reader, near) {
     shown = far ? [...exact.slice(0, first), ...similar, ...exact.slice(first)] : whole ? [...exact.slice(0, ROWS - famous.length), ...famous] : [...famous, ...exact];
   }
   // a street comes in several pieces (at the borders of areas, towns and districts): the piece that has the house stands for all
-  const twin = (a, b) => a.name === b.name && (a.kind === "street") === (b.kind === "street") && km(a.lat, a.lon, b.lat, b.lon) < (a.kind === "street" ? 1.5 : STOPS.has(a.kind) && STOPS.has(b.kind) ? 0.25 : 0.1);
+  const twin = (a, b) => a.name === b.name && (a.kind === "street") === (b.kind === "street") && km(a.lat, a.lon, b.lat, b.lon) < (a.kind === "street" ? 1.5 : STOPS.has(a.kind) && STOPS.has(b.kind) ? 0.25 : WIDE.has(a.kind) && a.kind === b.kind ? 5 : 0.1);
   const out = [], pieces = [];
   for (const r of shown) {
     if (out.length === ROWS) break;

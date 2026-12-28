@@ -16,7 +16,7 @@ const TAGS = {
 // what has no name on the map is called by its kind: German, English
 const NAMELESS = { lift: ["Lift", "Lift"], bus: ["Bushaltestelle", "Bus stop"], water: ["Trinkwasser", "Drinking water"], spring: ["Quelle", "Spring"], toilets: ["Toiletten", "Toilets"],
   shelter: ["Unterstand", "Shelter"], viewpoint: ["Aussichtspunkt", "Viewpoint"], camping: ["Campingplatz", "Campsite"] };
-const SMALL = new Set(["hamlet", "neighbourhood", "isolated_dwelling", "farm", "locality", "island"]);
+const SMALL = new Set(["hamlet", "neighbourhood", "isolated_dwelling", "farm", "locality", "island", "region", "country"]);
 const TYPE = { street: "street", address: "house", place: "city" };
 
 function country(code, lang) {
