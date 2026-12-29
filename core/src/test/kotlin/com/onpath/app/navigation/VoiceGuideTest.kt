@@ -872,5 +872,39 @@ class VoiceGuideTest {
         val far = reached(250)
         assertTrue(far.turnRound)
         assertNull("250 m on: no \"dann gleich\"", far.then)
+        aShortSpurSaysEveryTurn_andTurnRoundOnlyBeforeIt()
+    }
+
+    /**
+     * Short spurs with a phone's delays, one fix a second (`VoiceTimingTest` "Hilden plan" at 15 km/h: the right 11 m behind
+     * the turning back had no "now"; "Bitte umdrehen" came 20–60 m after it, behind the right).
+     */
+    private fun aShortSpurSaysEveryTurn_andTurnRoundOnlyBeforeIt() {
+        val m = 0.0000089932
+        fun ridden(backM: Int, v: Double, reachedAt: Double?): List<Pair<Double, Phrase>> {
+            val l = (0..400 step 5).map { GeoPoint(46.0 + it * m, 11.0) } +
+                (395 downTo 400 - backM step 5).map { GeoPoint(46.0 + it * m, 11.0, turn = if (it == 400 - backM) JunctionCue.RIGHT else null) } +
+                (5..300 step 5).map { GeoPoint(46.0 + (400 - backM) * m, 11.0 - it * m * 1.4396) }
+            val stops = if (reachedAt == null) emptyList() else listOf(NavStop(l.first(), 0.0), NavStop(l[80], 400.0, null), NavStop(l.last(), 700.0 + backM))
+            val g = VoiceGuide()
+            return (0..(600 / v).toInt()).mapNotNull { s ->
+                val at = (v * (s - 0.8)).coerceAtLeast(0.0)
+                val i = VoiceGuide.Input(s * 1000L, l, 1, at, onRoute = true, speedMps = v, bike = true, stops = stops,
+                    visited = if (reachedAt != null && at >= reachedAt) setOf(0, 1) else setOf(0), fixAgeMs = 800, speechStartMs = 800)
+                g.update(i)?.let { v * s to it }
+            }.filter { it.second !is Phrase.Start }
+        }
+        // 10 m behind the turning back: no time after it, so its "now" is heard there – at least 2 s before the turn
+        val now = ridden(10, 15 / 3.6, null).last { it.second is Phrase.Junction }
+        assertEquals(0.0, (now.second as Phrase.Junction).inM, 0.0)
+        assertTrue("$now", now.first > 380 && now.first + 15 / 3.6 * (0.8 + 0.4 + 2.0) <= 410)
+        // the stop reached before it: first "… Bitte umdrehen, dann gleich rechts.", then "Gleich rechts."
+        val (stop, right) = ridden(20, 12 / 3.6, 390.0).map { it.second }
+        assertTrue("$stop", (stop as Phrase.StopReached).turnRound && stop.then?.turn == Turn.RIGHT)
+        assertEquals(Turn.RIGHT, (right as Phrase.Junction).turn)
+        // the stop counted only behind it: the right is said, never "Bitte umdrehen" to someone who has turned round
+        val late = ridden(20, 15 / 3.6, 406.0).map { it.second }
+        assertEquals(Turn.RIGHT, (late.first() as Phrase.Junction).turn)
+        assertTrue("$late", late.filterIsInstance<Phrase.StopReached>().single().let { !it.turnRound && it.then == null })
     }
 }

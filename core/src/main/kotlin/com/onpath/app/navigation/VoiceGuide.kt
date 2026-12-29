@@ -55,7 +55,9 @@ sealed interface Phrase {
                            /** The route goes back the way it came at the stop ([Reversals]): "Bitte umdrehen." */
                            val turnRound: Boolean = false,
                            /** The turn right after the turning back (within [VoiceGuide.BIKE_THEN_M]): "Bitte umdrehen, dann gleich rechts." */
-                           val then: Junction? = null) : Phrase
+                           val then: Junction? = null,
+                           /** Where it turns back (metres along the line) – not spoken ([TurnBacks]). */
+                           val turnBackM: Double? = null) : Phrase
     /**
      * Stop [number] (the map's) the line never reaches, gone by at the nearest place on the way ([NavSession.passedBy]):
      * "Taser Alm nicht erreicht. Nächster Punkt am Weg passiert." (owner: never unreached without a word).
@@ -76,30 +78,6 @@ sealed interface Phrase {
     /** On foot, switch „Kreuzungen ansagen“ ([CrossingCues]): "Geradeaus." at a lone side branch. */
     data class StraightOn(val atM: Double? = null) : Phrase
 }
-
-enum class Turn { LEFT, SLIGHT_LEFT, SHARP_LEFT, KEEP_LEFT, RIGHT, SLIGHT_RIGHT, SHARP_RIGHT, KEEP_RIGHT, U_TURN, ROUNDABOUT;
-    companion object {
-        fun of(c: JunctionCue): Turn = when (c) {
-            JunctionCue.LEFT -> LEFT
-            JunctionCue.SLIGHT_LEFT -> SLIGHT_LEFT
-            JunctionCue.SHARP_LEFT -> SHARP_LEFT
-            JunctionCue.KEEP_LEFT -> KEEP_LEFT
-            JunctionCue.RIGHT -> RIGHT
-            JunctionCue.SLIGHT_RIGHT -> SLIGHT_RIGHT
-            JunctionCue.SHARP_RIGHT -> SHARP_RIGHT
-            JunctionCue.KEEP_RIGHT -> KEEP_RIGHT
-            JunctionCue.U_TURN_LEFT, JunctionCue.U_TURN_RIGHT -> U_TURN
-            JunctionCue.ROUNDABOUT -> ROUNDABOUT
-        }
-    }
-}
-
-/**
- * The kind of way a turn goes onto (owner, Hilden: every park path was a "Feldweg"): from the way type of the
- * route ([com.onpath.app.routing.WayAttrs.wayType]) – TRACK only on a real track, CYCLEWAY a bike way, WAY a footway (on
- * the bike also a path), PATH a path on foot, ROAD a street; from the router's classes only when the line has no way types.
- */
-enum class WayKind { PATH, TRACK, ROAD, CYCLEWAY, WAY }
 
 /**
  * When the voice speaks during a tour (owner, `docs/design/voice-guidance.md`): few, clear sentences. Pure,
@@ -223,8 +201,8 @@ class VoiceGuide {
     private var lineLength = 0.0
     /** The progress of the last fix with one ([rewind]). */
     private var lastAlong = Double.NEGATIVE_INFINITY
-    /** Where the line goes back the way it came (metres along it, [Reversals]). */
-    private var reversals = DoubleArray(0)
+    /** Where the line goes back the way it came. */
+    private val turnBacks = TurnBacks()
 
     /** What must outlive the service instance during one tour (times in [Input.nowMs] units, null = never). */
     data class Memory(
@@ -357,8 +335,8 @@ class VoiceGuide {
                 if (k in prev || k + i.firstNumber == 1 || k >= i.stops.size - 1 || k in i.skipped) continue
                 val next = (k + 1 until i.stops.size).firstOrNull { it !in i.visited }?.let { i.stops[it] }
                 val nextM = if (next != null && !i.rerouted && i.alongM != null) (next.alongM - i.alongM).takeIf { it > 0 } else null
-                val rev = if (i.rerouted) null else reversals.firstOrNull { kotlin.math.abs(it - i.stops[k].alongM) < Reversals.SAME_M }
-                queue(Phrase.StopReached(i.stops[k].name, k + i.firstNumber, next?.name, nextM, rev != null, rev?.let { turnAfter(it, i) }), i.nowMs)
+                val rev = if (i.rerouted) null else turnBacks.near(i.stops[k].alongM)
+                queue(Phrase.StopReached(i.stops[k].name, k + i.firstNumber, next?.name, nextM, rev != null, rev?.let { turnAfter(it, i) }, rev), i.nowMs)
             }
         }
         // arrival waits until the rider is really there (bike); the turns before it are still said below
@@ -367,6 +345,9 @@ class VoiceGuide {
         val since = i.nowMs - lastSpokenMs
         val gapOk = since >= GAP_MS
         val onLine = i.onRoute && i.alongM != null
+        // "Stopp 4 erreicht. Bitte umdrehen, dann gleich rechts." comes before the turn behind the turning back
+        if (onLine && gapOk && waiting.isNotEmpty() && turnBacks.first(waiting.first().first, i.alongM!!, nextTurnM(i.alongM)))
+            return speak(waiting.removeFirst().first, i.nowMs)
         // a turn due now never waits (owner, tour 217: "Gleich scharf links" held 3 s behind "Stopp 2
         // erreicht", the rider 5 s from the turn): not for the pause after another sentence, not for a waiting one – the
         // speaker cuts what is being said (QUEUE_FLUSH)
@@ -375,7 +356,7 @@ class VoiceGuide {
         // a sentence that waited for the gap – unless a turn is due within it (that one comes first, this one after it)
         // ("Neue Route." never waits: it is what the rider needs first and names a close turn itself)
         if (waiting.isNotEmpty() && (waiting.first().first is Phrase.NewRoute || !(onLine && nowDueWithinS(i) < WAIT_FOR_TURN_S))) {
-            waiting.removeFirstOrNull()?.let { return speak(it.first, i.nowMs) }
+            waiting.removeFirstOrNull()?.let { return speak(turnBacks.fresh(it.first, i.alongM), i.nowMs) }
         }
         if (!onLine) return null
         nextJunction(i, closeOnly = false)?.let { return speak(it, i.nowMs) }
@@ -421,6 +402,7 @@ class VoiceGuide {
         val along = i.alongM ?: return Double.MAX_VALUE
         val speed = speedOf(i).coerceAtLeast(0.5)
         val k = alongs.indices.firstOrNull { needed[it] && it !in said && alongs[it] >= along - JunctionCues.PASSED_M } ?: return Double.MAX_VALUE
+        if (heldByTurnBack(k, along, i)) return Double.MAX_VALUE
         return ((alongs[k] - along - nowLeadM(i, speed)) / speed).coerceAtLeast(0.0)
     }
 
@@ -568,9 +550,9 @@ class VoiceGuide {
         // a turn is announced only once the one before it is ridden (owner): a turn said as "danach" is still
         // ahead – "In 100 Metern rechts" then sounded as if that left was skipped
         if (alongs.indices.any { it < k && needed[it] && alongs[it] > along }) return null
-        // a turning back ahead ([Reversals]: a stop at the end of a spur) holds it the same way (owner: "In 100
-        // Metern rechts" 20 m before the turning back – that way lay on his left); the stop says "Bitte umdrehen." first
-        if (reversals.any { it > along && it < alongs[k] }) return null
+        // a turning back ahead holds it the same way (owner: "In 100 Metern rechts" 20 m before the turning back – that
+        // way lay on his left); the stop says "Bitte umdrehen." first
+        if (heldByTurnBack(k, along, i)) return null
         val d = alongs[k] - along
         if (bike && !finalOnly && d > lead && k !in early && k !in said) {
             // the early sentence with its distance – only when there is time for both
@@ -622,14 +604,23 @@ class VoiceGuide {
         if (along == null) return
         if (lastAlong - along > JunctionCues.REWIND_M) {
             val ahead = { k: Int -> alongs[k] >= along - JunctionCues.PASSED_M }
-            said.removeAll(ahead); early.removeAll(ahead); repeated.removeAll(ahead); nowSaid.keys.removeAll(ahead)
+            said.removeAll(ahead); early.removeAll(ahead); repeated.removeAll(ahead); nowSaid.keys.removeAll(ahead); turnBacks.forget()
         }
         lastAlong = along
     }
 
+    /** [TurnBacks.holds] for junction [k] at the speed ridden and the voice's delays. */
+    private fun heldByTurnBack(k: Int, along: Double, i: Input): Boolean {
+        val speed = speedOf(i)
+        return turnBacks.holds(along, alongs[k], along + speed * lagS(i), speed * (lagS(i) + FIX_EVERY_S + NOW_LAST_S), i.nowMs)
+    }
+
+    /** The next turn ahead worth a cue (metres along the line). */
+    private fun nextTurnM(along: Double): Double? = alongs.indices.firstOrNull { needed[it] && alongs[it] > along }?.let { alongs[it] }
+
     private fun queue(p: Phrase, nowMs: Long) { if (waiting.size < 3) waiting.addLast(p to nowMs) }
 
-    private fun speak(p: Phrase, nowMs: Long): Phrase { lastSpokenMs = nowMs; crossingVoice.spoke(curAlong); return p }
+    private fun speak(p: Phrase, nowMs: Long): Phrase { lastSpokenMs = nowMs; crossingVoice.spoke(curAlong); turnBacks.spoke(p, nowMs); return p }
 
     /** True when a new line was loaded (not the first one). */
     private fun load(given: List<GeoPoint>, v: Int, isBike: Boolean): Boolean {
@@ -652,7 +643,7 @@ class VoiceGuide {
         }
         junctionNames = JunctionNames(line, cum, idx.toIntArray(), needed, turns)
         crossingVoice.load(line, cum, alongs.filterIndexed { k, _ -> needed[k] }.toDoubleArray(), isBike)
-        reversals = if (line.size >= 3) Reversals.of(line, cum).map { cum[it] }.toDoubleArray() else DoubleArray(0)
+        turnBacks.load(line, cum)
         said.clear(); early.clear(); nowSaid.clear(); repeated.clear(); lastAlong = Double.NEGATIVE_INFINITY
         return !first
     }

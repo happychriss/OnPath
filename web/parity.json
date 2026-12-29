@@ -1983,7 +1983,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/VoiceGuide.kt": {
-      "blob": "661fc43513894a20cdb84860d8f3790acdafe587",
+      "blob": "f7b5a35c5474e81eb200466a65b69af92ed6467d",
       "perf": [
         "* - At least [GAP_MS] between sentences; off route / arrival / no destination never wait. A sentence that had to wait",
         "*   is dropped after [STALE_MS]; a junction is simply said at the next fix (with its distance then).",
@@ -2010,6 +2010,7 @@
         "(i.fixAgeMs.coerceIn(0, MAX_FIX_AGE_MS) + i.speechStartMs.coerceIn(0, MAX_SPEECH_START_MS)) / 1000.0 + NOW_WORD_S",
         "val along = i.alongM ?: return Double.MAX_VALUE",
         "val k = alongs.indices.firstOrNull { needed[it] && it !in said && alongs[it] >= along - JunctionCues.PASSED_M } ?: return Double.MAX_VALUE",
+        "if (heldByTurnBack(k, along, i)) return Double.MAX_VALUE",
         "/** An app event (arrival, nothing ahead after an edit): said at once, never waits; \"arrived\" at most every [ARRIVED_EVERY_MS]. */",
         "if (since(arrivedSaidMs, nowMs) < ARRIVED_EVERY_MS) return null",
         "* goal or [ARRIVE_WAIT_MS] went by – the turns before it are still said ([update] goes on while [arrivalPending]).",
@@ -4718,6 +4719,17 @@
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackReasons.kt": {
       "blob": "21daa380c98f8b3740decf499d1afb076d41153b",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/TurnBacks.kt": {
+      "blob": "f5a139443f43942eabe55c7ab4d6dc98074d224b",
+      "perf": [
+        "if (named && nowMs - namedMs < SENTENCE_MS && turnM - along >= roomM) return true",
+        "const val SENTENCE_MS = 5_000L"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/VoiceWords.kt": {
+      "blob": "30073ba619b85fc1486957b6b119f94e175aa78b",
       "perf": []
     }
   },
