@@ -126,9 +126,13 @@ class PoiTilesTest {
         val (out, _) = build(file(
             poi(c.lat, c.lon, mapOf("id" to "l", "kind" to "lift", "name" to "Seilbahn")),
             poi(c.lat, c.lon + 0.0002, mapOf("id" to "r", "kind" to "restaurant", "name" to "Gasthof")),
+            // a drag lift has no sign: not in the tiles, and the inn beside it stays on its place
+            poi(c.lat - 0.05, c.lon, mapOf("id" to "d", "kind" to "lift", "lift_kind" to "drag", "name" to "Schlepplift")),
+            poi(c.lat - 0.05, c.lon + 0.0002, mapOf("id" to "i", "kind" to "restaurant", "name" to "Jausenstation")),
             *(0 until 12).map { poi(c.lat + 0.05, c.lon + it * 0.0002, mapOf("id" to "t$it", "kind" to "cafe")) }.toTypedArray(),
         ))
         val z14 = MvtTestDecoder.featuresByZoom(out).getValue(14).associateBy { it.props["id"] as String }
+        assertFalse("d" in z14); assertTrue("i" in z14)
         assertTrue((z14.getValue("r").props["x13"] as Long) > 0)
         assertEquals(0L, z14.getValue("r").props["y13"])
         for ((id, f) in z14) if (id != "r") assertNull(id, f.props["x13"])
@@ -136,7 +140,13 @@ class PoiTilesTest {
 
     @Test fun zoomTable() {
         assertEquals(10, PoiTiles.minZoom("train"))
-        // Chriss 2026-11-29: every kind at the same zoom
+        for (k in listOf("gondola", "cable_car", "funicular")) assertEquals("Chriss 2026-12-29: $k", 12, PoiTiles.minZoom("lift", k))
+        assertEquals("not in summer", 13, PoiTiles.minZoom("lift", "gondola", 0))
+        assertEquals("runs in summer", listOf(12, 12, 13), listOf("chair", "gondola", null).map { PoiTiles.minZoom("lift", it, 1) })
+        assertEquals("a drag lift never", PoiTiles.NO_SIGN, PoiTiles.minZoom("lift", "drag", 1))
+        for (k in listOf("chair", "something_new", null)) assertEquals("$k", 13, PoiTiles.minZoom("lift", k))
+        for (k in listOf("drag", "carpet", "goods")) assertEquals("$k: no sign", PoiTiles.NO_SIGN, PoiTiles.minZoom("lift", k))
+        // Chriss 2026-11-29: every other kind at the same zoom
         for (k in listOf("restaurant", "shelter", "bus", "toilets", "something_new", null)) assertEquals(13, PoiTiles.minZoom(k))
     }
 }
