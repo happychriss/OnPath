@@ -26,6 +26,7 @@ A region package (map-cells.md, build_package.sh) is the tile z7/x/y: it owns th
                                              rebuild – DIR has only these layers, the rest is listed from the
                                              published manifest (map-hosting.md)
   cells.py version-name OSM_DATE [--package] "2026-10-20-s7" (a package: its own schema, PACKAGE_SCHEMA)
+  cells.py wetland-water BASE.pmtiles        drops the water areas that are wetland too (trim_base.sh)
   cells.py osm-date PBF...                   OSM date of a cell cut from these extracts (the oldest header date)
   cells.py layers                            the layer names of a format-2 cell (LAYER_SCHEMA)
   cells.py selftest                          checks the Meran example (10/543/361) and a package (7/66/42)
@@ -176,6 +177,133 @@ def filter_tiles(z, x, y, src, dst, minzoom=10, maxzoom=None):
             w.finalize(h, meta)
     os.replace(tmp, dst)
     return kept, dropped
+
+
+def _fields(b):
+    """The fields of a protobuf message: (number, value, start, end) – value an int or, length-delimited, its bytes."""
+    i, n = 0, len(b)
+
+    def varint(i):
+        v = s = 0
+        while True:
+            c = b[i]
+            v |= (c & 0x7F) << s
+            i += 1
+            if c < 0x80:
+                return v, i
+            s += 7
+    while i < n:
+        start = i
+        key, i = varint(i)
+        wire = key & 7
+        if wire == 0:
+            v, i = varint(i)
+        elif wire == 2:
+            size, i = varint(i)
+            v, i = b[i:i + size], i + size
+        elif wire in (1, 5):
+            size = 8 if wire == 1 else 4
+            v, i = b[i:i + size], i + size
+        else:
+            raise ValueError(f"protobuf wire type {wire}")
+        if i > n:
+            raise ValueError("protobuf message cut off")
+        yield key >> 3, v, start, i
+
+
+def _layer_name(layer):
+    return next(v for k, v, _, _ in _fields(layer) if k == 1).decode()
+
+
+def wetland_ids(tile):
+    """Ids of the wetlands in the layer "landcover" of a vector tile (not gzipped)."""
+    ids = set()
+    for k, layer, _, _ in _fields(tile):
+        if k != 3 or _layer_name(layer) != "landcover":
+            continue
+        parts = [(k, v) for k, v, _, _ in _fields(layer)]
+        keys = [v for k, v in parts if k == 3]
+        values = [next((v for k, v, _, _ in _fields(raw) if k == 1), None) for k, raw in parts if k == 4]
+        for f in (v for k, v in parts if k == 2):
+            fid, tags = 0, []
+            for k, v, _, _ in _fields(f):
+                if k == 1:
+                    fid = v
+                elif k == 2:  # packed varints: read them as the numbers they are
+                    n = s = 0
+                    for c in v:
+                        n |= (c & 0x7F) << s
+                        s += 7
+                        if c < 0x80:
+                            tags.append(n)
+                            n = s = 0
+            if fid and any(keys[a] == b"class" and values[b] == b"wetland" for a, b in zip(tags[::2], tags[1::2])):
+                ids.add(fid)
+    return ids
+
+
+def without_water(tile, ids):
+    """The vector tile without the features of its layer "water" that have one of these ids: (tile, how many went).
+    Everything else stays byte for byte; a layer left without a feature goes."""
+    out, gone = b"", 0
+    for k, layer, start, end in _fields(tile):
+        if k == 3 and _layer_name(layer) == "water":
+            kept, features, dropped = b"", 0, 0
+            for k2, f, s, e in _fields(layer):
+                if k2 == 2:
+                    if next((v for k3, v, _, _ in _fields(f) if k3 == 1), 0) in ids:
+                        dropped += 1
+                        continue
+                    features += 1
+                kept += layer[s:e]
+            if dropped:
+                gone += dropped
+                if features:
+                    size, n = b"", len(kept)
+                    while n > 0x7F:
+                        size, n = size + bytes([n & 0x7F | 0x80]), n >> 7
+                    out += b"\x1a" + size + bytes([n]) + kept
+                continue
+        out += tile[start:end]
+    return out, gone
+
+
+def drop_wetland_water(path):
+    """A base map (pmtiles) without the water areas that are wetland too (field, Chriss 2026-12-29: the salt pond of Santa
+    Maria on Sal is in OSM both, Planetiler writes it into "water" and "landcover" under one id, and the blue covered the
+    wetland). The ids are gathered over all zooms, so an area does not turn blue where its wetland is too small to be in the
+    tile. The file is written anew only when something goes. Returns how many features went."""
+    import gzip
+    from pmtiles.reader import MmapSource, Reader, all_tiles
+    from pmtiles.tile import Compression, zxy_to_tileid
+    from pmtiles.writer import Writer
+    with open(path, "rb") as f:
+        get = MmapSource(f)
+        reader = Reader(get)
+        header, meta = reader.header(), reader.metadata()
+        zipped = header["tile_compression"] == Compression.GZIP
+        tiles = sorted((zxy_to_tileid(*zxy), bytes(data)) for zxy, data in all_tiles(get))
+    plain = (lambda d: gzip.decompress(d)) if zipped else (lambda d: d)
+    ids = set().union(*(wetland_ids(plain(d)) for _, d in tiles))
+    gone, out = 0, []
+    for tid, data in tiles:
+        tile, n = without_water(plain(data), ids) if ids else (None, 0)
+        gone += n
+        if n:
+            data = gzip.compress(tile, mtime=0) if zipped else tile
+        if data and not (n and not tile):
+            out.append((tid, data))
+    if gone:
+        with open(path + ".tmp", "wb") as f:
+            if out:
+                w = Writer(f)
+                for tid, data in out:
+                    w.write_tile(tid, data)
+                w.finalize(header, meta)
+            else:
+                write_empty_pmtiles(f, header, meta)
+        os.replace(path + ".tmp", path)
+    return gone
 
 
 def write_empty_pmtiles(f, header, meta):
@@ -512,6 +640,14 @@ def selftest():
         ["base", "pois", "addresses", None]
     assert layer_of("suggest.bin") == "suggest" and layer_of("suggest.pmtiles") is None
     assert all(set(i) <= set(LAYER_SCHEMA) for i in LAYER_INPUTS.values())
+    # water that is wetland too goes, by the feature id; the rest of the tile stays byte for byte
+    msg = lambda k, v: bytes([k << 3 | 2, len(v)]) + v
+    feat = lambda i: msg(2, bytes([8, i]) + msg(2, bytes([0, 0])))
+    layer = lambda name, cls, *ids: msg(3, msg(1, name) + b"".join(map(feat, ids)) + msg(3, b"class") + msg(4, msg(1, cls)))
+    cover, wood = layer(b"landcover", b"wetland", 7), layer(b"landcover", b"wood", 8)
+    assert wetland_ids(cover + wood + layer(b"water", b"lake", 7, 8, 9)) == {7}
+    assert without_water(cover + layer(b"water", b"lake", 7, 8), {7}) == (cover + layer(b"water", b"lake", 8), 1)
+    assert without_water(cover + layer(b"water", b"lake", 7), {7}) == (cover, 1)
     print("ok")
 
 
@@ -535,6 +671,9 @@ def main(argv):
         return 0
     if cmd == "layers":
         print(" ".join(LAYER_SCHEMA))
+        return 0
+    if cmd == "wetland-water":  # cells.py wetland-water BASE.pmtiles (trim_base.sh)
+        print(f"    {os.path.basename(rest[0])}: {drop_wetland_water(rest[0])} water features dropped that are wetland too")
         return 0
     if cmd == "empty-overlays":
         empty_overlays(*rest[:4])

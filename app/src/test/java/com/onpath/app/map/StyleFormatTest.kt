@@ -223,6 +223,7 @@ class StyleFormatTest {
         val own = (0 until layers.length()).map { layers.getJSONObject(it) }
             .filter { it.optString("source-layer") == "streets" }.map { it.getString("id") }.toSet()
         for (id in listOf("road-minor-casing", "road-minor-lane", "road-service-casing", "road-service-lane",
+                "road-service-casing-low", "road-service-lane-low", // z12: the service roads that join two roads
                 "tunnel-street", "bridge-casing-streets", "bike-oneway-streets", "access-no-dash-foot-service"))
             assertTrue(id, id in own)
         for (i in 0 until layers.length()) {

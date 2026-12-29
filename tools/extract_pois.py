@@ -3,7 +3,8 @@
 
 Output: OUT_DIR/pois.geojson, one Point per POI (nodes as is; ways and multipolygons as centroid).
 Properties (only when present): id ("n123"/"w123"/"r123"), kind, name, ele, opening_hours, phone,
-website, wikipedia, cuisine, alt (other names for the search, see alt_names()); always "pr" (placement priority on the map, see priority()).
+website, wikipedia, cuisine, alt (other names for the search, see alt_names()), of a lift lift_kind and lift_summer (see
+kind_lifts()); always "pr" (placement priority on the map, see priority()).
 
 Usage: python3 extract_pois.py input.osm.pbf OUT_DIR minlon minlat maxlon maxlat
 Tests: cd tools && python3 -m unittest -v test_extract_pois
@@ -217,6 +218,12 @@ def props(prefix, oid, kind, t):
             if v:
                 p[key] = v
                 break
+    if kind == "lift":  # what the station itself says; kind_lifts() adds what its line says
+        summer = runs_in_summer(t)
+        if t.get("station") == "funicular":
+            p["lift_kind"] = "funicular"
+        if summer is not None:
+            p["lift_summer"] = summer
     if kind == "train" and t.get("station") == "subway":
         p["detail"] = 1  # a city has a hundred: drawn from z13, the railway stations from z10
     p["pr"] = importance(t)  # level only; add_priorities() makes it the final "pr"
@@ -234,6 +241,7 @@ class Handler(osmium.SimpleHandler):
         self.seen = set()
         self.motorways = []  # [(lon, lat)…]
         self.lines = []  # (name, [(lon, lat)…]) of the cable cars, chairlifts and funiculars with a name
+        self.lifts = []  # (lift kind, runs in summer, [(lon, lat)…]) of every lift's line
 
     def add(self, prefix, oid, kind, t, lon, lat):
         if not inside(lon, lat):
@@ -257,6 +265,11 @@ class Handler(osmium.SimpleHandler):
             pts = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
             if pts:
                 self.lines.append((name, pts))
+        lift = lift_kind(w.tags)
+        if lift:
+            pts = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
+            if pts:
+                self.lifts.append((lift, runs_in_summer(w.tags), pts))
         if w.tags.get("highway") in ("motorway", "motorway_link") or w.tags.get("motorroad") == "yes":
             self.motorways.append([(n.lon, n.lat) for n in w.nodes if n.location.valid()])
         kind = classify(w.tags)
@@ -324,6 +337,64 @@ def name_lifts(feats, lines):
         if alt:
             p["alt"] = alt
     return named
+
+
+# aerialway=* -> lift_kind; the station itself only says that it is one
+LIFT_KINDS = {"cable_car": "cable_car", "gondola": "gondola", "mixed_lift": "gondola", "chair_lift": "chair",
+              "drag_lift": "drag", "t-bar": "drag", "j-bar": "drag", "platter": "drag", "rope_tow": "drag",
+              "magic_carpet": "carpet", "goods": "goods"}
+# a station of several lifts is one of the first of these
+LIFT_RANK = ("cable_car", "funicular", "gondola", "chair", "drag", "carpet", "goods")
+ON_LINE = 5.0  # metres: the station is a point of the line itself
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+MONTH_RANGE = re.compile(r"\b({0})\b(?:\s+\d+)?(?:\s*-\s*({0})\b)?".format("|".join(MONTHS)))
+
+
+def lift_kind(t):
+    """The kind of lift a line is, else None."""
+    return "funicular" if t.get("railway") == "funicular" else LIFT_KINDS.get(t.get("aerialway"))
+
+
+def runs_in_summer(t):
+    """1 / 0 when OSM says that a lift runs in summer or not, None when it says nothing (most of them)."""
+    access = t.get("aerialway:summer:access") or t.get("aerialway:access:summer")
+    if access:
+        return 0 if access == "no" else 1
+    if t.get("seasonal") in ("winter", "summer", "no"):
+        return 0 if t.get("seasonal") == "winter" else 1
+    said = False
+    for rule in (t.get("opening_hours") or "").split(";"):
+        if re.search(r"\b(off|closed)\b", rule):
+            continue
+        for a, b in MONTH_RANGE.findall(rule):
+            said = True
+            a = MONTHS.index(a)
+            b = MONTHS.index(b) if b else a
+            if any((m - a) % 12 <= (b - a) % 12 for m in (6, 7)):  # July or August
+                return 1
+    return 0 if said else None
+
+
+def kind_lifts(feats, lines):
+    """Gives each lift station "lift_kind" (LIFT_RANK) and, where OSM says it, "lift_summer" 1 / 0 from the lines that end or
+    stop there: the lines it is a point of, else those within STATION_REACH. No line of a known kind there: neither
+    is written (apps draw such a station as a lift like any). Returns how many got a kind."""
+    n = 0
+    for f in feats:
+        p = f["properties"]
+        if p["kind"] != "lift":
+            continue
+        lon, lat = f["geometry"]["coordinates"]
+        k = 111320 * math.cos(math.radians(lat))
+        near = [(min(math.hypot((x - lon) * k, (y - lat) * 110540) for x, y in pts), kind, summer) for kind, summer, pts in lines]
+        near = [l for l in near if l[0] <= ON_LINE] or [l for l in near if l[0] <= STATION_REACH]
+        if near and "lift_kind" not in p:
+            p["lift_kind"] = min((kind for _, kind, _ in near), key=LIFT_RANK.index)
+        said = [summer for _, kind, summer in near if kind == p.get("lift_kind") and summer is not None]
+        if said and "lift_summer" not in p:
+            p["lift_summer"] = max(said)
+        n += "lift_kind" in p
+    return n
 
 
 MOTORWAY_REACH = 40.0  # metres from the middle of a carriageway to its emergency phones
@@ -417,6 +488,7 @@ def main():
     h = Handler()
     h.apply_file(pbf, locations=True)
     print("lifts named by their line", name_lifts(h.feats, h.lines))
+    print("lifts of a known kind", kind_lifts(h.feats, h.lifts))
     h.feats = one_each(off_motorway(h.feats, h.motorways))
     h.feats, merged = merge_duplicates(h.feats)
     add_priorities(h.feats)

@@ -471,6 +471,13 @@ def street_layer(id_, minzoom, low_paint=None, own_paint=None, **kw):
     layer(id_=id_, **OWN_STREETS, minzoom=max(minzoom, STREETS_ZOOM), **(kw | ({"paint": own_paint} if own_paint else {})))
 
 
+def joining_service(id_, low_paint, **kw):
+    """Format 2, z12: the service roads that join two roads (extract_overlays.py connecting_services), drawn like the other small
+    streets there, so a road does not end in the middle of a slope (Chriss 2026-12-29, Vellau). Older cells have none."""
+    if FMT == 2:
+        layer(id_=f"{id_}-low", **OWN_STREETS, minzoom=12, maxzoom=STREETS_ZOOM, **(kw | {"paint": low_paint}))
+
+
 # Private driveways / parking aisles (overlay "streets", access no / private): not drawn below PRIVATE_SERVICE_ZOOM –
 # nobody may use them, and close to a town they outnumbered the streets (owner)
 PRIVATE_SERVICE_ZOOM = 17
@@ -560,8 +567,10 @@ def roads():
                   paint=paint)
         if gid in STREETS:
             low = {"line-color": T("street.low.edge.color"), "line-gap-width": Z("street.low.minor.gap"),
-                   "line-width": Z("street.low.edge.width")} if gid == "minor" else None
+                   "line-width": Z("street.low.edge.width")}
             street_layer(f"road-{gid}-casing", max(minz, 10), low_paint=low, own_paint=town_street_paint(gid, False), **kw)
+            if gid == "service":
+                joining_service(f"road-{gid}-casing", low, **kw)
         else:
             layer(id_=f"road-{gid}-casing", source="base", **{"source-layer": "transportation"}, minzoom=max(minz, 10), **kw)
             # a thin edge of the same colour, moved above the bike route band (road_edges_on_top()): a main road on a
@@ -653,10 +662,12 @@ def lanes():
         if gid in STREETS:
             # small streets: light lane exactly the gap between the two grey edges (edges unchanged)
             low = {"line-color": T("street.low.lane.color"), "line-opacity": T("street.lane.opacity"),
-                   "line-width": Z("street.low.minor.gap")} if gid == "minor" else None
+                   "line-width": Z("street.low.minor.gap")}
             street_layer(f"road-{gid}-lane", max(minz, 10), type="line", filter=f, layout=lay,
                          paint={**slane, "line-width": Z(f"street.{gid}.gap")}, low_paint=low,
                          own_paint=town_street_paint(gid, True))
+            if gid == "service":
+                joining_service(f"road-{gid}-lane", low, type="line", filter=f, layout=lay)
             continue
         fill = T(f"{col}.fill")
         layer(id_=f"road-{gid}", type="line", source="base", **{"source-layer": "transportation"},

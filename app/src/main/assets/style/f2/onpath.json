@@ -2679,6 +2679,86 @@
    }
   },
   {
+   "id": "road-service-casing-low",
+   "type": "line",
+   "source": "overlays",
+   "source-layer": "streets",
+   "minzoom": 12,
+   "maxzoom": 13,
+   "filter": [
+    "all",
+    [
+     "in",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "literal",
+      [
+       "service"
+      ]
+     ]
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ]
+   ],
+   "layout": {
+    "line-join": "round",
+    "line-cap": "round",
+    "line-sort-key": [
+     "case",
+     [
+      "==",
+      [
+       "get",
+       "brunnel"
+      ],
+      "bridge"
+     ],
+     1,
+     0
+    ]
+   },
+   "paint": {
+    "line-color": "#958e85",
+    "line-gap-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.7,
+     12,
+     1.25,
+     13,
+     1.5
+    ],
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.5,
+     13,
+     0.6
+    ]
+   }
+  },
+  {
    "id": "road-minor-casing-low",
    "type": "line",
    "source": "base",
@@ -8011,6 +8091,74 @@
       5.5,
       5.5
      ]
+    ]
+   }
+  },
+  {
+   "id": "road-service-lane-low",
+   "type": "line",
+   "source": "overlays",
+   "source-layer": "streets",
+   "minzoom": 12,
+   "maxzoom": 13,
+   "filter": [
+    "all",
+    [
+     "in",
+     [
+      "get",
+      "class"
+     ],
+     [
+      "literal",
+      [
+       "service"
+      ]
+     ]
+    ],
+    [
+     "!=",
+     [
+      "get",
+      "brunnel"
+     ],
+     "tunnel"
+    ]
+   ],
+   "layout": {
+    "line-join": "round",
+    "line-cap": "round",
+    "line-sort-key": [
+     "case",
+     [
+      "==",
+      [
+       "get",
+       "brunnel"
+      ],
+      "bridge"
+     ],
+     1,
+     0
+    ]
+   },
+   "paint": {
+    "line-color": "#fdfcf9",
+    "line-opacity": 0.92,
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     11,
+     0.7,
+     12,
+     1.25,
+     13,
+     1.5
     ]
    }
   },
