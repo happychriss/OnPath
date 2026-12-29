@@ -62,6 +62,7 @@ class SearchOwnServerOnlyTest {
                 s.run { onPaste("東京タワー") }
                 assertTrue("our own search is asked", asked.isNotEmpty())
                 assertEquals("$app, $at, down $isDown", setOf(if (app.endsWith(".test")) "search-test.free-your-pictures.org" else "search.onpath.earth"), asked.toSet())
+                assertEquals("„Quellen“ opens the page of the server that was asked", "https://${asked.first()}/sources", OwnSearch.sourcesUrl(app))
             }
         } finally { Http.driver = real; scope.cancel(); main.shutdown() }
     }

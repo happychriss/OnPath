@@ -42,6 +42,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.
+- [cloud] **link „Quellen“ under online results, app + planner** (parity reason 4) – branch claude/project-thread-gb2rxk – since 2026-12-29
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
@@ -55,7 +56,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [cloud] **own search: a typing mistake in a kind word online too** (captain 2026-12-28): the app understands „Insle Helgoland“, the service not yet. Parity with core QueryMeaning.
 - [cloud] **own search, regions still wrong**: Provence, Elsass, Burgund, Istrien, Dalmatien, Patagonien, Alentejo (near), Tessin (from Hilden); „Altenbruch Bahnhof“ shows streets, „Lac Blanc“ near Chamonix shows two lifts first.
 - [app] **new kinds of places after an update** (captain 2026-12-28, on Chriss' list): who hid a whole group or „Alle ausblenden“ sees rescue points, via ferratas, tram stops and ferries after the update; once at the first start: a group hidden entirely hides its new kinds too.
-- [app] **App and planner: a link „Quellen“ to the search service's /sources** (captain 2026-12-28, Chriss' word on the text): instead of naming each source in the search's line.
 - [ci] **maps-deploy: install shapely** (captain 2026-12-28): test_extract_pois skips without it today; a workflow PR, Chriss' word only if it touches a deploy target.
 - [donald] **a GPS fix still in flight at the end of a tour is in its track** (captain 2026-12-28): a step in an existing tracking test.
 - [donald] **Pixel 7 findings 2026-12-27**: the MB estimate before a download, a trip of 4133 km cut off in the list.

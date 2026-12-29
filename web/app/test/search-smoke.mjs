@@ -69,6 +69,9 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
   await p.fill('#q', 'Aeroporto Cabral');
   await p.waitForFunction((n) => document.getElementById('results').textContent.includes(n), title, { timeout: 20_000 });
   check(Date.now() - from < 6000 && asked.online.length === before + 2, `the first request hangs: the second one's answer after ${Date.now() - from} ms`);
+  // under online results: „Quellen“ opens the page of the search that answered (web/host/src/search.js sends it on)
+  check(await p.isVisible(`#results a[target="_blank"][href="${url}search/v1/sources"]:has-text("${await p.evaluate(() => window.__t('search_sources'))}")`), 'the credit under online results has the link to the sources');
+  await picture('sources');
   // a pasted address: every word (the country too) fits; once picked, the place is found while typing, without any
   // service – and not after „Löschen“ (Chriss)
   {

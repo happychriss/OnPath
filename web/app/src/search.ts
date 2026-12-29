@@ -17,6 +17,7 @@ import { NO_PADDING, offsetTo, pointTarget } from './cardanchor';
 import { holdMenu, placeRowGroup, type MenuItem } from './menus';
 import { problem } from './diag';
 import { flightMs } from './slices';
+import { onlineCredit } from './onlinecredit';
 import { starHtml } from './routefilter';
 import type { KeptStore, SearchRecent } from './keptplaces';
 import { HOME_ROW_SHOWN, shownMenuRows } from './pinmenu';
@@ -175,7 +176,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     b.onclick = (e) => { e.stopPropagation(); category = category === b.dataset.cat ? '' : b.dataset.cat!; showChip(); run(); q.focus(); };
   });
 
-  /** [nothing]: the end words when the list stays empty (default: nothing in the map areas in view). */
+  /** [note]: the line under the rows, as HTML. [nothing]: the end words when the list stays empty (default: nothing in the map areas in view). */
   let shownNote: string | null = null, shownNothing: string | undefined;
   const render = (hits: Hit[], note: string, nothing?: string) => {
     shownNote = note; shownNothing = nothing;
@@ -186,7 +187,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
         <span class="txt"><b>${esc(h.title)}</b>${subLine(h)}
         ${h.address ? `<span class="muted small">${esc(addressLine(h))}</span>` : ''}</span>
       </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : nothing ?? t('search_nothing_on_map'))}</div>`) +
-      (note ? `<div class="muted small pad">${esc(note)}</div>` : '');
+      (note ? `<div class="muted small pad">${note}</div>` : '');
     results.querySelectorAll<HTMLButtonElement>('.hit').forEach((b) => { b.onclick = () => pickRow(hits[Number(b.dataset.i)]); });
     wireChips();
   };
@@ -325,7 +326,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
    */
   const end = (offline: Hit[], mixed: Hit[] | null) => {
     const list = mixed ?? offline;
-    render(list, mixed == null ? t('search_online_down') : list.some((h) => h.online) ? t('web_search_online_credit') : '', mixed ? t('search_nothing_anywhere') : undefined);
+    render(list, mixed == null ? esc(t('search_online_down')) : list.some((h) => h.online) ? onlineCredit() : '', mixed ? t('search_nothing_anywhere') : undefined);
   };
 
   /** The search submitted last (Enter or a pasted text). */
