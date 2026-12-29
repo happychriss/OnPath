@@ -10,7 +10,7 @@ phone loads the changed files once). Nothing here is built yet. Each point: app 
 3. **Lift signs by the kind of lift** (Chriss 2026-12-29): today `tools/extract_pois.py` makes every station „lift“.
    Carry the kind (aerialway=gondola / cable_car / funicular; chair_lift; drag_lift, t-bar, platter, magic_carpet) into
    the places: gondolas, cable cars and funiculars from z12; chair lifts from z13; drag lifts and carpets no sign. Where
-   OSM says it runs in summer, use it. Then PoiTiles.VERSION up once more.
+   OSM says it runs in summer, use it. Then PoiTiles.VERSION 5 → 6, so that every phone writes its POI tiles once more (5 = lifts at z12 in the tiles, the style draws them from z13 until then).
 4. **Map labels stage 2** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails, POI, route names and
    addresses keep the local name (extract_overlays, extract_pois, package_routes, extract_addresses prefer German
    today), plus the local name in the world overview.
