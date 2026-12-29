@@ -266,10 +266,11 @@ fun MapHost(
                 }
             }
             // a pinch makes the gesture a zoom (else a pan – moving / turning the map)
+            val pinch = MapGlide.Pinch(map)
             map.addOnScaleListener(object : MapLibreMap.OnScaleListener {
-                override fun onScaleBegin(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { gestureFrames?.zoomed() }
-                override fun onScale(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) {}
-                override fun onScaleEnd(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) {}
+                override fun onScaleBegin(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { gestureFrames?.zoomed(); pinch.begin(detector) }
+                override fun onScale(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) = pinch.moved(detector)
+                override fun onScaleEnd(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) = pinch.end(detector)
             })
             // One rule table for every press (MapGestures, hold only): marker > my position > POI > route line / empty map.
             // The route point under the finger, decided at finger-down (what the user aimed at, before anything can
@@ -410,7 +411,11 @@ fun MapHost(
             mapView.setOnTouchListener { _, ev ->
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_DOWN -> gestureFrames?.finger(true)
-                    MotionEvent.ACTION_UP -> { gestureFrames?.finger(false); MapGlide.fingerLifts(map) }
+                    MotionEvent.ACTION_UP -> {
+                        gestureFrames?.finger(false); MapGlide.fingerLifts(map)
+                        val upAt = ev.eventTime // MapLibre handles the lift first
+                        mapView.post { if (!host.isGone && pinch.lifted(upAt)) nameLines?.fingerMoves() }
+                    }
                 }
                 if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
                     vm.map.onMapTouch(); holdPill.hide(); picture.end()
