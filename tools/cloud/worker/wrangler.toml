@@ -71,6 +71,7 @@ PARALLEL_BUILDS = "30"   # builds at the same time (map-hosting.md); "1" = one b
 # (queue.js startNext „keep“): with 30 slots and 80 an hour that is 50 – two trips of 15 areas in one hour pass, 30 starts stay
 # kept for areas someone waits for
 MAX_EXEC_PER_HOUR = "80"
+REFRESH_DAYS = "33"   # test server only, until 0.18.26 is out (captain 2026-12-29; the default is 35): areas of 2026-11-26 are built anew when asked. Never below 32: an extract stays up to 30 days, a smaller number would build the same area again and again
 MAX_EXEC_PER_DAY = "320"   # test server only (Chriss 2026-12-05 21:02 UTC): a test day with the chain and measurements used 160 – production below stays 160
 MAX_QUEUE = "200"
 RATE_LIMIT_PER_MIN = "30"

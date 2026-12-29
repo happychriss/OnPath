@@ -22,3 +22,6 @@ phone loads the changed files once). Nothing here is built yet. Each point: app 
    wayclass 2-0783f4383f06b941, the app since 0.18.25 (profile change 781607960) 2-470dd5e2c5d29ad9. The app warns once a
    run and asks for a refresh the server cannot give; green / forbidden ways may differ from the routes. Every area of the
    next build gets the current profiles (field: Chriss' diagnosis 2026-12-29).
+
+**After the release of 0.18.26:** take `REFRESH_DAYS = "33"` out of `[env.test.vars]` in `tools/cloud/worker/wrangler.toml` again (the default, 35,
+holds then) – it only makes TEST build the areas of 2026-11-26 anew when asked.

@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-29, claude/project-thread-j0v72g, Chriss): parity reason (3) shared style and map cells – service roads that join two roads from z12, a salt pond is wetland, lifts carry `lift_kind`. Look once.
 - → [hp] (cloud 2026-12-29, feat/tunnels-lifts-z12, Chriss): parity reason (3) shared style – tunnels dashed, lifts from z12 (PoiTiles 5). Look once.
 - → [hp] (cloud 2026-12-29, claude/project-thread-a26dwy, Chriss): parity reason (3) shared code – a word for a kind alone („Flughafen“, „Bahnhof“) shows nothing farther than 50 km, also from the loaded maps, and so does a chip without a text; „Flughafen“ is such a word now (core QueryMeaning, OfflineIndex). Nothing to do.
 - → [hp] (cloud 2026-12-29, feat/wetland-komoot, Chriss): parity reason (3) shared style – wetland a pale grey-green area, marsh tufts from z14. Look once.
