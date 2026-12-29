@@ -346,7 +346,8 @@ class VoiceGuide {
         val gapOk = since >= GAP_MS
         val onLine = i.onRoute && i.alongM != null
         // "Stopp 4 erreicht. Bitte umdrehen, dann gleich rechts." comes before the turn behind the turning back
-        if (onLine && gapOk && waiting.isNotEmpty() && turnBacks.first(waiting.first().first, i.alongM!!, nextTurnM(i.alongM)))
+        waiting.indices.forEach { waiting[it] = turnBacks.fresh(waiting[it].first, i.alongM, i.headingDeg) to waiting[it].second }
+        if (onLine && gapOk && waiting.isNotEmpty() && turnBacks.first(waiting.first().first, nextTurnM(i.alongM!!)))
             return speak(waiting.removeFirst().first, i.nowMs)
         // a turn due now never waits (owner, tour 217: "Gleich scharf links" held 3 s behind "Stopp 2
         // erreicht", the rider 5 s from the turn): not for the pause after another sentence, not for a waiting one – the
@@ -356,7 +357,7 @@ class VoiceGuide {
         // a sentence that waited for the gap – unless a turn is due within it (that one comes first, this one after it)
         // ("Neue Route." never waits: it is what the rider needs first and names a close turn itself)
         if (waiting.isNotEmpty() && (waiting.first().first is Phrase.NewRoute || !(onLine && nowDueWithinS(i) < WAIT_FOR_TURN_S))) {
-            waiting.removeFirstOrNull()?.let { return speak(turnBacks.fresh(it.first, i.alongM), i.nowMs) }
+            waiting.removeFirstOrNull()?.let { return speak(it.first, i.nowMs) }
         }
         if (!onLine) return null
         nextJunction(i, closeOnly = false)?.let { return speak(it, i.nowMs) }

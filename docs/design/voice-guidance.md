@@ -37,7 +37,7 @@ which junctions count in `navigation-cues.md`.
 8. A turn's "now" never waits and is never swallowed: it cuts what is being said; it is said however late while its
    turn word can still be heard before the turn; a "now" said long before is said again when due.
    Where the route turns back (a stop at the end of a spur) the stop's "please turn round, then right" comes first; a turn
-   too close behind it to be said after it gets its "now" at the turning back. Nobody who has turned back hears "turn round".
+   too close behind it to be said after it gets its "now" at the turning back. Only who has clearly turned back already no longer hears "turn round".
 9. Each state sentence (start, no GPS, off route, arrived) has its own minimum interval and survives a restart of the
    recording: the start is never said twice on one tour.
 

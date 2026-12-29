@@ -1983,7 +1983,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/VoiceGuide.kt": {
-      "blob": "f7b5a35c5474e81eb200466a65b69af92ed6467d",
+      "blob": "dc19bb28103fcda29dfec07425594c528692a208",
       "perf": [
         "* - At least [GAP_MS] between sentences; off route / arrival / no destination never wait. A sentence that had to wait",
         "*   is dropped after [STALE_MS]; a junction is simply said at the next fix (with its distance then).",
@@ -4722,7 +4722,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/TurnBacks.kt": {
-      "blob": "f5a139443f43942eabe55c7ab4d6dc98074d224b",
+      "blob": "8b54bb6eb4ef3b8f82764c9acbf9a631482fe052",
       "perf": [
         "if (named && nowMs - namedMs < SENTENCE_MS && turnM - along >= roomM) return true",
         "const val SENTENCE_MS = 5_000L"

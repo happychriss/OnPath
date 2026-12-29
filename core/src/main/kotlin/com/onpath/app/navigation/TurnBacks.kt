@@ -1,5 +1,6 @@
 package com.onpath.app.navigation
 
+import com.onpath.app.data.Geo
 import com.onpath.app.routing.GeoPoint
 
 /**
@@ -9,18 +10,26 @@ import com.onpath.app.routing.GeoPoint
  * - A turn behind a turning back ahead is held until that is ridden ([holds]) – but only while it can still be said after
  *   it: 10 m behind it there is no time left, so its "now" is heard at the turning back itself. Every turn has its "now".
  * - The stop's sentence goes before that "now" ([first]); it is cut only when the turn could not be said after it.
- * - "Bitte umdrehen" is never said to someone who has turned back already ([fresh]): then only "Stopp 4 erreicht."
+ * - "Bitte umdrehen" is left out only for someone who has clearly turned back already ([fresh]: behind it on the line and
+ *   riding another way than on the way in): then only "Stopp 4 erreicht." In doubt it is said.
  */
 internal class TurnBacks {
     /** Where the line turns back (metres along it). */
     var at = DoubleArray(0)
         private set
+    /** The heading on the way in to each of [at]. */
+    private var bearingIn = DoubleArray(0)
     /** The turn (metres along the line) the stop's sentence named, and when that was said. */
     private var namedM: Double? = null
     private var namedMs = 0L
 
     fun load(line: List<GeoPoint>, cum: DoubleArray) {
-        at = if (line.size >= 3) Reversals.of(line, cum).map { cum[it] }.toDoubleArray() else DoubleArray(0)
+        val back = if (line.size >= 3) Reversals.of(line, cum) else emptyList()
+        at = DoubleArray(back.size) { cum[back[it]] }
+        bearingIn = DoubleArray(back.size) { b ->
+            val i = back[b]
+            Geo.bearing(line[(i downTo 0).firstOrNull { cum[i] - cum[it] >= Reversals.ARM_M } ?: 0], line[i])
+        }
         forget()
     }
 
@@ -42,16 +51,22 @@ internal class TurnBacks {
     }
 
     /** Is [p] a stop's "Bitte umdrehen" that goes before every turn's "now"? Not while a turn before it is still ahead ([nextTurnM]). */
-    fun first(p: Phrase, along: Double, nextTurnM: Double?): Boolean {
+    fun first(p: Phrase, nextTurnM: Double?): Boolean {
         val back = (p as? Phrase.StopReached)?.turnBackM ?: return false
-        return fresh(p, along) == p && (nextTurnM == null || nextTurnM > back)
+        return nextTurnM == null || nextTurnM > back
     }
 
-    /** [p] as it is still true at [along]: a stop's "Bitte umdrehen" only until that is ridden. */
-    fun fresh(p: Phrase, along: Double?): Phrase {
+    /**
+     * [p] as it is still true at [along]: a stop's "Bitte umdrehen" until that is done. The place on the line alone does not
+     * tell (the way in and the way back lie on each other): only a heading away from the way in does; none known = said.
+     */
+    fun fresh(p: Phrase, along: Double?, headingDeg: Double?): Phrase {
         val back = (p as? Phrase.StopReached)?.turnBackM ?: return p
-        val done = along != null && (along > back + DONE_M || p.then?.atM?.let { along > it } == true)
-        return if (done) p.copy(turnRound = false, then = null, turnBackM = null) else p
+        if (along == null || along <= back || headingDeg == null) return p
+        val inward = at.indexOfFirst { it == back }.let { if (it < 0) return p else bearingIn[it] }
+        val well = along > back + DONE_M || p.then?.atM?.let { along > it } == true
+        val turned = kotlin.math.abs(Geo.angleDiff(inward, headingDeg)) > (if (well) AWAY_DEG else BACK_DEG)
+        return if (turned) p.copy(turnRound = false, then = null, turnBackM = null) else p
     }
 
     fun spoke(p: Phrase, nowMs: Long) {
@@ -59,7 +74,10 @@ internal class TurnBacks {
     }
 
     private companion object {
-        /** This far past the turning back it is ridden (a stop beside the way counts only when moving away from it). */
+        /** Turned back = riding this much another way than on the way in, right behind the turning back … */
+        const val BACK_DEG = 120.0
+        /** … and more than [DONE_M] behind it (there it may already go round the next corner). */
+        const val AWAY_DEG = 60.0
         const val DONE_M = 10.0
         /** "Stopp 4 erreicht. Bitte umdrehen, dann gleich rechts." takes this long. */
         const val SENTENCE_MS = 5_000L
