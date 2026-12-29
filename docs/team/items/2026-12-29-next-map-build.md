@@ -18,3 +18,7 @@ phone loads the changed files once). Nothing here is built yet. Each point: app 
    alike, probe/hillshade-edges 085f454d2). First: report it to MapLibre (Chriss' word).
 6. **Long routes far out** – concept first (backlog line „long routes stay visible when zoomed out“); may need ranks in
    the map data and region packages.
+7. **Router classes of the current profiles**: the cells on TEST and production (e.g. 10-512-340, version 2026-11-26) carry
+   wayclass 2-0783f4383f06b941, the app since 0.18.25 (profile change 781607960) 2-470dd5e2c5d29ad9. The app warns once a
+   run and asks for a refresh the server cannot give; green / forbidden ways may differ from the routes. Every area of the
+   next build gets the current profiles (field: Chriss' diagnosis 2026-12-29).
