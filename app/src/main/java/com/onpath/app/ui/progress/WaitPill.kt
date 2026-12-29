@@ -56,12 +56,11 @@ fun rememberWaited(active: Boolean): Long {
     return if (active) ms else 0L
 }
 
-/** What the user waits for on the Plan map right now, in the words of its box; null = nothing. A plan's / day's wait: [PlanWait] decides alone. */
+/** What the user waits for on the Plan map right now, in the words of its box; null = nothing. A plan's / day's wait, from the hold on: [PlanWait] decides alone. */
 private fun waitText(vm: AppViewModel): String? = when {
     vm.suggest.searching -> Txt.s(Res.string.wait_title_suggest)
     PlanWait.active -> PlanWait.shown.pill
     vm.searchFlow.sharedLookup -> Txt.s(Res.string.plan_finding_shared_place)
-    vm.placeAdd.holdMeasuring != null -> Txt.s(Res.string.wait_title_route)
     else -> null
 }
 

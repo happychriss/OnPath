@@ -14,7 +14,9 @@ import com.onpath.strings.*
  *
  * The rules (OneWaitTest): (1) one sign at a time – box, pill and chip exclude each other; (2) a sign shown stays at least
  * [MIN_SHOW_MS]; (3) the wait is one flow while maps load or a run is on, with gaps under [GAP_MS] – a new routing run
- * resets nothing; once open, the box stays until the flow ends; (4) the map part is done only when the map window is gone
+ * resets nothing; once open, the box stays until the flow ends; a held spot measured on the paths ([In.measuring]) begins
+ * the wait its route goes on with, one sign from the hold to the route (Chriss 2026-12-29), and a measure that ends without a run
+ * (the question stop / goal, a place's menu) ends it at once; (4) the map part is done only when the map window is gone
  * (everything joined, [com.onpath.app.ui.MapWait]); (5) the box's steps only go forward – an earlier row is never empty
  * while a later one runs; (6) one title: until the map server has answered for one of the areas (builds it, or has it) the box
  * waits, [ANSWER_MS] at most – it never opens as „Karte für deine Gegend“ and turns into the build window (owner / captain;
@@ -35,6 +37,8 @@ class OneWait {
         val map: MapLoadUi? = null,
         /** The route's window while a run is on (null = no run). */
         val route: RouteWaitUi? = null,
+        /** A held spot is measured on the paths, before its point is set: the route's wait already, only without its window. */
+        val measuring: Boolean = false,
         /** A question is open: it goes first, no sign beside it. */
         val question: Boolean = false,
         /** The day of a multi-day trip that is opened (its number), null = none. */
@@ -69,6 +73,7 @@ class OneWait {
     private var lastWait = -1L
     private var sawMap = false
     private var sawRoute = false
+    private var measured = false
     private var multiDay = false
     private var day: Int? = null
     private var hidden = false
@@ -96,7 +101,11 @@ class OneWait {
     fun stop() { end(); shown = Shown.NONE; shownAt = -1L }
 
     fun next(i: In, now: Long): Shown {
-        val waits = i.map != null || i.route != null
+        val waits = i.map != null || i.route != null || i.measuring
+        // the measure is over and no run follows it: its question or menu is there, nothing of the wait is held
+        val measureOnly = measured && !waits
+        measured = i.measuring
+        if (measureOnly) { stop(); return shown }
         if (waits) lastWait = now
         // all there while something stood over the map: the wait is over, no box with its last picture after it
         if (i.blocked && !waits && start >= 0 && now - lastWait > GAP_MS) { stop(); return shown }
@@ -124,7 +133,7 @@ class OneWait {
             failed -> Content.MAP
             flow -> Content.FLOW
             map != null -> Content.MAP
-            i.route != null -> Content.ROUTE // after a place's map: the route's window goes on from it („Karte geladen ✓“, WaitChain)
+            i.route != null || i.measuring -> Content.ROUTE // after a place's map: the route's window goes on from it („Karte geladen ✓“, WaitChain)
             else -> lastContent ?: if (sawMap) Content.MAP else Content.ROUTE
         }
         lastContent = content
@@ -133,6 +142,8 @@ class OneWait {
             !on -> if (boxed && (content != Content.ROUTE || now - lastOn < ROUTE_HOLD_MS)) WaitForm.BOX else WaitForm.NOTHING
             boxed || failed -> WaitForm.BOX
             !flow && i.route == null && unanswered(map, now) -> WaitForm.NOTHING
+            // no window of its own: the box comes with the run
+            i.measuring && map == null && i.route == null -> WaitForm.of(minOf(now - start, WaitForm.BOX_MS - 1))
             else -> WaitForm.of(now - start, paused = map?.paused == true, map = map?.asked == true)
         }
         val want = when (form) {

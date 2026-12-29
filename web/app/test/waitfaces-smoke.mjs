@@ -11,6 +11,7 @@ const segments = segmentsDir(process.argv[2]);
 const shots = process.argv[3] ? path.resolve(process.argv[3]) : null;
 if (!fs.existsSync(path.join(segments, 'E10_N45.rd5'))) { console.log('skip: needs E10_N45.rd5 in ' + segments); process.exit(0); }
 const { server, url, browser, check, fails } = await start({ segments });
+const LINK = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau
 
 /** The app's word for [key] (the engine says it, the page's own texts do not hold it). */
 const mapsWord = (lang, key) => fs.readFileSync(new URL(`../../../strings/src/commonMain/composeResources/values${lang === 'de' ? '-de' : ''}/strings_maps.xml`, import.meta.url), 'utf8')
@@ -159,6 +160,37 @@ try {
     check(await sign() === null, `${lang}: nothing in the background – no sign`);
     await p.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 10_000 }).catch(() => {});
     await ctx.close();
+
+    // 6. a click beside the route: its spot is measured on the paths (1.2 s here), its point set, the route run (1.5 s more):
+    // one pill from the click to the route, never gone and back (Chriss 2026-12-29)
+    const c = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, locale: lang === 'de' ? 'de-DE' : 'en-US' });
+    const h = await c.newPage();
+    await h.goto(url + `index.html?lang=${lang}#p=${LINK}`);
+    await h.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__wait?.ready() && document.querySelector('#summary .big') && document.body.dataset.planning !== '1'
+      && !document.getElementById('waitwin') && !window.__wait.overlay().active, null, { timeout: 240_000 });
+    await h.evaluate(() => {
+      const e = window.__engine, call = e.call.bind(e), plan = e.plan.bind(e), ms = (n) => new Promise((r) => setTimeout(r, n));
+      e.call = async (fn, ...a) => { if (fn !== 'holdOnMap') return call(fn, ...a); await ms(1200); return JSON.stringify({ action: 'ADD', index: window.__state.points.length, why: 'test' }); };
+      e.plan = async (...a) => { await ms(1500); const r = await plan(...a); window.__routedAt = window.__faces.at(-1).ms; return r; };
+    });
+    // a question goes before every pill (F-PLAN-32): the first visit's „load maps?“ is answered with its first button (close)
+    await h.waitForSelector('#msgcards .msgcard button', { timeout: 30_000 }).then((b) => b.click(), () => {});
+    await h.waitForFunction(() => !document.querySelector('#msgcards .msgcard, dialog[open]') && !window.__wait.overlay().active, null, { timeout: 60_000 }).catch(() => {});
+    const n0 = await h.evaluate(() => window.__state.points.length);
+    await h.evaluate(sampler);
+    await h.evaluate(() => { const m = window.__map, c0 = m.getCenter(), at = { lng: c0.lng + 0.01, lat: c0.lat + 0.01 };
+      m.fire('click', { lngLat: at, point: m.project(at), originalEvent: new MouseEvent('click') }); });
+    await h.waitForFunction((n) => window.__state.points.length === n + 1 && document.body.dataset.planning === '1', n0, { timeout: 15_000 }).catch(() => {});
+    await h.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 60_000 }).catch(() => {});
+    // the new point's own map may still load after the route: its window is no part of this
+    const { looks, routedAt } = await h.evaluate(() => { clearInterval(window.__facesTimer);
+      return { looks: window.__faces.map((x) => ({ ms: x.ms, sign: x.box ? 'box' : x.pill ? 'pill' : 'nothing' })), routedAt: window.__routedAt ?? -1 }; });
+    const n1 = await h.evaluate(() => window.__state.points.length);
+    const first = looks.find((x) => x.sign !== 'nothing')?.ms ?? -1;
+    const wait = looks.filter((x) => x.ms >= first && x.ms < routedAt);
+    check(n1 === n0 + 1 && first >= 350 && first <= 1_400 && routedAt >= 2_600 && wait.every((x) => x.sign !== 'nothing'),
+      `${lang}: a click beside the route – one sign from the click to the route (${looks.filter((x, k) => !k || looks[k - 1].sign !== x.sign).map((x) => `${x.ms} ${x.sign}`).join(', ')}; the route at ${routedAt}; points ${n0} → ${n1})`);
+    await c.close();
   }
 } finally {
   await browser.close();
