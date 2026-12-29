@@ -48,6 +48,14 @@
       "blob": "6ea8f811f42d189d34e14c6d80b4884a91cd4662"
     },
     {
+      "app": "app/src/main/java/com/onpath/app/map/MapGlide.kt",
+      "what": "the map glides on after the finger leaves it, from the finger's speed, about 0.75 s at a normal swipe – dragPan GLIDE (Chriss 2026-12-29, reason 4: planner changed alike); while following only a real flick glides: app only",
+      "web": [
+        "web/app/src/main.ts"
+      ],
+      "blob": "616c590ef31adf61fb49bac525db729c7262dd4d"
+    },
+    {
       "app": "app/src/main/java/com/onpath/app/ui/MapFooter.kt",
       "what": "gpsColor; scale + short credit (no pill, dark with a light edge – style.css .credit); UndoPill (undo / redo own pill, only while possible)",
       "web": [

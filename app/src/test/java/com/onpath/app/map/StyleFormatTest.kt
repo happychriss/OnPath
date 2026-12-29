@@ -2,6 +2,7 @@ package com.onpath.app.map
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -107,6 +108,13 @@ class StyleFormatTest {
             }
             assertTrue(s.getJSONObject("sources").has(NameLineLayer.SOURCE))
         }
+        // the lines are read again while the map follows, not while a finger moves it, and at the first full frame after that
+        val turn = NameLineLayer.Turn().apply { looked(10_000) }
+        assertEquals("following", listOf(false, true), listOf(11_000L, 12_000L).map(turn::wants))
+        turn.fingerMoves()
+        assertFalse("a long drag", turn.wants(20_000))
+        turn.looked(20_000); turn.cameraRests()
+        assertTrue("the map rests", turn.wants(20_010))
     }
 
     /** An inn must not vanish at some zooms because a route number ("40") above it wins the collision. */
