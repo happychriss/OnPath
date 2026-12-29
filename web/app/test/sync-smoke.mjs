@@ -823,8 +823,26 @@ const jl = await M.evaluate(() => document.querySelector('#planList li.joinedlin
 check(jl === '1 tour from Altes Handy is back in the list. It goes to your phone too with the next Save.', `migration: the one quiet line says what happens („${jl}“)`);
 await pM.round(); await M.evaluate(() => window.__sync.syncNow()); await pM.round();
 check(!(await pM.titles()).includes('Alte Tour'), 'migration: nothing went to the phone without Save');
-await M.click('#planList li.joinedline .x');
-await M.click('#closePlans');
+// the × draws the list anew; the window closes while it is still being read: nothing is drawn into a closed window (its ids
+// are gone – „Cannot set properties of null (setting 'hidden')“, CI 2026-12-29 run 52622416715, there by chance on a slow runner)
+{
+  const before = errors.length;
+  const how = await M.evaluate(async () => {
+    const s = window.__sync, list = s.list, ms = (n) => new Promise((r) => setTimeout(r, n));
+    let read = 0, done = 0;
+    s.list = async (...a) => { read++; const l = await list.apply(s, a); await ms(400); done++; return l; };
+    document.querySelector('#planList li.joinedline .x').click();
+    for (let i = 0; i < 100 && !read; i++) await ms(20);
+    const reading = read > done;
+    document.getElementById('closePlans').click();
+    for (let i = 0; i < 100 && done < read; i++) await ms(20);
+    await ms(300);
+    s.list = list;
+    return { reading, read, done, open: !!document.querySelector('dialog.plans[open]') };
+  });
+  const said = errors.slice(before).filter((e) => /TypeError/.test(e));
+  check(how.reading && how.done === how.read && !how.open && !said.length, `My tours closed while its list is read: no error (${JSON.stringify({ ...how, said })})`);
+}
 await M.evaluate(() => window.__sync.sendAll());
 await until(M, async () => window.__sync.status.pending === 0);
 await pM.round();
