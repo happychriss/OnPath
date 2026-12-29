@@ -229,7 +229,11 @@ object TrackCorridor {
                 cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
                 progress: (Int, Int) -> Unit = { _, _ -> }): TrackToPlan.Result {
         var said = 0
-        val bar = ImportBar(Geo.length(track)) { share -> val now = (share * STEPS).toInt().coerceIn(0, STEPS); if (now > said) { said = now; progress(now, STEPS) } }
+        val bar = ImportBar(Geo.length(track)) { share ->
+            val now = (share * STEPS).toInt().coerceIn(0, STEPS)
+            // a cancelled run ends its passes early: no progress to tell
+            if (now > said && !cancelled() && cancel?.isCancelled != true) { said = now; progress(now, STEPS) }
+        }
         // a day tour: the first pass splits until the plan follows its track, no call limit that could run out before the
         // tour does; a long tour: its usual limit, then the corridor pass repairs what it left
         val day = Geo.length(track) <= THIN_EXACT_UP_TO_M
