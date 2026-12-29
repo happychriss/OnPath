@@ -43,28 +43,28 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [donald] **map at z12–13 looks incomplete** → [detail](items/2026-12-28-map-at-z1213-looks-incomplete.md)
-- [donald] **long routes stay visible when zoomed out** → [detail](items/2026-12-28-long-routes-stay-visible-when-zoomed-out.md)
-- [cloud] **own search: island rule in the service, in…** → [detail](items/2026-12-28-own-search-island-rule-in-the-service-in.md)
-- [app] **maps on the phone fresh by themselves on…** → [detail](items/2026-12-28-maps-on-the-phone-fresh-by-themselves-on.md)
-- [hp] **GPX → plan: the bar's share for mending by…** → [detail](items/2026-12-28-gpx-plan-the-bar-s-share-for-mending-by.md)
-- [donald] **islands, lakes, valleys and glaciers also…** → [detail](items/2026-12-28-islands-lakes-valleys-and-glaciers-also.md)
-- [cloud] **own search: a typing mistake in a kind word…** → [detail](items/2026-12-28-own-search-a-typing-mistake-in-a-kind-wo.md)
-- [cloud] **own search, regions still wrong** → [detail](items/2026-12-29-own-search-regions-still-wrong.md)
-- [app] **new kinds of places after an update** → [detail](items/2026-12-28-new-kinds-of-places-after-an-update.md)
-- [app] **App and planner: a link „Quellen“ to the…** → [detail](items/2026-12-28-app-and-planner-a-link-quellen-to-the-se.md)
-- [ci] **maps-deploy: install shapely** → [detail](items/2026-12-28-maps-deploy-install-shapely.md)
+- [donald] **map at z12–13 looks incomplete** (Chriss 2026-12-28, Vellau, bike; after 0.18.26, app + planner alike, each step on Chriss' word): A tunnels dashed, rail tunnels too (style only); B lift stations from z12 (style + PoiTiles.minZoom, pois rebuilt, check crowding in ski areas); C service roads that join two streets into z12 (map build, never driveways or yards); D pale edges on the z13 tile borders: hillshade in MapLibre Native, seen in the emulator with 13.7.1 and 13.8.1 alike (runs 52377198632 / 52377418687, probe/hillshade-edges 085f454d2); no update for it – report to MapLibre (Chriss' word) or ship a pre-computed relief.
+- [donald] **long routes stay visible when zoomed out** (Chriss 2026-12-28; concept with pictures after the holiday): per view the most important routes by rank, length and density (map data + region packages). Benchmark: Komoot bike, Velbert–Wuppertal–Solingen at z10.3, few thin lines with short ref shields (need a stretchable sprite shield). Pictures: /mnt/project-files/routen-herauszoomen/.
+- [cloud] **own search: island rule in the service, in one sentence for service and app** (captain 2026-12-28, after the holiday): four heads in two hours (e9d20d7fb … ca44242c7) each with a new miss; cases Mainau, Braies, Isola Bella, Lake Garda, Capri, Helgoland, near and from Hilden; „Capri“ alone: the island before a village of its name when it is better known.
+- [app] **maps on the phone fresh by themselves on Wi-Fi, without planning** (captain 2026-12-28, after the holiday): today only after a route in Plan (fix/freshen-after-route); mind battery and Chriss' „MB bei jedem Download“.
+- [hp] **GPX → plan: the bar's share for mending by the length of the gaps found** (captain 2026-12-28): today a fixed 45 % (TrackCorridor FIRST_SHARE / THIN_SHARE), so a track almost without gaps creeps 2 minutes from 20 to 50 %. App and planner share the code.
+- [donald] **islands, lakes, valleys and glaciers also offline** (captain 2026-12-28): BaseMapPlaces reads only towns, peaks and passes, so „Insel Helgoland“ offline shows the village.
+- [cloud] **own search: a typing mistake in a kind word online too** (captain 2026-12-28): the app understands „Insle Helgoland“, the service not yet. Parity with core QueryMeaning.
+- [cloud] **own search, regions still wrong**: Provence, Elsass, Burgund, Istrien, Dalmatien, Patagonien, Alentejo (near), Tessin (from Hilden); „Altenbruch Bahnhof“ shows streets, „Lac Blanc“ near Chamonix shows two lifts first.
+- [app] **new kinds of places after an update** (captain 2026-12-28, on Chriss' list): who hid a whole group or „Alle ausblenden“ sees rescue points, via ferratas, tram stops and ferries after the update; once at the first start: a group hidden entirely hides its new kinds too.
+- [app] **App and planner: a link „Quellen“ to the search service's /sources** (captain 2026-12-28, Chriss' word on the text): instead of naming each source in the search's line.
+- [ci] **maps-deploy: install shapely** (captain 2026-12-28): test_extract_pois skips without it today; a workflow PR, Chriss' word only if it touches a deploy target.
 - [donald] **a GPS fix still in flight at the end of a tour is in its track** (captain 2026-12-28): a step in an existing tracking test.
 - [donald] **Pixel 7 findings 2026-12-27**: the MB estimate before a download, a trip of 4133 km cut off in the list.
-- [donald] **app: remove dead code of the cellular /…** → [detail](items/2026-12-27-app-remove-dead-code-of-the-cellular-lon.md)
-- [cloud] **own search, next index: alms, alps, bivouacs** → [detail](items/2026-12-27-own-search-next-index-alms-alps-bivouacs.md)
-- [donald] **turn cue at a small jog: sign says…** → [detail](items/2026-12-27-turn-cue-at-a-small-jog-sign-says-links.md)
-- [hp] **planner: console…** → [detail](items/2026-12-27-planner-console-executing-inline-script.md)
-- [donald] **overview: darker square around a loaded…** → [detail](items/2026-12-29-overview-darker-square-around-a-loaded-d.md)
-- [cloud] **own search: other spellings of places** → [detail](items/2026-12-29-own-search-other-spellings-of-places.md)
-- [donald] **map labels stage 2, with the next due rebuild** → [detail](items/2026-12-26-map-labels-stage-2-with-the-next-due-reb.md)
-- [app] **after „OK“ no sign while only routing data…** → [detail](items/2026-12-26-after-ok-no-sign-while-only-routing-data.md)
-- [app] **after „OK“ no sign while a tour's route…** → [detail](items/2026-12-26-after-ok-no-sign-while-a-tour-s-route-st.md)
+- [donald] **app: remove dead code of the cellular / long-route questions** (captain 2026-12-27): „Mobilfunk: Nur WLAN / Laden“ and „Route ist lang“ are no longer asked (askSlow = false, AppViewModel.kt:428) – prove it in the code first, then remove.
+- [cloud] **own search, next index: alms, alps, bivouacs** (captain 2026-12-27, after release 0.18.25): huts trail Photon 61 % (named alm buildings, meadows, signposts, amenity=shelter, „Alpe“ = „Alm“); check whether the 12 hits lost to the 40-read cap (6 villages, 3 peaks) come back. Rule stays: no row −2, sum not lower.
+- [donald] **turn cue at a small jog: sign says „Links“, arrow nearly straight** (Pixel 7 2026-12-27, Lazagsteig, test-118796cf5): at a small offset in the way the text and the map arrow disagree; one rule for both (JogRule).
+- [hp] **planner: console „Executing inline script violates the Content Security Policy“** (HP 2026-12-27, on plan-test and plan.onpath.earth alike, not new): find the inline script and move it out or allow it by hash in `_headers`.
+- [donald] **overview: darker square around a loaded detailed map** (Pixel 7, detail-fade): the relief of a loaded area at z9 is stronger than the region map's around it – match the relief strength at the seam (app + planner).
+- [cloud] **own search: other spellings of places**: Wikidata names (CC0; GeoNames CC BY 4.0 does not fit ODbL without extra permission), gain at most 14 %; measured with an independent question list. Table /mnt/project-files/architektur-bei-bedarf/welt-tabelle-regionen.md.
+- [donald] **map labels stage 2, with the next due rebuild** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails, POI, route names and addresses keep the local name (extract_overlays, extract_pois, package_routes, extract_addresses prefer German today), plus the local name in the world overview.
+- [app] **after „OK“ no sign while only routing data load** (cloud 2026-12-26, older than the OK button): a place without a planned route whose routing data still load shows nothing after „OK“ in the wait window; the sign top right should say it (MapBackground).
+- [app] **after „OK“ no sign while a tour's route still computes** (cloud 2026-12-26, older than the OK button): the maps are there, the route computes, after „OK“ nothing shows the computing; the sign top right should say it.
 - [donald] **far flight without the overview: Pixel 7 measurement before a release** → [detail](items/2026-12-26-far-flight-without-the-overview.md)
 - [ ] **[donald] Five planner smokes without a CI job** – pairphone 13–15 s, lowmem 3 s (both green), restore 28 s (red, test out of date), longleg + keptlegs not measured (need Firefox). Decided: pairphone + restore → lang, lowmem → sheet, via PR 62; longleg + keptlegs stay local; the bin keeps the date name (bug) → [detail](items/2026-12-12-five-smokes-without-a-ci-job.md)
 - [ ] **[hp] Planner: round-trip drag like the app** → [detail](items/2026-12-12-planner-round-trip-drag-like-the-app.md)

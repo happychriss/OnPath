@@ -1,3 +1,0 @@
-# map at z12–13 looks incomplete
-
-- [donald] **map at z12–13 looks incomplete** (Chriss 2026-12-28, Vellau, bike; after 0.18.26, app + planner alike, each step on Chriss' word): A tunnels dashed, rail tunnels too (style only); B lift stations from z12 (style + PoiTiles.minZoom, pois rebuilt, check crowding in ski areas); C service roads that join two streets into z12 (map build, never driveways or yards); D pale edges on the z13 tile borders: hillshade in MapLibre Native, seen in the emulator with 13.7.1 and 13.8.1 alike (runs 52377198632 / 52377418687, probe/hillshade-edges 085f454d2); no update for it – report to MapLibre (Chriss' word) or ship a pre-computed relief.
