@@ -104,7 +104,7 @@ internal class PoiTilesJoin(private val dataDir: File) {
     }
 
     private companion object {
-        /** Oldest [PoiTiles.VERSION] whose tiles this app's style still draws right: 3 = every kind from z13. */
+        /** Oldest [PoiTiles.VERSION] whose tiles this app's style still draws right: 3 = every kind from z13 (lifts at z12 only since 5). */
         const val KEEP_FROM = 3
     }
 }

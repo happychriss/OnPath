@@ -54,8 +54,8 @@ class PoiTilesRebuildTest {
         object : NetworkStatus { override fun connected() = true; override fun unmetered() = true }, scope, "0.8.0",
         batchMs = 50L, pollDelayMs = { 30L }, backgroundPollMs = 30L, regionPackages = false)
 
-    /** a on the phone, its tiles as an older app wrote them. */
-    private fun oldStore(): Int {
+    /** a on the phone, its tiles as an older app wrote them ([version]); [edit] changes that generation's files. */
+    private fun oldStore(version: Int = PoiTiles.VERSION - 1, edit: (File) -> Unit = {}): Int {
         server.publish(a, "v1"); server.publish(b, "v1")
         val mc = cells().also { it.start() }
         mc.request(listOf(a), CellReason.POINT)
@@ -63,7 +63,8 @@ class PoiTilesRebuildTest {
         stopApp()
         val cur = mc.store.current()!!
         val json = File(cur.dir, CellStore.STORE_JSON)
-        json.writeText(JSONObject(json.readText()).put("poiTilesVersion", PoiTiles.VERSION - 1).toString())
+        json.writeText(JSONObject(json.readText()).put("poiTilesVersion", version).toString())
+        edit(cur.dir)
         CellStore.forget(mc.store.storeDir)
         return cur.number
     }
@@ -80,8 +81,24 @@ class PoiTilesRebuildTest {
 
     private fun needs() = CellStore(data).also { CellStore.forget(it.storeDir) }.needsPoiTiles()
 
+    /** The zooms at which the current POI tiles hold the lift "Vellau". */
+    private fun liftZooms(): Set<Int> = PmTiles.Reader(File(CellStore(data).current()!!.dir, PoiTiles.FILE)).use { r ->
+        r.entries().filter { "Vellau" in String(PmTiles.decompress(r.tileBytes(it), r.header.tileCompression), Charsets.UTF_8) }
+            .map { PmTiles.tileIdToZxy(it.tileId).first }.toSet()
+    }
+
+    /** Also the step to version 5 (Chriss 2026-12-29): tiles of version 4 are written again once and have the lifts from z12. */
     @Test fun theOldMapIsThereWhileTheNewIsWrittenThenTheNewOne() {
-        val old = oldStore()
+        // the installed places have a lift; the tiles on the phone do not know it at any zoom
+        val old = oldStore(version = 4) { dir ->
+            val f = File(dir, CellStore.POIS)
+            val json = JSONObject(f.readText())
+            json.getJSONArray("features").put(JSONObject(json.getJSONArray("features").get(0).toString()).apply {
+                getJSONObject("properties").put("id", "n1").put("kind", "lift").put("name", "Vellau")
+            })
+            f.writeText(json.toString())
+        }
+        assertEquals(emptySet<Int>(), liftZooms())
         var seen: Int? = null; var oldThere = false
         lateinit var mc: MapCells
         onWrite = { if (seen == null) { seen = mc.generation.value; oldThere = File(mc.store.storeDir, "g%06d".format(old)).isDirectory } }
@@ -92,6 +109,15 @@ class PoiTilesRebuildTest {
         assertTrue(oldThere)
         assertFalse(needs())
         assertEquals(CellState.Ready("v1"), mc.state(a))
+        assertEquals("lifts from z12", setOf(12, 13, 14), liftZooms())
+        // the next start writes nothing
+        stopApp()
+        var writes = 0
+        onWrite = { writes++ }
+        val next = cells().also { it.start() }
+        Thread.sleep(500)
+        assertEquals(0, writes)
+        assertEquals(old + 1, next.generation.value)
     }
 
     @Test fun aDownloadGoesFirst() {
