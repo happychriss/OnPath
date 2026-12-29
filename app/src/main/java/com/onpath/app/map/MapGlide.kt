@@ -7,13 +7,14 @@ import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.gestures.StandardScaleGestureDetector
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.MapLibreMap
+import kotlin.math.abs
 
 /**
  * How the map glides and zooms on after the finger leaves it. MapLibre's own values stop it after about 0.3 s, and at once below
  * 1000 dp/s; an Android list glides about 0.75 s. The glide always starts at the finger's speed: a longer time only means
  * a longer way. The planner's twin is GLIDE in web/app/src/main.ts.
  *
- * After a pinch the map zooms on a little ([Pinch]), around the spot between the fingers. MapLibre's own way of doing so
+ * After a pinch the map zooms on ([Pinch]), around the spot between the fingers. MapLibre's own way of doing so
  * cannot be tuned: nothing after a gentle pinch, up to 2.5 levels after a fast one. While following it stays MapLibre's.
  */
 object MapGlide {
@@ -26,12 +27,10 @@ object MapGlide {
     /** While the map follows the position a glide also ends the following: only a real flick may, as MapLibre has it. */
     const val FROM_FOLLOWING_DP_S = 1000L
 
-    /** The zoom after a pinch: its time, and the most it adds (levels). */
-    const val ZOOM_MS = 400
-    const val ZOOM_MOST = 0.3
-
-    /** Slower than this (levels/s) the fingers had stopped: the zoom stays where it is. */
-    const val ZOOM_FROM = 0.5
+    /** The zoom after a pinch grows with the fingers' speed: from nothing in the short time to this many levels in the long one. */
+    const val ZOOM_MOST = 1.0
+    const val ZOOM_SHORT_MS = 300
+    const val ZOOM_LONG_MS = 600
 
     /** The start of MapLibre's ease is this much steeper than its mean: a way of speed · time / 4 starts at the fingers' speed. */
     private const val EASE_START = 4
@@ -50,16 +49,21 @@ object MapGlide {
         map.uiSettings.flingThreshold = if (following(map)) FROM_FOLLOWING_DP_S else FROM_DP_S
     }
 
-    /** The levels the map zooms on after a pinch that ended at [levelsPerS] (minus: zooming out). */
-    fun zoomOn(levelsPerS: Double): Double =
-        if (kotlin.math.abs(levelsPerS) < ZOOM_FROM) 0.0
-        else (levelsPerS * ZOOM_MS / 1000 / EASE_START).coerceIn(-ZOOM_MOST, ZOOM_MOST)
+    /** The speed (levels/s) that zooms on by [ZOOM_MOST] in [ZOOM_LONG_MS]; a faster pinch adds no more. */
+    private const val ZOOM_FAST = ZOOM_MOST * EASE_START * 1000 / ZOOM_LONG_MS
+
+    private fun zoomMs(speed: Double): Int =
+        (ZOOM_SHORT_MS + (ZOOM_LONG_MS - ZOOM_SHORT_MS) * (abs(speed) / ZOOM_FAST).coerceAtMost(1.0)).toInt()
+
+    /** The levels the map zooms on after a pinch that ended at [speed] levels/s (minus: zooming out). 2.5 levels/s: 0.26. */
+    private fun zoomWay(speed: Double): Double =
+        (speed * zoomMs(speed) / 1000 / EASE_START).coerceIn(-ZOOM_MOST, ZOOM_MOST)
 
     /** One map's pinch, from its scale listener; [lifted] after MapLibre handled the last finger's lift. */
     class Pinch(private val map: MapLibreMap) {
         private val seen = ArrayDeque<Pair<Long, Double>>() // event time, zoom
         private var mid: PointF? = null
-        private var levelsPerS = 0.0
+        private var speed = 0.0 // levels/s
         private var endedAt = 0L
 
         fun begin(d: StandardScaleGestureDetector) {
@@ -78,7 +82,7 @@ object MapGlide {
         fun end(d: StandardScaleGestureDetector) {
             endedAt = d.currentEvent.eventTime
             val from = seen.firstOrNull() ?: return
-            levelsPerS = (map.zoom - from.second) * 1000 / (d.currentEvent.eventTime - from.first).coerceAtLeast(1)
+            speed = (map.zoom - from.second) * 1000 / (d.currentEvent.eventTime - from.first).coerceAtLeast(1)
         }
 
         /** The last finger left at [upAt] (event time). True when the map zooms on now. */
@@ -86,9 +90,9 @@ object MapGlide {
             val at = mid ?: return false
             mid = null
             if (upAt - endedAt > LIFT_MS || following(map)) return false
-            val to = (map.zoom + zoomOn(levelsPerS)).coerceIn(map.minZoomLevel, map.maxZoomLevel)
+            val to = (map.zoom + zoomWay(speed)).coerceIn(map.minZoomLevel, map.maxZoomLevel)
             val by = to - map.zoom
-            if (kotlin.math.abs(by) < 0.01) return false
+            if (abs(by) < 0.01) return false
             map.easeCamera(object : CameraUpdate {
                 override fun getCameraPosition(maplibreMap: MapLibreMap): CameraPosition? {
                     val now = maplibreMap.cameraPosition
@@ -98,7 +102,7 @@ object MapGlide {
                     val target = maplibreMap.projection.fromScreenLocation(PointF(at.x + (c.x - at.x) * k, at.y + (c.y - at.y) * k))
                     return CameraPosition.Builder(now).target(target).zoom(to).build()
                 }
-            }, ZOOM_MS)
+            }, zoomMs(speed))
             return true
         }
     }

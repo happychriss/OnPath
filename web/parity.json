@@ -49,11 +49,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/MapGlide.kt",
-      "what": "the map glides on after the finger leaves it, from the finger's speed, about 0.75 s at a normal swipe – dragPan GLIDE (Chriss 2026-12-29, reason 4: planner changed alike); while following only a real flick glides: app only; after a pinch the app zooms on a little (Pinch, at most 0.3 levels) – the planner keeps MapLibre GL's own zoom inertia, which does the same and takes no options (Chriss 2026-12-29)",
+      "what": "the map glides on after the finger leaves it, from the finger's speed, about 0.75 s at a normal swipe – dragPan GLIDE (Chriss 2026-12-29, reason 4: planner changed alike); while following only a real flick glides: app only; after a pinch the app zooms on with the fingers' speed (Pinch, at most one level): reason 1, app only – the planner keeps MapLibre GL's own zoom inertia, which takes no options (Chriss 2026-12-29)",
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "2cd7c42afcffe8044babd71674932deb717b6d1b"
+      "blob": "9c86cd356d65d08d3870179b975a92821148ca95"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapFooter.kt",
