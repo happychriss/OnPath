@@ -496,11 +496,60 @@ def town_street_paint(gid, lane):
             "line-width": town_or("street.town.edge.width", "street.edge.width"), "line-opacity": street_opacity(1)}
 
 
-def roads():
+def by_class(gids, key, zooms):
+    """The width "<key % gid>" of several ROAD_GROUPS in one expression: a stop at each of `zooms`, matched by class
+    (one layer instead of one per class)."""
+    classes = {gid: c for gid, c, _, _ in ROAD_GROUPS}
+
+    def at(gid, z):
+        st = style_theme.stops(key % gid)
+        if z <= st[0][0]:
+            return st[0][1]
+        (z0, v0), (z1, v1) = next(p for p in zip(st, st[1:]) if p[0][0] <= z <= p[1][0])
+        return round(v0 + (v1 - v0) * (1.2 ** (z - z0) - 1) / (1.2 ** (z1 - z0) - 1), 2)   # zoom()'s curve
+    out = []
+    for z in zooms:
+        out += [z, ["match", ["get", "class"], *[x for g in gids[1:] for x in (classes[g], at(g, z))], at(gids[0], z)]]
+    return interp(*out)
+
+
+def tunnels():
+    """Road and railway tunnels from z12, below every casing, lane, route and name: what is above the ground crosses
+    over them. A road: a pale see-through lane in its class colour between two dashed edges; a railway: a dashed line in
+    the rail colour (Chriss 2026-12-29: a road or railway must not seem to end at the portal). One layer for the big
+    roads, one for the small streets (each: lane, edges), not one per class. The ids start with "tunnel-", never "road-":
+    the route bands go below the first "road-" layer (BAND_SLOT_BEFORE)."""
     cls = ["get", "class"]
     tunnel = ["==", ["get", "brunnel"], "tunnel"]
+    layer(id_="tunnel-rail", type="line", source="base", **{"source-layer": "transportation"}, minzoom=12,
+          filter=["all", ["==", cls, "rail"], tunnel], layout={"line-join": "round"},
+          paint={"line-color": T("rail.color"), "line-width": Z("tunnel.rail.width"),
+                 "line-opacity": T("tunnel.rail.opacity"), "line-dasharray": T("tunnel.rail.dash")})
+    big = [g for g in ROAD_GROUPS if g[0] not in STREETS]
+
+    def colour(token):
+        return ["match", cls, *[x for _, c, _, col in big[1:] for x in (c, T(f"{col}.{token}"))], T(f"{big[0][3]}.{token}")]
+    edge = {"line-width": Z("tunnel.edge.width"), "line-dasharray": T("tunnel.edge.dash")}
+    fill = {"line-opacity": T("tunnel.fill.opacity")}
+    kw = dict(type="line", filter=["all", ["in", cls, ["literal", [c for g in big for c in g[1]]]], tunnel],
+              layout={"line-join": "round"})
+    width = by_class([g[0] for g in big], "road.%s.width", (12, 14, 16, 18))
+    for id_, paint in (("tunnel-road-fill", {"line-color": colour("tunnel"), "line-width": width, **fill}),
+                       ("tunnel-road", {"line-color": colour("casing"), "line-gap-width": width, **edge})):
+        layer(id_=id_, source="base", **{"source-layer": "transportation"}, minzoom=12, **kw, paint=paint)
+    kw["filter"] = ["all", ["in", cls, ["literal", list(STREETS)]], tunnel]
+    gap, low = by_class(STREETS, "street.%s.gap", (13, 14, 16, 18)), Z("street.low.minor.gap")
+    for id_, paint, wide in (("tunnel-street-fill", {"line-color": T("street.lane.color"), **fill}, "line-width"),
+                             ("tunnel-street", {"line-color": T("street.edge.color"), **edge}, "line-gap-width")):
+        # from z13 a private driveway shows as late as above the ground (street_opacity)
+        street_layer(id_, 12, low_paint={**paint, wide: low},
+                     own_paint={**paint, wide: gap, "line-opacity": street_opacity(paint.get("line-opacity", 1))},
+                     **kw, paint={**paint, wide: gap})
+
+
+def roads():
+    cls = ["get", "class"]
     not_tunnel = ["!=", ["get", "brunnel"], "tunnel"]
-    # casings (non-tunnel), then fills; tunnels faint
     for gid, classes, minz, col in ROAD_GROUPS:
         f = ["all", ["in", cls, ["literal", classes]], not_tunnel]
         paint = ({"line-color": T("street.edge.color"), "line-gap-width": Z(f"street.{gid}.gap"),
@@ -526,15 +575,6 @@ def roads():
               layout={"line-join": "round", "line-cap": "round"},
               paint={"line-color": Z("pedestrian.town.edge.color"), "line-gap-width": Z("pedestrian.town.width"),
                      "line-width": Z("pedestrian.town.edge.width")})
-    for gid, classes, minz, col in ROAD_GROUPS:
-        kw = dict(type="line", filter=["all", ["in", cls, ["literal", classes]], tunnel], layout={"line-join": "round"},
-                  paint={"line-color": T("tunnel.color"), "line-width": Z(f"road.{gid}.width"),
-                         "line-opacity": T("tunnel.opacity"), "line-dasharray": [2, 1]})
-        if gid in STREETS:
-            street_layer(f"road-{gid}-tunnel", 12, **kw)
-        else:
-            layer(id_=f"road-{gid}-tunnel", source="base", **{"source-layer": "transportation"}, minzoom=12, **kw)
-
 
 def track_edges():
     """Edges of two-edge tracks (and the single dashed track below TRACK_DOTS_ZOOM). Drawn with the road casings,
@@ -1692,7 +1732,7 @@ def labels():
 # Tiers ("more at closer zoom"); within a tier the order is the placement priority (first = most important).
 # Collision is on, so dense areas thin out; place/peak labels (above) win over POIs.
 # Format 2: the app puts a POI into vector tiles only from the zoom its kind is drawn (cells/PoiTiles.kt minZoom: train
-# z10, every other kind z13 – Chriss 2026-11-29, app and planner alike) – drawing a kind earlier needs that table changed too (PoiTilesStyleTest fails otherwise).
+# z10, lifts z12, every other kind z13 – Chriss 2026-11-29 / 2026-12-29, app and planner alike) – drawing a kind earlier needs that table changed too (PoiTilesStyleTest fails otherwise).
 POI_TIERS = [
     # tier, icon minzoom, label minzoom (unused since 2026-11-17: every POI name from POI_NAME_ZOOM, see pois()), kinds
     # every kind from z13 (Chriss 2026-11-29 „Beide ab 13“; before: huts, restaurants … z12, others z14 / z15)
@@ -1709,6 +1749,9 @@ POI_TIERS = [
 # Bus stops have their own two layers (see pois()): zoomed out one symbol per stop name (the pair of stops on both
 # sides of the road merged by extract_pois.py), from BUS_DETAIL_ZOOM every stop on its own.
 BUS_ZOOM = 13
+# Lift stations one zoom before the other kinds (Chriss 2026-12-29: their lines are on the map from z12): the layer
+# "poi-lift" until poi-tier1 takes over
+LIFT_ZOOM = 12
 BUS_DETAIL_ZOOM = 16
 # Density limit for city POIs (owner 2026-11-13, central London; app cells/PoiDensity.kt): where more than 24
 # restaurants / cafés / bars / snack bars / shops share one map tile of the zoom shown, the POI tiles give the less
@@ -1856,6 +1899,11 @@ def pois():
              text_color=T("poi.label.color") if tier > 1 else T("poi.label.tier1.color"),
              # signs close together in quiet surroundings stand side by side (never a train station, never from z17)
              icon_only={"icon-offset": _spread_offset()})
+    # Lifts from LIFT_ZOOM: the badge a little smaller, below place and peak names; not moved apart (no other sign is there)
+    pair("poi-lift", LIFT_ZOOM, POI_TIERS[0][1], POI_NAME_ZOOM, ["==", kind, "lift"],
+         icon_layout={"icon-image": badge, "icon-size": 0.65, "icon-allow-overlap": False, "icon-padding": 1,
+                      "symbol-sort-key": sort_key, "symbol-z-order": "auto"},
+         text_layout={}, text_size=[], text_color=None)
     # Train stations: always prominent (owner request) – their own top POI layers, icon from z10, name from POI_NAME_ZOOM.
     pair("poi-station", 10, None, POI_NAME_ZOOM,
          # U-Bahn stations ("detail") only from z13, after the railway stations
@@ -1880,7 +1928,7 @@ def build(theme=DEFAULT_THEME, fmt=1, out=None):
     # pale edges showed, routes on small streets looked missing – Komoot tints the street) and below paths / trails /
     # labels, so the path line inside the band stays sharp. Since 2026-11-13 opaque_bands() draws the wide bands
     # opaque below the streets + a same-coloured see-through copy here (a see-through band darkened where it overlapped).
-    bg(); landcover(); hillshade(); contours(); water(); buildings(); street_space(); roads(); track_edges(); lanes(); route_bands(); railways(); paths()
+    bg(); landcover(); hillshade(); contours(); water(); buildings(); street_space(); tunnels(); roads(); track_edges(); lanes(); route_bands(); railways(); paths()
     green_ways()
     # no soft bike glow (owner: green line = good way, band = signed route, as hiking)
     trails(); surface_loose(); access_restrictions()

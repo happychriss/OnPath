@@ -6,7 +6,7 @@ Zoom tiers / priority: `tools/make_style.py` (`POI_TIERS`).
 
 ## Kinds
 
-Every icon shows from z13 (train stations from z10) and every POI name from z17 ("Style layers" below). The tier and, within a tier, the order
+Every icon shows from z13 (train stations from z10, lifts from z12) and every POI name from z17 ("Style layers" below). The tier and, within a tier, the order
 in the table are the placement priority (collision is on, so higher rows win).
 Signs that would cover each other where little stands around are moved side by side instead (`PoiSpread`, zoom 13–16: a
 group of at most 4 signs with at most 3 others near it; the most important one stays on its place). In a town the order decides.
@@ -60,7 +60,7 @@ spring 86, waterfall 77, museum 68, bike_shop 61, info 60, train 47, hut 43, cam
 bivouac 21, cave 15.
 
 ## Style layers (all symbol layers, source `pois`)
-- `poi-tier3`, `poi-tier2`, `poi-tier1` (bottom to top; minzoom 15 / 14 / 12). There are no
+- `poi-tier3`, `poi-tier2`, `poi-tier1` (bottom to top, all from z13); `poi-lift` draws the lifts at z12, a little smaller. There are no
   circle or glyph layers. **POI names: normally hidden, from z17 written out (owner 2026-11-17).** Each POI layer
   is one zoom band in two layers that never show at the same zoom: `poi-<x>` below z17 (icon only + an invisible key
   text) and `poi-<x>-named` from z17 (the icon WITH its name in one symbol: icon required, text optional – the icon
