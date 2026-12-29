@@ -132,7 +132,7 @@ fun FirstMapCardView(ui: FirstMapCard.Ui, modifier: Modifier = Modifier) {
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper.copy(alpha = 0.97f),
         modifier = modifier.widthIn(max = if (large) 320.dp else 220.dp)
             .semantics(mergeDescendants = true) { contentDescription = "$title. $detail" }
-            .warmShadow(OnPathShadow.LOW, OnPathShapes.Card)) {
+            .floatShadow(OnPathShapes.Card)) {
         Row(Modifier.padding(start = 12.dp, end = 14.dp, top = if (large) 6.dp else 10.dp, bottom = if (large) 6.dp else 10.dp)) {
             Icon(Icons.Outlined.CloudOff, null, tint = OnPathColors.InkMuted, modifier = Modifier.padding(top = 1.dp).size(20.dp))
             Spacer(Modifier.width(10.dp))

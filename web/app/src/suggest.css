@@ -88,7 +88,7 @@ body.suggest-strip .bigprofile { display: none !important; }
 @media (hover: hover) and (pointer: fine) and (min-width: 701px) {
   #suggestStrip .sgnav { display: flex; align-items: center; justify-content: center; position: absolute; z-index: 1; top: 50%; transform: translateY(-50%);
     width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--plan);
-    box-shadow: var(--float-shadow); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+    box-shadow: var(--shadow-low); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
   #suggestStrip .sgnav:hover { background: var(--plan-light); }
   #suggestStrip .sgnav[data-d="-1"] { left: 2px; }
   #suggestStrip .sgnav[data-d="1"] { right: 2px; }
