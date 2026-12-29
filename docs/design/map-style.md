@@ -37,7 +37,7 @@ Gravelbike = trekking, Bike and E-bike = touring, MTB and E-MTB = mtb.
    layer. The style ships the hiking look, so an app that does not know a layer shows hiking.
 
 **Layer order**
-6. Bottom to top: background, land cover, hill shade, contours, water, buildings, street space, all casings and edges
+6. Bottom to top: background, land cover, hill shade, contours, water, buildings, street space, tunnels, all casings and edges
    (roads, streets, track edges), the bike route band and the town paths, all lanes and road fills, the hiking route
    band tint, railways, paths, green ways, trails, loose surface, closed ways, via ferratas, too-hard ways, bike map,
    barriers, bridges, boundaries, trail names, POIs, labels, cycle route names last (placed first).
@@ -72,7 +72,9 @@ Gravelbike = trekking, Bike and E-bike = touring, MTB and E-MTB = mtb.
 **Roads and streets**
 17. Main roads have a casing and a fill on a yellow-to-orange scale by class: tertiary from z10, secondary from z8,
     primary from z7, motorway and trunk from z6. Below z10 they have no casing and a calmer colour of their own
-    (`<class>.low`) and are a little thinner. Tunnels are faint dashed lines from z12.
+    (`<class>.low`) and are a little thinner. Tunnels of roads, streets and railways are dashed and clear to see from
+    z12 (a road: a pale lane between dashed edges; a railway: one dashed line in the rail colour), below everything on
+    the ground: ways, routes and names (guard `StyleFormatTest.format2TownWaysEndAtTheStreet`).
 18. Main roads keep a thin edge in their casing colour above the bike route band (`road-<class>-edge`), so a road on a
     route does not blur into the band.
 19. Small streets (residential, unclassified, living street, road, service) are two grey edges with a light warm lane,

@@ -223,7 +223,7 @@ class StyleFormatTest {
         val own = (0 until layers.length()).map { layers.getJSONObject(it) }
             .filter { it.optString("source-layer") == "streets" }.map { it.getString("id") }.toSet()
         for (id in listOf("road-minor-casing", "road-minor-lane", "road-service-casing", "road-service-lane",
-                "road-minor-tunnel", "bridge-casing-streets", "bike-oneway-streets", "access-no-dash-foot-service"))
+                "tunnel-street", "bridge-casing-streets", "bike-oneway-streets", "access-no-dash-foot-service"))
             assertTrue(id, id in own)
         for (i in 0 until layers.length()) {
             val l = layers.getJSONObject(i)
@@ -541,7 +541,8 @@ class StyleFormatTest {
      * Town street endings + contrast (owner: lines must not run into the other street, roads need contrast): in towns the path-like layers and the bike green lines have a
      * "-town" copy below every lane, above the casings and the bike route band (paths end at the street edge), switched
      * with their layer by MapController.setOverlay; country paths keep their place above the lanes; passages are dashed;
-     * pedestrian streets have an edge below the lanes.
+     * pedestrian streets have an edge below the lanes. Road and railway tunnels (Chriss 2026-12-29): dashed and clear to see
+     * from z12, below everything on the ground – every other way, the routes and the names.
      */
     @Test fun format2TownWaysEndAtTheStreet() {
         val byId = byId(f2)
@@ -571,6 +572,20 @@ class StyleFormatTest {
         val ped = order.indexOf("pedestrian-town-casing")
         assertTrue(ped in (firstRoad + 1) until order.indexOf("pedestrian-town"))
         assertEquals(byId.getValue("pedestrian-town").get("filter").toString(), byId.getValue("pedestrian-town-casing").get("filter").toString())
+        for ((s, streets) in listOf(f1 to listOf("tunnel-street"), f2 to listOf("tunnel-street-low", "tunnel-street"))) {
+            val layers = byId(s); val at = ids(s)
+            val ground = at.indexOfFirst { id -> listOf("road-", "track-", "routes-", "paths-", "rail").any(id::startsWith) }
+            for (id in listOf("tunnel-rail", "tunnel-road") + streets) {
+                val l = layers.getValue(id); val paint = l.getJSONObject("paint")
+                assertTrue("$id: dashed", paint.has("line-dasharray"))
+                assertTrue("$id: clear to see", paint.optDouble("line-opacity", 1.0) >= 0.7)
+                assertEquals("$id: from z12", if (id == "tunnel-street" && s === f2) 13 else 12, l.getInt("minzoom"))
+                assertTrue("$id: below everything on the ground", at.indexOf(id) in 0 until ground)
+                assertTrue("$id: only tunnels", l.getJSONArray("filter").toString().contains("[\"==\",[\"get\",\"brunnel\"],\"tunnel\"]"))
+            }
+            assertEquals("a railway tunnel in the railway's colour", layers.getValue("rail").getJSONObject("paint").getString("line-color"),
+                layers.getValue("tunnel-rail").getJSONObject("paint").getString("line-color"))
+        }
     }
 
     /**
