@@ -447,6 +447,13 @@ class StyleFormatTest {
             val op = tint.getJSONObject("paint").get("background-opacity")
             assertTrue(range(op, 9.0).first >= 0.3)
             assertEquals(0.0, range(op, 13.0).second, 0.0)
+            // wetland (Chriss 2026-12-29): a plain area further out, its tufts from z14, paler than close in; the others from z16
+            val tufts = byId.getValue("landcover-wetland-pattern")
+            assertEquals(14.0, tufts.getDouble("minzoom"), 0.0)
+            assertEquals(16.0, byId.getValue("landcover-orchard-pattern").getDouble("minzoom"), 0.0)
+            val tuftOpacity = tufts.getJSONObject("paint").get("fill-opacity")
+            assertTrue(range(tuftOpacity, 14.0).second < range(tuftOpacity, 16.0).first)
+            assertTrue(byId.getValue("landcover-wetland").getDouble("minzoom") <= 12.0)
         }
         // the app's overview merge (packages + cells): the veil stays above the cover, the cover keeps the land colour
         val box = doubleArrayOf(6.0, 50.0, 8.0, 52.0)

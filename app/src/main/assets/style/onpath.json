@@ -221,7 +221,7 @@
     "wetland"
    ],
    "paint": {
-    "fill-color": "#d1e7cb",
+    "fill-color": "#dbe7d3",
     "fill-antialias": false
    }
   },
@@ -287,7 +287,7 @@
    "type": "fill",
    "source": "base",
    "source-layer": "landcover",
-   "minzoom": 16,
+   "minzoom": 14,
    "filter": [
     "==",
     [
@@ -297,7 +297,20 @@
     "wetland"
    ],
    "paint": {
-    "fill-pattern": "pattern-wetland"
+    "fill-pattern": "pattern-wetland",
+    "fill-opacity": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     14,
+     0.6,
+     16,
+     1
+    ]
    }
   },
   {

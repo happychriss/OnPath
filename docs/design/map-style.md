@@ -49,8 +49,9 @@ Gravelbike = trekking, Bike and E-bike = touring, MTB and E-MTB = mtb.
 8. Land, farmland, meadow, forest, wetland, rock, ice and sand are plain fills; forest and meadow are deeper green
    zoomed out (z8) and light from z13. Built-up land is a light neutral grey, lighter from z14 to z16; industrial,
    sports and cemeteries from z11.
-9. Ground symbols only close in, from z16 (the app's maximum zoom is 18): marsh tufts on wetland, rings on orchards,
-   stakes on vineyards, sand dots. Rock and scree symbols from z14. Forest, meadow, plain farmland and towns get no
+9. Ground symbols only close in, from z16 (the app's maximum zoom is 18): rings on orchards, stakes on vineyards, sand
+   dots. Rock and scree symbols from z14. Marsh tufts on wetland from z14 too, paler until z16; further out wetland is a
+   pale grey-green area, unlike meadow, forest and the mint route band. Forest, meadow, plain farmland and towns get no
    symbol.
 10. Zoomed out a light green veil (`land.tint.*`) lies over open land, farmland and the region relief, 60 % at z9,
     25 % at z12, gone at z13; meadows, forest, towns and water lie above it (guard

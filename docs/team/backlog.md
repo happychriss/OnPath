@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-29, feat/wetland-komoot, Chriss): parity reason (3) shared style – wetland a pale grey-green area, marsh tufts from z14. Look once.
 - → [hp] (donald 2026-12-28, fix/regional-routes-stronger, Chriss): parity reason (4) changed the same – regional routes 2.2 px at z10, in routezooms.ts too (thin local lines with them); in full from z10 on both (shared Overview.merge). Look once.
 - → [hp] (donald 2026-12-28, feat/route-band-earlier, Chriss): parity reason (3) shared style – bands from z12.5, hiking band mint, thin lines blue-green with a light edge; routezooms.ts follows. Look once.
 - → [hp] (donald 2026-12-28, fix/regional-routes-z10, Chriss): parity reason (2) the app now does as the planner; nothing to do.
@@ -35,6 +36,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **wetland as on Komoot** (Chriss 2026-12-29): branch feat/wetland-komoot – style only: paler area, marsh tufts from z14 (was z16).
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
@@ -42,6 +44,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [donald] **a salt pond that is also wetland shows as wetland** (Chriss 2026-12-29, Santa Maria on Sal; map build): base.pmtiles has the area twice, in `water` and as wetland in `landcover`, same feature id – drop the water twin after trim_base.sh.
 - [donald] **map at z12–13 looks incomplete** (Chriss 2026-12-28, Vellau, bike; after 0.18.26, app + planner alike, each step on Chriss' word): A tunnels dashed, rail tunnels too (style only); B lift stations from z12 (style + PoiTiles.minZoom, pois rebuilt, check crowding in ski areas); C service roads that join two streets into z12 (map build, never driveways or yards); D pale edges on the z13 tile borders: hillshade in MapLibre Native, seen in the emulator with 13.7.1 and 13.8.1 alike (runs 52377198632 / 52377418687, probe/hillshade-edges 085f454d2); no update for it – report to MapLibre (Chriss' word) or ship a pre-computed relief.
 - [donald] **long routes stay visible when zoomed out** (Chriss 2026-12-28; concept with pictures after the holiday): per view the most important routes by rank, length and density (map data + region packages). Benchmark: Komoot bike, Velbert–Wuppertal–Solingen at z10.3, few thin lines with short ref shields (need a stretchable sprite shield). Pictures: /mnt/project-files/routen-herauszoomen/.
 - [cloud] **own search: island rule in the service, in one sentence for service and app** (captain 2026-12-28, after the holiday): four heads in two hours (e9d20d7fb … ca44242c7) each with a new miss; cases Mainau, Braies, Isola Bella, Lake Garda, Capri, Helgoland, near and from Hilden; „Capri“ alone: the island before a village of its name when it is better known.

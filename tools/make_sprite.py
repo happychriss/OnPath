@@ -176,7 +176,7 @@ def both_ways_arrow(pr, color, canvas=(18, 10)):
     return im.resize((canvas[0] * pr, canvas[1] * pr), Image.LANCZOS)
 
 
-# Ground symbols (fill-pattern tiles, drawn by make_style.py landcover(): rock from z14, the others from z16): light,
+# Ground symbols (fill-pattern tiles, drawn by make_style.py landcover(): rock and wetland from z14, the others from z16): light,
 # a darker tone of the ground colour. Orchard / vineyard a bit stronger (owner 2026-10-30: they almost vanished on the
 # light farmland colour) – same sparse spacing, so towns' edges stay calm. Ground colours = tools/themes/classic.json; design: docs/design/map-colour-analysis.md.
 # name -> (ground colour, tile w, h (1x px), darken towards ink, opacity, filled?, stroke width, SVG content)
