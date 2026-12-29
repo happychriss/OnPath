@@ -76,6 +76,26 @@ class CellApi(
     }
 
     /**
+     * The version of [cell] that lies finished on the server (its `current.json`, a plain file: the doorman is not asked and builds
+     * nothing), null = none there.
+     */
+    fun published(cell: CellId, format: Int = FORMAT): String? {
+        val conn = open("GET", "$apiUrl/files/cells/f$format/${cell.path}/current.json")
+        try {
+            val text = guard {
+                when (val code = conn.responseCode) {
+                    200 -> conn.inputStream.bufferedReader().use { it.readText() }
+                    404 -> return null
+                    else -> throw failureFor(code, conn)
+                }
+            }
+            return try { JSONObject(text).getString("version") } catch (e: Exception) {
+                throw ApiException(Failure.BAD_ANSWER, Txt.s(Res.string.maps_err_bad_list), cause = e)
+            }
+        } finally { conn.disconnect() }
+    }
+
+    /**
      * Downloads manifest file [f] to [part], resuming from its current length (Range). Checks size and sha256 at the
      * end: on a mismatch [part] is deleted and [ChecksumException] thrown. [onBytes] gets the bytes of this file so far.
      * The caller renames [part] when it returns.

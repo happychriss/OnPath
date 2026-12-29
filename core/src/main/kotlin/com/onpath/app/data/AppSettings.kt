@@ -96,6 +96,8 @@ data class AppSettings(
     val bikePace: Pace = Pace.DEFAULT,
     /** Settings → Offline maps: map areas download only on Wi-Fi, not even the own area on mobile data (F-OFF-03). */
     val mapsWifiOnly: Boolean = false,
+    /** Settings → Offline maps → „Karten im WLAN aktuell halten“: newer maps come by themselves, once a day on Wi-Fi (F-OFF-04). */
+    val mapsKeepFresh: Boolean = true,
     /**
      * Settings → Plan → "Marked trails" (owner): how strongly routes follow marked hiking and cycling trails –
      * [MARKED_TRAILS_LESS], [MARKED_TRAILS_STANDARD] (default) or [MARKED_TRAILS_MORE]; every engine routes with it

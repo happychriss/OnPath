@@ -1,6 +1,5 @@
 package com.onpath.app.cells
 
-import com.onpath.app.data.AtomicFiles
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 import com.onpath.strings.*
@@ -80,8 +79,11 @@ class MapCells(
     private val storage: com.onpath.app.data.StorageGate = com.onpath.app.data.StorageGate.ALWAYS,
     /** The user's own new area is joined before its neighbours only when those need at least this much longer ([CellLoadOrder.ownFirst]). */
     private val ownFirstMinMs: Long = CellLoadOrder.OWN_FIRST_MIN_MS,
+    /** „Karten im WLAN aktuell halten“ is on and the battery allows it ([NewerMaps]); null = newer maps never come by themselves. */
+    newerWanted: (() -> Boolean)? = null, newerStartMs: Long = NewerMaps.START_DELAY_MS,
 ) : CellSource {
     private val routerClasses = routerClassHash?.let { RouterClassCheck(it) }
+    private val newer = NewerMaps(this, api, newerWanted, now, newerStartMs, ::downloadAndInstall)
 
     // ------------------------------------------------------------------------------------------- public state
 
@@ -264,18 +266,18 @@ class MapCells(
         synchronized(queue) {
             for (c in cells.distinct()) {
                 if (c in queue) {
-                    val p = queue[c]!!
+                    val p = queue[c]!!; if (reason == CellReason.NEWER) continue
                     // asked again (a point there, the corridor of the current plan): it belongs to what asked now – a
                     // corridor request asked for by a point is no longer dropped with the corridor
                     val q = p.copy(ownPoint = p.ownPoint || ownPoint, confirmed = true,
-                        reason = if (p.reason == CellReason.CORRIDOR && (reason == CellReason.POINT || reason == CellReason.NEAR)) reason else p.reason)
+                        reason = if (p.reason == CellReason.NEWER || p.reason == CellReason.CORRIDOR && (reason == CellReason.POINT || reason == CellReason.NEAR)) reason else p.reason)
                     // a waiting entry that may load now (the position reached a tour area that waited for Wi-Fi) must
                     // wake the worker – it sleeps up to IDLE_MS when nothing was allowed (found, flaky test)
                     if (q != p) upgraded = true
                     queue[c] = q
                     continue
                 }
-                if (c in inst && reason != CellReason.REFRESH && reason != CellReason.UPDATE) continue
+                if (if (c in inst) reason != CellReason.REFRESH && reason != CellReason.UPDATE && reason != CellReason.NEWER else reason == CellReason.NEWER) continue
                 if (isFinished(c) && reason != CellReason.REFRESH && reason != CellReason.UPDATE) continue
                 sent -= c // before the worker can see it: cleared later, a round in between sent it twice
                 queue[c] = Pending(c, reason, ownPoint, now(), approvedMobile = false)
@@ -286,11 +288,11 @@ class MapCells(
             // dropping the request at once ([prune]) never leaves it "requested" for ever.
             // An UPDATE replaces an installed (outdated) cell: show it as loading, not as ready.
             if (added.isNotEmpty()) update { m ->
-                added.forEach { if (m[it] !is CellState.Ready || reason == CellReason.UPDATE) m[it] = CellState.Requested }
+                added.forEach { if (reason != CellReason.NEWER && m[it] !is CellState.Ready || reason == CellReason.UPDATE) m[it] = CellState.Requested }
             }
         }
         // the region view around them (quiet, small): the packages these cells need
-        if (reason != CellReason.PACKAGE) ensurePackages(cells)
+        if (reason != CellReason.PACKAGE && reason != CellReason.NEWER) ensurePackages(cells)
         if (added.isNotEmpty()) {
             Problems.trace("cells", "Requested ${added.size} region(s) (${reason.name.lowercase()}): ${added.joinToString { it.id }}")
             wake()
@@ -564,7 +566,7 @@ class MapCells(
      * Installed cells the server is rebuilding right now ("ready" + updating, e.g. for a new map style): polled at the
      * server's pace like cells being built, not after [IDLE_MS].
      */
-    private val updatingOnServer = java.util.Collections.synchronizedSet(HashSet<CellId>())
+    internal val updatingOnServer = java.util.Collections.synchronizedSet(HashSet<CellId>())
     private val wakeup = Channel<Unit>(Channel.CONFLATED)
     private val work = Mutex()
     private var worker: Job? = null
@@ -623,7 +625,7 @@ class MapCells(
     private fun checkRouterClasses() {
         val check = routerClasses ?: return
         try {
-            val ask = check.check(_installed.value, downloadsAvailable)
+            val ask = check.check(_installed.value, downloadsAvailable).filter { askedAs[it] != CellReason.NEWER } // came by itself: asks for no build
             if (ask.isNotEmpty()) request(ask, CellReason.REFRESH, ownPoint = false)
         } catch (e: Exception) {
             Problems.warn("cells", "Router class check of the map regions failed; maps kept as they are", e)
@@ -712,9 +714,9 @@ class MapCells(
                     if (old != null) set(c, CellState.Ready(old.version)) else update { it.remove(c) }
                 }
                 val again = ids.filter { inst?.cell(it) != null }
-                val (updates, others) = again.partition { askedAs[it] == CellReason.UPDATE }
+                val (quiet, asked) = again.partition { askedAs[it] == CellReason.NEWER }; val (updates, others) = asked.partition { askedAs[it] == CellReason.UPDATE }
                 if (updates.isNotEmpty()) request(updates, CellReason.UPDATE, ownPoint = true) // the user's Update: as [outdated] cells are asked
-                if (others.isNotEmpty()) request(others, CellReason.REFRESH, ownPoint = false)
+                if (others.isNotEmpty()) request(others, CellReason.REFRESH, ownPoint = false); if (quiet.isNotEmpty()) request(quiet, CellReason.NEWER, ownPoint = false)
             } finally {
                 _joining.value = null
             }
@@ -770,7 +772,7 @@ class MapCells(
         val removeWait = removeIfDue()
         val joinWait = joinIfDue()
         val w = stepQueue()
-        return listOfNotNull(w, joinWait, removeWait, poiTilesIfDue()).min()
+        return listOfNotNull(w, joinWait, removeWait, poiTilesIfDue(), newer.step()).min()
     }
 
     /**
@@ -804,7 +806,7 @@ class MapCells(
         CellReason.CORRIDOR -> if (p.id !in tourCells && p.id !in browser.keep && planCorridor?.let { p.id !in it } == true) "no longer on the plan's route" else null
         CellReason.POINT, CellReason.NEAR ->
             if (rel != null && t - p.at >= freshMs && !rel.stillNear(p.id)) "no longer near a planned point, the search or the position" else null
-        CellReason.REFRESH, CellReason.UPDATE -> if (p.id !in inst) "area no longer on the phone" else null
+        CellReason.REFRESH, CellReason.UPDATE, CellReason.NEWER -> if (p.id !in inst) "area no longer on the phone" else null
         // small and for the whole region: kept while an installed or asked-for cell needs it (a cancelled long
         // route's packages go with its corridor)
         CellReason.PACKAGE -> if (p.id !in packagesNeeded(inst)) "no region on the phone or asked for needs it" else null
@@ -857,6 +859,7 @@ class MapCells(
         synchronized(finished) { later.forEach { finished.remove(it.manifest.cell) } }
         later.forEach { set(it.manifest.cell, CellState.Downloaded) }
         if (done.isEmpty()) return null
+        val quietOnly = done.all { askedAs[it.manifest.cell] == CellReason.NEWER }; if (quietOnly && done.size < NewerMaps.BATCH && newer.coming()) return null
         val t = now()
         val all = synchronized(queue) { queue.values.filter { it.confirmed } }
         // region packages build for minutes at refresh priority: finished cells never wait for one being built …
@@ -879,7 +882,7 @@ class MapCells(
         val first = ownFirst(done, all, w, t); val due = first || (urgent && !urgentComing && !asking) || t - firstFinishedAt >= maxBatchMs || (!more && !asking && (!building || quiet >= batchMs))
         if (!due) return if (more) 0L else if (asking) ASK_RECHECK_MS else (batchMs - quiet).coerceAtLeast(1L)
         if (userBusy) return BUSY_RECHECK_MS
-        CellLoadOrder.behindTheMap(holdUpdates || restAfterOwn && !first && synchronized(finished) { ownDone.isEmpty() }) { join(done) }; restAfterOwn = first
+        CellLoadOrder.behindTheMap(quietOnly || holdUpdates || restAfterOwn && !first && synchronized(finished) { ownDone.isEmpty() }) { join(done) }; restAfterOwn = first
         return null
     }
 
@@ -914,8 +917,14 @@ class MapCells(
         }
     }
 
+    /** The newer maps count as loading (like a refresh) only while they may load; else the installed map is simply there. */
+    internal fun showNewer(on: Boolean) = synchronized(queue) {
+        val ids = queue.values.filter { it.reason == CellReason.NEWER && (state(it.id) is CellState.Downloading) != on }.map { it.id }
+        if (ids.isNotEmpty()) update { m -> ids.forEach { c -> m[c] = if (on) READY_ON_SERVER else installedState(c) ?: CellState.None } }
+    }
+    private fun installedState(c: CellId): CellState? = _installed.value.firstOrNull { it.id == c }?.let { CellState.Ready(it.version) }
     private fun stepQueue(): Long {
-        val pending = synchronized(queue) { queue.values.filter { it.confirmed } }
+        val pending = synchronized(queue) { queue.values.filter { it.confirmed && it.reason != CellReason.NEWER } } // those: [NewerMaps], never sent to the doorman
         if (pending.isEmpty()) return IDLE_MS
         if (api == null) {
             pending.forEach { set(it.id, CellState.Failed(Txt.s(Res.string.maps_err_app_version), retryable = false)) }
@@ -1039,7 +1048,7 @@ class MapCells(
 
     /** Mobile data rule: mobile data by default; "Maps only on Wi-Fi" waits unless the user said yes. */
     // a multi-day tour's maps load like any others since MD-11 (no Wi-Fi wait of their own)
-    private fun allowed(p: Pending): Boolean = network.unmetered() || p.approvedMobile || (!wifiOnly && !browserWifi(p)); private fun stillAllowed(c: CellId, p: Pending) = synchronized(queue) { queue[c] ?: p }.let { q -> WifiRule.allows(wifiOnly || browserWifi(q), q.approvedMobile, ::unmetered) }; private fun browserWifi(p: Pending) = browser.heldToWifi(p.id, p.reason, planCorridor, tourCells) // while it loads ([WifiRule]); a large browser tour's area waits for Wi-Fi
+    private fun allowed(p: Pending): Boolean = if (p.reason == CellReason.NEWER) newer.mayLoad() else network.unmetered() || p.approvedMobile || (!wifiOnly && !browserWifi(p)); private fun stillAllowed(c: CellId, p: Pending) = synchronized(queue) { queue[c] ?: p }.let { q -> if (q.reason == CellReason.NEWER) newer.mayLoad() else WifiRule.allows(wifiOnly || browserWifi(q), q.approvedMobile, ::unmetered) }; private fun browserWifi(p: Pending) = browser.heldToWifi(p.id, p.reason, planCorridor, tourCells) // while it loads ([WifiRule]); a large browser tour's area waits for Wi-Fi
 
     private fun failed(e: CellApi.ApiException, pending: List<Pending>): Long {
         val delays = longArrayOf(60_000, 120_000, 300_000, 600_000)
@@ -1065,16 +1074,16 @@ class MapCells(
 
     private fun downloadAndInstall(p: Pending) {
         val api = api ?: return
-        val c = p.id
+        val c = p.id; fun end(s: CellState) = set(c, (if (p.reason == CellReason.NEWER) installedState(c) else null) ?: s) // quiet: the installed map is simply there
         try {
             val m = api.manifest(c)
             if (m.cell != c) throw IllegalStateException("manifest is for ${m.cell}")
-            if (m.format != CellApi.FORMAT) { set(c, CellState.Failed(Txt.s(Res.string.maps_err_other_version), false)); dequeue(c); return }
+            if (m.format != CellApi.FORMAT) { end(CellState.Failed(Txt.s(Res.string.maps_err_other_version), false)); dequeue(c); return }
             val minApp = m.minApp
             if (minApp != null && com.onpath.app.update.AppVersions.isNewer(minApp, appVersion)) {
-                set(c, CellState.Failed(Txt.s(Res.string.maps_err_needs_app, minApp), false)); dequeue(c); return
+                end(CellState.Failed(Txt.s(Res.string.maps_err_needs_app, minApp), false)); dequeue(c); return
             }
-            store.current()?.cell(c)?.takeIf { it.version == m.version }?.let { dequeue(c); set(c, CellState.Ready(it.version)); return }
+            store.current()?.cell(c)?.takeIf { it.version == m.version || p.reason == CellReason.NEWER && !NewerMaps.isNewer(m.version, it.version) }?.let { dequeue(c); set(c, CellState.Ready(it.version)); return }
             // a new version of an installed area: what the manifest names with the installed version's sha256 is not
             // loaded again. Tile layers and POIs stay in the map store and are taken from there when the version is
             // joined (checked against the hash kept at install, [CellStore.reusable]); the address and suggest files are
@@ -1093,7 +1102,7 @@ class MapCells(
             val free = store.root.apply { mkdirs() }.usableSpace
             val need = m.totalSize * 2 - reusedBytes + CellStore.MARGIN // download + its tiles in the new store generation
             if (free in 0 until need) {
-                set(c, CellState.Failed(Txt.s(Res.string.maps_err_space_needs, need / 1_048_576)))
+                end(CellState.Failed(Txt.s(Res.string.maps_err_space_needs, need / 1_048_576)))
                 Problems.warn("cells", "Not enough space for map cell $c (${need / 1_048_576} MB needed)")
                 dequeue(c); return
             }
@@ -1149,31 +1158,31 @@ class MapCells(
             lastFinishedAt = t
             Problems.trace("cells", "Download finished: $c (${p.reason.name.lowercase()}), ${mbOf(total)}" +
                 if (reusedFiles > 0) " (reused $reusedFiles files, ${mbOf(reusedBytes)})" else "")
-        } catch (e: WifiRule.NoWifi) { Problems.info("cells", "Map cell $c download paused: no Wi-Fi („Karten nur im WLAN“) – waits for Wi-Fi, part files kept", e); set(c, CellState.WaitingForWifi(sizes[c])) } catch (e: Cancelled) { // recovers: resumed (Range) on Wi-Fi | expected: no longer wanted – a trace
+        } catch (e: WifiRule.NoWifi) { if (p.reason == CellReason.NEWER) Problems.trace("cells", "Newer map $c paused (tour, battery, no Wi-Fi or another area first), part files kept") else Problems.info("cells", "Map cell $c download paused: no Wi-Fi („Karten nur im WLAN“) – waits for Wi-Fi, part files kept", e); end(CellState.WaitingForWifi(sizes[c])) } catch (e: Cancelled) { // recovers: resumed (Range) on Wi-Fi | expected: no longer wanted – a trace
             Problems.trace("cells", "Download stopped: $c (${p.reason.name.lowercase()}) – no longer wanted")
             update { it.remove(c) } // packages too (update keeps both maps)
         } catch (e: CellApi.ChecksumException) {
             if (c in damaged) {
                 Problems.warn("cells", "Map cell $c damaged twice while downloading", e)
-                set(c, CellState.Failed(Txt.s(Res.string.maps_err_damaged))); dequeue(c)
+                end(CellState.Failed(Txt.s(Res.string.maps_err_damaged))); dequeue(c)
             } else { damaged += c; Problems.info("cells", "Map cell $c download damaged; loading again", e); set(c, READY_ON_SERVER) }
         } catch (e: CellApi.ApiException) {
-            if (e.failure == CellApi.Failure.NOT_READY) { sent -= c; set(c, CellState.Requested); return }
-            set(c, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_stopped)), serverSide = e.answered))
+            if (e.failure == CellApi.Failure.NOT_READY) { sent -= c; end(CellState.Requested); if (p.reason == CellReason.NEWER) dequeue(c); return }
+            end(CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_stopped)), serverSide = e.answered))
             Problems.info("cells", "Map cell $c download stopped (${e.failure})", e)
             throw e
         } catch (e: CellStore.StoreException) {
             Problems.error("cells", "Map cell $c could not be joined into the map", e)
-            set(c, CellState.Failed(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_not_saved)))); dequeue(c)
+            end(CellState.Failed(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_not_saved)))); dequeue(c)
         } catch (e: Exception) {
             Problems.error("cells", "Map cell $c download failed", e)
-            set(c, CellState.Failed(Txt.s(Res.string.maps_err_failed))); dequeue(c)
+            end(CellState.Failed(Txt.s(Res.string.maps_err_failed))); dequeue(c)
         }
     }
 
     // ------------------------------------------------------------------------------------------- persistence
 
-    internal fun saveQueue() = writeAtomic(queueFile, JSONObject().put("cells", JSONArray(queue.values.map { p ->
+    internal fun saveQueue() = writeCellsFile(queueFile, JSONObject().put("cells", JSONArray(queue.values.map { p ->
         JSONObject().put("id", p.id.id).put("reason", p.reason.name).put("own", p.ownPoint).put("at", p.at).put("mobileOk", p.approvedMobile)
     })).toString())
 
@@ -1203,11 +1212,11 @@ class MapCells(
             }
             val held = queue.values.count { !it.confirmed }
             if (held > 0) Problems.trace("cells", "$held corridor region request(s) wait for the restored plan's route")
-            update { m -> queue.values.filter { it.confirmed }.forEach { m[it.id] = CellState.Requested } }
+            update { m -> queue.values.filter { it.confirmed && it.reason != CellReason.NEWER }.forEach { m[it.id] = CellState.Requested } }
         } catch (e: Exception) { Problems.warn("cells", "Saved map requests unreadable; asked again when needed", e) }
     }
 
-    private fun saveUsage() = writeAtomic(usageFile, JSONObject(usage.mapKeys { it.key.id } as Map<*, *>).toString())
+    private fun saveUsage() = writeCellsFile(usageFile, JSONObject(usage.mapKeys { it.key.id } as Map<*, *>).toString())
 
     private fun loadUsage() = synchronized(usage) {
         try {
@@ -1218,15 +1227,6 @@ class MapCells(
     }
 
     private fun mbOf(bytes: Long) = "%.1f MB".format(java.util.Locale.ROOT, bytes / 1_048_576.0)
-
-    /**
-     * Replaces [f] so that a reader always finds the old or the new file, never none. Not `File.renameTo`: newer desktop
-     * JDKs (25; not 21, not Android) delete the target first on Linux – the unit tests found requests.json missing for a
-     * moment – and the old fallback here (delete, rename again) lost the saved requests when the second rename failed.
-     */
-    private fun writeAtomic(f: File, text: String) {
-        try { AtomicFiles.writeText(f, text) } catch (e: Exception) { Problems.warn("cells", "${f.name} not saved; map requests may be asked again", e) }
-    }
 
     private val region = RegionBounds(store.dataDir); private fun regionBounds(): DoubleArray? = region.get() // [west, south, east, north] of the region package
 

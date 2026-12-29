@@ -904,7 +904,7 @@ class MapDataFlow(
         val waiting = WaitingDownloads(w?.regions ?: 0, r?.names?.size ?: 0,
             (w?.knownBytes ?: 0L) + (w?.unknownSize ?: 0) * BackgroundProgress.ESTIMATE_BYTES + (r?.let { it.totalBytes - it.doneBytes } ?: 0L))
         return OfflineMapsUi(cells.downloadsAvailable, areas, settings.mapsWifiOnly, loading, waiting.takeIf { it.any },
-            cleanup = cleanupPreview, result = offlineResult, clearAllBlocked = if (mapsLocked) Txt.s(Res.string.msg_clear_all_blocked) else null)
+            keepFresh = settings.mapsKeepFresh, cleanup = cleanupPreview, result = offlineResult, clearAllBlocked = if (mapsLocked) Txt.s(Res.string.msg_clear_all_blocked) else null)
     }
 
     private fun coordName(c: com.onpath.app.cells.CellId): String = c.center.let {

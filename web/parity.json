@@ -249,11 +249,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt",
-      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>)",
+      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>) · 2026-12-29: mapsKeepFresh, reason (1) app only – the planner keeps no maps",
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "1bb51bb27989b17c0559e30f77ee73d438815101"
+      "blob": "ede1afb0d10928ad473ea7eead2053a71c98f32c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -4519,7 +4519,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt": {
-      "blob": "1bb51bb27989b17c0559e30f77ee73d438815101",
+      "blob": "ede1afb0d10928ad473ea7eead2053a71c98f32c",
       "perf": [
         "const val NAV_HOLD_MS = \"navHoldMs\"",
         "storedMs = if (sp.contains(SettingKeys.NAV_HOLD_MS)) sp.getInt(SettingKeys.NAV_HOLD_MS, HoldSetting.DEFAULT_MS) else null,",
@@ -4719,6 +4719,16 @@
     "core/src/main/kotlin/com/onpath/app/routing/TrackReasons.kt": {
       "blob": "21daa380c98f8b3740decf499d1afb076d41153b",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/NewerMaps.kt": {
+      "blob": "ad598bda8c5ffe3a80aa626eb1b5840194ba66b2",
+      "perf": [
+        "retryAt = t + RETRY_MS",
+        "const val START_DELAY_MS = 60_000L",
+        "const val DAY_MS = 24L * 3600 * 1000",
+        "const val RETRY_MS = 15 * 60_000L",
+        "fun due(last: Long, now: Long): Boolean = now - last >= DAY_MS || now < last"
+      ]
     }
   },
   "refs": {

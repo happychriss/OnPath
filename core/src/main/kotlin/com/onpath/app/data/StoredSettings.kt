@@ -39,6 +39,7 @@ object SettingKeys {
     const val HIKE_PACE = "hikePace"
     const val BIKE_PACE = "bikePace"
     const val MAPS_WIFI_ONLY = "mapsWifiOnly"
+    const val MAPS_KEEP_FRESH = "mapsKeepFresh"
     const val MARKED_TRAILS = "markedTrails"
     const val LAST_ACTIVITY = "lastActivity"
     const val DEFAULT_ACTIVITY = "defaultActivity"
@@ -52,6 +53,9 @@ object SettingKeys {
 
 /** Reads and writes [AppSettings] (and the last activity / difficulty) in a [KeyValueStore]; no Android in it. */
 object StoredSettings {
+    /** „Karten im WLAN aktuell halten“ alone: the map worker asks it while it loads. */
+    fun mapsKeepFresh(sp: KeyValueStore): Boolean = sp.getBoolean(SettingKeys.MAPS_KEEP_FRESH, true)
+
     /** „Markierten Wegen folgen“ alone: a value of the wrong type never crashes – Standard, reported. */
     fun markedTrails(sp: KeyValueStore): Int =
         try { AppSettings.markedTrailsOf(sp.getInt(SettingKeys.MARKED_TRAILS, AppSettings.MARKED_TRAILS_STANDARD)) } catch (e: ClassCastException) {
@@ -152,6 +156,7 @@ object StoredSettings {
         hikePace = pace(sp, SettingKeys.HIKE_PACE_LEVEL, SettingKeys.HIKE_PACE),
         bikePace = pace(sp, SettingKeys.BIKE_PACE_LEVEL, SettingKeys.BIKE_PACE),
         mapsWifiOnly = sp.getBoolean(SettingKeys.MAPS_WIFI_ONLY, false),
+        mapsKeepFresh = mapsKeepFresh(sp),
         markedTrails = AppSettings.markedTrailsOf(sp.getInt(SettingKeys.MARKED_TRAILS, AppSettings.MARKED_TRAILS_STANDARD)),
     )
 
@@ -178,6 +183,7 @@ object StoredSettings {
         .putString(SettingKeys.BIKE_PACE_LEVEL, v.bikePace.name)
         .remove(SettingKeys.HIKE_PACE).remove(SettingKeys.BIKE_PACE) // the old three-level keys, migrated by [pace]
         .putBoolean(SettingKeys.MAPS_WIFI_ONLY, v.mapsWifiOnly)
+        .putBoolean(SettingKeys.MAPS_KEEP_FRESH, v.mapsKeepFresh)
         .putInt(SettingKeys.MARKED_TRAILS, v.markedTrails)
         .apply()
 }
