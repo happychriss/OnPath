@@ -229,7 +229,7 @@ class JogRuleTest {
     /** Meran, the station's forecourt (Rundgang ride 2026-12-27): the real line of BRouter, bike and on foot. */
     private val forecourt = listOf(46.673529 to 11.148338, 46.673521 to 11.148326, 46.673416 to 11.148462, 46.672589 to 11.149532)
 
-    /** What the turn card, the vibration and the voice (its "now" sentences) say on [l]. */
+    /** What the turn card, the vibration and the voice (its "now" sentences; on foot there are no others) say on [l]. */
     private fun told(l: List<GeoPoint>, bike: Boolean): Triple<List<com.onpath.app.routing.TurnKind>, List<JunctionCue>, List<String>> {
         val end = com.onpath.app.data.Geo.cumulative(l).last().toInt()
         val cues = if (bike) JunctionCues.bike() else JunctionCues()
@@ -237,7 +237,7 @@ class JogRuleTest {
         val felt = (0..end step 2).mapNotNull { m -> cues.update(l, 1, m.toDouble(), true, speed) }
         val g = VoiceGuide(); var t = 0L; var m = 0.0; val said = ArrayList<String>()
         while (m <= end) {
-            g.update(VoiceGuide.Input(t, l, 1, m, true, speed, bike))?.let { if (it is Phrase.Junction && it.inM == 0.0) said += VoiceText.of(it) }
+            g.update(VoiceGuide.Input(t, l, 1, m, true, speed, bike))?.let { if (it is Phrase.Junction && (!bike || it.inM == 0.0)) said += VoiceText.of(it) }
             t += 1000; m += speed
         }
         return Triple(ScreenTurns.of(l, hike = !bike).map { it.kind }, felt, said)
