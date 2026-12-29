@@ -478,7 +478,7 @@ object SearchRanking {
             val named = p.isNamed(qFull)
             // only a kind: one near by or none; a part of the words: not from far away – never a place called as typed
             // („Kneipe“, a hamlet 264 km away; „Brocken“ from Hamburg stays; captain 2026-12-27) nor one with most of the words
-            if (dc > FAR_ONLINE_M && (if (meaning.surelyKind) !(named && (SearchMerge.isTown(p) || meaning.tokens.size > 1)) /* „Essen“, „Schloss Burg“ */ else !named && (meaning.onlyKind || match == null && p.exact != true && !meaning.mostly(p) && !meaning.wholeNameTyped(p))))
+            if (dc > FAR_ONLINE_M && (notTheNext(meaning, p, named) || !meaning.onlyKind && !named && match == null && p.exact != true && !meaning.mostly(p) && !meaning.wholeNameTyped(p)))
                 return@mapIndexedNotNull null
             // far away, of another kind than typed, and we see none of the words („Fähre Helgoland“: a street 892 km away)
             if (dc > FAR_ONLINE_M && judged == null && !named && meaning.asksKind && p.kind !in meaning.kinds && !meaning.mostly(p) && !meaning.wholeNameTyped(p)) return@mapIndexedNotNull null
@@ -501,7 +501,14 @@ object SearchRanking {
         }.let { inOwnOrder(it, farOff) }
     }
 
-    /** Online rows that fit only a word for a kind, or only some words, stay within this distance of the search's centre. */
+    /**
+     * Only a word for a kind was typed („Flughafen“): farther than [FAR_ONLINE_M] a place is not meant, from the map or online –
+     * unless it is [named] so itself and a town („Essen“) or of two words („Schloss Burg“).
+     */
+    private fun notTheNext(meaning: QueryMeaning, p: Place, named: Boolean): Boolean =
+        meaning.onlyKind && !(named && (!meaning.surelyKind || SearchMerge.isTown(p) || meaning.tokens.size > 1))
+
+    /** Rows that fit only a word for a kind (from the map too), or only some words, stay within this distance of the search's centre. */
     const val FAR_ONLINE_M = 50_000.0
     /** The least text match of a far online row that counts as a full match: every word whole or begun, no typing mistake. */
     const val SURE_FAR = 0.8
@@ -587,13 +594,14 @@ object SearchRanking {
      */
     fun goalsFirst(shownList: List<SearchHit>, query: String?): List<SearchHit> {
         val q = SearchText.normalize(query)
-        if (q.isEmpty()) return shownList
+        // a chip alone says a kind too: the next ones are meant
+        if (q.isEmpty()) return shownList.filterNot { it.place.source != Place.Source.ONLINE && it.distanceM > FAR_ONLINE_M }
         // rows of another kind stood only while nothing else was found: one of the kind typed (online, later) goes before them
         // („Gipfel Zugspitze“ from München: the peak before „Zugspitzblick“ and the stop „Zugspitzstraße“)
         fun fits(h: SearchHit) = h.tier > 0 && !h.part
         val all = kindFirst(typedFirst(nearFirst(if (shownList.firstOrNull()?.tier == 0 && shownList.any { fits(it) })
             shownList.filter { fits(it) } + shownList.filter { !fits(it) } else shownList, q), q), query)
-        val list = withoutFarLikes(all, q)
+        val list = withoutFarKinds(withoutFarLikes(all, q), query, q)
         nearTown(all, q)?.let { t -> return listOf(t) + list.filter { it !== t } }
         // an island called as typed counts like a town („Santo Antão“: the island of Cape Verde before the Portuguese villages)
         fun townLike(p: Place) = SearchMerge.isTown(p) || p.kind == "place" && p.sub == "island"
@@ -637,6 +645,12 @@ object SearchRanking {
         // only some of the words: beside anything that fits near by, or without the kind that was typed
         val noPart = list.any { it.tier > 0 && !it.part && it.distanceM <= NEAR_PLACE_M } || meaning.asksKind
         return list.filterNot { it.place.source != Place.Source.ONLINE && (it.tier < least || it.part && noPart || least == 2 && !asTyped(it, meaning.rest)) && it.distanceM > NEAR_PLACE_M && !it.place.isNamed(q) }
+    }
+
+    /** Two maps on the phone, only a word for a kind: the places of the far one go ([notTheNext]; „Flughafen“ on Sal: no stop in Düsseldorf, Chriss 2026-12-29). */
+    private fun withoutFarKinds(list: List<SearchHit>, query: String?, q: String): List<SearchHit> {
+        val meaning = QueryMeaning(SearchText.tokens(query))
+        return list.filterNot { it.place.source != Place.Source.ONLINE && it.distanceM > FAR_ONLINE_M && notTheNext(meaning, it.place, it.place.isNamed(q)) }
     }
 
     /**

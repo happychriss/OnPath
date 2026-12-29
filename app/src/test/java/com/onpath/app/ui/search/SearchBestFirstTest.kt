@@ -46,9 +46,16 @@ class SearchBestFirstTest {
     private val main = Executors.newSingleThreadExecutor()
     private val scope = CoroutineScope(SupervisorJob() + main.asCoroutineDispatcher())
 
-    /** A phone with two streets near home that fit „Cabral“ alone; the same kept places after each start. */
-    private fun start(online: Service): SearchSession {
+    /** The map of home: names that say a word for a kind, and one of a town. */
+    private val homeMap = listOf(Triple("Flughafen Terminal A/B", "train", 51.278), Triple("Flughafen Düsseldorf", "train", 51.290),
+        Triple("Flughafen Halle 6", "bus", 51.281), Triple("Supermarkt Meyer", "shop", 51.170), Triple("Hilden", "train", 51.169))
+
+    /** A phone with two streets near home that fit „Cabral“ alone, and [homeMap]; the same kept places after each start. */
+    private fun start(online: Service, lat: Double = 46.67, lon: Double = 11.16): SearchSession {
         val data = tmp.newFolder()
+        File(data, com.onpath.app.search.OfflineIndex.POIS).writeText(homeMap.withIndex().joinToString(",", """{"type":"FeatureCollection","features":[""", "]}") { (i, p) ->
+            """{"type":"Feature","geometry":{"type":"Point","coordinates":[6.77,${p.third}]},"properties":{"id":"n$i","kind":"${p.second}","name":"${p.first}"}}"""
+        })
         val file = File(data, AddressIndex.FILE)
         File(javaClass.getResource("/search/addresses-fixture.sqlite")!!.toURI()).copyTo(file)
         DriverManager.getConnection("jdbc:sqlite:${file.path}").use { c ->
@@ -64,7 +71,7 @@ class SearchBestFirstTest {
         })
         return SearchSession(scope, data, tmp.newFolder(), store, online, openAddresses = { com.onpath.app.search.JdbcAddressDb(it) },
             areaPlan = { AreaPlan.of(data) }, openIndex = com.onpath.app.search.JdbcSearchDb.opener,
-            context = { SearchContext(46.67, 11.16, null) })
+            context = { SearchContext(lat, lon, null) })
     }
 
     private fun <T> SearchSession.on(block: SearchSession.() -> T): T = main.submit<T> { block() }.get()
@@ -95,6 +102,34 @@ class SearchBestFirstTest {
             s.on { onQuery("Meraan") }
             waitFor("the own search answered") { s.ui.onlineState == OnlineState.DONE }
             assertEquals(own.map { it.id }, s.ids().filter { id -> own.any { it.id == id } })
+        }
+        // on Sal with the map of home (Chriss 2026-12-29: „Flughafen“ showed the stations of Düsseldorf, 4,664 km away): a word for a
+        // kind alone means one near by; with a town's name it is found from anywhere
+        val field = airport.copy(kind = "airfield", sub = null, exact = true)
+        val market = Place("o:N1", "Minimercado", "shop", 16.598, -22.906, source = Place.Source.ONLINE, cc = "CV", exact = true)
+        for ((text, answer, shown) in listOf(Triple("Flughafen", listOf(field), listOf(field.id)), Triple("Supermarkt", listOf(market), listOf(market.id)),
+                Triple("Flughafen", emptyList(), emptyList()), Triple("Banhof", emptyList(), emptyList()),
+                Triple("Flughafen Düsseldorf", emptyList(), listOf("n1")), Triple("Bahnhof Hilden", emptyList(), listOf("n4")))) {
+            val s = start(Service(answer), 16.60, -22.905)
+            s.on { onQuery(text) }
+            waitFor("both searches answered $text") { !s.ui.searching && !s.ui.indexing }
+            assertEquals("$text on Sal", shown, s.ids())
+            assertEquals("$text: one line says that nothing is there", if (shown.isEmpty()) NothingFound.ANYWHERE else null, s.ui.nothingFound)
+        }
+        // a chip without a text says a kind too: „Bahn“ on Sal shows no station of home, at home it does
+        for ((lat, lon, shown) in listOf(Triple(16.60, -22.905, emptySet()), Triple(51.17, 6.93, setOf("n0", "n1", "n2", "n4")))) {
+            val s = start(Service(null), lat, lon)
+            s.on { onCategory(com.onpath.app.search.SearchKinds.Category.TRANSIT) }
+            waitFor("the phone's own answer for the chip") { !s.ui.searching && !s.ui.indexing }
+            assertEquals("the chip at $lat", shown, s.ids().toSet())
+            assertEquals(if (shown.isEmpty()) NothingFound.OF_KIND else null, s.ui.nothingFound)
+        }
+        // at home the airport stands before the stops that are called after it
+        start(Service(listOf(field.copy(id = "o:dus", name = "Flughafen Düsseldorf", lat = 51.28, lon = 6.76, town = null, cc = "DE"))), 51.17, 6.93).let { s ->
+            s.on { onQuery("Flughafen") }
+            waitFor("both searches answered") { !s.ui.searching && !s.ui.indexing }
+            assertEquals("o:dus", s.ids().first())
+            assertTrue("${s.ids()}", s.ids().containsAll(listOf("n0", "n2")))
         }
     }
 
