@@ -1,0 +1,20 @@
+# Next map build – what goes into it
+
+Owner 2026-12-29: one place for every change that needs a map build; after the holiday, one build for all areas (each
+phone loads the changed files once). Nothing here is built yet. Each point: app and planner alike, pictures before / after.
+
+1. **Service roads that join two streets, from z12** (Chriss 2026-12-29, yes on the Vellau picture): overlays only →
+   [2026-12-29-service-roads-z12.md](2026-12-29-service-roads-z12.md). Open, at a picture: leave them out in towns (proposal: yes).
+2. **A salt pond that is also wetland shows as wetland** (Chriss 2026-12-29, Santa Maria on Sal): base.pmtiles has the
+   area twice, in `water` and as wetland in `landcover`, same feature id – drop the water twin after `trim_base.sh`.
+3. **Lift signs by the kind of lift** (Chriss 2026-12-29): today `tools/extract_pois.py` makes every station „lift“.
+   Carry the kind (aerialway=gondola / cable_car / funicular; chair_lift; drag_lift, t-bar, platter, magic_carpet) into
+   the places: gondolas, cable cars and funiculars from z12; chair lifts from z13; drag lifts and carpets no sign. Where
+   OSM says it runs in summer, use it. Then PoiTiles.VERSION up once more.
+4. **Map labels stage 2** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails, POI, route names and
+   addresses keep the local name (extract_overlays, extract_pois, package_routes, extract_addresses prefer German
+   today), plus the local name in the world overview.
+5. **Pre-computed relief**, only if MapLibre does not fix the pale z13 tile edges of the hillshade (13.7.1 and 13.8.1
+   alike, probe/hillshade-edges 085f454d2). First: report it to MapLibre (Chriss' word).
+6. **Long routes far out** – concept first (backlog line „long routes stay visible when zoomed out“); may need ranks in
+   the map data and region packages.
