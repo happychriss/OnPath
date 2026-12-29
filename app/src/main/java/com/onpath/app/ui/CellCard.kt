@@ -112,7 +112,7 @@ fun QuietPill(text: String, icon: androidx.compose.ui.graphics.vector.ImageVecto
     // font, a two-sentence note) gets a rounded box instead of an oval that cut off the first and last letters
     Surface(shape = OnPathShapes.Card,
         color = OnPathColors.Paper.copy(alpha = 0.94f), // over the map: paper (owner)
-        modifier = modifier.androidxSemantics(text).warmShadow(OnPathShadow.LOW, OnPathShapes.Card)) {
+        modifier = modifier.androidxSemantics(text).floatShadow(OnPathShapes.Card)) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))

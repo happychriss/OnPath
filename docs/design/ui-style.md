@@ -19,7 +19,7 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 
 ## Requirements
 **Look**
-1. Light and calm: paper-coloured cards float over the map on one light shadow, the page behind lists is a light
+1. Light and calm: paper-coloured cards, pills and buttons float over the map on one soft shadow, the page behind lists is a light
    sage, text is a dark green-grey. No dark bars or dark boxes – only the Navigate slide switch and the rest view while
    cycling are dark.
 2. Colours come only from the app's named colour set; a new meaning gets a new named colour, never a colour written in
