@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-29, claude/project-thread-8q9crj, captain): after the holiday run the GPX import test set (`GpxImportCheck.kt` + `gpx-import-check.mjs` over `external-docs/gpx`) once before / after the new import bar (ImportBar): only the bar changed, the plans must be equal. Parity reason (3).
 - → [hp] (cloud 2026-12-29, feat/tunnels-lifts-z12, Chriss): parity reason (3) shared style – tunnels dashed, lifts from z12 (PoiTiles 5). Look once.
 - → [hp] (cloud 2026-12-29, claude/project-thread-a26dwy, Chriss): parity reason (3) shared code – a word for a kind alone („Flughafen“, „Bahnhof“) shows nothing farther than 50 km, also from the loaded maps, and so does a chip without a text; „Flughafen“ is such a word now (core QueryMeaning, OfflineIndex). Nothing to do.
 - → [hp] (cloud 2026-12-29, feat/wetland-komoot, Chriss): parity reason (3) shared style – wetland a pale grey-green area, marsh tufts from z14. Look once.
