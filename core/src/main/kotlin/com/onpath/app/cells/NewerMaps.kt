@@ -1,8 +1,7 @@
 package com.onpath.app.cells
 
-import com.onpath.app.data.AtomicFiles
 import com.onpath.app.debug.Problems
-import java.io.File
+import com.onpath.app.files.Disk
 import org.json.JSONObject
 
 /**
@@ -25,7 +24,7 @@ class NewerMaps internal constructor(
     private val load: (MapCells.Pending) -> Unit,
 ) {
     private val began = now()
-    private val file get() = File(cells.store.root, "newer.json")
+    private val file get() = Disk.child(cells.store.root.path, "newer.json")
     private var lastCheck: Long? = null
     /** Today's check: the areas still to compare (null = no check runs) and the newer ones found. */
     private var left: ArrayDeque<CellId>? = null
@@ -89,7 +88,7 @@ class NewerMaps internal constructor(
 
     private fun ask() { if (found.isNotEmpty()) cells.request(found.toList(), CellReason.NEWER, ownPoint = false); found.clear() }
 
-    private fun read(): Long = (try { if (file.isFile) JSONObject(file.readText()).optLong("at") else 0L } catch (e: Exception) {
+    private fun read(): Long = (try { if (Disk.isFile(file)) JSONObject(Disk.readText(file)).optLong("at") else 0L } catch (e: Exception) {
         Problems.warn("cells", "Day of the last map check unreadable; checked again", e); 0L
     }).also { lastCheck = it }
 
@@ -127,10 +126,10 @@ class NewerMaps internal constructor(
 }
 
 /**
- * Replaces [f] so that a reader always finds the old or the new file, never none. Not `File.renameTo`: newer desktop
+ * Replaces the file [path] so that a reader always finds the old or the new file, never none. Not `File.renameTo`: newer desktop
  * JDKs (25; not 21, not Android) delete the target first on Linux – the unit tests found requests.json missing for a
  * moment – and a fallback (delete, rename again) loses the saved requests when the second rename fails.
  */
-internal fun writeCellsFile(f: File, text: String) {
-    try { AtomicFiles.writeText(f, text) } catch (e: Exception) { Problems.warn("cells", "${f.name} not saved; map requests may be asked again", e) }
+internal fun writeCellsFile(path: String, text: String) {
+    try { Disk.writeText(path, text) } catch (e: Exception) { Problems.warn("cells", "${Disk.nameOf(path)} not saved; map requests may be asked again", e) }
 }

@@ -1182,7 +1182,7 @@ class MapCells(
 
     // ------------------------------------------------------------------------------------------- persistence
 
-    internal fun saveQueue() = writeCellsFile(queueFile, JSONObject().put("cells", JSONArray(queue.values.map { p ->
+    internal fun saveQueue() = writeCellsFile(queueFile.path, JSONObject().put("cells", JSONArray(queue.values.map { p ->
         JSONObject().put("id", p.id.id).put("reason", p.reason.name).put("own", p.ownPoint).put("at", p.at).put("mobileOk", p.approvedMobile)
     })).toString())
 
@@ -1216,7 +1216,7 @@ class MapCells(
         } catch (e: Exception) { Problems.warn("cells", "Saved map requests unreadable; asked again when needed", e) }
     }
 
-    private fun saveUsage() = writeCellsFile(usageFile, JSONObject(usage.mapKeys { it.key.id } as Map<*, *>).toString())
+    private fun saveUsage() = writeCellsFile(usageFile.path, JSONObject(usage.mapKeys { it.key.id } as Map<*, *>).toString())
 
     private fun loadUsage() = synchronized(usage) {
         try {
