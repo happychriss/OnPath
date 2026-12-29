@@ -315,6 +315,7 @@ object KindWords {
         add("shop", "bäckerei, bäcker, bakery, panificio, boulangerie", named = "cafe store", narrow = 0.15)
         add("bike_shop", "fahrrad, fahrradladen, fahrradwerkstatt, radwerkstatt, radladen, bike, bike shop, bici, noleggio bici")
         add("charging", "ladestation, charging, charging station")
+        add("airfield", "flughafen, airport, aéroport, aeroporto, aeropuerto, lufthavn, flygplats, lotnisko, letiste, letisko") // the search service's list (kinds.js)
         add("info", "info, tourismusbüro, touristinfo, tourist information, information, tourismusverein")
         add("picnic", "rastplatz, picknick, picknickplatz, picnic, area picnic")
     }

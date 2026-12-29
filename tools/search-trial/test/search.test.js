@@ -132,6 +132,8 @@ open(out + "/cells/531-342.houses", "wb").write(houses + far + piece + road)
 os.makedirs(out + "/parts/DE") # an area through the builder: the stop without a name, the hut from the other list
 open(out + "/parts/DE/531-341.tsv", "w").write("bus\\t\\t\\tHaan\\t5\\t5150000\\t690000\\t\\nbus\\tRathaus\\t\\tHaan\\t5\\t5151000\\t690000\\t\\n")
 open(out + "/parts/DE/540-341.tsv", "w").write("street\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tGoetheweg\\t\\tHaan\\t5\\t5151000\\t1000000\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151200\\t1000000\\t\\nrestaurant\\tTurnerova chata\\t\\tHaan\\t5\\t5151210\\t1000010\\t\\nbus\\tJuliette Dodu\\t\\tHaan\\t5\\t5151210\\t1000010\\t\\n")
+os.makedirs(out + "/parts/IT")
+open(out + "/parts/IT/544-370.tsv", "w").write("attraction\\tAeroporto di Bologna\\t\\tBologna\\t18\\t4453500\\t1128800\\t\\nattraction\\tFontana del Porto\\t\\tBologna\\t18\\t4453400\\t1128700\\t\\n")
 open(out + "/DE.tsv", "w").write("hut\\tn77\\tWaldhütte\\t\\t51.52\\t6.9\\t\\t0\\n")
 open(out + "/CH.tsv", "w").write("country\\tn181\\tSchweiz/Suisse/Svizzera\\tSwitzerland\\t46.80\\t8.23\\t200\\t2\\nridge\\tw182\\tItalia - Schweiz / Suisse / Svizzera\\t\\t46.35\\t9.80\\t0\\t0\\n")
 open(out + "/LU.tsv", "w").write("country\\tn183\\tLëtzebuerg\\tLuxemburg|Luxembourg\\t49.82\\t6.13\\t200\\t2\\nregion\\tr184\\tWiltz\\t\\t49.95\\t5.90\\t0\\t0\\nregion\\tr185\\tWiltz\\t\\t50.20\\t7.70\\t0\\t0\\nregion\\tr186\\tWiltz\\t\\t49.10\\t7.10\\t0\\t0\\n")
@@ -287,6 +289,7 @@ test("a well-known sight is found from far away, also by another name or with a 
   assert.equal((await ask("Schloss Neuschwanstein")).rows[0].area, "DE", "the side of the border");
   assert.equal((await ask("Hotel Rheinadlon Hilden")).rows[0]?.name, "Rheinkempinski");
   assert.equal((await ask("Flughafen Bologna")).rows[0]?.kind, "airport");
+  for (const q of ["Flughafen", "Airport", "Lufthavn"]) assert.deepEqual((await ask(q, new Map(), { lat: 44.49, lon: 11.34 })).rows.map((r) => [r.name, r.kind]), [["Aeroporto di Bologna", "airport"]], `${q}: the next one, whatever its name says for it`);
   assert.deepEqual((await ask("Sankt Unbekannt")).rows, [], "a church that hardly anybody knows is only found in its own area");
 });
 
