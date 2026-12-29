@@ -87,7 +87,7 @@ class PoiTilesRebuildTest {
             .map { PmTiles.tileIdToZxy(it.tileId).first }.toSet()
     }
 
-    /** Also the step to version 5 (Chriss 2026-12-29): tiles of version 4 are written again once and have the lifts from z12. */
+    /** Also the step to version 5 (Chriss 2026-12-29): tiles of version 4 are written again once and have the lifts, from z13. */
     @Test fun theOldMapIsThereWhileTheNewIsWrittenThenTheNewOne() {
         // the installed places have a lift; the tiles on the phone do not know it at any zoom
         val old = oldStore(version = 4) { dir ->
@@ -109,7 +109,7 @@ class PoiTilesRebuildTest {
         assertTrue(oldThere)
         assertFalse(needs())
         assertEquals(CellState.Ready("v1"), mc.state(a))
-        assertEquals("lifts from z12", setOf(12, 13, 14), liftZooms())
+        assertEquals("lifts from z13", setOf(13, 14), liftZooms())
         // the next start writes nothing
         stopApp()
         var writes = 0

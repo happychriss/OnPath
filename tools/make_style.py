@@ -1732,7 +1732,7 @@ def labels():
 # Tiers ("more at closer zoom"); within a tier the order is the placement priority (first = most important).
 # Collision is on, so dense areas thin out; place/peak labels (above) win over POIs.
 # Format 2: the app puts a POI into vector tiles only from the zoom its kind is drawn (cells/PoiTiles.kt minZoom: train
-# z10, lifts z12, every other kind z13 – Chriss 2026-11-29 / 2026-12-29, app and planner alike) – drawing a kind earlier needs that table changed too (PoiTilesStyleTest fails otherwise).
+# z10, every other kind z13 – Chriss 2026-11-29, app and planner alike) – drawing a kind earlier needs that table changed too (PoiTilesStyleTest fails otherwise).
 POI_TIERS = [
     # tier, icon minzoom, label minzoom (unused since 2026-11-17: every POI name from POI_NAME_ZOOM, see pois()), kinds
     # every kind from z13 (Chriss 2026-11-29 „Beide ab 13“; before: huts, restaurants … z12, others z14 / z15)
@@ -1749,9 +1749,6 @@ POI_TIERS = [
 # Bus stops have their own two layers (see pois()): zoomed out one symbol per stop name (the pair of stops on both
 # sides of the road merged by extract_pois.py), from BUS_DETAIL_ZOOM every stop on its own.
 BUS_ZOOM = 13
-# Lift stations one zoom before the other kinds (Chriss 2026-12-29: their lines are on the map from z12): the layer
-# "poi-lift" until poi-tier1 takes over
-LIFT_ZOOM = 12
 BUS_DETAIL_ZOOM = 16
 # Density limit for city POIs (owner 2026-11-13, central London; app cells/PoiDensity.kt): where more than 24
 # restaurants / cafés / bars / snack bars / shops share one map tile of the zoom shown, the POI tiles give the less
@@ -1899,11 +1896,6 @@ def pois():
              text_color=T("poi.label.color") if tier > 1 else T("poi.label.tier1.color"),
              # signs close together in quiet surroundings stand side by side (never a train station, never from z17)
              icon_only={"icon-offset": _spread_offset()})
-    # Lifts from LIFT_ZOOM: the badge a little smaller, below place and peak names; not moved apart (no other sign is there)
-    pair("poi-lift", LIFT_ZOOM, POI_TIERS[0][1], POI_NAME_ZOOM, ["==", kind, "lift"],
-         icon_layout={"icon-image": badge, "icon-size": 0.65, "icon-allow-overlap": False, "icon-padding": 1,
-                      "symbol-sort-key": sort_key, "symbol-z-order": "auto"},
-         text_layout={}, text_size=[], text_color=None)
     # Train stations: always prominent (owner request) – their own top POI layers, icon from z10, name from POI_NAME_ZOOM.
     pair("poi-station", 10, None, POI_NAME_ZOOM,
          # U-Bahn stations ("detail") only from z13, after the railway stations

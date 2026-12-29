@@ -38,18 +38,17 @@ class PoiTilesStyleTest {
         }
     }
 
-    /** Chriss 2026-11-29 („Beide ab 13“): every kind appears at the same zoom, 13; train stations stay at 10, lifts come at 12 (Chriss 2026-12-29). */
+    /** Chriss 2026-11-29 („Beide ab 13“): every kind appears at the same zoom, 13; train stations stay at 10. */
     @Test fun everyKindAppearsAtZoom13AndTrainStationsAt10() {
-        fun from(kind: String) = when (kind) { "train" -> 10; "lift" -> 12; else -> 13 }
         for (style in listOf("onpath.json", "f2/onpath.json")) {
             val layers = JSONObject(File("../app/src/main/assets/style/$style").readText()).getJSONArray("layers").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
                 .filter { it.optString("id").startsWith(POI_LAYER_PREFIX) }
             for (k in kinds) {
-                val first = layers.filter { k in strings(it.opt("filter")) }.minOfOrNull { it.optDouble("minzoom", 0.0) } ?: continue
-                assertEquals("$style: $k", from(k).toDouble(), first, 0.0)
+                val from = layers.filter { k in strings(it.opt("filter")) }.minOfOrNull { it.optDouble("minzoom", 0.0) } ?: continue
+                assertEquals("$style: $k", if (k == "train") 10.0 else 13.0, from, 0.0)
             }
         }
-        for (k in kinds) assertEquals(k, from(k), PoiTiles.minZoom(k))
+        for (k in kinds) assertEquals(k, if (k == "train") 10 else 13, PoiTiles.minZoom(k))
         assertEquals("tiles of an older version are written again once", 5, PoiTiles.VERSION)
     }
 
@@ -91,7 +90,7 @@ class PoiTilesStyleTest {
             assertEquals("icon size at $z", drawn, s, 1e-9)
             assertEquals(drawn, PoiSpread.onScreen(z) { 1 }.first, 1e-9)
         }
-        for (l in layers.filter { !it.getString("id").endsWith("-named") && it.getString("id") != "poi-station" && it.optDouble("maxzoom") > PoiSpread.MIN_ZOOM }) {
+        for (l in layers.filter { !it.getString("id").endsWith("-named") && it.getString("id") != "poi-station" }) {
             val offset = l.getJSONObject("layout").get("icon-offset").toString().replace(" ", "")
             for (z in PoiSpread.MIN_ZOOM..PoiSpread.MAX_ZOOM) for (p in listOf(PoiSpread.xProp(z), PoiSpread.yProp(z)))
                 assertTrue("${l.getString("id")} $p", offset.contains("""["get","$p"]"""))
