@@ -1802,7 +1802,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JogRule.kt": {
-      "blob": "92cbd2026e0181dbd08e9483d0db9f13aba7b2dd",
+      "blob": "ac5d7364c83acfa32d5dddae79665b0373bfd9f8",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JunctionCues.kt": {
@@ -4648,7 +4648,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/map/TurnArrow.kt": {
-      "blob": "881ddbc7916bd3341c69e668ecae6cd11c4f4dd3",
+      "blob": "b54ba82c945ffdcaa45c9ac817eb08aa01d6da66",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/SpurCue.kt": {

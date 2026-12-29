@@ -38,6 +38,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **turn cue at a small jog: word = arrow** (captain 2026-12-29, J) – branch fix/jog-word-arrow: core JogRule.kt, TurnArrow.kt.
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
@@ -61,7 +62,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [donald] **Pixel 7 findings 2026-12-27**: the MB estimate before a download, a trip of 4133 km cut off in the list.
 - [donald] **app: remove dead code of the cellular / long-route questions** (captain 2026-12-27): „Mobilfunk: Nur WLAN / Laden“ and „Route ist lang“ are no longer asked (askSlow = false, AppViewModel.kt:428) – prove it in the code first, then remove.
 - [cloud] **own search, next index: alms, alps, bivouacs** (captain 2026-12-27, after release 0.18.25): huts trail Photon 61 % (named alm buildings, meadows, signposts, amenity=shelter, „Alpe“ = „Alm“); check whether the 12 hits lost to the 40-read cap (6 villages, 3 peaks) come back. Rule stays: no row −2, sum not lower.
-- [donald] **turn cue at a small jog: sign says „Links“, arrow nearly straight** (Pixel 7 2026-12-27, Lazagsteig, test-118796cf5): at a small offset in the way the text and the map arrow disagree; one rule for both (JogRule).
 - [hp] **planner: console „Executing inline script violates the Content Security Policy“** (HP 2026-12-27, on plan-test and plan.onpath.earth alike, not new): find the inline script and move it out or allow it by hash in `_headers`.
 - [donald] **overview: darker square around a loaded detailed map** (Pixel 7, detail-fade): the relief of a loaded area at z9 is stronger than the region map's around it – match the relief strength at the seam (app + planner).
 - [cloud] **own search: other spellings of places**: Wikidata names (CC0; GeoNames CC BY 4.0 does not fit ODbL without extra permission), gain at most 14 %; measured with an independent question list. Table /mnt/project-files/architektur-bei-bedarf/welt-tabelle-regionen.md.
