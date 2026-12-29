@@ -17,7 +17,8 @@
 # Layers and zooms (schema: docs/map-pipeline.md "Overlays as vector tiles"):
 #   paths       z11-14  z11-12 = coarse copy of every path / track (former lowways.geojson), z13-14 = exact ways
 #                       (per-feature zoom range from extract_overlays.py)
-#   streets     z13-14  small streets (OpenMapTiles minor / service), the base map has none there (trim_base.sh)
+#   streets     z12-14  small streets (OpenMapTiles minor / service), the base map has none at z13-14 (trim_base.sh); z12 =
+#                       only the service roads that join two roads, coarse (per-feature zoom range)
 #   trails      z13-14  ways       z13-14  trailnames z13-14  routes z9-14
 #   routelines  z10-14  every signed route relation whole (cell schema 8; not drawn by the style)
 #   barriers    z14     barrier nodes that block an activity (--wayclass; optional)
@@ -55,7 +56,7 @@ layer() {  # NAME MINZOOM MAXZOOM – an empty / missing input: no layer (tippec
   PARTS+=("$TMP/$1.pmtiles")
 }
 layer paths 11 14
-layer streets 13 14
+layer streets 12 14
 layer trails 13 14
 layer ways 13 14
 layer trailnames 13 14

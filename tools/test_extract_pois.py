@@ -40,7 +40,17 @@ class Names(unittest.TestCase):
         self.assertEqual(1, ep.name_lifts(fs, [("Vellaubahn", [(11.1, 46.70), (11.1, 46.7101)])]))
         self.assertEqual(["Vellaubahn", "Bergstation", None], [f["properties"].get("name") for f in fs])
         self.assertEqual([None, "Vellaubahn", None], [f["properties"].get("alt") for f in fs])
-
+        # and its kind: the line it stands on before a bigger one beside it, the biggest of several, none without a line
+        self.assertEqual(["chair", "gondola", "drag", None], [ep.lift_kind({"aerialway": a}) for a in ("chair_lift", "mixed_lift", "t-bar", "station")])
+        self.assertEqual("funicular", ep.lift_kind({"railway": "funicular"}))
+        fs += [lift(46.80, station="funicular")]
+        self.assertEqual(3, ep.kind_lifts(fs, [("chair", 1, [(11.1, 46.70), (11.1, 46.71)]), ("drag", 0, [(11.1, 46.71)]), ("gondola", None, [(11.1, 46.7003)])]))
+        self.assertEqual([("chair", 1), ("chair", 1), (None, None), ("funicular", None)],
+                         [(f["properties"].get("lift_kind"), f["properties"].get("lift_summer")) for f in fs])
+        self.assertEqual({"lift"}, {f["properties"]["kind"] for f in fs})  # apps that do not know the kinds
+        said = [{"aerialway:summer:access": "no"}, {"aerialway:summer:access": "both"}, {"seasonal": "winter"}, {"opening_hours": "Dec 08-Apr 10 08:30-16:30"},
+                {"opening_hours": "Jan-Mar off; May 20-Nov 03: 09:00-17:00"}, {"opening_hours": "Mo-Su 09:00-17:00"}, {}]
+        self.assertEqual([0, 1, 0, 0, 1, None, None], [ep.runs_in_summer(t) for t in said])
 
     def test_observation_towers(self):
         self.assertEqual("viewpoint", ep.classify({"man_made": "tower", "tower:type": "observation", "name": "Turm"}))

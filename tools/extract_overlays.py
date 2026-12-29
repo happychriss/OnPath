@@ -235,6 +235,12 @@ JUNCTIONS = set()      # node ids used by more than one highway way (filled by R
 STREETS = {"residential": "minor", "living_street": "minor", "unclassified": "minor", "road": "minor",
            "service": "service"}
 MINOR_SERVICE = {"driveway", "parking_aisle", "drive-through"}
+# Service roads that lead from one road to another show from z12 (Chriss 2026-12-29, Vellau: the road ended in the middle of
+# the slope): connecting_services() writes them a second time, coarse, for z12 only. A road they may join:
+JOINED_ROADS = {"residential", "unclassified", "living_street", "road", "tertiary", "secondary", "primary", "trunk", "motorway",
+                "tertiary_link", "secondary_link", "primary_link", "trunk_link", "motorway_link"}
+SERVICE_LOW_ZOOMS = (12, 12)
+SERVICE_APART_M = 250.0  # the two ends of a connection are at least this far apart (straight)
 SMOOTH_STREETS = DO_SMOOTH and TILES is not None
 
 
@@ -617,6 +623,61 @@ def sidewalk_fragments(drawn, ends, candidates):
     return [e for e in ends if e[1] not in hidden], len(hidden)
 
 
+def connecting_services(services, road_nodes, in_town):
+    """The service roads that join two roads, as tile features for z12. services: [[(node, lon, lat)…]] of the ways that may
+    (no driveway, not private); road_nodes: the nodes of the roads they may join (JOINED_ROADS); in_town(line): built-up
+    land. The ways are cut at every road and junction; dead ends go again and again; what hangs together between roads stays
+    when it reaches two that are SERVICE_APART_M apart – and not when most of it lies in a town (short cuts through blocks)."""
+    uses = {}
+    for pts in services:
+        for n, _, _ in pts:
+            uses[n] = uses.get(n, 0) + 1
+    pieces, at = [], {}  # node -> pieces that end there
+    for pts in services:
+        cuts = [0] + [i for i in range(1, len(pts) - 1) if uses[pts[i][0]] > 1 or pts[i][0] in road_nodes] + [len(pts) - 1]
+        for a, b in zip(cuts, cuts[1:]):
+            for end in (pts[a][0], pts[b][0]):
+                at.setdefault(end, []).append(len(pieces))
+            pieces.append(pts[a:b + 1])
+    ends = lambda i: (pieces[i][0][0], pieces[i][-1][0])
+    gone = {i for i in range(len(pieces)) if ends(i)[0] == ends(i)[1]}  # back to the same place
+    loose = [n for n in at if n not in road_nodes]
+    while loose:
+        n = loose.pop()
+        left = [i for i in at[n] if i not in gone]
+        if len(left) == 1:
+            gone.add(left[0])
+            loose += [e for e in ends(left[0]) if e != n and e not in road_nodes]
+    feats, seen = [], set(gone)
+    for first in range(len(pieces)):
+        if first in seen:
+            continue
+        seen.add(first)
+        group, todo, joined = [], [first], {}
+        while todo:
+            i = todo.pop()
+            group.append(i)
+            for n, lon, lat in (pieces[i][0], pieces[i][-1]):
+                if n in road_nodes:  # the connection ends here: what goes on behind the road is another one
+                    joined[n] = (lon, lat)
+                    continue
+                more = [j for j in at[n] if j not in seen]
+                seen.update(more)
+                todo += more
+        far = [(x, y) for x, y in joined.values()]
+        if not any(length_m(LineString((p, q))) > SERVICE_APART_M for k, p in enumerate(far) for q in far[:k]):
+            continue
+        lines = [LineString([(lon, lat) for _, lon, lat in pieces[i]]) for i in sorted(group)]
+        if sum(length_m(l) * (1 if in_town(l) else -1) for l in lines) > 0:
+            continue
+        m = linemerge(MultiLineString(lines)) if len(lines) > 1 else lines[0]
+        for g in getattr(m, "geoms", [m]):
+            if g.intersects(BBOX):
+                feats.append({"type": "Feature", "geometry": rounded(mapping(g.simplify(LOW_SIMPLIFY))),
+                              "properties": {"class": "service"}, "zooms": SERVICE_LOW_ZOOMS})
+    return feats
+
+
 def link_pieces(graph, coords, drawn, first_way, ends):
     """Gap fix: for every drawn path end that touches no other drawn way but a hidden sidewalk / crossing, the shortest
     chain of hidden pieces (Dijkstra, at most LINK_MAX_M) to a node of another drawn way. graph: node -> [(node, m)]
@@ -733,6 +794,8 @@ class WayPass(osmium.SimpleHandler):
         self.paths = []
         self.tile_paths = []  # format 2: "paths" tile features z13-14 (format-1 props + tile_attrs, plus extra ways)
         self.streets = []     # format 2: "streets" tile features z13-14 (small streets, street_attrs)
+        self.services = []    # format 2: [(node, lon, lat)…] of the service roads that may join two roads
+        self.road_nodes = set()  # … and the nodes of the roads they may join (connecting_services)
         # format 2, gap fix (link_pieces): hidden sidewalk / crossing graph and the drawn ways' nodes
         self.link_graph = {}  # node -> [(node, metres)] along hidden ways
         self.link_coords = {}  # node -> (lon, lat) of hidden-way nodes
@@ -858,6 +921,8 @@ class WayPass(osmium.SimpleHandler):
         extra = TILES is not None and not (low or sac) and tile_extra(w.tags, hw)
         if TILES is not None and hw:
             self.note_links(w, hw)
+        if TILES is not None and hw in JOINED_ROADS:
+            self.road_nodes.update(n.ref for n in w.nodes)
         if TILES is not None and hw in STREETS and w.tags.get("area") != "yes":
             self.add_street(w, hw)
         if not routes and not sac and not mtb and not faint and not quality and not low and not extra:
@@ -965,6 +1030,11 @@ class WayPass(osmium.SimpleHandler):
                 self.first_way.setdefault(ref, w.id)
 
     def add_street(self, w, hw):
+        if hw == "service" and "service" not in w.tags and w.tags.get("access") not in ("no", "private"):
+            try:
+                self.services.append([(n.ref, n.lon, n.lat) for n in w.nodes])
+            except osmium.InvalidLocationError:  # expected: a way cut off at the extract's edge
+                pass
         line = self.fine_geom(w, hw)
         if line is None:
             return
@@ -1182,6 +1252,9 @@ def main():
         print("gap fix:", len(links), "link pieces,", n_frag, "sidewalk fragments hidden")
         wp.tile_paths.extend(links)
         barriers = classify(wp, TILES) if WAYCLASS else None
+        joins = connecting_services(wp.services, wp.road_nodes, lambda line: TOWNS.kind_of(line) == 1)
+        print("service roads that join two roads:", len(joins), "lines at z12")
+        wp.streets.extend(joins)  # after classify: no router classes at z12
     for f in wp.routes:
         f.pop("cid", None)
     layers = [("routes", merged_routes(wp.routes)), ("trails", wp.trails), ("ways", wp.ways),
