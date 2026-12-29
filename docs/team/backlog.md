@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-29, fix/hidden-signs-stay-hidden, Chriss): parity reason (4) changed the same – a hidden group of map signs stays hidden with the kinds an update adds (PoiKinds.hiddenNow, mapcontent.ts). Look once.
 - → [hp] (cloud 2026-12-29, feat/tunnels-lifts-z12, Chriss): parity reason (3) shared style – tunnels dashed, lifts from z12 (PoiTiles 5). Look once.
 - → [hp] (cloud 2026-12-29, claude/project-thread-a26dwy, Chriss): parity reason (3) shared code – a word for a kind alone („Flughafen“, „Bahnhof“) shows nothing farther than 50 km, also from the loaded maps, and so does a chip without a text; „Flughafen“ is such a word now (core QueryMeaning, OfflineIndex). Nothing to do.
 - → [hp] (cloud 2026-12-29, feat/wetland-komoot, Chriss): parity reason (3) shared style – wetland a pale grey-green area, marsh tufts from z14. Look once.
@@ -54,7 +55,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [donald] **islands, lakes, valleys and glaciers also offline** (captain 2026-12-28): BaseMapPlaces reads only towns, peaks and passes, so „Insel Helgoland“ offline shows the village.
 - [cloud] **own search: a typing mistake in a kind word online too** (captain 2026-12-28): the app understands „Insle Helgoland“, the service not yet. Parity with core QueryMeaning.
 - [cloud] **own search, regions still wrong**: Provence, Elsass, Burgund, Istrien, Dalmatien, Patagonien, Alentejo (near), Tessin (from Hilden); „Altenbruch Bahnhof“ shows streets, „Lac Blanc“ near Chamonix shows two lifts first.
-- [app] **new kinds of places after an update** (captain 2026-12-28, on Chriss' list): who hid a whole group or „Alle ausblenden“ sees rescue points, via ferratas, tram stops and ferries after the update; once at the first start: a group hidden entirely hides its new kinds too.
 - [app] **App and planner: a link „Quellen“ to the search service's /sources** (captain 2026-12-28, Chriss' word on the text): instead of naming each source in the search's line.
 - [ci] **maps-deploy: install shapely** (captain 2026-12-28): test_extract_pois skips without it today; a workflow PR, Chriss' word only if it touches a deploy target.
 - [donald] **a GPS fix still in flight at the end of a tour is in its track** (captain 2026-12-28): a step in an existing tracking test.

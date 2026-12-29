@@ -249,11 +249,12 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt",
-      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>)",
+      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>); hidden POI kinds stored with the kinds known then, new ones of a hidden group stay hidden (PoiKinds.hiddenNow, the engine's poiHidden) – changed the same on both sides, 2026-12-29",
       "web": [
-        "web/app/src/main.ts"
+        "web/app/src/main.ts",
+        "web/app/src/mapcontent.ts"
       ],
-      "blob": "1bb51bb27989b17c0559e30f77ee73d438815101"
+      "blob": "0649076ae81eeae306e0a34ebb3742d0c60664a2"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -4519,7 +4520,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt": {
-      "blob": "1bb51bb27989b17c0559e30f77ee73d438815101",
+      "blob": "0649076ae81eeae306e0a34ebb3742d0c60664a2",
       "perf": [
         "const val NAV_HOLD_MS = \"navHoldMs\"",
         "storedMs = if (sp.contains(SettingKeys.NAV_HOLD_MS)) sp.getInt(SettingKeys.NAV_HOLD_MS, HoldSetting.DEFAULT_MS) else null,",
