@@ -9,7 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (cloud 2026-12-29, claude/project-thread-a26dwy, Chriss): parity reason (3) shared code – a word for a kind alone („Flughafen“, „Bahnhof“) shows nothing farther than 50 km, also from the loaded maps; „Flughafen“ is such a word now (core QueryMeaning, OfflineIndex). Nothing to do.
+- → [hp] (cloud 2026-12-29, claude/project-thread-a26dwy, Chriss): parity reason (3) shared code – a word for a kind alone („Flughafen“, „Bahnhof“) shows nothing farther than 50 km, also from the loaded maps, and so does a chip without a text; „Flughafen“ is such a word now (core QueryMeaning, OfflineIndex). Nothing to do.
 - → [hp] (donald 2026-12-28, fix/regional-routes-stronger, Chriss): parity reason (4) changed the same – regional routes 2.2 px at z10, in routezooms.ts too (thin local lines with them); in full from z10 on both (shared Overview.merge). Look once.
 - → [hp] (donald 2026-12-28, feat/route-band-earlier, Chriss): parity reason (3) shared style – bands from z12.5, hiking band mint, thin lines blue-green with a light edge; routezooms.ts follows. Look once.
 - → [hp] (donald 2026-12-28, fix/regional-routes-z10, Chriss): parity reason (2) the app now does as the planner; nothing to do.

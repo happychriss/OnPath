@@ -116,6 +116,14 @@ class SearchBestFirstTest {
             assertEquals("$text on Sal", shown, s.ids())
             assertEquals("$text: one line says that nothing is there", if (shown.isEmpty()) NothingFound.ANYWHERE else null, s.ui.nothingFound)
         }
+        // a chip without a text says a kind too: „Bahn“ on Sal shows no station of home, at home it does
+        for ((lat, lon, shown) in listOf(Triple(16.60, -22.905, emptySet()), Triple(51.17, 6.93, setOf("n0", "n1", "n2", "n4")))) {
+            val s = start(Service(null), lat, lon)
+            s.on { onCategory(com.onpath.app.search.SearchKinds.Category.TRANSIT) }
+            waitFor("the phone's own answer for the chip") { !s.ui.searching && !s.ui.indexing }
+            assertEquals("the chip at $lat", shown, s.ids().toSet())
+            assertEquals(if (shown.isEmpty()) NothingFound.OF_KIND else null, s.ui.nothingFound)
+        }
         // at home the airport stands before the stops that are called after it
         start(Service(listOf(field.copy(id = "o:dus", name = "Flughafen Düsseldorf", lat = 51.28, lon = 6.76, town = null, cc = "DE"))), 51.17, 6.93).let { s ->
             s.on { onQuery("Flughafen") }

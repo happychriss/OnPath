@@ -594,7 +594,8 @@ object SearchRanking {
      */
     fun goalsFirst(shownList: List<SearchHit>, query: String?): List<SearchHit> {
         val q = SearchText.normalize(query)
-        if (q.isEmpty()) return shownList
+        // a chip alone says a kind too: the next ones are meant
+        if (q.isEmpty()) return shownList.filterNot { it.place.source != Place.Source.ONLINE && it.distanceM > FAR_ONLINE_M }
         // rows of another kind stood only while nothing else was found: one of the kind typed (online, later) goes before them
         // („Gipfel Zugspitze“ from München: the peak before „Zugspitzblick“ and the stop „Zugspitzstraße“)
         fun fits(h: SearchHit) = h.tier > 0 && !h.part
