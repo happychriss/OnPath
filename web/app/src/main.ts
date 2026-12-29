@@ -402,10 +402,14 @@ const near = await nearAsk;
 if (near) console.info('[map] first visit: opens near the rough place the host gave'); // never the place itself – no diagnostics, no screenshot carries it
 /** The style's own sources and layers – what Meine Touren's map pictures draw (routethumbs.ts), never the page's additions. */
 const baseIds = { sources: new Set(Object.keys(baseStyle.sources)), layers: new Set(baseStyle.layers.map((l) => l.id)) };
+// the glide after a drag starts at the finger's speed (MapLibre's own starts at half of it) and lasts about as long as the
+// app's (map/MapGlide.kt): 0.75 s and 340 px at 1500 px/s
+const GLIDE = { linearity: 0.6, deceleration: 2000, maxSpeed: 2400 };
 const map = new maplibregl.Map({
   // start view: ?at=lon,lat,zoom, else the build's VITE_START (preview), else Meran
   container: 'map', style: baseStyle, center: near ? [near.lon, near.lat] : [startAt[0], startAt[1]], zoom: near ? NEAR_ZOOM : startAt[2],
   attributionControl: false, maxPitch: 0, // like the app: turn yes, tilt no
+  dragPan: GLIDE,
 });
 (window as unknown as { __viewText: () => string }).__viewText = () => { // read by i18n.switchLanguage before it reloads
   const c = map.getCenter();

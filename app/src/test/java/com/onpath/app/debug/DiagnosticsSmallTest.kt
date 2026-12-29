@@ -61,6 +61,15 @@ class DiagnosticsSmallTest {
         val s = FrameStats.of(listOf(10.0, 12.0), refreshHz = 60f)!!
         assertEquals(0, s.overBudget)
         assertEquals(60, s.hz)
+        // the map's own frames: the finger rests 1 s in the drag (no gap), one glide frame comes two display frames late
+        val pace = MapFramePace { 100f }
+        var t = 0L
+        fun frames(vararg gapsMs: Int) { pace.frame(t, 4.0); gapsMs.forEach { t += it * 1_000_000L; pace.frame(t, 4.0) } }
+        pace.finger(true); frames(10, 1000, 10)
+        pace.finger(false); frames(10, 10, 30)
+        assertEquals("Map pan drawn at 100 Hz – drag: 2 frames, 100 per s, 0 late, gap p95 10.0 ms, longest 10.0 ms, work p95 4.0 ms; " +
+            "glide: 3 frames, 60 per s, 1 late, gap p95 30.0 ms, longest 30.0 ms, work p95 4.0 ms", pace.end("Map pan"))
+        assertNull("the next gesture starts empty", pace.end("Map pan"))
     }
 
     // ---- HealthLine ----

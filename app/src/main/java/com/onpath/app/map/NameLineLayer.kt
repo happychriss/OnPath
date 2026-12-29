@@ -27,13 +27,30 @@ class NameLineLayer(private val style: Style) {
     private val main = Handler(Looper.getMainLooper())
     private var shown = 0L
     private var asked = 0
-    private var lookedAt = 0L
+    private val turn = Turn()
     private var hidden = false
     private var failed = false
 
-    /** A frame with everything loaded: following a position the map may never rest, so the lines are looked at now and then too. */
+    /**
+     * When a frame reads the lines again: every [FRAME_MS] while the map follows a position (it may never rest then), not while a
+     * finger moves it or it glides on (the read waits for the map's drawing, a hitch), and at the first full frame after that.
+     */
+    class Turn {
+        private var lookedAt = 0L
+        private var byFinger = false
+
+        fun fingerMoves() { byFinger = true }
+        fun cameraRests() { if (byFinger) lookedAt = 0L; byFinger = false }
+        fun looked(nowMs: Long) { lookedAt = nowMs }
+        fun wants(nowMs: Long): Boolean = !byFinger && nowMs - lookedAt >= FRAME_MS
+    }
+
+    fun fingerMoves() = turn.fingerMoves()
+    fun cameraRests() = turn.cameraRests()
+
+    /** A frame with everything loaded. */
     fun frame(map: MapLibreMap) {
-        if (SystemClock.uptimeMillis() - lookedAt >= FRAME_MS) update(map)
+        if (turn.wants(SystemClock.uptimeMillis())) update(map)
     }
 
     /**
@@ -41,7 +58,7 @@ class NameLineLayer(private val style: Style) {
      * stops: the map still draws then, and reading its tiles waited 100-175 ms for that (emulator 2026-12-27; at rest 0-4 ms).
      */
     fun update(map: MapLibreMap) {
-        lookedAt = SystemClock.uptimeMillis()
+        turn.looked(SystemClock.uptimeMillis())
         if (failed || !style.isFullyLoaded || map.cameraPosition.zoom < NameLines.MIN_ZOOM) return
         try {
             val zoom = Math.round(map.cameraPosition.zoom * ZOOM_STEPS) / ZOOM_STEPS
