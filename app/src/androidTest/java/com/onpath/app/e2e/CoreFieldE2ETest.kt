@@ -845,12 +845,14 @@ class CoreFieldE2ETest : E2EBase() {
         }
         val signs = ArrayList<Pair<Long, Boolean>>()
         val h0 = android.os.SystemClock.elapsedRealtime()
-        scenario.onActivity { vm(it).placeAdd.holdOnMap(beyond, 30.0) }
+        // as MapHost on a map still drawing: the press waits for the map's next frame first, the sign has begun already
+        scenario.onActivity { val add = vm(it).placeAdd; add.holdWaitsForMap = true
+            it.window.decorView.postDelayed({ add.holdWaitsForMap = false; add.holdOnMap(beyond, 30.0) }, 1_000) }
         var settledAt = -1L
         while (true) {
             val now = android.os.SystemClock.elapsedRealtime() - h0
             var busy = false; var seen = false
-            scenario.onActivity { val v = vm(it); busy = v.placeAdd.holdMeasuring != null || v.planRun.routing; seen = signShown(it.window.decorView) }
+            scenario.onActivity { val v = vm(it); busy = v.placeAdd.holdWaitsForMap || v.placeAdd.holdMeasuring != null || v.planRun.routing; seen = signShown(it.window.decorView) }
             if (signs.lastOrNull()?.second != seen) signs += now to seen
             if (busy) settledAt = -1 else if (settledAt < 0) settledAt = now
             if (settledAt >= 0 && now - settledAt > 2_000 || now > 40_000) break

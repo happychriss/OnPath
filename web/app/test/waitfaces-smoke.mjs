@@ -177,10 +177,9 @@ try {
     await h.waitForSelector('#msgcards .msgcard button', { timeout: 30_000 }).then((b) => b.click(), () => {});
     await h.waitForFunction(() => !document.querySelector('#msgcards .msgcard, dialog[open]') && !window.__wait.overlay().active, null, { timeout: 60_000 }).catch(() => {});
     const n0 = await h.evaluate(() => window.__state.points.length);
-    // the map at rest first: a click on a map still drawing waits for it (main.ts settledPoint) before any wait begins
-    const rest = await h.evaluate(() => new Promise((done) => { const m = window.__map; setTimeout(() => done(false), 60_000); m.once('idle', () => done(true)); m.triggerRepaint(); }));
     await h.evaluate(sampler);
-    // measured in the page: from the click's own time stamp to the first frame with the pill (or the box)
+    // measured in the page, from the click's own time stamp to the first frame with the pill (or the box) – also on a map
+    // still drawing, which the click waits for (main.ts settledPoint)
     await h.evaluate(() => { const m = window.__map, c0 = m.getCenter(), at = { lng: c0.lng + 0.01, lat: c0.lat + 0.01 };
       const click = new MouseEvent('click'), seen = (id) => { const e = document.getElementById(id); return !!e && !e.hidden && e.getClientRects().length > 0; };
       const frame = () => { if (seen('waitpill') || seen('waitwin')) window.__firstSign = Math.round(performance.now() - click.timeStamp); else requestAnimationFrame(frame); };
@@ -195,7 +194,7 @@ try {
     const from = looks.findIndex((x) => x.sign !== 'nothing');
     const wait = from < 0 ? [] : looks.slice(from).filter((x) => x.ms < routedAt);
     check(n1 === n0 + 1 && wait.length > 0 && first >= 350 && first <= 1_400 && routedAt >= 2_600 && wait.every((x) => x.sign !== 'nothing'),
-      `${lang}: a click beside the route – one sign from the click to the route (first sign ${first} ms after the click, map ${rest ? 'at rest' : 'not at rest'}; ${looks.filter((x, k) => !k || looks[k - 1].sign !== x.sign).map((x) => `${x.ms} ${x.sign}`).join(', ')}; the route at ${routedAt}; points ${n0} → ${n1})`);
+      `${lang}: a click beside the route – one sign from the click to the route (first sign ${first} ms after the click, ${looks.filter((x, k) => !k || looks[k - 1].sign !== x.sign).map((x) => `${x.ms} ${x.sign}`).join(', ')}; the route at ${routedAt}; points ${n0} → ${n1})`);
     await c.close();
   }
 } finally {

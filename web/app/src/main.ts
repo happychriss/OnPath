@@ -1377,21 +1377,27 @@ async function press(at: maplibregl.LngLat, marker: number, pt?: maplibregl.Poin
     return;
   }
   if (terrain3d.on) { closeMenu(); return; } // 3D is for looking (the note on the map says so); planning is on the flat map
-  if (pt) pt = await settledPoint(at);
-  if (marker < 0 && pt) marker = markerNear(pt);
-  // a click on my position dot is my position's, never a POI's beside it (the app's MapGestures.decide, owner 2026-12-13)
-  const onDot = marker < 0 && pt != null && position.onDot(pt, matchMedia('(pointer: coarse)').matches);
-  const poi = pt && marker < 0 && !onDot ? poiForPress(pt) : null;
-  const action = await engine.call('gesture', menu != null, marker, poi != null, state.points.length === 0, onDot);
-  // each waits until its menu is open or its point is in the plan (pressInOrder); the route is not waited for
-  if (action.startsWith('PointMenu:')) await pointMenu(Number(action.split(':')[1]));
-  else if (action === 'PoiMenu' && poi) await poiMenu(poi);
-  else if (action === 'FirstPointMenu') await firstPointMenu(at);
-  // a multi-day tour: a click on its route asks „Als Übernachtung“ or „Als Stopp“ (multi-day tours §3.6, owner 2026-11-26)
-  // – and opens the day of that stretch (map → day, owner 2026-11-27): a point added there belongs to that day
-  else if (action === 'AddPoint' && multiDay?.isTour && pt && onRouteLine(pt)) { multiDay.openDayAt(at.lat, at.lng); multiDay.routeMenu(at); }
-  else if (action === 'AddPoint') { void addPoint(at); await editChain; }
-  else if (action === 'CloseMenu') closeMenu();
+  // The click waits for the map (settledPoint, up to 5 s while it draws): the user waits from the click on, so the sign does
+  // too – where the click will most likely set a point. What it turns out to be else (a POI, a menu) ends it.
+  let wait = pt && !menu && marker < 0 && state.points.length > 0 && markerNear(pt) < 0 && !poiForPress(pt)
+    && !position.onDot(pt, matchMedia('(pointer: coarse)').matches) ? measuringWait() : null;
+  try {
+    if (pt) pt = await settledPoint(at);
+    if (marker < 0 && pt) marker = markerNear(pt);
+    // a click on my position dot is my position's, never a POI's beside it (the app's MapGestures.decide, owner 2026-12-13)
+    const onDot = marker < 0 && pt != null && position.onDot(pt, matchMedia('(pointer: coarse)').matches);
+    const poi = pt && marker < 0 && !onDot ? poiForPress(pt) : null;
+    const action = await engine.call('gesture', menu != null, marker, poi != null, state.points.length === 0, onDot);
+    // each waits until its menu is open or its point is in the plan (pressInOrder); the route is not waited for
+    if (action.startsWith('PointMenu:')) await pointMenu(Number(action.split(':')[1]));
+    else if (action === 'PoiMenu' && poi) await poiMenu(poi);
+    else if (action === 'FirstPointMenu') await firstPointMenu(at);
+    // a multi-day tour: a click on its route asks „Als Übernachtung“ or „Als Stopp“ (multi-day tours §3.6, owner 2026-11-26)
+    // – and opens the day of that stretch (map → day, owner 2026-11-27): a point added there belongs to that day
+    else if (action === 'AddPoint' && multiDay?.isTour && pt && onRouteLine(pt)) { multiDay.openDayAt(at.lat, at.lng); multiDay.routeMenu(at); }
+    else if (action === 'AddPoint') { const begun = wait; wait = null; void addPoint(at, begun); await editChain; }
+    else if (action === 'CloseMenu') closeMenu();
+  } finally { wait?.end(); }
 }
 
 /** The click at [pt] is on the planned route line (the pointing hand's rule, 10 px either side). */
@@ -1535,13 +1541,14 @@ function lineSnapAt(lat: number): number {
  * A held spot measured on the paths is a wait (the app's WaitPill text for vm.placeAdd.holdMeasuring: the route's words):
  * the pill after the faces' 0.4 s, no box (the ring at the spot is gone – Chriss 2026-11-29). The route run it leads to goes
  * on with the same wait, one pill from the click to the route (Chriss 2026-12-29, the app's OneWait.In.measuring): the run
- * takes [heldWait] over with its start ([planRun]); a question or an edit without a run ends it.
+ * takes [heldWait] over with its start ([planRun]); a question or an edit without a run ends it. Its clock starts with the
+ * click ([pressedAt]), not when the map had settled for it ([press], [settledPoint]).
  */
 let holdMeasures = 0;
 let heldWait: { since: number; end: () => void } | null = null;
 function measuringWait(): { since: number; end: () => void } {
   const id = `hold${++holdMeasures}`;
-  const w = { since: performance.now(), end: () => { faces.stop(id); if (heldWait === w) heldWait = null; } };
+  const w = { since: pressedAt ?? performance.now(), end: () => { faces.stop(id); if (heldWait === w) heldWait = null; } };
   faces.start(id, { text: () => t('wait_title_route') }, w.since);
   return w;
 }
@@ -1551,13 +1558,14 @@ function measuringWait(): { since: number; end: () => void } {
  * echte Routendifferenz … die kürzere gewinnt; nur fast gleich → fragen“): fewer than 2 points or on the line → where
  * WaypointInsertion puts it; else appending and inserting measured on the real paths (the pill meanwhile): the
  * clearly shorter at once (the new goal / a stop), within 20 % of each other the small menu „Als Stopp“ / „Als Ziel“
- * beside a ring at the spot (holdAddMenu). The next click waits for this one's answer (pressInOrder).
+ * beside a ring at the spot (holdAddMenu). The next click waits for this one's answer (pressInOrder). [begun]: the wait
+ * that already runs since the click ([press]); it is ended here.
  */
-function addPoint(at: maplibregl.LngLat) {
+function addPoint(at: maplibregl.LngLat, begun: ReturnType<typeof measuringWait> | null = null) {
   // ~24 px on screen = "clicked on the line" (the phone uses 24 dp)
   const snap = lineSnapAt(at.lat);
   return queueEdit(async () => {
-    const wait = state.points.length >= 2 && !state.roundTrip ? measuringWait() : null;
+    const wait = begun ?? (state.points.length >= 2 && !state.roundTrip ? measuringWait() : null);
     let a: HoldAnswer;
     try { a = await holdAnswerNow(at, snap); } catch (e) { wait?.end(); throw e; }
     if (a.action === 'ASK') { wait?.end(); holdAddMenu(at, a, snap); return null; }

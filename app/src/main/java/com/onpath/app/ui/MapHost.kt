@@ -364,12 +364,15 @@ fun MapHost(
                 if (plain == decide(true)) return runNoted(plain, null, "poiChangesNothing")
                 val plan = PoiHit.PressPlan(edit, ::decideOn)
                 val wait = shownPois.askMapAtNextFrame(map, ll, press == MapGestures.Press.HOLD, note) { found ->
+                    vm.placeAdd.holdWaitsForMap = false
                     val a = plan.action(found != null, vm.canEditMap, vm.plan.points.isEmpty())
                     if (a == null || vm.routePeek || vm.suggest.searching) {
                         note.action = "dropped"
                         Problems.trace("map", "Press dropped: the map's mode changed while it waited")
                     } else { note.action = word(a); count(a); run(a, found) }
                 } ?: return runNoted(plain, null, "noStyleYet")
+                // the user waits for the route from the hold on, not from the map's answer (up to 2.5 s on a map that draws nothing)
+                vm.placeAdd.holdWaitsForMap = plain == MapGestures.Action.AddPoint && vm.plan.points.isNotEmpty()
                 fun timedOut(waited: Long) {
                     shownPois.pressTimedOut(wait, waited)?.let { more -> mapView.postDelayed({ timedOut(waited + more) }, more) }
                 }
@@ -486,6 +489,7 @@ fun MapHost(
             frameListener?.let { mapView.removeOnDidFinishRenderingFrameListener(it) }
             lostFrames?.end()
             shownPois.dispose()
+            vm.placeAdd.holdWaitsForMap = false // a waiting press is dropped with the map
             host.disposed()
             overReload?.end()
             ctrlRef.clear(host)
