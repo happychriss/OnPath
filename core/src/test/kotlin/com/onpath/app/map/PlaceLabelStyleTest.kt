@@ -74,10 +74,12 @@ class PlaceLabelStyleTest {
         val waal = mapOf<String, Any>("name" to sign, "name_de" to "Algunder Waalweg", "name_en" to "Algunder Waalweg")
         val hut = mapOf<String, Any>("kind" to "hut", "name" to "Rifugio Bolzano", "name_de" to "Schlernhaus")
         val stop = mapOf<String, Any>("kind" to "bus", "name" to "Скопје", "name:nonlatin" to 1, "name:latin" to "Skoplje", "name_en" to "Skopje")
+        val hirzel = mapOf<String, Any>("name" to "Sentiero del Masarè", "name_de" to "Hirzelweg")
         for (l in listOf("trail-name-t1", "trail-name-t1-up", "trail-name-more")) {
             check(l, waal, "Algunder Waalweg", "Algunder Waalweg")
-            check(l, hut, "Rifugio Bolzano", "Rifugio Bolzano") // along a line there is no second line
-            check(l, stop, "Скопје · Skoplje", "Скопје · Skoplje")
+            // along a line there is no second line: a trail keeps its name in the app's language, else the local one
+            check(l, hirzel, "Hirzelweg", "Sentiero del Masarè")
+            check(l, stop, "Скопје · Skoplje", "Skopje")
             check(l, mapOf("name" to "Meraner Höhenweg"), "Meraner Höhenweg", "Meraner Höhenweg") // as in the maps before
         }
         check("poi-tier1-named", hut, "Rifugio Bolzano\nSchlernhaus", "Rifugio Bolzano")

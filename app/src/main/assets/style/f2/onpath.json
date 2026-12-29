@@ -21296,8 +21296,29 @@
     "text-field": [
      "case",
      [
-      "has",
-      "name:nonlatin"
+      "all",
+      [
+       "has",
+       "name:nonlatin"
+      ],
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "name_{LANG}"
+        ],
+        [
+         "get",
+         "name"
+        ]
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ]
      ],
      [
       "concat",
@@ -21312,160 +21333,10 @@
       ]
      ],
      [
-      "case",
+      "coalesce",
       [
-       "any",
-       [
-        "in",
-        [
-         "concat",
-         " - ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " - "
-        ],
-        [
-         "concat",
-         " - ",
-         [
-          "get",
-          "name"
-         ],
-         " - "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " – ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " – "
-        ],
-        [
-         "concat",
-         " – ",
-         [
-          "get",
-          "name"
-         ],
-         " – "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " / ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " / "
-        ],
-        [
-         "concat",
-         " / ",
-         [
-          "get",
-          "name"
-         ],
-         " / "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         "/",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         "/"
-        ],
-        [
-         "concat",
-         "/",
-         [
-          "get",
-          "name"
-         ],
-         "/"
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         ";",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         ";"
-        ],
-        [
-         "concat",
-         ";",
-         [
-          "get",
-          "name"
-         ],
-         ";"
-        ]
-       ]
-      ],
-      [
-       "coalesce",
-       [
-        "get",
-        "name_{LANG}"
-       ],
-       [
-        "get",
-        "name"
-       ]
+       "get",
+       "name_{LANG}"
       ],
       [
        "get",
@@ -21531,8 +21402,29 @@
     "text-field": [
      "case",
      [
-      "has",
-      "name:nonlatin"
+      "all",
+      [
+       "has",
+       "name:nonlatin"
+      ],
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "name_{LANG}"
+        ],
+        [
+         "get",
+         "name"
+        ]
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ]
      ],
      [
       "concat",
@@ -21547,160 +21439,10 @@
       ]
      ],
      [
-      "case",
+      "coalesce",
       [
-       "any",
-       [
-        "in",
-        [
-         "concat",
-         " - ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " - "
-        ],
-        [
-         "concat",
-         " - ",
-         [
-          "get",
-          "name"
-         ],
-         " - "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " – ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " – "
-        ],
-        [
-         "concat",
-         " – ",
-         [
-          "get",
-          "name"
-         ],
-         " – "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " / ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " / "
-        ],
-        [
-         "concat",
-         " / ",
-         [
-          "get",
-          "name"
-         ],
-         " / "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         "/",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         "/"
-        ],
-        [
-         "concat",
-         "/",
-         [
-          "get",
-          "name"
-         ],
-         "/"
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         ";",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         ";"
-        ],
-        [
-         "concat",
-         ";",
-         [
-          "get",
-          "name"
-         ],
-         ";"
-        ]
-       ]
-      ],
-      [
-       "coalesce",
-       [
-        "get",
-        "name_{LANG}"
-       ],
-       [
-        "get",
-        "name"
-       ]
+       "get",
+       "name_{LANG}"
       ],
       [
        "get",
@@ -21779,8 +21521,29 @@
     "text-field": [
      "case",
      [
-      "has",
-      "name:nonlatin"
+      "all",
+      [
+       "has",
+       "name:nonlatin"
+      ],
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "name_{LANG}"
+        ],
+        [
+         "get",
+         "name"
+        ]
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ]
      ],
      [
       "concat",
@@ -21795,160 +21558,10 @@
       ]
      ],
      [
-      "case",
+      "coalesce",
       [
-       "any",
-       [
-        "in",
-        [
-         "concat",
-         " - ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " - "
-        ],
-        [
-         "concat",
-         " - ",
-         [
-          "get",
-          "name"
-         ],
-         " - "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " – ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " – "
-        ],
-        [
-         "concat",
-         " – ",
-         [
-          "get",
-          "name"
-         ],
-         " – "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " / ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " / "
-        ],
-        [
-         "concat",
-         " / ",
-         [
-          "get",
-          "name"
-         ],
-         " / "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         "/",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         "/"
-        ],
-        [
-         "concat",
-         "/",
-         [
-          "get",
-          "name"
-         ],
-         "/"
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         ";",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         ";"
-        ],
-        [
-         "concat",
-         ";",
-         [
-          "get",
-          "name"
-         ],
-         ";"
-        ]
-       ]
-      ],
-      [
-       "coalesce",
-       [
-        "get",
-        "name_{LANG}"
-       ],
-       [
-        "get",
-        "name"
-       ]
+       "get",
+       "name_{LANG}"
       ],
       [
        "get",
@@ -22037,8 +21650,29 @@
     "text-field": [
      "case",
      [
-      "has",
-      "name:nonlatin"
+      "all",
+      [
+       "has",
+       "name:nonlatin"
+      ],
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "name_{LANG}"
+        ],
+        [
+         "get",
+         "name"
+        ]
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ]
      ],
      [
       "concat",
@@ -22053,160 +21687,10 @@
       ]
      ],
      [
-      "case",
+      "coalesce",
       [
-       "any",
-       [
-        "in",
-        [
-         "concat",
-         " - ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " - "
-        ],
-        [
-         "concat",
-         " - ",
-         [
-          "get",
-          "name"
-         ],
-         " - "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " – ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " – "
-        ],
-        [
-         "concat",
-         " – ",
-         [
-          "get",
-          "name"
-         ],
-         " – "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " / ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " / "
-        ],
-        [
-         "concat",
-         " / ",
-         [
-          "get",
-          "name"
-         ],
-         " / "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         "/",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         "/"
-        ],
-        [
-         "concat",
-         "/",
-         [
-          "get",
-          "name"
-         ],
-         "/"
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         ";",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         ";"
-        ],
-        [
-         "concat",
-         ";",
-         [
-          "get",
-          "name"
-         ],
-         ";"
-        ]
-       ]
-      ],
-      [
-       "coalesce",
-       [
-        "get",
-        "name_{LANG}"
-       ],
-       [
-        "get",
-        "name"
-       ]
+       "get",
+       "name_{LANG}"
       ],
       [
        "get",
@@ -22296,8 +21780,29 @@
     "text-field": [
      "case",
      [
-      "has",
-      "name:nonlatin"
+      "all",
+      [
+       "has",
+       "name:nonlatin"
+      ],
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "name_{LANG}"
+        ],
+        [
+         "get",
+         "name"
+        ]
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ]
      ],
      [
       "concat",
@@ -22312,160 +21817,10 @@
       ]
      ],
      [
-      "case",
+      "coalesce",
       [
-       "any",
-       [
-        "in",
-        [
-         "concat",
-         " - ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " - "
-        ],
-        [
-         "concat",
-         " - ",
-         [
-          "get",
-          "name"
-         ],
-         " - "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " – ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " – "
-        ],
-        [
-         "concat",
-         " – ",
-         [
-          "get",
-          "name"
-         ],
-         " – "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " / ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " / "
-        ],
-        [
-         "concat",
-         " / ",
-         [
-          "get",
-          "name"
-         ],
-         " / "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         "/",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         "/"
-        ],
-        [
-         "concat",
-         "/",
-         [
-          "get",
-          "name"
-         ],
-         "/"
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         ";",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         ";"
-        ],
-        [
-         "concat",
-         ";",
-         [
-          "get",
-          "name"
-         ],
-         ";"
-        ]
-       ]
-      ],
-      [
-       "coalesce",
-       [
-        "get",
-        "name_{LANG}"
-       ],
-       [
-        "get",
-        "name"
-       ]
+       "get",
+       "name_{LANG}"
       ],
       [
        "get",
@@ -22556,8 +21911,29 @@
     "text-field": [
      "case",
      [
-      "has",
-      "name:nonlatin"
+      "all",
+      [
+       "has",
+       "name:nonlatin"
+      ],
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "name_{LANG}"
+        ],
+        [
+         "get",
+         "name"
+        ]
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ]
      ],
      [
       "concat",
@@ -22572,160 +21948,10 @@
       ]
      ],
      [
-      "case",
+      "coalesce",
       [
-       "any",
-       [
-        "in",
-        [
-         "concat",
-         " - ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " - "
-        ],
-        [
-         "concat",
-         " - ",
-         [
-          "get",
-          "name"
-         ],
-         " - "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " – ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " – "
-        ],
-        [
-         "concat",
-         " – ",
-         [
-          "get",
-          "name"
-         ],
-         " – "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " / ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " / "
-        ],
-        [
-         "concat",
-         " / ",
-         [
-          "get",
-          "name"
-         ],
-         " / "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         "/",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         "/"
-        ],
-        [
-         "concat",
-         "/",
-         [
-          "get",
-          "name"
-         ],
-         "/"
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         ";",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         ";"
-        ],
-        [
-         "concat",
-         ";",
-         [
-          "get",
-          "name"
-         ],
-         ";"
-        ]
-       ]
-      ],
-      [
-       "coalesce",
-       [
-        "get",
-        "name_{LANG}"
-       ],
-       [
-        "get",
-        "name"
-       ]
+       "get",
+       "name_{LANG}"
       ],
       [
        "get",
@@ -22817,8 +22043,29 @@
     "text-field": [
      "case",
      [
-      "has",
-      "name:nonlatin"
+      "all",
+      [
+       "has",
+       "name:nonlatin"
+      ],
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "name_{LANG}"
+        ],
+        [
+         "get",
+         "name"
+        ]
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ]
      ],
      [
       "concat",
@@ -22833,160 +22080,10 @@
       ]
      ],
      [
-      "case",
+      "coalesce",
       [
-       "any",
-       [
-        "in",
-        [
-         "concat",
-         " - ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " - "
-        ],
-        [
-         "concat",
-         " - ",
-         [
-          "get",
-          "name"
-         ],
-         " - "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " – ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " – "
-        ],
-        [
-         "concat",
-         " – ",
-         [
-          "get",
-          "name"
-         ],
-         " – "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " / ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " / "
-        ],
-        [
-         "concat",
-         " / ",
-         [
-          "get",
-          "name"
-         ],
-         " / "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         "/",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         "/"
-        ],
-        [
-         "concat",
-         "/",
-         [
-          "get",
-          "name"
-         ],
-         "/"
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         ";",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         ";"
-        ],
-        [
-         "concat",
-         ";",
-         [
-          "get",
-          "name"
-         ],
-         ";"
-        ]
-       ]
-      ],
-      [
-       "coalesce",
-       [
-        "get",
-        "name_{LANG}"
-       ],
-       [
-        "get",
-        "name"
-       ]
+       "get",
+       "name_{LANG}"
       ],
       [
        "get",
@@ -23077,8 +22174,29 @@
     "text-field": [
      "case",
      [
-      "has",
-      "name:nonlatin"
+      "all",
+      [
+       "has",
+       "name:nonlatin"
+      ],
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "name_{LANG}"
+        ],
+        [
+         "get",
+         "name"
+        ]
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ]
      ],
      [
       "concat",
@@ -23093,160 +22211,10 @@
       ]
      ],
      [
-      "case",
+      "coalesce",
       [
-       "any",
-       [
-        "in",
-        [
-         "concat",
-         " - ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " - "
-        ],
-        [
-         "concat",
-         " - ",
-         [
-          "get",
-          "name"
-         ],
-         " - "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " – ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " – "
-        ],
-        [
-         "concat",
-         " – ",
-         [
-          "get",
-          "name"
-         ],
-         " – "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         " / ",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         " / "
-        ],
-        [
-         "concat",
-         " / ",
-         [
-          "get",
-          "name"
-         ],
-         " / "
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         "/",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         "/"
-        ],
-        [
-         "concat",
-         "/",
-         [
-          "get",
-          "name"
-         ],
-         "/"
-        ]
-       ],
-       [
-        "in",
-        [
-         "concat",
-         ";",
-         [
-          "coalesce",
-          [
-           "get",
-           "name_{LANG}"
-          ],
-          [
-           "get",
-           "name"
-          ]
-         ],
-         ";"
-        ],
-        [
-         "concat",
-         ";",
-         [
-          "get",
-          "name"
-         ],
-         ";"
-        ]
-       ]
-      ],
-      [
-       "coalesce",
-       [
-        "get",
-        "name_{LANG}"
-       ],
-       [
-        "get",
-        "name"
-       ]
+       "get",
+       "name_{LANG}"
       ],
       [
        "get",

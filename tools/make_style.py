@@ -56,7 +56,8 @@ LINE_NAME = ["case", OTHER_SCRIPT, ["concat", SIGN, " · ", ["get", "name:latin"
 # The names of our own layers (POIs, trails: tools/local_names.py), the same rule: name_de / name_en stand there only when they are
 # another text, name:latin only at another script, so no name of one's own = the local name.
 OUR_SIGN = ["case", ON_SIGN, OWN, LOCAL]
-OUR_LINE_NAME = ["case", OTHER_SCRIPT, ["concat", LOCAL, " · ", ["get", "name:latin"]], OUR_SIGN]
+# along a line there is room for one name: the app language's where there is one, else the local one (captain 2026-12-29)
+OUR_LINE_NAME = ["case", ["all", OTHER_SCRIPT, ["==", OWN, LOCAL]], ["concat", LOCAL, " · ", ["get", "name:latin"]], OWN]
 OUR_SECOND_LINE = ["case", OTHER_SCRIPT, LATIN_LINE, ON_SIGN, "", ["concat", "\n", OWN]]
 # country labels left out when zoomed out (their names would cover their neighbours): ISO 3166 codes
 MICRO_STATES = ["AD", "LI", "MC", "SM", "VA", "MT", "JE", "GG", "IM", "FO", "AX", "GI"]
