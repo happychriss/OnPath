@@ -916,5 +916,28 @@ class VoiceGuideTest {
         assertTrue("$late", reached(late).let { !it.turnRound && it.then == null })
         // riding on instead of turning round (or no heading known): always told
         for (h in listOf(0.0, 30.0, null)) assertTrue("heading $h", reached(shortSpur(20, 15 / 3.6, reachedAt = 406.0) { h }.map { it.second }).turnRound)
+        standingAtTheStopTheHeadingIsNoise()
+    }
+
+    /** Standing at the stop: the place jumps to and fro over the turning back, the heading any way – "Bitte umdrehen" stays whole. */
+    private fun standingAtTheStopTheHeadingIsNoise() {
+        val m = 0.0000089932
+        val l = (0..400 step 5).map { GeoPoint(46.0 + it * m, 11.0) } +
+            (395 downTo 320 step 5).map { GeoPoint(46.0 + it * m, 11.0, turn = if (it == 320) JunctionCue.RIGHT else null) } +
+            (5..300 step 5).map { GeoPoint(46.0 + 320 * m, 11.0 - it * m * 1.4396) }
+        val stops = listOf(NavStop(l.first(), 0.0), NavStop(l[80], 400.0, null), NavStop(l.last(), 780.0))
+        for (seed in 1..20) for (speed in listOf(0.3, null)) {
+            val r = kotlin.random.Random(seed)
+            val g = VoiceGuide()
+            // rides up to the stop, then stands there
+            val said = (0..60).mapNotNull { s ->
+                val stands = s >= 40
+                g.update(VoiceGuide.Input(s * 1000L, l, 1, if (stands) r.nextDouble(398.0, 415.0) else 200.0 + s * 5, onRoute = true,
+                    speedMps = if (stands) speed else 5.0, bike = true, stops = stops, visited = if (s >= 42) setOf(0, 1) else setOf(0),
+                    headingDeg = if (stands) r.nextDouble(0.0, 360.0) else 0.0))
+            }
+            val stop = said.filterIsInstance<Phrase.StopReached>().single()
+            assertTrue("seed $seed, speed $speed: $said", stop.turnRound && stop.then?.turn == Turn.RIGHT)
+        }
     }
 }

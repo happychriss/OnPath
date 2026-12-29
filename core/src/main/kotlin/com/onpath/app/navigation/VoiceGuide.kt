@@ -346,7 +346,7 @@ class VoiceGuide {
         val gapOk = since >= GAP_MS
         val onLine = i.onRoute && i.alongM != null
         // "Stopp 4 erreicht. Bitte umdrehen, dann gleich rechts." comes before the turn behind the turning back
-        waiting.indices.forEach { waiting[it] = turnBacks.fresh(waiting[it].first, i.alongM, i.headingDeg) to waiting[it].second }
+        waiting.indices.forEach { waiting[it] = turnBacks.fresh(waiting[it].first, i.alongM, i.headingDeg, if (i.quiet) null else i.speedMps) to waiting[it].second }
         if (onLine && gapOk && waiting.isNotEmpty() && turnBacks.first(waiting.first().first, nextTurnM(i.alongM!!)))
             return speak(waiting.removeFirst().first, i.nowMs)
         // a turn due now never waits (owner, tour 217: "Gleich scharf links" held 3 s behind "Stopp 2
