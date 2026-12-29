@@ -136,8 +136,7 @@ class PoiTilesTest {
 
     @Test fun zoomTable() {
         assertEquals(10, PoiTiles.minZoom("train"))
-        assertEquals("Chriss 2026-12-29", 12, PoiTiles.minZoom("lift"))
-        // Chriss 2026-11-29: every other kind at the same zoom
+        // Chriss 2026-11-29: every kind at the same zoom
         for (k in listOf("restaurant", "shelter", "bus", "toilets", "something_new", null)) assertEquals(13, PoiTiles.minZoom(k))
     }
 }

@@ -9,7 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (cloud 2026-12-29, feat/tunnels-lifts-z12, Chriss): parity reason (3) shared style – tunnels dashed, lifts from z12 (PoiTiles 5). Look once.
+- → [hp] (cloud 2026-12-29, feat/tunnels-lifts-z12, Chriss): parity reason (3) shared style – tunnels dashed. Look once.
 - → [hp] (cloud 2026-12-29, claude/project-thread-a26dwy, Chriss): parity reason (3) shared code – a word for a kind alone („Flughafen“, „Bahnhof“) shows nothing farther than 50 km, also from the loaded maps, and so does a chip without a text; „Flughafen“ is such a word now (core QueryMeaning, OfflineIndex). Nothing to do.
 - → [hp] (cloud 2026-12-29, feat/wetland-komoot, Chriss): parity reason (3) shared style – wetland a pale grey-green area, marsh tufts from z14. Look once.
 - → [hp] (donald 2026-12-28, fix/regional-routes-stronger, Chriss): parity reason (4) changed the same – regional routes 2.2 px at z10, in routezooms.ts too (thin local lines with them); in full from z10 on both (shared Overview.merge). Look once.
@@ -38,6 +38,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **lift signs from z13 again** (Chriss 2026-12-29): fix/lifts-from-z13
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)

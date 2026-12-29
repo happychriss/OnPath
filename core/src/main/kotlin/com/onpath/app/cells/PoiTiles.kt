@@ -41,15 +41,16 @@ object PoiTiles {
     /**
      * What the tiles hold; a store with tiles of an older version writes them again once ([CellStore.needsPoiTiles]).
      * 1 = every POI from its kind's zoom; 2 = the density limit for city POIs ([PoiDensity]); 3 = every kind
-     * from z13 (owner); 4 = signs close together in quiet surroundings moved apart ([PoiSpread]); 5 = lifts from z12.
+     * from z13 (owner); 4 = signs close together in quiet surroundings moved apart ([PoiSpread]); 5 = the same as 4
+     * (tiles of test-5ab487bd2 also have the lifts at z12, which no layer draws).
      */
     const val VERSION = 5
 
-    /** Every kind but the train stations and the lifts is drawn from this zoom (tools/make_style.py POI_TIERS). */
+    /** Every kind but the train stations is drawn from this zoom (tools/make_style.py POI_TIERS). */
     const val ALL_KINDS_ZOOM = 13
 
-    /** Lowest tile zoom a POI of [kind] is in: train stations from z10, lifts from z12, everything else from [ALL_KINDS_ZOOM]. */
-    fun minZoom(kind: String?): Int = when (kind) { "train" -> 10; "lift" -> 12; else -> ALL_KINDS_ZOOM }
+    /** Lowest tile zoom a POI of [kind] is in: train stations from z10, everything else from [ALL_KINDS_ZOOM]. */
+    fun minZoom(kind: String?): Int = if (kind == "train") 10 else ALL_KINDS_ZOOM
 
     /** Point input: a GeoJSON file and which points of it to keep (by owner cell, as for [GeoJsonMerge]). */
     class Input(val file: File, val keep: (lat: Double, lon: Double) -> Boolean)
