@@ -104,6 +104,8 @@ export class LoadOverlay {
   /** The part of the bar drawn so far, 0..1 – over the maps and into the route it never goes back (Chriss 2026-12-27). */
   private filled = 0;
   private since = 0;
+  /** When the run's wait began, if before the run ([plan]). */
+  private waitFrom: number | undefined;
   /** The engine's WebWait got this wait's learned shares (the engine may load while a first wait runs). */
   private started = false;
   /** A new wait takes the window over that is up (a map area joined a wait that had none). */
@@ -194,9 +196,10 @@ export class LoadOverlay {
   /**
    * The route run of this wait (null = none / over); [onCancel] = Cancel stops it (the app's cancelRouting). A run that
    * is over without a route ([routed] false: failed, too slow, stopped, superseded) ends the wait unfinished – never a
-   * full bar, nothing learned.
+   * full bar, nothing learned. [since]: the wait began before the run (a held spot measured on the paths): the faces count from there.
    */
-  plan(p: PlanIn | null, onCancel?: () => void, routed = false) {
+  plan(p: PlanIn | null, onCancel?: () => void, routed = false, since?: number) {
+    this.waitFrom = since;
     if (p) this.linkWait = false;
     if (p && !this.cancelAhead) this.linkCancelledAt = 0; // the user's own next run: its maps wait as ever
     // the link's run after Cancel in its early window: it stops at once, its window does not come back
@@ -254,7 +257,7 @@ export class LoadOverlay {
         boxShown: () => this.visible,
         paused: () => !!this.ui?.paused,
         map: () => this.mapAsked(),
-      });
+      }, this.waitFrom);
       this.onDue?.();
     }
     if (this.boxWanted && this.boxable()) this.show();

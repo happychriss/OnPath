@@ -1529,13 +1529,17 @@ function lineSnapAt(lat: number): number {
 
 /**
  * A held spot measured on the paths is a wait (the app's WaitPill text for vm.placeAdd.holdMeasuring: the route's words):
- * the pill after the faces' 0.4 s, no box (the ring at the spot is gone – Chriss 2026-11-29); returns its end.
+ * the pill after the faces' 0.4 s, no box (the ring at the spot is gone – Chriss 2026-11-29). The route run it leads to goes
+ * on with the same wait, one pill from the click to the route (Chriss 2026-12-29, the app's OneWait.In.measuring): the run
+ * takes [heldWait] over with its start ([planRun]); a question or an edit without a run ends it.
  */
 let holdMeasures = 0;
-function measuringWait(): () => void {
+let heldWait: { since: number; end: () => void } | null = null;
+function measuringWait(): { since: number; end: () => void } {
   const id = `hold${++holdMeasures}`;
-  faces.start(id, { text: () => t('wait_title_route') });
-  return () => faces.stop(id);
+  const w = { since: performance.now(), end: () => { faces.stop(id); if (heldWait === w) heldWait = null; } };
+  faces.start(id, { text: () => t('wait_title_route') }, w.since);
+  return w;
 }
 
 /**
@@ -1549,14 +1553,15 @@ function addPoint(at: maplibregl.LngLat) {
   // ~24 px on screen = "clicked on the line" (the phone uses 24 dp)
   const snap = lineSnapAt(at.lat);
   return queueEdit(async () => {
-    const done = state.points.length >= 2 && !state.roundTrip ? measuringWait() : () => {};
+    const wait = state.points.length >= 2 && !state.roundTrip ? measuringWait() : null;
     let a: HoldAnswer;
-    try { a = await holdAnswerNow(at, snap); } finally { done(); }
-    if (a.action === 'ASK') { holdAddMenu(at, a, snap); return null; }
+    try { a = await holdAnswerNow(at, snap); } catch (e) { wait?.end(); throw e; }
+    if (a.action === 'ASK') { wait?.end(); holdAddMenu(at, a, snap); return null; }
     const pts = state.points.slice(), meta = state.meta.slice();
     const i = Math.max(0, Math.min(a.index, pts.length));
     pts.splice(i, 0, [at.lat, at.lng]); meta.splice(i, 0, { pinned: false });
-    return { planned: commit(pts, meta) };
+    heldWait = wait;
+    return { planned: commit(pts, meta).finally(() => wait?.end()) };
   });
 }
 
@@ -2349,6 +2354,7 @@ async function changed() {
   let head = await runHead(engine, state.points, state.activity, state.sac, multiDay, sharedPlan().pinned, namesText());
   if (stale()) return;
   if (head.what === 'ASK') {
+    heldWait?.end(); // the question goes first; the answer's run is a wait of its own
     const answer = await longRouteOk(engine, head, state.points, state.activity, before, stale, state.meta.map((m) => m?.name));
     if (stale()) return;
     // like the app's long-leg answer: „Abbrechen“ of a new far point (Chriss 2026-12-24) and „OK“ to a leg beyond the
@@ -2426,7 +2432,8 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
   // (its routing data here): the routing data's bytes, then its legs and „prüfen“ as steps of ONE bar, and Cancel (the
   // app's cancelRouting); a fast route shows nothing (no flash)
   let run: PlanIn = { done: 0, total: 0, checking: false, join: null, names: namesText(), points: state.points.length, known: false };
-  overlay.plan(run, () => { cancelRouting(); });
+  overlay.plan(run, () => { cancelRouting(); }, false, heldWait?.since);
+  heldWait?.end(); // the run's own sign stands now, on the same clock
   const routedProfile = profileKey(); // the profile this run routes with (multiday.ts: a plan of the old profile is not the new route)
   const routed = state.points, routedNames = namesText(); // the run's named stops: the engine's chain keeps them in place as the plan does (runEnd)
   const r = await engine.plan(routed, state.activity, state.sac, sharedPlan().pinned, (pr) => {

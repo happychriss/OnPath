@@ -504,11 +504,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/PlanWait.kt",
-      "what": "the wait window's tick (TICK_MS 500, the bar creeps between two reports) – loadoverlay.ts",
+      "what": "the wait window's tick (TICK_MS 500, the bar creeps between two reports) – loadoverlay.ts; the measure of a held spot begins the route's wait (reason 4, changed alike 2026-12-29) – main.ts heldWait, loadoverlay.ts plan(since)",
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "ec7595f2e64837038a1a00101ca4589687694b84"
+      "blob": "373412bc046d969652d7d27476bc62ef1347925e"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
@@ -556,13 +556,13 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitPill.kt",
-      "what": "the three faces of waiting (Chriss, F-PLAN-32) – same: app and planner serve the same situation. WaitPillHost: one white pill with a spinner in the middle of the visible map, in the words of the box that follows (route wait_title_route, map the window's title, round trips wait_title_suggest; a held spot measured = the route's words), never over a menu (.pointmenu / the search list), never beside a question (a message card, an open dialog), never over the own position (WaitPillPlace, through the engine), gone when the box comes",
+      "what": "the three faces of waiting (Chriss, F-PLAN-32) – same: app and planner serve the same situation. WaitPillHost: one white pill with a spinner in the middle of the visible map, in the words of the box that follows (route wait_title_route, map the window's title, round trips wait_title_suggest; a held spot measured = the route's words, one pill from the hold to the route – Chriss 2026-12-29, both sides changed alike), never over a menu (.pointmenu / the search list), never beside a question (a message card, an open dialog), never over the own position (WaitPillPlace, through the engine), gone when the box comes",
       "web": [
         "web/app/src/waitfaces.ts",
         "web/app/src/main.ts",
         "web/app/src/style.css"
       ],
-      "blob": "e1e98f8a1e6de6babb92c5be23fb9a46dcacf63e"
+      "blob": "4766e2574faad4ecbfbba81bbc5fbec2a04efe87"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/SuggestWait.kt",
@@ -779,8 +779,8 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt",
-      "why": "(Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route",
-      "blob": "6069feb5ada6ee6e355047ebd53a1dc68a8899d9"
+      "why": "(Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route; In.measuring (Chriss 2026-12-29: one sign from the hold to the route) – reason (4) changed alike: main.ts heldWait",
+      "blob": "6dfef862625c8538ddf3a6d8e1f86bbfcf370eeb"
     }
   ],
   "shared": {
@@ -4792,6 +4792,7 @@
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRunSlice.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
     },
     "web/app/src/main.ts": {
+      "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt": "look: named for context – the page has no OneWait; heldWait hands the click's measure to the run's wait (waitfaces.ts, WaitForm through the engine)",
       "app/src/main/java/com/onpath/app/ui/PlanTop.kt": "look: when the route's map question shows – after the wait window",
       "app/src/main/java/com/onpath/app/ui/PlanFacts.kt": "look: the plan's numbers in one row – time, length, climb over descent",
       "core/src/main/kotlin/com/onpath/app/domain/PlanCamera.kt": "look: the one-point zoom of Show whole route (14) is the app's ONE_POINT_ZOOM, named beside the number in fitRoute",
