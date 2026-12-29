@@ -14,7 +14,7 @@ import org.json.JSONObject
  * metered networks, while another area is on its way, or when the phone says no ([wanted]: the setting, battery). Stopped halfway,
  * the part files stay and it goes on later. The installed map stays until the newer one is complete ([CellStore.apply]).
  */
-internal class NewerMaps(
+class NewerMaps internal constructor(
     private val cells: MapCells,
     private val api: CellApi?,
     /** The setting is on and the battery allows it; null = this [MapCells] never looks for newer maps (tests). */
