@@ -53,6 +53,11 @@ ONE_NAME = ["format", SIGN, {}, LATIN_LINE, SECOND_LOOK]    # villages, waters, 
 TWO_NAMES = ["format", SIGN, {}, SECOND_LINE, SECOND_LOOK]  # towns, cities (and peaks)
 # along a line there is no second line
 LINE_NAME = ["case", OTHER_SCRIPT, ["concat", SIGN, " · ", ["get", "name:latin"]], SIGN]
+# The names of our own layers (POIs, trails: tools/local_names.py), the same rule: name_de / name_en stand there only when they are
+# another text, name:latin only at another script, so no name of one's own = the local name.
+OUR_SIGN = ["case", ON_SIGN, OWN, LOCAL]
+OUR_LINE_NAME = ["case", OTHER_SCRIPT, ["concat", LOCAL, " · ", ["get", "name:latin"]], OUR_SIGN]
+OUR_SECOND_LINE = ["case", OTHER_SCRIPT, LATIN_LINE, ON_SIGN, "", ["concat", "\n", OWN]]
 # country labels left out when zoomed out (their names would cover their neighbours): ISO 3166 codes
 MICRO_STATES = ["AD", "LI", "MC", "SM", "VA", "MT", "JE", "GG", "IM", "FO", "AX", "GI"]
 
@@ -1881,7 +1886,8 @@ def pois():
             layer(id_=f"{id_}-named", type="symbol", source="pois", minzoom=max(minz, label_z), filter=flt,
                   **({"maxzoom": maxz} if maxz else {}),
                   layout={**icon_layout,
-                          "text-field": ["coalesce", ["get", "name"], KEY_TEXT_LAYOUT["text-field"]],
+                          "text-field": ["format", ["case", has_name, OUR_SIGN, KEY_TEXT_LAYOUT["text-field"]], {},
+                                         ["case", has_name, OUR_SECOND_LINE, ""], SECOND_LOOK],
                           "text-size": named(text_size),
                           # the icon stays when its name has no room (owner 2026-10-23); no name without its icon
                           "text-optional": True, "text-allow-overlap": False, "text-ignore-placement": False,
@@ -1956,7 +1962,7 @@ def build(theme=DEFAULT_THEME, fmt=1, out=None):
         via_ferrata(); too_hard(); bike_map(); barriers()
     bridges(); boundaries()
     # Trail / route name labels live in their own module (owned separately from colours).
-    L.extend(style_trail_names.layers())
+    L.extend(style_trail_names.layers(OUR_LINE_NAME))
     # POIs above the trail names: MapLibre places the upper layer's symbols first, so a route number ("40") that repeats
     # along its line must give way to a POI, or the inn vanishes at some zooms (owner field test).
     # a ferry line's name starts at its pier: below the signs, so the landing's sign keeps its place (Santander 2026-12-28)

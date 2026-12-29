@@ -18,9 +18,9 @@ Output (in OUT_DIR):
       Props: k "t" track / "p" path, footway, bridleway / "c" cycleway; tt 1-5 (tracktype gradeN);
       surf 1 paved, 2 compact, 3 gravel/stony, 4 natural soft (only if tagged); smooth 0-7 (only if tagged)
   trailnames.geojson - OPTIONAL label lines (style_trail_names.py):
-      t="n": trail names ("Algunder Waalweg"), from the way's name:de / German part of name, or
+      t="n": trail names ("Algunder Waalweg"), the way's local name and its own part per app language (trail_names), or
              the name of a hiking route relation for unnamed member ways; consecutive ways with the
-             same name are merged so labels place well. Props: name, tier (1 = Waalweg/Höhenweg/long,
+             same name are merged so labels place well. Props: name (name_de, name_en …: local_names.py), tier (1 = Waalweg/Höhenweg/long,
              2 = normal, 3 = short), len (m).
       t="r": hiking route numbers (AVS "25", "24A"; several on one way joined as "24 · 25").
 
@@ -63,6 +63,8 @@ import sys
 import osmium
 from shapely.geometry import LineString, MultiLineString, box, mapping, shape
 from shapely.ops import linemerge, unary_union
+
+from local_names import local_names
 
 _ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 _ap.add_argument("pbf"); _ap.add_argument("out_dir")
@@ -435,7 +437,7 @@ class RelationPass(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
         self.way_routes = {}  # way id -> list of (kind, ref, name)
-        self.way_hikes = {}   # way id -> list of (ref, label, network) of hiking relations
+        self.way_hikes = {}   # way id -> list of (ref, label, trail_names) of hiking relations
         self.way_rtags = {}   # --wayclass: way id -> {route pseudo-tag: yes | proposed}
         self.way_rels = {}    # --all-routes: way id -> relation ids of the signed routes over it
         self.rels = {}        # --all-routes: relation id -> routelines properties
@@ -475,8 +477,8 @@ class RelationPass(osmium.SimpleHandler):
         hike = None
         if kind == "hike":
             net = r.tags.get("network", "")
-            label = route_label(r.tags) if net not in ("iwn", "nwn") else ""
-            hike = (clean_ref(ref), label, net)
+            label = clean_name(r.tags) if net not in ("iwn", "nwn") else ""
+            hike = (clean_ref(ref), label, trail_names(r.tags) if label else None)
         if ALL_ROUTES:
             self.rels[r.id] = {"kind": kind, "name": name, "ref": ref, "net": rank, "rid": r.id}
         for m in r.members:
@@ -740,11 +742,15 @@ def clean_ref(ref):
     return ref if REF_RE.match(ref) else ""
 
 
+def name_parts(n):
+    """The languages of a trail's sign ("Algunder Waalweg - Sentiero della roggia di Lagundo"), without its number."""
+    parts = [p.strip() for p in (n or "").split(" - ")]
+    return [p[:1].upper() + p[1:] for p in parts if p and not REF_RE.match(p.replace(" ", "").upper())]
+
+
 def clean_name(tags):
-    """German display name: name:de, else the German part of a bilingual "DE - IT" name."""
-    n = (tags.get("name:de") or tags.get("name") or "").strip()
-    parts = [p.strip() for p in n.split(" - ")]
-    parts = [p for p in parts if p and not REF_RE.match(p.replace(" ", "").upper())]
+    """The label a trail's pieces are joined by, "" = none to show: name:de, else the first part of a bilingual name."""
+    parts = name_parts(tags.get("name:de") or tags.get("name"))
     n = parts[0] if parts else ""
     if "=>" in n or "->" in n:  # "from => to" route descriptions, not names
         return ""
@@ -752,11 +758,14 @@ def clean_name(tags):
         return ""
     if n.lower().startswith(("lwn ", "wanderweg ", "percorso ", "weg ")) or STREETY.search(n):
         return ""
-    return n[:1].upper() + n[1:]
+    return n
 
 
-def route_label(tags):
-    return clean_name(tags)
+def trail_names(tags):
+    """The names of a trail with a label (local_names.py): the whole sign, and for each app language its own part of it, else the
+    first part – along a line there is room for one."""
+    sign = name_parts(tags.get("name"))
+    return local_names(tags, lambda n: " - ".join(name_parts(n)), own=sign[0] if sign else None)
 
 
 def chaikin(coords, rounds=2):
@@ -804,6 +813,7 @@ class WayPass(osmium.SimpleHandler):
         self.path_ends = []   # (node, way id, tile props, length m) of drawn path ends (k "p")
         self.fragments = {}   # way id -> node ids of short unnamed town footways / paths (sidewalk_fragments)
         self.by_name = {}  # label -> list of raw coordinate lists
+        self.names = {}    # label -> {trail_names of its ways as sorted items: metres}
         self.by_ref = {}   # "24 · 25" -> list of raw coordinate lists
 
     def collect_names(self, w):
@@ -811,9 +821,10 @@ class WayPass(osmium.SimpleHandler):
         hw = w.tags.get("highway", "")
         trail = hw in TRAIL_HW and w.tags.get("footway") not in HIDDEN_FOOTWAY
         label = clean_name(w.tags) if trail else ""
+        names = trail_names(w.tags) if label else None
         if trail and not label:
             # unnamed member way of a named hiking route: show the route's name
-            label = next((lab for _, lab, _ in hikes if lab), "")
+            label, names = next(((lab, nm) for _, lab, nm in hikes if lab), ("", None))
         refs = sorted({r for r, _, _ in hikes if r}, key=lambda r: (int(re.match(r"\d+", r).group()), r))
         if not label and not refs:
             return
@@ -826,8 +837,22 @@ class WayPass(osmium.SimpleHandler):
             return
         if label:
             self.by_name.setdefault(label, []).append(coords)
+            seen = self.names.setdefault(label, {})
+            key = tuple(sorted(names.items()))
+            seen[key] = seen.get(key, 0) + length_m(LineString(coords))
         if refs:
             self.by_ref.setdefault(" · ".join(refs[:3]), []).append(coords)
+
+    def names_of(self, label):
+        """The names of the trail [label]: those most of its length has, and what only its other ways say."""
+        out = {}
+        for names, _ in sorted(self.names[label].items(), key=lambda kv: (-kv[1], kv[0])):
+            names = dict(names)
+            if not out or names["name"] == out["name"]:
+                out = {**names, **out}
+        if label != out["name"]:
+            out["name_de"] = label
+        return out
 
     def label_features(self):
         feats = []
@@ -836,6 +861,7 @@ class WayPass(osmium.SimpleHandler):
                 merged = linemerge(MultiLineString(lines)).intersection(BBOX)
                 parts = [g for g in getattr(merged, "geoms", [merged]) if g.geom_type == "LineString" and not g.is_empty]
                 total = sum(length_m(g) for g in parts)
+                names = self.names_of(key) if t == "n" else {}
                 for g in parts:
                     g = g.simplify(LABEL_SIMPLIFY if t == "n" else REF_SIMPLIFY)
                     if t == "n" and len(g.coords) > 2:
@@ -851,7 +877,7 @@ class WayPass(osmium.SimpleHandler):
                             tier = 1
                         else:
                             tier = 2 if ln >= 250 else 3
-                        props.update(name=key, tier=tier, len=int(ln))
+                        props.update(**names, tier=tier, len=int(ln))
                     else:
                         props.update(ref=key)
                     feats.append({"type": "Feature", "geometry": rounded(mapping(g)), "properties": props})

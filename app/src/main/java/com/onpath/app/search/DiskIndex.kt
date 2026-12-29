@@ -362,13 +362,13 @@ class DiskIndex internal constructor(
         val web: String?, val wiki: String?, val cuisine: String?, val cell: Int, val full: String?, val second: String?,
     ) {
         fun place(): Place = when (part) {
-            PART_POI -> Place.fromPoi(Poi(pid ?: "", kind, name, lat, lon, ele, oh, phone, web, wiki, cuisine, splitAlt(alt)))
+            PART_POI -> Place.fromPoi(Poi(pid ?: "", kind, name, lat, lon, ele, oh, phone, web, wiki, cuisine, splitAlt(alt), second))
             else -> Place(id = pid ?: "", name = name, kind = kind, lat = lat, lon = lon, ele = ele, sub = sub,
                 source = Place.Source.MAP, alt = splitAlt(alt), second = second)
         }
 
         /** The [k]-th merged trail (this row is its kept piece). */
-        fun trail(k: Int) = Place("t:$k", name, "trail", lat, lon, source = Place.Source.TRAIL)
+        fun trail(k: Int) = Place("t:$k", name, "trail", lat, lon, source = Place.Source.TRAIL, alt = splitAlt(alt), second = second)
 
         companion object {
             fun of(r: SearchDb.Row) = Row(r.long(0).toInt(), r.str(1)!!, r.long(2).toInt(), r.str(3), r.str(4)!!, r.str(5), r.str(6),

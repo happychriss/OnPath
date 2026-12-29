@@ -28,7 +28,15 @@ def feat(lon, lat, **tags):
 class Names(unittest.TestCase):
     def test_other_names(self):
         both = ep.props("n", 1, "lift", {"name": "Sessellift Vellau - Seggiovia Velloi", "name:de": "Sessellift Vellau", "name:it": "Seggiovia Velloi"})
-        self.assertEqual(("Sessellift Vellau", "Seggiovia Velloi"), (both["name"], both["alt"]))
+        self.assertEqual(("Sessellift Vellau - Seggiovia Velloi", "Sessellift Vellau", None), (both["name"], both["name_de"], both.get("alt")))
+        # the local name first (Chriss 2026-12-26); the others stay in the data, where they are other texts, and are found
+        hut = ep.props("n", 1, "hut", {"name": "Rifugio Bolzano", "name:de": "Schlernhaus", "name:en": "Rifugio Bolzano"})
+        self.assertEqual({"name": "Rifugio Bolzano", "name_de": "Schlernhaus", "alt": "Schlernhaus"}, {k: v for k, v in hut.items() if k.startswith("name") or k == "alt"})
+        self.assertEqual("Schlernhaus", ep.props("n", 1, "hut", {"name:de": "Schlernhaus"})["name"])
+        # another script: a line in Latin letters, when OSM has one
+        stop = ep.props("n", 1, "bus", {"name": "Скопје", "name:sr-Latn": "Skoplje", "name:en": "Skopje"})
+        self.assertEqual(("Скопје", "Skoplje", "Skopje", 1), (stop["name"], stop["name:latin"], stop["name_en"], stop["name:nonlatin"]))
+        self.assertNotIn("name:nonlatin", ep.props("n", 1, "bus", {"name": "Скопје"}))
         self.assertNotIn("alt", ep.props("n", 1, "hut", {"name": "Meraner Hütte", "name:de": "Meraner Hütte", "alt_name": "Meraner Hutte"}))
 
     def test_lifts_get_their_line(self):
@@ -37,9 +45,10 @@ class Names(unittest.TestCase):
         fs = [lift(46.70), lift(46.71, name="Bergstation"), lift(46.75)]
         self.assertEqual("Vellaubahn", ep.lift_line({"aerialway": "chair_lift", "name": "Vellaubahn"}))
         self.assertIsNone(ep.lift_line({"aerialway": "drag_lift", "name": "Übungslift"}))
-        self.assertEqual(1, ep.name_lifts(fs, [("Vellaubahn", [(11.1, 46.70), (11.1, 46.7101)])]))
+        self.assertEqual(1, ep.name_lifts(fs, [({"name": "Vellaubahn", "name_de": "Vellaulift"}, [(11.1, 46.70), (11.1, 46.7101)])]))
         self.assertEqual(["Vellaubahn", "Bergstation", None], [f["properties"].get("name") for f in fs])
-        self.assertEqual([None, "Vellaubahn", None], [f["properties"].get("alt") for f in fs])
+        self.assertEqual(["Vellaulift", None, None], [f["properties"].get("name_de") for f in fs])
+        self.assertEqual(["Vellaulift", "Vellaubahn|Vellaulift", None], [f["properties"].get("alt") for f in fs])
         # and its kind: the line it stands on before a bigger one beside it, the biggest of several, none without a line
         self.assertEqual(["chair", "gondola", "drag", None], [ep.lift_kind({"aerialway": a}) for a in ("chair_lift", "mixed_lift", "t-bar", "station")])
         self.assertEqual("funicular", ep.lift_kind({"railway": "funicular"}))

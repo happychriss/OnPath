@@ -11,8 +11,8 @@ phone loads the changed files once). Nothing here is built yet. Each point: app 
    Carry the kind (aerialway=gondola / cable_car / funicular; chair_lift; drag_lift, t-bar, platter, magic_carpet) into
    the places: gondolas, cable cars and funiculars from z12; chair lifts from z13; drag lifts and carpets no sign. Where
    OSM says it runs in summer, use it. Then PoiTiles.VERSION 5 → 6, so that every phone writes its POI tiles once more (5 = lifts at z12 in the tiles, the style draws them from z13 until then).
-4. **Map labels stage 2** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails, POI, route names and
-   addresses keep the local name (extract_overlays, extract_pois, package_routes, extract_addresses prefer German
+4. **Map labels stage 2** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails and POI are built (docs/i18n.md
+   „Place names“); still to do: route names and addresses keep the local name (package_routes, extract_addresses prefer German
    today), plus the local name in the world overview.
 5. **Pre-computed relief**, only if MapLibre does not fix the pale z13 tile edges of the hillshade (13.7.1 and 13.8.1
    alike, probe/hillshade-edges 085f454d2). First: report it to MapLibre (Chriss' word).
