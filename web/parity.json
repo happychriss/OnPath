@@ -4747,6 +4747,10 @@
     "core/src/main/kotlin/com/onpath/app/navigation/VoiceWords.kt": {
       "blob": "30073ba619b85fc1486957b6b119f94e175aa78b",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/search/FarOffPlaces.kt": {
+      "blob": "24afbb921852f5389c7ee1faef8209e1f497dabb",
+      "perf": []
     }
   },
   "refs": {
