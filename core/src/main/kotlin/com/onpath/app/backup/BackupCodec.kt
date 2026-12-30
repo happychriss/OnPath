@@ -16,7 +16,7 @@ import com.onpath.app.rides.RideRecord
 import com.onpath.app.rides.RideView
 import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.GeoPoint
-import com.onpath.app.routing.MarkedTrails
+import com.onpath.app.routing.WayChoice
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -196,7 +196,7 @@ object BackupCodec {
         m.days?.let { put("days", JSONObject(it.toJson())) }
         AnchorsJson.write(m.waypoints.map { GeoPoint(it.lat, it.lon) }, m.anchors)
             ?.let { put("anchors", JSONArray(it)) }
-        m.trails?.let { put("trails", it) }
+        m.trails?.let { WayChoice.put(this, it) }
     }
 
     fun fromJson(o: JSONObject): BackupMeta? {
@@ -232,7 +232,7 @@ object BackupCodec {
             // unreadable → none, the route is routed in full (reported in AnchorsJson.read)
             anchors = if (kind == TourKind.PLANNED) AnchorsJson.read(o.optJSONArray("anchors")?.toString(),
                 wpts.map { GeoPoint(it.lat, it.lon) }) else emptyMap(),
-            trails = MarkedTrails.known(if (kind == TourKind.PLANNED && o.has("trails")) o.optInt("trails", -1) else null),
+            trails = if (kind == TourKind.PLANNED) WayChoice.read(o) else null,
         )
     }
 

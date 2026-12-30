@@ -221,7 +221,7 @@ class TourSchemaTest {
             c.upgrade(5) // twice: nothing breaks
         }
         // the onOpen check (TourDb.addColumn over stepsFrom(9)) finds both columns of a version-10 database that lost one
-        assertEquals(listOf("tours.anchors", "tour_plan.anchors", "tour_plan.day", "tours.trails", "tour_plan.trails", "points.way", "tours.draft_of"), TourSchema.stepsFrom(9).map { "${it.table}.${it.column}" })
+        assertEquals(listOf("tours.anchors", "tour_plan.anchors", "tour_plan.day", "tours.trails", "tour_plan.trails", "points.way", "tours.draft_of", "tours.ways", "tour_plan.ways"), TourSchema.stepsFrom(9).map { "${it.table}.${it.column}" })
     }
 
     /**
@@ -299,10 +299,11 @@ class TourSchemaTest {
             assertTrue("difficulty" in c.columns("tours"))
             assertTrue("favourite" in c.columns("tours"))
             assertTrue("days" in c.columns("tours"))
-            assertEquals(15, TourSchema.VERSION)
+            assertEquals(16, TourSchema.VERSION)
             assertTrue("deleted_tours" in c.tables())
             assertTrue("way" in c.columns("points"))
             assertTrue("draft_of" in c.columns("tours"))
+            assertTrue("ways" in c.columns("tours")); assertTrue("ways" in c.columns("tour_plan"))
             assertTrue("day" in c.columns("tour_plan"))
             assertTrue("anchors" in c.columns("tours"))
             assertTrue("anchors" in c.columns("tour_plan"))
@@ -350,6 +351,19 @@ class TourSchemaTest {
         assertTrue(svc.contains("gone = db.updateStats(") && svc.contains("db.rescueRecording(tourId"))
         assertTrue(svc.substringAfter("private fun tick()").substringBefore("\n    }\n").contains("saveStats(\"active\")"))
         assertTrue(svc.substringAfter("private fun finish(").substringBefore("\n    }\n").contains("saveStats(\"done\")"))
+    }
+
+    /** 15 → 16: „Wegwahl“ beside the level – no plan from before has one; the `trails` column holds what an older app reads („Fähren meiden“ too). */
+    @Test fun upgradeFrom15AddsTheWayChoiceBesideTheLevel() {
+        db().use { c ->
+            TourSchema.CREATE.forEach { c.exec(it) }
+            for (t in listOf("tours", "tour_plan")) c.exec("ALTER TABLE $t DROP COLUMN ways")
+            c.exec("INSERT INTO tours(kind, name, created, trails) VALUES ('PLANNED', 'Alt', 2, 5)")
+            c.upgrade(15); c.upgrade(15)
+            assertEquals(1, c.count("SELECT COUNT(*) FROM tours WHERE name='Alt' AND trails=5 AND ways IS NULL"))
+            c.setPlan(1, plan.copy(trails = 8 + 4 + 1))
+            assertEquals(1, c.count("SELECT COUNT(*) FROM tour_plan WHERE trails=5 AND ways=1"))
+        }
     }
 
     /** 11 → 12: the level of plans from before stays unknown – a filled value would go out with the sync as an edit of every plan. */

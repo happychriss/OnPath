@@ -249,12 +249,12 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt",
-      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>); hidden POI kinds stored with the kinds known then, new ones of a hidden group stay hidden (PoiKinds.hiddenNow, the engine's poiHidden) – changed the same on both sides, 2026-12-29 · 2026-12-29: mapsKeepFresh, reason (1) app only – the planner keeps no maps",
+      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>); hidden POI kinds stored with the kinds known then, new ones of a hidden group stay hidden (PoiKinds.hiddenNow, the engine's poiHidden) – changed the same on both sides, 2026-12-29 · 2026-12-29: mapsKeepFresh, reason (1) app only – the planner keeps no maps; planWays beside planTrails (WayChoice.code), reason (4) – the planner keeps both in the plan code",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/mapcontent.ts"
       ],
-      "blob": "1440f899236f2bf1adfced2a8e0e5dfcd8ae0294"
+      "blob": "8eaa7af39051d398f6aecc5339a840b84d33d619"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -4523,7 +4523,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt": {
-      "blob": "1440f899236f2bf1adfced2a8e0e5dfcd8ae0294",
+      "blob": "8eaa7af39051d398f6aecc5339a840b84d33d619",
       "perf": [
         "const val NAV_HOLD_MS = \"navHoldMs\"",
         "storedMs = if (sp.contains(SettingKeys.NAV_HOLD_MS)) sp.getInt(SettingKeys.NAV_HOLD_MS, HoldSetting.DEFAULT_MS) else null,",

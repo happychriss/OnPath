@@ -29,7 +29,7 @@ class TourDbMirrorTest {
     @Test fun replacePlannedWritesTheSameColumnsUnderTheSameGuard() {
         val app = columns(body("    fun replacePlanned(", "    fun replaceImported(")) - "tour_id"
         val set = jdbc.substringAfter("fun replacePlanned(").substringAfter("UPDATE tours SET ").substringBefore("\" +").split(",").map { it.substringBefore("=").trim() }.toSet()
-        val withDays = set + "days" + "trails" // appended by the days / clearDays and the trails branch
+        val withDays = set + "days" + "trails" + "ways" // appended by the days / clearDays and the trails branch
         assertEquals(app, withDays)
         assertTrue(tourDb.contains("\"id=? AND kind=? AND deleted_at IS NULL\", arrayOf(id.toString(), TourKind.PLANNED.name)"))
         assertTrue(jdbc.contains("\" WHERE id=? AND kind=? AND deleted_at IS NULL\""))

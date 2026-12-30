@@ -69,10 +69,25 @@ object WayChoice {
         file + ":" + by.entries.joinToString(",") { (c, kv) -> "$c" + kv.entries.joinToString("") { "|${it.key}=${it.value}" } }
     } + "\n"
 
-    /** The plan code's tag 12 for the routing value [v]: the choice bits from bit 0; null without a choice (no tag). */
-    fun field(v: Int): ByteArray? = of(v).takeIf { it != 0 }?.let { Wire.Out().apply { varint((it shr SHIFT).toLong()) }.toArray() }
+    /**
+     * Wherever a routing value is stored or sent, it goes in two parts: [MarkedTrails.plain] where the value always was, and
+     * this beside it (1 = more nature, 2 = less asphalt, 4 = more asphalt; 0 = none). An app before the choices reads the
+     * first as ever – „Fähren meiden“ too, a value with these bits would be unknown to it – and skips the second.
+     */
+    fun code(v: Int?): Int = if (v == null) 0 else of(v) shr SHIFT
 
-    /** Tag 12 read: the bits as they sit in the routing value; bits of a newer app are ignored, a contradiction = none. */
-    internal fun fromField(f: Wire.In): Int = if (!f.more()) 0 else
-        ((f.varint() and (MASK shr SHIFT).toLong()).toInt() shl SHIFT).takeIf(::isValid) ?: 0
+    /** The routing value of the two parts; [plain] null = not known. Bits of a newer app are ignored, less and more at once = none. */
+    fun join(plain: Int?, code: Int?): Int? = MarkedTrails.known(plain)?.let { p ->
+        MarkedTrails.plain(p) or ((((code ?: 0) shl SHIFT) and MASK).takeIf(::isValid) ?: 0)
+    }
+
+    /** The plan code's tag 12 for the routing value [v]; null without a choice (no tag). */
+    fun field(v: Int): ByteArray? = code(v).takeIf { it != 0 }?.let { Wire.Out().apply { varint(it.toLong()) }.toArray() }
+
+    /** Tag 12 read: the bits as they sit in the routing value. */
+    internal fun fromField(f: Wire.In): Int = if (!f.more()) 0 else of(join(0, (f.varint() and 7L).toInt())!!)
+
+    /** The two parts in a JSON record: "trails" and, only with a choice, "ways". */
+    fun put(o: org.json.JSONObject, v: Int) { o.put("trails", MarkedTrails.plain(v)); code(v).takeIf { it != 0 }?.let { o.put("ways", it) } }
+    fun read(o: org.json.JSONObject): Int? = if (!o.has("trails") || o.isNull("trails")) null else join(o.optInt("trails", -1), o.optInt("ways", 0))
 }

@@ -12,6 +12,8 @@ import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.rides.RideRecord
 import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.MarkedTrails
+import com.onpath.app.routing.WayChoice
 import java.sql.Connection
 import java.sql.DriverManager
 
@@ -62,9 +64,10 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
         db.autoCommit = false
         try {
             exec("INSERT INTO tours(kind, name, created, uuid, pinned, activity, sac, distance, ascent, descent, duration, state, waypoints, draft, " +
-                "difficulty, favourite, days, anchors, trails, draft_of) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", kind.name, name, createdMs, uuid, TourJson.pinnedToJson(pinned),
+                "difficulty, favourite, days, anchors, trails, draft_of, ways) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", kind.name, name, createdMs, uuid, TourJson.pinnedToJson(pinned),
                 activity, sac, distance, ascent, descent, duration, state, TourJson.waypointsToJson(waypoints), if (draft) 1 else 0, difficulty,
-                if (favourite) 1 else 0, days?.toJson(), AnchorsJson.writeRow(waypoints.map { GeoPoint(it.lat, it.lon) }, anchors, activity, sac), trails, draftOf)
+                if (favourite) 1 else 0, days?.toJson(), AnchorsJson.writeRow(waypoints.map { GeoPoint(it.lat, it.lon) }, anchors, activity, sac), trails?.let(MarkedTrails::plain), draftOf,
+                trails?.let(WayChoice::code))
             val id = db.createStatement().use { s -> s.executeQuery("SELECT last_insert_rowid()").use { r -> r.next(); r.getLong(1) } }
             var seq = 0
             segments.forEachIndexed { seg, pts -> pts.forEach { point(id, seq++, seg, it, null) } }
@@ -89,10 +92,10 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
                 TourJson.pinnedToJson(pinned), difficulty,
                 AnchorsJson.writeRow(waypoints.map { GeoPoint(it.lat, it.lon) }, anchors, activity, sac)) // written as they are, empty = NULL
             if (days != null) args += days.toJson()
-            if (trails != null) args += trails
+            if (trails != null) { args += MarkedTrails.plain(trails); args += WayChoice.code(trails) }
             args += id; args += TourKind.PLANNED.name
             val n = exec("UPDATE tours SET activity=?, sac=?, distance=?, ascent=?, descent=?, duration=?, waypoints=?, pinned=?, difficulty=?, anchors=?" +
-                (if (days != null) ", days=?" else if (clearDays) ", days=NULL" else "") + (if (trails != null) ", trails=?" else "") +
+                (if (days != null) ", days=?" else if (clearDays) ", days=NULL" else "") + (if (trails != null) ", trails=?, ways=?" else "") +
                 " WHERE id=? AND kind=? AND deleted_at IS NULL", *args.toTypedArray())
             if (n == 0) { db.rollback(); return false }
             exec("DELETE FROM points WHERE tour_id=?", id)
@@ -143,7 +146,7 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
                 waypoints = wps, anchors = AnchorsJson.readRow(r.getString("anchors"), wps.map { GeoPoint(it.lat, it.lon) }, r.getString("activity") ?: "HIKE", r.getInt("sac")), pinned = TourJson.jsonToPinned(r.getString("pinned")),
                 line = TourPlan.lineFromJson(r.getString("line")), distanceM = r.getDouble("distance"), ascentM = r.getDouble("ascent"),
                 descentM = r.getDouble("descent"), durationS = r.getDouble("duration"), sourceUuid = r.getString("source_uuid"),
-                updatedMs = r.getLong("updated"), day = r.getInt("day").takeIf { !r.wasNull() && it > 0 }, trails = r.getInt("trails").takeIf { !r.wasNull() }) }
+                updatedMs = r.getLong("updated"), day = r.getInt("day").takeIf { !r.wasNull() && it > 0 }, trails = WayChoice.join(r.getInt("trails").takeIf { !r.wasNull() }, r.getInt("ways"))) }
         }
     }
 
@@ -188,7 +191,7 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
                     deletedMs = r.getLong("deleted_at").takeIf { !r.wasNull() },
                     draft = r.getInt("draft") == 1, hasPlan = r.getInt("has_plan") == 1,
                     difficulty = r.getString("difficulty"), favourite = r.getInt("favourite") == 1, days = MultiDay.fromJson(r.getString("days")),
-                    planUuid = r.getString("plan_uuid"), planDay = r.getInt("plan_day").takeIf { !r.wasNull() }, trails = r.getInt("trails").takeIf { !r.wasNull() },
+                    planUuid = r.getString("plan_uuid"), planDay = r.getInt("plan_day").takeIf { !r.wasNull() }, trails = WayChoice.join(r.getInt("trails").takeIf { !r.wasNull() }, r.getInt("ways")),
                     draftOf = r.getLong("draft_of").takeIf { !r.wasNull() },
                 ))
             }

@@ -64,7 +64,7 @@ class TourDbMigrationTest {
             assertEquals(12.5, acc[1]!!, 0.01)
             assertNull(acc[2])
             assertEquals(TourSchema.VERSION, tdb.readableDatabase.version)
-            assertEquals(15, TourSchema.VERSION) // a new schema version gets its own case here (15: deleted_tours; 14: tours.draft_of, NULL for every existing row – checked below)
+            assertEquals(16, TourSchema.VERSION) // a new schema version gets its own case here (16: ways; 15: deleted_tours; 14: tours.draft_of, NULL for every existing row – checked below)
             val t = tdb.getTour(1)!!
             assertEquals("u1", t.uuid)
             assertNull(t.rides)
@@ -77,6 +77,14 @@ class TourDbMigrationTest {
             assertNull(saved.draftOf)
             val entwurf = tdb.insertTour(TourKind.PLANNED, "Entwurf", "HIKE", 3, 1.0, 0.0, 0.0, 1.0, emptyList(), draft = true, draftOf = 2L)
             assertEquals(2L, tdb.getTour(entwurf)!!.draftOf)
+            // 16: ways – a plan's „Wegwahl“ beside its level; an old row has none, a new one comes back whole
+            assertNull(saved.trails)
+            val ways = tdb.insertTour(TourKind.PLANNED, "Wegwahl", "HIKE", 3, 1.0, 0.0, 0.0, 1.0, emptyList(), trails = 8 + 4 + 1)
+            assertEquals(13, tdb.getTour(ways)!!.trails)
+            tdb.readableDatabase.rawQuery("SELECT trails, ways FROM tours WHERE id = $ways", null).use { c ->
+                c.moveToFirst(); assertEquals("as an older app reads it", 5, c.getInt(0)); assertEquals(1, c.getInt(1))
+            }
+            tdb.deleteTour(ways)
             // 15: deleted_tours – empty after the update; only a tour deleted from the recycle bin leaves its note
             assertTrue(tdb.deletedForGood().isEmpty())
             val kept = tdb.getTour(entwurf)!!.uuid

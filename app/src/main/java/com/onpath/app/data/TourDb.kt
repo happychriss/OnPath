@@ -18,6 +18,7 @@ import org.json.JSONObject
 import android.database.Cursor
 import com.onpath.app.rides.RideRecord
 import com.onpath.app.routing.MarkedTrails
+import com.onpath.app.routing.WayChoice
 import com.onpath.app.routing.WayAttrs
 import java.util.UUID
 import java.util.Locale
@@ -184,7 +185,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
                 put("favourite", if (favourite) 1 else 0)
                 if (days != null) put("days", days.toJson())
                 AnchorsJson.writeRow(waypoints.map { GeoPoint(it.lat, it.lon) }, anchors, activity, sac)?.let { put("anchors", it) }
-                if (trails != null) put("trails", trails)
+                if (trails != null) { put("trails", MarkedTrails.plain(trails)); put("ways", WayChoice.code(trails)) }
                 if (draftOf != null) put("draft_of", draftOf)
             })
             var seq = 0
@@ -295,7 +296,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
             if (days != null) put("days", days.toJson()) else if (clearDays) putNull("days")
             val a = AnchorsJson.writeRow(waypoints.map { GeoPoint(it.lat, it.lon) }, anchors, activity, sac)
             if (a != null) put("anchors", a) else putNull("anchors")
-            if (trails != null) put("trails", trails)
+            if (trails != null) { put("trails", MarkedTrails.plain(trails)); put("ways", WayChoice.code(trails)) }
         }, "id=? AND kind=? AND deleted_at IS NULL", arrayOf(id.toString(), TourKind.PLANNED.name))
     }
 
@@ -419,7 +420,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
                 descentM = d("descent"), durationS = d("duration"), sourceUuid = s("source_uuid"),
                 updatedMs = d("updated").toLong(), anchors = AnchorsJson.readRow(s("anchors"), waypoints.map { GeoPoint(it.lat, it.lon) }, s("activity") ?: "HIKE", d("sac").toInt()),
                 day = s("day")?.toIntOrNull()?.takeIf { it > 0 },
-                trails = MarkedTrails.known(s("trails")?.toIntOrNull())).takeIf { it.usable }
+                trails = WayChoice.join(s("trails")?.toIntOrNull(), s("ways")?.toIntOrNull())).takeIf { it.usable }
         } catch (e: Exception) { Problems.warn("db", "The followed plan of tour $tourId is unreadable – the tour stays without it", e); null }
     }
 
@@ -554,7 +555,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
             days = opt(c, "days")?.let { MultiDay.fromJson(c.getString(it)) },
             anchors = opt(c, "anchors")?.let { i -> AnchorsJson.readRow(c.getString(i), TourJson.jsonToWaypoints(s("waypoints")).map { GeoPoint(it.lat, it.lon) }, s("activity"), c.getInt(c.getColumnIndexOrThrow("sac"))) } ?: emptyMap(),
             planUuid = opt(c, "plan_uuid")?.let { c.getString(it) }, planDay = opt(c, "plan_day")?.let { c.getInt(it) },
-            trails = MarkedTrails.known(opt(c, "trails")?.let { c.getInt(it) }),
+            trails = WayChoice.join(opt(c, "trails")?.let { c.getInt(it) }, opt(c, "ways")?.let { c.getInt(it) }),
             draftOf = opt(c, "draft_of")?.let { c.getLong(it) },
             lineOfPoints = kind == TourKind.PLANNED && lineOfPoints(id, opt(c, "line_n")?.let { c.getInt(it) } ?: 0, waypoints),
         )
