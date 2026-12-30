@@ -7,7 +7,8 @@ phone loads the changed files once). Built and on `main` since 2026-12-30: point
    [2026-12-29-service-roads-z12.md](2026-12-29-service-roads-z12.md). Open, at a picture: leave them out in towns (proposal: yes).
 2. **A salt pond that is also wetland shows as wetland** (Chriss 2026-12-29, Santa Maria on Sal): base.pmtiles has the
    area twice, in `water` and as wetland in `landcover`, same feature id – drop the water twin after `trim_base.sh`.
-3. **Lift signs by the kind of lift** (Chriss 2026-12-29): today `tools/extract_pois.py` makes every station „lift“.
+3. **One sign per lift station** (Chriss 2026-12-30, Talstation Wildkogelbahn): OSM has many stations as a building and as a point, PoiSpread moved
+   the two apart – `extract_pois.py` without_outlines, one_station. **Lift signs by the kind of lift** (Chriss 2026-12-29): today `tools/extract_pois.py` makes every station „lift“.
    Carry the kind (aerialway=gondola / cable_car / funicular; chair_lift; drag_lift, t-bar, platter, magic_carpet) into
    the places: gondolas, cable cars and funiculars from z12; chair lifts from z13; drag lifts and carpets no sign. Where
    OSM says it runs in summer, use it. Then PoiTiles.VERSION 5 → 6, so that every phone writes its POI tiles once more (5 = lifts at z12 in the tiles, the style draws them from z13 until then).
@@ -24,4 +25,4 @@ phone loads the changed files once). Built and on `main` since 2026-12-30: point
    next build gets the current profiles (field: Chriss' diagnosis 2026-12-29).
 
 **After the release of 0.18.26:** take `REFRESH_DAYS = "33"` (the default, 35, holds then) and `REBUILD_ONCE` out of `[env.test.vars]` in
-`tools/cloud/worker/wrangler.toml` again – they only make TEST build areas anew when asked: those of 2026-11-26, and four named ones once.
+`tools/cloud/worker/wrangler.toml` again – they only make TEST build areas anew when asked: those of 2026-11-26, and a named one once.
