@@ -7,6 +7,9 @@ import android.content.Intent
 import com.onpath.app.data.TourDb
 import com.onpath.app.data.TourKind
 import com.onpath.app.debug.Problems
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -15,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -136,5 +140,25 @@ class TourInterruptedReceiverTest {
         send(Intent.ACTION_BOOT_COMPLETED)
         waitFor("problem") { Problems.snapshot().any { it.level == Problems.Level.ERROR && it.area == "recording" } }
         assertTrue(shown().isEmpty())
+        // Continue, and a new tour on a tablet without GPS: refused with a reason. Android ends the app when a service it was asked to
+        // start in the foreground stops without having been there, so each start has to be answered first.
+        val location = app.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        shadowOf(location).removeProvider(android.location.LocationManager.GPS_PROVIDER)
+        for (command in listOf(RecordingCommand.continueTour(1L), RecordingCommand.start("HIKE", 2))) {
+            RecordingService.startFailedSeen()
+            val service = Robolectric.buildService(RecordingService::class.java, command.intent(app)).create()
+            var inForeground: Boolean? = null // when the reason is said, just before the service stops
+            val watch = CoroutineScope(Dispatchers.Unconfined).launch {
+                RecordingService.startFailed.collect { if (it != null) inForeground = shadowOf(service.get()).lastForegroundNotification != null }
+            }
+            service.startCommand(0, 1)
+            watch.cancel()
+            assertEquals("$command: the reason is said, in the foreground", true, inForeground)
+            assertTrue("$command: then the service stops", shadowOf(service.get()).isStoppedBySelf)
+            assertTrue("$command: and leaves the foreground", shadowOf(service.get()).isForegroundStopped)
+            service.destroy()
+        }
+        RecordingService.startFailedSeen()
     }
 }
