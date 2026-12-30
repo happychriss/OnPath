@@ -681,7 +681,7 @@ export function setupGpxImport(h: GpxHost) {
       const box = busyBox(() => { cancelled = true; h.engine.dropPlans(); });
       let r: { points?: LatLon[]; error?: string; cancelled?: boolean };
       try {
-        r = JSON.parse(await h.engine.planFromTrack(await trimmed(track), activity, sac, (pr) => { if (pr.phase === 'legs') box.progress(pr.text); }));
+        r = JSON.parse(await h.engine.planFromTrack(await trimmed(track), activity, sac, (pr) => { if ('text' in pr && pr.text) box.progress(pr.text); }));
       } catch (e) { r = { error: text('plan_from_track_failed') }; console.warn(e); }
       box.close();
       btn.disabled = false; btn.classList.remove('busy');
@@ -723,7 +723,7 @@ export function setupGpxImport(h: GpxHost) {
     try {
       // the whole file for a plan GPX (its <wpt> sit on the whole line), else the trimmed track (multi-day trim handles)
       const segments = isPlan ? t.segments.map((s) => s.map(([la, lo]) => [la, lo] as LatLon)) : [await trimmed(track)];
-      r = JSON.parse(await h.engine.planFromTrack(segments[0], activity, sac, (pr) => { if (pr.phase === 'legs') box?.progress(pr.text); },
+      r = JSON.parse(await h.engine.planFromTrack(segments[0], activity, sac, (pr) => { if ('text' in pr && pr.text) box?.progress(pr.text); },
         { plan: h.points?.() ?? [], segments, waypoints: t.waypoints, isPlan }));
     } catch (e) { r = { error: text('plan_from_track_failed') }; console.warn(e); }
     box?.close();
@@ -751,6 +751,9 @@ export function setupGpxImport(h: GpxHost) {
   return { importFile, pick, close, showGpx, planShown, saved, reopen, trackOn: () => !hidden, setTrack: setVisible, get shown() { return shown; }, get under() { return under; }, get kept() { return under ? keptAs : null; } };
 }
 
+/** The import bar between two reports: at most so many percent on, and how fast it gets there (ms). */
+const AHEAD = 3, AHEAD_MS = 6000;
+
 /**
  * The modal "Planning a route from the tour…" box (the app's PlanFromTrackDialog): the wait windows' bar with the share done –
  * no percentage, never back (captain 2026-12-28) –, small under it the time since it started, the one number (planner only,
@@ -772,13 +775,21 @@ function busyBox(onCancel: () => void): HTMLDialogElement & { progress(text: str
   const tick = () => { const c = d.querySelector('.busyclock'); if (c) c.textContent = elapsed(performance.now() - t0); };
   const clock = setInterval(tick, 1000);
   tick();
-  d.addEventListener('close', () => { clearInterval(clock); });
-  let done = 0;
-  return Object.assign(d, { progress: (s: string) => { // "37 %" (WebTrackToPlan)
-    const now = parseInt(s, 10);
-    if (!(now > done)) return;
-    done = Math.min(100, now);
+  let done = 0, shown = 0, at = t0;
+  const draw = (w: number) => {
+    if (!(w > shown)) return; // never back
+    shown = Math.min(100, w);
     const bar = d.querySelector<HTMLElement>('.wwbar');
-    if (bar) { bar.setAttribute('aria-valuenow', String(done)); bar.querySelector<HTMLElement>('i')!.style.width = `${done}%`; }
+    if (bar) { bar.setAttribute('aria-valuenow', String(Math.floor(shown))); bar.querySelector<HTMLElement>('i')!.style.width = `${shown.toFixed(1)}%`; }
+  };
+  // one long leg (the first, a gap's) reports nothing until it is routed: the bar goes on a little, slower and slower,
+  // at most [AHEAD] beyond what is done – a worker that hangs does not fill it
+  const ahead = setInterval(() => draw(done + Math.min(AHEAD, (100 - done) / 10) * (1 - Math.exp((at - performance.now()) / AHEAD_MS))), 250);
+  d.addEventListener('close', () => { clearInterval(clock); clearInterval(ahead); });
+  return Object.assign(d, { progress: (s: string) => { // "37.2 %" (WebTrackToPlan): a tenth, so a slow line moves it too
+    const now = parseFloat(s);
+    if (!(now > done)) return;
+    done = Math.min(100, now); at = performance.now();
+    draw(done);
   } });
 }

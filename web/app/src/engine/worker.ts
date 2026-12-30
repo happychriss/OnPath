@@ -75,6 +75,8 @@ interface WasmEngine {
   runRoutedBefore(points: string): void;
   gpxRead(data: Int8Array, fileName: string, activity: string, sac: number): string;
   planFromTrack(track: string, activity: string, sac: number): string;
+  importBegin(track: string): void;
+  importLoad(answered: number, asked: number, bytes: number, total: number, ms: number): void;
   trackReasons(stretches: string, activity: string, sac: number): string;
   trackToPlan(plan: string, segments: string, waypoints: string, activity: string, sac: number): string;
   paceSet(hike: string, bike: string): string;
@@ -145,7 +147,7 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   // the app's shared rules wired since main 2e50efbc: mailbox restart (M4), save as copy (H3), route names, route fit
   'syncRestart', 'saveKeepsOtherEdit', 'planNewRouteName', 'planCopyName', 'routeFirst', 'routeFitAfterPlace', 'markedTrailsSet', 'trackReasons',
   // multi-day tours (WebDays.kt, stages 2 + 3): days, rules R1–R7, a pasted hotel, the trim and the append of a GPX track
-  'daysView', 'daysRule', 'hotelText', 'trackCut', 'trackAppend']);
+  'daysView', 'daysRule', 'hotelText', 'trackCut', 'trackAppend', 'importBegin', 'importLoad']);
 
 declare const TeaVM: { wasmGC: { load(url: string): Promise<{ exports: WasmEngine }> } };
 
@@ -492,7 +494,34 @@ async function ensureParts(e: WasmEngine, points: string, activity: string, onNe
 }
 
 /**
- * A part that could not be downloaded (offline, server busy): the plan goes on without it – the engine then draws a
+ * A track's import: its bar (the shared ImportBar, in the engine) runs from the first request on – which files, how big
+ * their parts are, then the bytes – and goes on with the routing (Chriss 2026-12-30: 45 s of loading without a sign).
+ */
+function importLoading(e: WasmEngine, id: number, points: string) {
+  const g = globalThis as unknown as { onpathPlanProgress?: (text: string) => void };
+  const t0 = performance.now();
+  // the bar's word goes out at once; other requests of this worker run in between, so it is set only for the call
+  // (still „download“: nothing routes yet, so Cancel stops the loading and keeps this worker, client.ts dropPlans)
+  const tell = (f: () => void, bytes = 0, done = 0) => { const before = g.onpathPlanProgress;
+    g.onpathPlanProgress = (text) => reply({ id, ok: true, progress: { phase: 'download', bytes, done, text } });
+    try { f(); } finally { g.onpathPlanProgress = before; } };
+  const load = (answered: number, asked: number, done: number, bytes: number) => tell(() => e.importLoad(answered, asked, done, bytes, performance.now() - t0), bytes, done);
+  tell(() => e.importBegin(points));
+  load(0, 1, 0, 0);
+  return {
+    async layouts(activity: string, signal: AbortSignal) {
+      const tiles = [...new Set((JSON.parse(e.partsNeeded(points, activity)) as [string, number][]).map(([tile]) => tile))];
+      let n = 0;
+      // a file's layout that fails is told and tried again by ensureParts
+      await Promise.all(tiles.map((tile) => layout(e, tile, signal).catch(() => null).then(() => load(++n, tiles.length, 0, 0))));
+    },
+    bytes: (bytes: number, done: number) => load(1, 1, done, bytes),
+  };
+}
+
+/**
+ * A part that could not be downloaded (offline, server busy): a track's import makes no plan then (Engine.partsMissing –
+ * the app's „still loading – try again“); a plan goes on without it – the engine then draws a
  * straight line with the app's grey "Map loads when online" line (RoutingDataNotice NOT_YET), never "Planning failed:
  * TypeError…". The next plan tries the part again (it is not kept as failed).
  */
@@ -703,7 +732,10 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
           return;
         }
       }
-      fetched = await ensureParts(e, req.points, req.activity ?? '', (bytes, done) => reply({ id: req.id, ok: true, progress: { phase: 'download', bytes, done } }), undefined, ctl.signal);
+      const track = req.type === 'planFromTrack' ? importLoading(e, req.id, req.points) : null;
+      if (track) await track.layouts(req.activity ?? '', ctl.signal);
+      fetched = await ensureParts(e, req.points, req.activity ?? '', (bytes, done) => { if (track) track.bytes(bytes, done);
+        else reply({ id: req.id, ok: true, progress: { phase: 'download', bytes, done } }); }, undefined, ctl.signal);
     } finally { loads.delete(req.id); }
     if (dropped.delete(req.id)) { reply({ id: req.id, ok: false, error: 'dropped', cancelled: true }); return; } // superseded while downloading
     if (req.type === 'plan') reply({ id: req.id, ok: true, progress: { phase: 'route' } });
@@ -712,7 +744,7 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       e.writeParts();
       reply({ id: req.id, ok: true, progress: { phase: 'route' } }); // from here it can be stopped (client.ts dropPlans)
       const gp = globalThis as unknown as { onpathPlanProgress?: (text: string) => void };
-      gp.onpathPlanProgress = (text) => reply({ id: req.id, ok: true, progress: { phase: 'legs', text } }); // "37 %"
+      gp.onpathPlanProgress = (text) => reply({ id: req.id, ok: true, progress: { phase: 'legs', text } }); // "37.2 %"
       try {
       reply({ id: req.id, ok: true, text: req.segments != null
         ? e.trackToPlan(req.plan ?? '', req.segments, req.waypoints ?? '[]', req.activity, req.sac)
