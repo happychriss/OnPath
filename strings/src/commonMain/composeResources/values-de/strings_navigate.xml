@@ -18,6 +18,18 @@
     <string name="nav_turn_now">%1$s – jetzt</string>
     <string name="nav_turn_in">%1$s in %2$s</string>
     <string name="nav_turn_distance_now">Jetzt</string>
+    <!-- two close turns on the turn card: "Links, dann rechts" -->
+    <string name="nav_then">%1$s, dann %2$s</string>
+    <string name="nav_then_again">%1$s, dann wieder %2$s</string>
+    <string name="nav_then_left">links</string>
+    <string name="nav_then_slight_left">leicht links</string>
+    <string name="nav_then_sharp_left">scharf links</string>
+    <string name="nav_then_hairpin_left">Kehre links</string>
+    <string name="nav_then_right">rechts</string>
+    <string name="nav_then_slight_right">leicht rechts</string>
+    <string name="nav_then_sharp_right">scharf rechts</string>
+    <string name="nav_then_hairpin_right">Kehre rechts</string>
+    <string name="nav_then_roundabout">Kreisverkehr</string>
 
     <!-- status card -->
     <string name="nav_activity_cd">Aktivität: %1$s</string>

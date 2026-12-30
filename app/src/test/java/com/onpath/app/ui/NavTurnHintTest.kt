@@ -18,6 +18,22 @@ class NavTurnHintTest {
         val (t, d) = nextTurnHint(turns, total, remainingM = 500.0, offM = 5.0, offRouteAlert = false)!!
         assertEquals(turns[0], t)
         assertEquals(200.0, d, 8.0)
+        // an offset in the street (field 2026-12-30): left, 30 m on right. Until the corner the card names both, then the right.
+        fun jog(gapM: Double, leftM: Double, bike: Boolean, mps: Double?): String {
+            val at = 400.0 - leftM
+            fun turn(i: Int, a: Double, m: Double) = com.onpath.app.routing.Turn(i, p(0.0, m), 0.0, 0.0, a, m)
+            val two = listOf(turn(4, -92.0, 400.0), turn(5, 91.0, 400.0 + gapM))
+            val (n, inM) = nextTurnHint(two, 600.0, remainingM = 600.0 - at, offM = 5.0, offRouteAlert = false)!!
+            val h = turnHint(n.kind to inM, null)!!
+            return h.copy(then = turnThen(two, at, h, null, ThenWithin(bike).apply { note(mps, 1) }.at(at + inM))).label
+        }
+        for (m in listOf(300.0, 20.0, 3.0)) assertEquals("Left, then right", jog(30.0, m, bike = false, mps = 1.3))
+        assertEquals("Right", jog(30.0, -1.0, bike = false, mps = 1.3))
+        assertEquals("on foot 60 m on: its own", "Left", jog(60.0, 20.0, bike = false, mps = 1.3))
+        assertEquals("on the bike named with it", "Left, then right", jog(60.0, 20.0, bike = true, mps = 5.0))
+        // once named it stays, also when the speed drops
+        val w = ThenWithin(bike = false).apply { note(2.0, 1) }
+        assertEquals(60.0, w.at(400.0), 0.1); w.note(0.5, 20_000); assertEquals(60.0, w.at(400.0), 0.1); assertEquals(50.0, w.at(460.0), 0.1)
     }
 
     @Test fun hiddenWhenOffRouteFarOrPassed() {
@@ -48,6 +64,8 @@ class NavTurnHintTest {
     @Test fun turnFarBeforeTheRoundaboutStaysTheTurn() {
         val h = turnHint(com.onpath.app.routing.TurnKind.LEFT to 100.0, 2 to 400.0)!!
         assertNull(h.roundabout); assertEquals("Left", h.label)
+        assertNull(turnThen(emptyList(), 0.0, h, 400.0, 100.0))
+        assertEquals("Left, then roundabout", h.copy(then = turnThen(emptyList(), 0.0, h, 180.0, 100.0)).label)
     }
     @Test fun roundaboutAlone() = assertEquals(1, turnHint(null, 1 to 90.0)!!.roundabout)
     @Test fun nothing() = assertNull(turnHint(null, null))

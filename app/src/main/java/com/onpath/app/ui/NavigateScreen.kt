@@ -172,23 +172,6 @@ object PauseQuiet {
         else ui.copy(offRoute = ui.offRoute?.takeIf { com.onpath.app.navigation.OffRouteSteps.whileStopped(it.prompt) }, turn = null, waitingGps = false, approx = null, calm = true)
 }
 
-/** [roundabout]: non-null = the turn is a roundabout, with the exit to take (0 = unknown). */
-data class TurnHint(val kind: TurnKind, val distanceM: Double, val roundabout: Int? = null,
-                    /** BRouter's angle of the roundabout turn (> 0 right): where the drawn sign's exit goes. */
-                    val roundaboutAngle: Float? = null,
-                    /** The new route starts behind: "Umdrehen" with the U sign (owner). */
-                    val turnRound: Boolean = false,
-                    /** No turn near: "↑ Geradeaus · 2,4 km" to the next one (the card always there, owner). */
-                    val straight: Boolean = false,
-                    /** The kind of way the turn goes onto, as the voice says it ("Links auf den Radweg"); null = no word. */
-                    val onto: com.onpath.app.navigation.WayKind? = null,
-                    /** The next plan stop comes first: "1,2 km · Stopp 2 · Leiteralm" with the stop's sign ([NextStop]). */
-                    val stop: StopAhead? = null) {
-    val label: String get() = if (stop != null) stop.label else if (straight) Txt.s(Res.string.nav_straight_on) else if (turnRound) Txt.s(Res.string.nav_turn_round)
-        else roundabout?.let { com.onpath.app.routing.JunctionCue.ROUNDABOUT.text(it) }
-            ?: onto?.let { com.onpath.app.navigation.VoiceText.onto(kind.label, it) } ?: kind.label
-}
-
 /**
  * Off-route state for the screen. [arrowDeg] = direction to the route relative to the screen's "up" (map bearing
  * already taken off), null without a direction. Nothing here times out: it stays until answered or back on route.
@@ -418,9 +401,9 @@ fun NavigateOverlay(
 /** Next turn, the most prominent thing on screen (like Google Maps' green maneuver card): arrow, distance, direction. */
 @Composable
 private fun TurnCard(t: TurnHint) {
-    val spoken = StopTokens.plain(t.label)
-    val text = if (t.distanceM < 15 && !t.straight && t.stop == null) str(Res.string.nav_turn_now, spoken)
-        else str(Res.string.nav_turn_in, spoken, turnDistance(t.distanceM))
+    val spoken = StopTokens.plain(t.first)
+    val text = t.withThen(if (t.distanceM < 15 && !t.straight && t.stop == null) str(Res.string.nav_turn_now, spoken)
+        else str(Res.string.nav_turn_in, spoken, turnDistance(t.distanceM)))
     Surface(shape = MaterialTheme.shapes.large, color = OnPathColors.ActionGo,
         contentColor = OnPathColors.CardWhite,
         modifier = Modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, MaterialTheme.shapes.large)) {
@@ -982,6 +965,8 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
     }
     val roundabout = ahead?.let { it.exit to it.distanceM }
     val roundaboutAngle = ahead?.angle
+    // the turn right after it, where the voice says both ("Links, dann rechts", owner 2026-12-30)
+    val thenWithin = remember(line, hike) { ThenWithin(!hike) }.apply { location?.let { note(it) } }
     // the map shows the arrow on the route – not while the card says "Roundabout" (it would say left / right there)
     val shownTurn = next?.first?.takeIf { turnHint(next.first.kind to next.second, roundabout)?.roundabout == null }
     LaunchedEffect(line, shownTurn) { vm.navTurn = shownTurn?.let { t -> line?.let { com.onpath.app.map.TurnArrow.of(it, t) } } }
@@ -1037,6 +1022,9 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         // not know where to go) – until the Navigator clears the U sign (walked the new way)
         turn = (nav?.uTurnAt?.let { u -> TurnHint(TurnKind.U_TURN_LEFT, here?.let { com.onpath.app.data.Geo.distance(it, u) } ?: 0.0, turnRound = true) }
             ?: turnHint(next?.let { (t, d) -> t.kind to d }, roundabout)?.let { h ->
+                val along = (total - (turnFrom?.distanceM ?: total)).coerceAtLeast(0.0)
+                h.copy(then = turnThen(turns, along, h, roundabout?.second, thenWithin.at(along + h.distanceM)))
+            }?.let { h ->
                 when {
                     h.roundabout != null -> h.copy(roundaboutAngle = roundaboutAngle)
                     next?.first?.turnRound == true -> h.copy(turnRound = true)   // an out-and-back: "Umdrehen"

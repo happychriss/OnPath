@@ -552,9 +552,9 @@ class ScreenshotTest {
 
 
 
-    /** Next-turn hint above the remaining strip; heading-up orientation button (navigation arrow). */
+    /** Next-turn hint above the remaining strip, with the turn right after it; heading-up button (navigation arrow). */
     @Test fun navigateTurn() = paparazzi.snapshot {
-        NavFrame(navUi.copy(turn = TurnHint(com.onpath.app.routing.TurnKind.RIGHT, 120.0)))
+        NavFrame(navUi.copy(turn = TurnHint(com.onpath.app.routing.TurnKind.LEFT, 120.0, then = ThenTurn(com.onpath.app.routing.TurnKind.RIGHT))))
     }
 
     /** The way word the voice says, on the card too (owner idea 2026-11-01): "Left onto the cycle path". */
