@@ -396,7 +396,7 @@ class MapCells(
     }
 
     /**
-     * Deletes installed cells (tiles, POIs, addresses) – Settings → Offline maps (one area, "Clean up", "Clear all").
+     * Deletes installed cells (tiles, POIs, addresses) – Settings → Offline maps (one area, "Delete unused maps").
      * Their requests go at once; the files leave the map through the normal store generation path on the worker
      * ([removeIfDue]): batched (several calls in one generation), never while the user drags the map or [holdUpdates] (a tour runs).
      */
@@ -412,19 +412,6 @@ class MapCells(
         Problems.trace("cells", "Removing ${cells.size} region(s) – $why: ${cells.joinToString { it.id }}" +
             (if (holdUpdates) " (after the tour)" else ""))
         wake()
-    }
-
-    /**
-     * Settings → Offline maps → "Clear all": every request goes and every downloaded area is removed
-     * (the world overview in the APK stays); areas load again when needed. Returns the removed areas.
-     */
-    fun clearAll(): List<CellId> {
-        if (closed) { Problems.info("cells", "Clear all refused: storage not ready yet"); return emptyList() }
-        val all = _installed.value.map { it.id }
-        cancel(synchronized(queue) { queue.keys.toList() } + _states.value.keys)
-        delete(all, "Clear all in Settings")
-        if (all.isEmpty()) Problems.trace("cells", "Clear all in Settings: no downloaded areas")
-        return all
     }
 
     /** Installed packages that no installed cell outside [removed] needs any more. */

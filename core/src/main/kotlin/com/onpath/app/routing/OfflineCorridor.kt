@@ -2,7 +2,7 @@ package com.onpath.app.routing
 
 /**
  * How far beside a route the offline data reaches (F-OFF-02, owner): map areas, routing parts and what
- * "Clean up" keeps – one rule for all three, so nothing is loaded that the next clean-up deletes. 10 km on foot,
+ * "Delete unused maps" keeps – one rule for all three, so nothing is loaded that the next clean-up deletes. 10 km on foot,
  * 20 km for every bike activity (a detour by bike reaches further). Pure; shared with the web planner
  * (app/web-shared-files.txt) through [Rd5Parts.forCorridor].
  */
