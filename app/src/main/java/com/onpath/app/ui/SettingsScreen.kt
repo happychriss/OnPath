@@ -26,21 +26,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Navigation
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.filled.Check
@@ -408,7 +407,7 @@ private fun AllSettingsRow(onClick: () -> Unit) {
 
 private val SettingsPage.icon: ImageVector
     get() = when (this) {
-        SettingsPage.PLAN -> Icons.Outlined.Route
+        SettingsPage.PLAN -> OnPathIcons.RouteOutlined
         SettingsPage.BACKUP_SYNC -> Icons.Outlined.SaveAlt
         SettingsPage.PACE -> Icons.Outlined.Timer
         SettingsPage.POI -> Icons.Outlined.Place
@@ -418,11 +417,11 @@ private val SettingsPage.icon: ImageVector
         SettingsPage.BACKUP -> Icons.Outlined.SaveAlt
         SettingsPage.SYNC -> Icons.Outlined.Sync
         SettingsPage.LIVE -> Icons.Outlined.Share
-        SettingsPage.PRIVACY -> Icons.Outlined.Lock
+        SettingsPage.PRIVACY -> Icons.Outlined.Shield
         SettingsPage.PHONE -> Icons.Outlined.PhoneAndroid
         SettingsPage.UPDATES -> Icons.Outlined.SystemUpdate
         SettingsPage.DIAGNOSTICS -> Icons.Outlined.BugReport
-        SettingsPage.LEGAL -> Icons.Outlined.Gavel
+        SettingsPage.LEGAL -> Icons.Outlined.Balance
         SettingsPage.ABOUT -> Icons.Outlined.Info
     }
 

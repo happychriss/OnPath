@@ -3,14 +3,14 @@
   "mirrors": [
     {
       "app": "app/src/main/java/com/onpath/app/ui/Screens.kt",
-      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-12-30 (reason 1, planner only): the list is not drawn into a window closed while it was read (plans.ts render) – the app's My routes is a Compose screen, it finds nothing by id",
+      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-12-30 (reason 1, planner only): the list is not drawn into a window closed while it was read (plans.ts render) – the app's My routes is a Compose screen, it finds nothing by id · 2026-12-30 (reason 4): Plan's sign is Material's route turned by 90°, the planner's icons.ts `route` alike",
       "web": [
         "web/app/src/activity.ts",
         "web/app/src/plans.ts",
         "web/app/src/routefilter.ts",
         "web/app/src/style.css"
       ],
-      "blob": "ba6790576d71bb41a5a318e913b48abe7b123905"
+      "blob": "f14552d3c54b51a60147f78a4ab7c3520b72f69a"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
@@ -522,11 +522,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
-      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of",
+      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of · 2026-12-30 (reason 4): Plan's sign is Material's route turned by 90°, the planner's icons.ts `route` alike",
       "web": [
         "web/app/src/routeshape.ts"
       ],
-      "blob": "97f0c8fef23b92f275dd0fa1804169075868bd0f"
+      "blob": "ed18d20eafb467952970662ab21d579c0e9066f7"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",
@@ -679,6 +679,14 @@
         "web/app/src/cells.ts"
       ],
       "blob": "6d3bd70abb865f9941f1b472fe462234173e7a61"
+    },
+    {
+      "app": "app/src/main/java/com/onpath/app/ui/OnPathIcons.kt",
+      "what": "Plan's sign (route turned by 90°): the same path as icons.ts `route` · 2026-12-30 (reason 4)",
+      "web": [
+        "web/app/src/icons.ts"
+      ],
+      "blob": "9de44a582adbf0a222f8613c6fa7c0264ce684ca"
     }
   ],
   "watch": [
