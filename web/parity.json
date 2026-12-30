@@ -2947,7 +2947,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "4d8b82a4c4a7bdf82511b90f8122e133ea9b057a",
+      "blob": "2949e603091f8faf0407eeccdfe7c24b4cb9e34c",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
@@ -4705,7 +4705,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/QueryMeaning.kt": {
-      "blob": "4a639079756257e7fbca268c6c0bd8b8daed09e6",
+      "blob": "cb4172947febce031a162b9624087a4f273a1f3a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/map/NameLines.kt": {

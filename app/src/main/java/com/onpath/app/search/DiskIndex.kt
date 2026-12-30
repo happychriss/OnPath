@@ -248,6 +248,7 @@ class DiskIndex internal constructor(
         }
         val sorts = Array(nk) { QueryMeaning.sortOf(w.kinds[it], w.subs[it]) }
         val meant = BooleanArray(nk) { sorts[it] in meaning.kinds }
+        val beside = BooleanArray(nk) { canBeCalled && meaning.saidBeside(sorts[it]) }
         val best = IntArray(nq)
         val cand = ArrayList<Cand>()
         val calledSo = ArrayList<Cand>(); val begun = ArrayList<Cand>()
@@ -268,7 +269,7 @@ class DiskIndex internal constructor(
             val d = Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i])
             val (score, tier, via) = towns.score(fit(0), w.lat[i], w.lon[i], boost[kc], d) { fit(it) } ?: continue
             cand += Cand(i, score, tier, d, null, via)
-            if (!meaning.onlyKind) when (nameAsTyped(w, i, nq, match, exactId)) { 2 -> calledSo += cand.last(); 1 -> begun += cand.last() }
+            if (!meaning.onlyKind) when (if (beside[kc] && isCalled(w, i, rest)) 2 else nameAsTyped(w, i, nq, match, exactId)) { 2 -> calledSo += cand.last(); 1 -> begun += cand.last() }
         }
         if (calledSo.isNotEmpty() || begun.isNotEmpty()) for (c in cand) if (c.tier == 3 && c !in calledSo) { c.score = SearchRanking.slipBehind(c.score); c.tier = 1 }
         // a name as typed before the names that only begin so ([SearchRanking.asTypedFirst])

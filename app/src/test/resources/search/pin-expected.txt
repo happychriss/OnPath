@@ -2547,10 +2547,10 @@ Q 'ultnr' null → 60
   t:155 1 23.952003 11241.107013
   n1634 1 23.947682 13957.782971
 Q 'kofel see' null → 7
-  n4613 3 126.308268 6918.273915  n4613|Kofel See|hut|null|46.7321045107668|11.1654657994608|2695|[]|POI|Poi(id=n4613, kind=hut, name=Kofel See, lat=46.7321045107668, lon=11.1654657994608, ele=2695, openingHours=null, phone=+39 0473 36077, website=null, wikipedia=null, cuisine=null, alt=[])
-  n392 3 120.637158 12961.229596  n392|Kofel See|hut|null|46.72333785450957|11.311115005600529|null|[]|POI|Poi(id=n392, kind=hut, name=Kofel See, lat=46.72333785450957, lon=11.311115005600529, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
-  n4684 3 117.604098 11674.476089  n4684|Kofel See|lift|null|46.56510623485854|11.16657994294819|2903|[]|POI|Poi(id=n4684, kind=lift, name=Kofel See, lat=46.56510623485854, lon=11.16657994294819, ele=2903, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
-  n5745 3 116.966956 19152.017125  n5745|Kofel See|hut|null|46.55083517246226|10.978967142370491|2582|[]|POI|Poi(id=n5745, kind=hut, name=Kofel See, lat=46.55083517246226, lon=10.978967142370491, ele=2582, openingHours=null, phone=+39 0473 41908, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4613 2 126.308268 6918.273915  n4613|Kofel See|hut|null|46.7321045107668|11.1654657994608|2695|[]|POI|Poi(id=n4613, kind=hut, name=Kofel See, lat=46.7321045107668, lon=11.1654657994608, ele=2695, openingHours=null, phone=+39 0473 36077, website=null, wikipedia=null, cuisine=null, alt=[])
+  n392 2 120.637158 12961.229596  n392|Kofel See|hut|null|46.72333785450957|11.311115005600529|null|[]|POI|Poi(id=n392, kind=hut, name=Kofel See, lat=46.72333785450957, lon=11.311115005600529, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4684 2 117.604098 11674.476089  n4684|Kofel See|lift|null|46.56510623485854|11.16657994294819|2903|[]|POI|Poi(id=n4684, kind=lift, name=Kofel See, lat=46.56510623485854, lon=11.16657994294819, ele=2903, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5745 2 116.966956 19152.017125  n5745|Kofel See|hut|null|46.55083517246226|10.978967142370491|2582|[]|POI|Poi(id=n5745, kind=hut, name=Kofel See, lat=46.55083517246226, lon=10.978967142370491, ele=2582, openingHours=null, phone=+39 0473 41908, website=null, wikipedia=null, cuisine=null, alt=[])
   n2920 2 98.301719 10820.414178  n2920|Kofel See|train|null|46.586119356979864|11.088168613971229|1828|[Nome 2920, Linea 73]|POI|Poi(id=n2920, kind=train, name=Kofel See, lat=46.586119356979864, lon=11.088168613971229, ele=1828, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[Nome 2920, Linea 73])
   n4677 2 88.704245 17719.681877
   n2373 2 88.649670 6652.504642

@@ -80,6 +80,16 @@ class DiskIndexTest {
             val kinds = if (r.nextBoolean()) RouteNamer.KINDS else setOf("hut", "restaurant", "trail", "place")
             assertEquals(ref.placesIn(lat - d, lon - d, lat + d, lon + d, kinds), disk.placesIn(lat - d, lon - d, lat + d, lon + d, kinds))
         }
+        // „Berg Kofelspitz“: the peak called Kofelspitz is called as typed, before the hut that has the word in its name (captain 2026-12-30)
+        fun poi(id: Int, kind: String, name: String, lon: Double) =
+            """{"type":"Feature","geometry":{"type":"Point","coordinates":[$lon,46.67]},"properties":{"id":"n$id","kind":"$kind","name":"$name"}}"""
+        val two = tmp.newFolder("two")
+        SearchFixture.write(two)
+        File(two, OfflineIndex.POIS).writeText("""{"type":"FeatureCollection","features":[${poi(1, "hut", "Monte Kofelspitz", 11.16)},${poi(2, "peak", "Kofelspitz", 11.20)}]}""")
+        val twoRef = OfflineIndex.load(two, tmp.newFolder("twoCache")); val twoDisk = SearchAreas(tmp.newFolder("twoAreas"), opener = JdbcSearchDb.opener).build(AreaPlan.of(two))
+        val monte = SearchQuery("Monte Kofelspitz", null, 46.67, 11.16)
+        assertSame(twoRef, twoDisk, listOf(monte), r)
+        assertEquals(listOf("n2", "n1"), twoDisk.search(monte).map { it.place.id }.take(2))
         // route names from the box query = from all places
         repeat(100) {
             val a = GeoPoint(46.56 + r.nextDouble() * 0.28, 10.96 + r.nextDouble() * 0.38)

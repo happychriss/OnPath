@@ -53,8 +53,11 @@ class QueryMeaning(val tokens: List<String>) {
     /** [name] (words of a place's name) without its own words for kinds is [rest]: „Bahnhof Marling“, „Marling“. */
     fun isCalled(name: List<String>): Boolean = rest.isNotEmpty() && rest.size < tokens.size && name.containsAll(rest) && name.all { it in rest || isExtra(it) }
 
-    /** „Insel Helgoland“: a place of [kind] ([sortOf]) called „Helgoland“ is called as typed, as if its name had the word. */
-    fun isMeant(kind: String, name: List<String>): Boolean = word.indices.any { landmark[it] && kind in word[it]!!.all } && isCalled(name)
+    /** The only words for a kind are ones for an island, a lake, a mountain, a valley or a glacier beside the name („Insel Helgoland“, „Monte Rosa“). */
+    private val beside = rest.isNotEmpty() && word.any { it != null } && word.indices.all { val w = word[it]; w == null || landmark[it] || w.landscape && "peak" in w.main }
+
+    /** „Insel Helgoland“: a place of [kind] ([sortOf]) that [isCalled] „Helgoland“ is called as typed, as if its name had the word. */
+    fun saidBeside(kind: String): Boolean = beside && word.any { it != null && kind in it.all }
 
     /** Nothing but words for a kind („Bahnhof“, „cable car“, „Hütte in der“): the nearest of them are meant. */
     val onlyKind: Boolean = n > 0 && (0 until n).all { word[it] != null || joins[it] } && word.any { it != null }
@@ -154,8 +157,8 @@ class QueryMeaning(val tokens: List<String>) {
             // („Zell am See“), then the other goals called so: the landing „Isola Bella“ (captain 2026-12-30; the same rule in the
             // search service, byGroup in tools/search-trial/src/search.js)
             named == 2 && kind in SearchRanking.EXACT_NAME_LEADS && (right || word.indices.all { word[it] == null || slip[it] || landmark[it] && kind == "place" }) -> Fit(text + NAMED_SO, 3, false)
-            right && word.indices.any { landmark[it] } && soCalled() -> Fit(text + NAME_BEGINS, 3, false)
-            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS -> Fit(text + NAMED_SO, 2, false)
+            right && beside && soCalled() -> Fit(text + NAME_BEGINS, 3, false)
+            beside && named == 2 && kind in SearchRanking.EXACT_NAME_LEADS -> Fit(text + NAMED_SO, 2, false)
             named > 0 || exact && n > 1 -> Fit(text + NAME_BEGINS, 2, missing > 0)
             else -> Fit(text, if (sure) 2 else 1, missing > 0)
         }
