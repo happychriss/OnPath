@@ -127,6 +127,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
             "${shown.first().atMs}–${shown.last().atMs} ms, percent ${shown.first().ui!!.percent}→${shown.last().ui!!.percent}, " +
             "longest stand ${stood} ms, late ${shown.any { it.ui!!.late }}; ${trail(samples)}")
 
+        measureFoundPlace()
         // the routing data loads by itself (our server) – part of the map for here
         val rd5 = File(dataDir, "segments/E10_N45.rd5")
         waitUntil("routing data for Meran loaded", 5 * 60_000L, onTimeout = { shot("no-routing-data"); state() }) {
@@ -186,6 +187,64 @@ class FirstMapDownloadE2ETest : E2EBase() {
         aLostFrameIsDrawnAgain()
         val bad = mapProblems()
         assertTrue("problems on the first map: ${bad.joinToString(" | ") { "${it.level} ${it.area}: ${it.message}" }}", bad.isEmpty())
+    }
+
+    /** MEASUREMENT ONLY (never merge): a searched place in a new area – from 100 % to the menu to the map, as a timeline and small pictures. */
+    private fun measureFoundPlace() {
+        val at = GeoPoint(46.5553, 11.7601)
+        device.executeShellCommand("settings put global animator_duration_scale 1")
+        waitUntil("animations on") { android.animation.ValueAnimator.areAnimatorsEnabled() }
+        waitUntil("the first area's neighbours are in", 6 * 60_000L, onTimeout = { state() }) {
+            var busy = true
+            scenario.onActivity { a -> busy = vm(a).cells.states.value.values.any(com.onpath.app.cells.MapLoadService::loading) || vm(a).mapData.routingLoading }
+            !busy
+        }
+        val lines = java.util.Collections.synchronizedList(ArrayList<String>())
+        val wall0 = System.currentTimeMillis()
+        fun now() = System.currentTimeMillis() - wall0
+        scenario.onActivity { a ->
+            val v = mapView(a)!!
+            v.addOnDidBecomeIdleListener { lines += "%07d map idle".format(now()) }
+            var wasFull = true
+            v.addOnDidFinishRenderingFrameListener(org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener { full, _, _ ->
+                if (full != wasFull) { wasFull = full; lines += "%07d frame ${if (full) "complete" else "not complete"}".format(now()) } })
+            vm(a).searchFlow.pickSearchResult(com.onpath.app.search.Place("m", "Wolkenstein", "place", at.lat, at.lon, sub = "village"))
+        }
+        val shots = ArrayList<Pair<Long, String>>()
+        var last = ""; var lastShot = 0L; var openAt = -1L; var settled = 0L; var hundred = -1L
+        val auto = InstrumentationRegistry.getInstrumentation().uiAutomation
+        while (now() < 8 * 60_000L) {
+            var line = ""; var gen = ""; var pct = -1; var menu = false; var zoom = 0.0; var pics = 0
+            scenario.onActivity { a ->
+                val v = vm(a); val s = com.onpath.app.ui.progress.PlanWait.shown
+                pct = s.window?.percent ?: -1
+                menu = v.placeMenus.poiMenu != null
+                gen = Regex("g\\d{6}").find(mapOf?.style?.json.orEmpty())?.value ?: "-"
+                zoom = mapOf?.cameraPosition?.zoom ?: 0.0
+                pics = mapView(a)?.let { m -> (0 until m.childCount).count { m.getChildAt(it).javaClass == android.widget.ImageView::class.java } } ?: -1
+                val y = mapOf?.projection?.toScreenLocation(org.maplibre.android.geometry.LatLng(at.lat, at.lon))?.y?.toInt()
+                line = "sign=${s.sign} pct=$pct modalOpen=${v.mapData.loadModalOpen} menu=$menu area=${v.cells.state(CellId.at(at)!!).label()} store=${v.cells.generation.value} style=$gen zoom=${"%.1f".format(java.util.Locale.ROOT, zoom)} pinY=$y pictures=$pics"
+            }
+            val t = now()
+            if (line != last) { lines += "%07d $line".format(t); last = line; settled = t }
+            if (pct == 100 && hundred < 0) hundred = t
+            if (menu && openAt < 0) openAt = t
+            if ((hundred >= 0 || menu) && t - lastShot > 450 && shots.size < 45) {
+                lastShot = t
+                auto.takeScreenshot()?.let { b ->
+                    val small = android.graphics.Bitmap.createScaledBitmap(b.copy(android.graphics.Bitmap.Config.ARGB_8888, false), 300, 300 * b.height / b.width, true)
+                    val out = java.io.ByteArrayOutputStream(); small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 55, out)
+                    shots += t to android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                }
+            }
+            if (openAt >= 0 && zoom > 13.5 && t - settled > 4_000) break
+            pause(60, "sampling")
+        }
+        val ev = Problems.events().filter { it.time >= wall0 && it.area in setOf("map", "cells", "plan", "search") }.map { "%07d [${it.area}] ${it.message}".format(it.time - wall0) }
+        val all = (lines.toList() + ev).sorted()
+        val from = all.indexOfFirst { it.substringBefore(' ').toLong() >= (if (hundred >= 0) hundred else openAt) - 6_000 }.coerceAtLeast(0)
+        fail("MEASURED\n" + (all.take(40) + "-----" + all.drop(from)).joinToString("\n") { "T $it" } + "\n" +
+            shots.joinToString("\n") { (t, b) -> b.chunked(1_500).mapIndexed { i, c -> "IMG|$t|$i|$c" }.joinToString("\n") })
     }
 
     /** Pictures over the map: MapLibre's own and a StillPicture. */
