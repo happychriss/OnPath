@@ -193,9 +193,6 @@ class RecordingService : Service() {
     private var arrivedToken: Long?
         get() = tourRun.arrivedToken
         set(v) { tourRun.arrivedToken = v }
-    private var lineLength: Pair<Int, Double>?
-        get() = tourRun.lineLength
-        set(v) { tourRun.lineLength = v }
     private var junctionsTracedVersion: Int
         get() = tourRun.junctionsTracedVersion
         set(v) { tourRun.junctionsTracedVersion = v }
@@ -583,7 +580,7 @@ class RecordingService : Service() {
         if (tourId >= 0 && !paused) { com.onpath.app.domain.tour.BatterySave.bike = recorded.activity != Activity.HIKE; restGps.onTick(now) }
         if (gpsLost()) navigator?.onGpsLost() // no alarms without GPS (R-04)
         if (gpsLost()) navigator?.state?.let { voiceStep(it, now) } // "No GPS signal" comes without fixes
-        arrivalVoiceTick(now)
+        arrivalTick(now)
         if (gpsWatchdog.due(now, paused)) notifyNoGpsAfterRestart()
         if (now - lastStats >= 10_000) {
             lastStats = now
@@ -679,12 +676,6 @@ class RecordingService : Service() {
         }
         if (GuidanceGate.junctionCue(arrived)) try { junctionCue(loc, nowEl) } catch (e: Exception) {
             Problems.warn("navigation", "Junction check failed on a GPS fix; no junction vibration this time", e)
-        } else if (voice.arrivalPending()) try {
-            // arrived (the question is up), "Ziel erreicht." waits until the rider is there – turns before it still said
-            junctionSpeeds.note(if (loc.hasSpeed()) loc.speed.toDouble() else null, nowEl)
-            navigator?.state?.let { voiceStep(it, nowEl) }
-        } catch (e: Exception) {
-            Problems.warn("voice", "Arrival sentence not checked on a GPS fix; checked again with the next one", e)
         }
         try { mapsAhead(p.toGeo()) } catch (e: Exception) {
             Problems.warn("cells", "Map ahead not requested on a GPS fix; asked again further on", e)
@@ -749,34 +740,28 @@ class RecordingService : Service() {
         val nav = navigator ?: return
         // Plan is silent (owner): not checked there – the next fix after "Navigation fortsetzen" checks again
         if (!GuidanceGate.arrivalCheck(arrived, paused, planQuiet())) return
-        val st = nav.state
-        if (st.line.size < 2) return
-        val len = lineLength?.takeIf { it.first == st.version }?.second
-            ?: Geo.length(st.line).also { lineLength = st.version to it }
-        // the progress, not just a match: off the line the furthest progress on it counts (never "near the goal" alone)
-        val remaining = (len - (st.shownAlongM ?: st.progressM)).coerceAtLeast(0.0)
-        if (!arrivalGate.onFix(pos, st.line.last(), remaining, accuracyM, openStops = nav.session.openStops)) return
+        val hike = nav.session.activity == Activity.HIKE
+        if (tourRun.arrivesAt(pos, nav.state, hike, accuracyM, nav.session.openStops, SystemClock.elapsedRealtime())) arrivedNow(nav)
+    }
+
+    /** The question and "Ziel erreicht." together; from here the guidance is quiet, the recording goes on. */
+    private fun arrivedNow(nav: Navigator) {
         arrived = true
         arrivedToken = nav.session.token
         saveTrip()
         Problems.trace("navigation", "Arrived at the end of \"${nav.session.name}\": guidance quiet, recording goes on")
-        // on the bike "Ziel erreicht." waits until the rider is really there (a tour said it 31 m before
-        // the goal, before its last turn); with the goal's side when it is not straight ahead
-        if (voiceOn()) voice.arrive(voiceInput(st, SystemClock.elapsedRealtime()))
-            ?.let { say(it) }
+        if (voiceOn()) voice.arrive(voiceInput(nav.state, SystemClock.elapsedRealtime()))?.let { say(it); saveVoice() }
         publish(force = true)
     }
 
-    /**
-     * "Ziel erreicht." waiting on the bike ([com.onpath.app.navigation.VoiceGuide.arrivalTick]) is said by the clock when
-     * no fix comes (a GPS gap at the goal, a demo ride's end) – never only by the next fix (seen on the S10).
-     */
-    private fun arrivalVoiceTick(now: Long) {
-        if (!voice.arrivalPending() || paused || !GuidanceGate.voiceSpeaks(planQuiet()) || !voiceOn()) return
+    /** Near the goal without getting there ([ArrivalGate.tick]): asked by the clock – no fix may come any more (GPS gone in the hut). */
+    private fun arrivalTick(now: Long) {
         try {
-            voice.arrivalTick(now, lastGoodFixElapsed.takeIf { it > 0 })?.let { say(it); saveVoice() }
+            val nav = navigator
+            if (nav == null || !GuidanceGate.arrivalCheck(arrived, paused, planQuiet())) arrivalGate.hold()
+            else if (arrivalGate.tick(now)) arrivedNow(nav)
         } catch (e: Exception) {
-            Problems.warn("voice", "Arrival sentence not checked on the clock; checked again with the next fix or tick", e)
+            Problems.warn("navigation", "Arrival check failed on the clock; asked again with the next fix or tick", e)
         }
     }
 
@@ -1154,7 +1139,7 @@ class RecordingService : Service() {
 
     /** One step of the spoken directions ([com.onpath.app.navigation.VoiceGuide]) for this fix / tick. */
     private fun voiceStep(st: NavState, nowEl: Long, speak: Boolean = GuidanceGate.voiceSpeaks(planQuiet())) {
-        if (!GuidanceGate.voiceSteps(voiceOn(), arrived && !voice.arrivalPending())) return
+        if (!GuidanceGate.voiceSteps(voiceOn(), arrived)) return
         try {
             val phrase = voice.update(voiceInput(st, nowEl))
             saveVoice()
