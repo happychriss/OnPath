@@ -49,7 +49,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.FiberManualRecord
-import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.UploadFile
@@ -612,7 +611,7 @@ private fun TourCard(
     onDays: (String) -> Unit = {},
 ) {
     val (icon, color) = when (t.kind) {
-        TourKind.PLANNED -> Icons.Filled.Route to OnPathColors.Route
+        TourKind.PLANNED -> OnPathIcons.Route to OnPathColors.Route
         TourKind.RECORDED -> Icons.Filled.FiberManualRecord to OnPathColors.Rec
         TourKind.IMPORTED -> Icons.Filled.FileOpen to OnPathColors.Gpx
     }
@@ -764,7 +763,7 @@ private fun DraftActionsWithPlan(onPlan: () -> Unit, onSave: () -> Unit, onDelet
         androidx.compose.material3.FilledTonalButton(onPlan, modifier = m.heightIn(min = 48.dp),
             contentPadding = PaddingValues(start = 14.dp, end = 18.dp),
             colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = OnPathColors.EditTonal, contentColor = OnPathColors.OnEditTonal)) {
-            Icon(Icons.Filled.Route, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(str(Res.string.routes_overview_plan), maxLines = 1) }
+            Icon(OnPathIcons.Route, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(str(Res.string.routes_overview_plan), maxLines = 1) }
     }
     val save = @Composable { m: Modifier ->
         TextButton(onSave, modifier = m.heightIn(min = 48.dp), colors = ActionButtons.editText(), contentPadding = PaddingValues(horizontal = 10.dp)) {
@@ -826,7 +825,7 @@ internal fun TourMenuItems(t: Tour, onRename: () -> Unit, onExport: () -> Unit, 
     fun on(a: () -> Unit): () -> Unit = { close(); a() }
     // edit or follow (owner): the plan sheet's words and colours – "Planen" blue, "Los geht's" green – on top
     if (onPlan != null) DropdownMenuItem(text = { Text(str(Res.string.routes_overview_plan), color = OnPathColors.ActionEdit, fontWeight = FontWeight.SemiBold) },
-        leadingIcon = { Icon(Icons.Filled.Route, null, tint = OnPathColors.ActionEdit) },
+        leadingIcon = { Icon(OnPathIcons.Route, null, tint = OnPathColors.ActionEdit) },
         onClick = on(onPlan), modifier = Modifier.heightIn(min = 48.dp))
     // plan blue like every go in Plan (owner: „sonst sehr verwirrend“ – ActionButtons.planGo)
     if (onGo != null) DropdownMenuItem(text = { Text(str(Res.string.plan_bar_go), color = OnPathColors.PlanGo, fontWeight = FontWeight.SemiBold) },
@@ -835,7 +834,7 @@ internal fun TourMenuItems(t: Tour, onRename: () -> Unit, onExport: () -> Unit, 
     if (onPlan != null || onGo != null) androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 4.dp))
     // a done tour / track as a plan to edit (owner, F1): planning = blue
     if (onPlanFrom != null) DropdownMenuItem(text = { Text(str(Res.string.plan_from_track), color = OnPathColors.ActionEdit) },
-        leadingIcon = { Icon(Icons.Filled.Route, null, tint = OnPathColors.ActionEdit) },
+        leadingIcon = { Icon(OnPathIcons.Route, null, tint = OnPathColors.ActionEdit) },
         onClick = on(onPlanFrom), modifier = Modifier.heightIn(min = 48.dp))
     DropdownMenuItem(text = { Text(str(Res.string.common_rename)) }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
         onClick = on(onRename), modifier = Modifier.heightIn(min = 48.dp))

@@ -18,11 +18,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -115,10 +115,10 @@ internal fun LegalLinksSection() {
             if (copied) str(Res.string.settings_link_copied) else OnPathLinks.MAIL, accent = copied) {
             if (!OnPathLinks.open(context, "mailto:${OnPathLinks.MAIL}")) copied = OnPathLinks.copyMail(context)
         }
-        LinkRow(Icons.Outlined.Lock, str(Res.string.settings_link_privacy), OnPathLinks.shown(privacy)) {
+        LinkRow(Icons.Outlined.Shield, str(Res.string.settings_link_privacy), OnPathLinks.shown(privacy)) {
             OnPathLinks.open(context, privacy)
         }
-        LinkRow(Icons.Outlined.Gavel, str(Res.string.settings_link_legal), OnPathLinks.shown(legal)) {
+        LinkRow(Icons.Outlined.Balance, str(Res.string.settings_link_legal), OnPathLinks.shown(legal)) {
             OnPathLinks.open(context, legal)
         }
         LinkRow(Icons.Outlined.Code, str(Res.string.settings_link_source), OnPathLinks.shown(OnPathLinks.SOURCE)) {

@@ -37,6 +37,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.
 - [cloud] **„You have arrived“ only at the goal** (Chriss + captain 2026-12-30) – branch `claude/project-thread-8akf37`, for the first train after 0.18.26, with the points of nach-0-18-26-navigation.md; open: CI, then a real tour.
 - [cloud] **E2E pictures with names, signs and dashes: emulator renderer** (captain 2026-12-30) – branch `ci/e2e-full-map-pictures`, file .github/workflows/e2e.yml; measured on the helper branch `claude/project-thread-9n1tlb` (never merge).
+- [cloud] **Plan's sign turned by 90° (app + planner), scales for legal, shield for privacy** (Chriss 2026-12-30, in 0.18.26) – branch `claude/project-thread-ds5ctq`: ui/OnPathIcons.kt, SettingsScreen.kt, AboutLinks.kt, Screens.kt, web icons.ts.
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
