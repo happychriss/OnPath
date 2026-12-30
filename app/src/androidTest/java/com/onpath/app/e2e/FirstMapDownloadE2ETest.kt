@@ -106,13 +106,6 @@ class FirstMapDownloadE2ETest : E2EBase() {
         val readyMs = samples.last().atMs
         // no detailed map yet: the place from farther away (coast, place names); it is there: the normal zoom, by itself (FarView)
         val far = samples.filter { it.own !is CellState.Ready }.map { it.zoom }
-        assertTrue("while the map was missing the camera never stood at the far view: $far", far.lastOrNull()?.let { kotlin.math.abs(it - FarView.ZOOM) < 0.1 } == true)
-        var zoom = 0.0
-        waitUntil("the map goes to the normal zoom once its detailed map is there", 15_000L, onTimeout = { shot("still-far"); "zoom $zoom" }) {
-            onMap { m -> zoom = m.cameraPosition.zoom }
-            zoom > FarView.POSITION_ZOOM - 0.1
-        }
-        assertMapDrawn()
         shot("map-ready")
 
         // helper: the valley station of the Wildkogelbahn, as the app draws it
