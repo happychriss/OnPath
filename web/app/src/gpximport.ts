@@ -225,6 +225,9 @@ export function setupGpxImport(h: GpxHost) {
   };
   ensureLayers();
 
+  /** Why an import made no plan: its panel says so beside „Plan a route from it“ until the next try – the status line is covered there. */
+  let failed: string | null = null;
+
   async function importFile(f: File, keep = true) {
     h.status(t('web_gpx_importing', f.name));
     let track: Track;
@@ -662,9 +665,10 @@ export function setupGpxImport(h: GpxHost) {
       ${t.skippedNote ? `<div class="infoline">${esc(t.skippedNote)}</div>` : ''}
       <div class="trackprofile">${!line ? `<div class="infoline">${esc(text('plan_no_track_recorded'))}</div>` : t.profile ? profileSvg(t.profile, undefined, undefined, '', '', GPX, false) : `<div class="muted small noele">${esc(text('plan_no_elevation'))}</div>`}</div>
       ${trim ? `<div class="muted small" id="trimLine"></div>` : ''}
-      <div class="trackerror" id="trackError" hidden></div>
+      <div class="trackerror" id="trackError" role="alert"${failed ? '' : ' hidden'}>${esc(failed ?? '')}</div>
       ${line && trim && h.tourMode?.() === 'append' ? `<button class="primary" id="appendTrack">${esc(text('days_append_to_route'))}</button>` : ''}
       ${(line || t.stops) ? `<button class="primary" id="planFromTrack"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>${esc(t.texts.plan)}</button>` : ''}`;
+    failed = null;
     sheet.prepend(p);
     sheet.classList.add('track');
     p.querySelector<HTMLButtonElement>('#closeTrack')!.onclick = close;
@@ -705,7 +709,7 @@ export function setupGpxImport(h: GpxHost) {
    * OnPath) comes back exactly with its names and pins, any other track is re-traced; the replaced plan goes under
    * Zuletzt when the state says so (keepAsDraft). A fit shows the app's PlanFromTrackDialog: a modal box with Cancel
    * over everything – Cancel stops the engine's run (client.ts dropPlans starts a fresh worker). [ui] = the panel's
-   * button and error line; without it an error goes to the status line. The track (a fresh file or a synced one from My
+   * button and error line; without it an error waits for the panel the import opens then ([failed]). The track (a fresh file or a synced one from My
    * routes; not a multi-day trim, not a plan GPX) stays under the plan until „Hide track“ or another plan (Chriss
    * 2026-12-09). False = cancelled / failed.
    */
@@ -730,7 +734,7 @@ export function setupGpxImport(h: GpxHost) {
     if (ui) { ui.btn.disabled = false; ui.btn.classList.remove('busy'); }
     if (cancelled || r.cancelled || shown !== t) return false;
     if (!r.points || r.points.length < 2) {
-      if (ui) { ui.err.textContent = r.error ?? ''; ui.err.hidden = false; } else h.status(r.error ?? text('plan_from_track_failed'), 'error');
+      if (ui) { ui.err.textContent = r.error ?? ''; ui.err.hidden = false; } else failed = r.error ?? text('plan_from_track_failed');
       return false;
     }
     if (r.keepDraft) await h.keepAsDraft?.();

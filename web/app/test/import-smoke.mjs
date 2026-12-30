@@ -814,8 +814,8 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
   for (const res of data.held.splice(0)) res.writeHead(503).end();
   await p.evaluate(() => window.__import);
   const wait = /name="plan_from_track_wait">([^<]+)</.exec(fs.readFileSync(path.join(here, '../../../strings/src/commonMain/composeResources/values/strings_plan.xml'), 'utf8'))[1];
-  const no = await p.evaluate(() => ({ points: window.__state.points.length, status: document.getElementById('status').textContent, again: !!document.querySelector('#planFromTrack') }));
-  check(no.points === 0 && no.status.includes(wait) && no.again, `a part of the routing data not loaded: no plan, the page says so, the track can be tried again (${JSON.stringify(no)})`);
+  const no = await p.evaluate(() => ({ points: window.__state.points.length, said: document.getElementById('trackError')?.innerText ?? '', again: !!document.querySelector('#planFromTrack') })); // innerText: '' while hidden
+  check(no.points === 0 && no.said.includes(wait) && no.again, `a part of the routing data not loaded: no plan, the panel says so to be read, the track can be tried again (${JSON.stringify(no)})`);
   // „still loading“ is true: the page asks for the missing data again by itself, without a press
   const asked = data.refused;
   data.mode = 'serve';
