@@ -675,7 +675,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
     }
     // Google Maps place → go there (owner): the ring's menu opens by itself once the camera has arrived there (and its map
     // is drawn, the wait window gone) – checked on every camera stop while it waits (SharedPlaceMenu), and while a flight runs
-    LaunchedEffect(c, vm.searchFlow.sharedMenuWaiting, vm.searchFlow.cameraIdleTick, vm.mapData.mapWaitSeen) {
+    LaunchedEffect(c, vm.searchFlow.sharedMenuWaiting, vm.searchFlow.cameraIdleTick, vm.mapWaitSeen) {
         if (!vm.searchFlow.sharedMenuWaiting) return@LaunchedEffect
         do delay(SharedPlaceMenu.SETTLE_MS) while (c.flights.flying)
         val t = try { c.map.cameraPosition.target } catch (e: Exception) {
