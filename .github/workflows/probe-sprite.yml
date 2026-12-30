@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: |
-          cd tools/probe && npm init -y >/dev/null && npm i playwright@1.55.0 >/dev/null && npx playwright install --with-deps chromium firefox webkit >/dev/null 2>&1
+          cd tools/probe && npm init -y >/dev/null && npm i playwright@1.63.0 && npx playwright install --with-deps chromium firefox || true; google-chrome --version
           env | grep -i _proxy || echo "no proxy"
           for h in plan plan-test; do curl -sL -o /dev/null -w "curl $h %{http_code} after %{num_redirects}\n" "https://$h.onpath.earth/sprites/onpath@2x.json"; done
           node sprite.mjs

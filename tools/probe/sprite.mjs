@@ -1,6 +1,7 @@
-import { chromium, firefox, webkit } from 'playwright';
-for (const [n, t] of Object.entries({ chromium, firefox, webkit })) {
-  const b = await t.launch();
+import { chromium, firefox } from 'playwright';
+for (const [n, t, o] of [['chrome', chromium, { channel: 'chrome' }], ['chromium', chromium, {}], ['firefox', firefox, {}]]) {
+  const b = await t.launch(o).catch((e) => { console.log(n, 'not started', String(e).slice(0, 200)); return null; });
+  if (!b) continue;
   for (const h of ['plan-test', 'plan']) {
     const p = await (await b.newContext({ deviceScaleFactor: 2 })).newPage();
     const seen = {}; const add = (k) => { seen[k] = (seen[k] ?? 0) + 1; };
