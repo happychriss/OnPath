@@ -94,9 +94,9 @@ class SyncLedger private constructor(
     /** Items still to upload – without one whose plan code is longer than an item holds: it stays here as it is, the others go. */
     fun outbox(): List<SyncEntry> = entries.values.filter { it.dirty && !tooLong(it.item) }
 
-    /** Says in the problem log which changed items [outbox] leaves here; once per round. */
+    /** Says in the problem log which changed items [outbox] leaves here; once per item and app run. */
     fun reportTooLong() {
-        for (e in entries.values) if (e.dirty && tooLong(e.item))
+        for (e in entries.values) if (e.dirty && tooLong(e.item) && saidTooLong.add(e.item.id))
             Problems.warn("sync", "A route's plan code has ${e.item.plan?.length} characters – over ${SyncFormat.MAX_PLAN}, not sent, kept here")
     }
 
@@ -272,6 +272,7 @@ class SyncLedger private constructor(
     }
 
     companion object {
+        private val saidTooLong = HashSet<String>()
         const val HEADER = "onpath-sync"
         const val VERSION = 1
 

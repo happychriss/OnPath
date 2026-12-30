@@ -43,6 +43,7 @@ import com.onpath.strings.multiday_own_tour
 import com.onpath.strings.multiday_own_tour_activity
 import com.onpath.strings.multiday_own_tour_level
 import com.onpath.strings.multiday_own_tour_trails
+import com.onpath.strings.plan_too_long
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
