@@ -33,6 +33,7 @@ import com.onpath.strings.common_recycle_bin
 import com.onpath.strings.common_restore
 import com.onpath.strings.common_settings
 import com.onpath.strings.maps_clean_up
+import com.onpath.strings.maps_unused_delete
 import com.onpath.strings.maps_downloaded
 import com.onpath.strings.maps_offline_title
 import com.onpath.strings.msg_route_updated_newer_data
@@ -644,6 +645,19 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val needed = all.filter { t -> db.loadSegments(t.id).flatten().any { com.onpath.app.cells.CellId.at(com.onpath.app.routing.GeoPoint(it.lat, it.lon)) in offered } }
         if (needed.isNotEmpty()) throw AssertionError("Delete unused maps offers maps of the tours ${needed.map { it.name }}")
         device.pressBack()
+        // HELPER, never merge: the tours gone, their maps are unused – list, delete, result, for real
+        val before = read { it.cells.installed.value.map { c -> c.id } }
+        all.forEach { db.deleteTour(it.id) }
+        clickText(Txt.s(Res.string.maps_clean_up))
+        waitUntil("the unused maps worked out", 20_000) { read { it.mapData.cleanupPreview } != null }
+        val q = read { it.mapData.cleanupPreview }!!
+        Log.i("ONPATH_STEP", "helper list: ${q.title} | ${q.why} | ${q.areas.map { it.name }} of ${before.size}")
+        if (q.areas.isEmpty()) throw AssertionError("nothing offered")
+        findFresh(By.text(q.title), 10_000); shot("20-unused-list")
+        clickText(Txt.p(Res.plurals.maps_unused_delete, q.areas.size, q.areas.size))
+        waitUntil("deleted", 30_000) { read { it.cells.installed.value.map { c -> c.id } }.toSet() == before.toSet() - q.areas.map { it.id }.toSet() }
+        Thread.sleep(1500); shot("21-unused-deleted")
+        Log.i("ONPATH_STEP", "helper result: ${read { it.mapData.offlineResult }}")
     }
 
     private fun restoreNewPhone() {

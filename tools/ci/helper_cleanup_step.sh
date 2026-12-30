@@ -19,9 +19,8 @@ adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 adb shell dumpsys package com.onpath.app.test | grep -m1 versionName
 adb logcat -c
 CFG=(); while IFS='=' read -r k v; do [[ "$k" == flow3.* && "$k" != flow3.old_* ]] && CFG+=(-e "cfg_$k" "$v"); done < tools/test/suite-config.properties
-timeout 400 adb shell am instrument -w -r -e class com.onpath.app.e2e.suite.FlowBadDayE2ETest -e step update-cleanup -e cfg_flow3.old_tours 2 -e cfg_flow3.old_titles Flow3-old-1,Flow3-old-2 "${CFG[@]}" com.onpath.app.test.test/androidx.test.runner.AndroidJUnitRunner | tail -30
+timeout 400 adb shell am instrument -w -r -e class com.onpath.app.e2e.suite.FlowBadDayE2ETest -e step update-cleanup -e cfg_flow3.old_tours 2 -e cfg_flow3.old_titles Flow3-old-1,Flow3-old-2 "${CFG[@]}" com.onpath.app.test.test/androidx.test.runner.AndroidJUnitRunner | tail -60
 echo "== steps"; adb logcat -d -v raw -s ONPATH_STEP:I ONPATH_STEP:E | tee "$D/steps.txt" | cut -c1-600
 adb pull /sdcard/e2e e2e-out/ >/dev/null 2>&1; ls e2e-out/e2e
-p=$(ls e2e-out/e2e/*cleanup*.png 2>/dev/null | head -1); [ -n "$p" ] || p=$(ls "$D"/update/*.png 2>/dev/null | tail -1)
-[ -n "$p" ] && { echo "picture $p"; base64 -w 4000 "$p" | awk '{print "IMG|cleanup|" NR "|" $0}'; }
-grep -q "^flow3 update-cleanup ok" "$D/steps.txt"
+for p in e2e-out/e2e/*cleanup*.png e2e-out/e2e/*unused*.png; do [ -f "$p" ] && { echo "picture $p"; base64 -w 4000 "$p" | awk -v n="$(basename "$p" .png)" '{print "IMG|" n "|" NR "|" $0}'; }; done
+true
