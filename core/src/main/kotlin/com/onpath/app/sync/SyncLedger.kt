@@ -91,8 +91,16 @@ class SyncLedger private constructor(
         .filter { it.kind == SyncItem.DEVICE && !it.deleted && it.device != myDevice }
         .sortedByDescending { it.updatedAt }
 
-    /** Items still to upload. */
-    fun outbox(): List<SyncEntry> = entries.values.filter { it.dirty }
+    /** Items still to upload – without one whose plan code is longer than an item holds: it stays here as it is, the others go. */
+    fun outbox(): List<SyncEntry> = entries.values.filter { it.dirty && !tooLong(it.item) }
+
+    /** Says in the problem log which changed items [outbox] leaves here; once per round. */
+    fun reportTooLong() {
+        for (e in entries.values) if (e.dirty && tooLong(e.item))
+            Problems.warn("sync", "A route's plan code has ${e.item.plan?.length} characters – over ${SyncFormat.MAX_PLAN}, not sent, kept here")
+    }
+
+    private fun tooLong(i: SyncItem) = (i.plan?.length ?: 0) > SyncFormat.MAX_PLAN
 
     fun get(id: String): SyncItem? = entries[id]?.item
 
@@ -281,7 +289,7 @@ class SyncLedger private constructor(
             for (l in lines.drop(1)) {
                 val p = l.split(' ')
                 val rev = p.getOrNull(0)?.toLongOrNull()
-                val item = p.getOrNull(2)?.let(Base64Url::decode)?.let(SyncFormat::decode)
+                val item = p.getOrNull(2)?.let(Base64Url::decode)?.let { SyncFormat.decode(it, maxPlan = Int.MAX_VALUE) }
                 if (p.size != 3 || rev == null || rev < 0 || item == null || !SyncFormat.isId(item.id)) { unread += l; continue }
                 entries[item.id] = SyncEntry(item, rev, dirty = p[1] == "d")
             }

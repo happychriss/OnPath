@@ -344,6 +344,7 @@ object WebSync {
         val rnd = b64(random)
         val l = SyncLedger.read(ledger)
         val ids = only.split(',').filter { it.isNotEmpty() }.toSet()
+        l.reportTooLong()
         // the hello first, as in SyncRound: the browser sends a batch per round (pacing, §8) and the phone waits for it
         return l.outbox().filter { ids.isEmpty() || it.item.id in ids }.sortedBy { it.item.kind != SyncItem.DEVICE }
             .take(rnd.size / 12).mapIndexed { i, e ->
