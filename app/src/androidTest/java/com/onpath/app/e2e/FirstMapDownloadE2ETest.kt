@@ -231,6 +231,10 @@ class FirstMapDownloadE2ETest : E2EBase() {
         // the emulator's software renderer may need longer than the window waits for the drawn map: then the menu comes without it
         if (openAt - joinedAt < com.onpath.app.ui.MapReadyHold.MAX_MS) {
             assertTrue("the menu came before the map of the place – ${said()}", style >= store && zoom > 13.9)
+            var roads = 0
+            onMap { m -> roads = m.queryRenderedFeatures(android.graphics.RectF(0f, 0f, m.width, m.height),
+                *m.style!!.layers.map { it.id }.filter { it.startsWith("road") }.toTypedArray()).size }
+            assertTrue("the map counted as drawn without its roads – ${said()}", roads > 0)
             while (SystemClock.uptimeMillis() - openAt < 4_000) {
                 look()
                 assertTrue("the menu's pin moved from ${pinY.toInt()} – ${said()}", kotlin.math.abs(y - pinY) < 8)
