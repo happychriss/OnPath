@@ -1,7 +1,7 @@
 // The search of the trial (README.md): the pieces of the index for the query's words, then the names of the areas it may mean, all at once.
 import { Names, nearPieces, oneMistake, plain, queryWords, tokens, unpack, Where } from "./names.js";
 import { landIn, landNamed } from "./lands.js";
-import { alsoTown, KIND_WORDS, kindsOf, landscapeOf, onlyKind, says, sortOf } from "./kinds.js";
+import { alsoTown, KIND_WORDS, kindsOf, landscapeOf, landscapeSlip, onlyKind, says, sortOf } from "./kinds.js";
 
 const PIECES = "pieces", CELLS = "cells"; // towns, peaks, huts, stations and well-known sights by the letters of their words; the names of each area
 const LISTS = [PIECES, CELLS], MEMORY = 60e6; // bytes of names kept, of the 128 MB a worker has
@@ -322,6 +322,12 @@ async function meant(text, near, reader, land = null) {
 
 async function named(text, near, reader) {
   let rows = await meant(text, near, reader);
+  // "Insle Helgoland": only when nothing is called as typed, and when such an island is
+  const slip = rows.some((r) => r.exact) || parts(text).number ? null : landscapeSlip(queryWords(text), JOIN);
+  if (slip) {
+    const other = await named(slip.text, near, reader);
+    if (other[0]?.exact && slip.kinds.has(other[0].kind)) return other;
+  }
   if (!rows.some((r) => r.exact)) {
     const all = queryWords(text), meant = all.map(shortKind);
     const other = all.length > 1 && meant.some((w, i) => w !== all[i]) ? await find(meant.join(" "), near, reader) : [];

@@ -363,7 +363,7 @@ test("a word for a kind says what is looked for, the other words what it is call
   assert.deepEqual((await rows("Gasthof Sessellift")).map((r) => r.name), ["Gasthof Sessellift"]);
   assert.ok((await rows("Bahnhofstraße")).every((r) => r.kind !== "train"));
   // words that are a part of names as well: the kind, unless something is called as typed
-  for (const [q, want] of [["Insel Kleinholm", "island Kleinholm"], ["Kleinholm island", "island Kleinholm"], ["Insel Santo Antao", "island Santo Antão"], ["Isola di Santo Antao", "island Santo Antão"], ["Berg Santo Antao", "peak Santo Antão"], ["Insel Santo Antao Österreich", "island Santo Antão"],
+  for (const [q, want] of [["Insel Kleinholm", "island Kleinholm"], ["Kleinholm island", "island Kleinholm"], ["Insel Santo Antao", "island Santo Antão"], ["Insle Santo Antao", "island Santo Antão"], ["Santo Antao Inssel", "island Santo Antão"], ["Insle Santo Antao Österreich", "island Santo Antão"], ["Gletcher Rotkees", "glacier Rotkees - Vedretta Lilla"], ["Moutain Kuhnock", "hill Kuhnock"], ["Isola di Santo Antao", "island Santo Antão"], ["Berg Santo Antao", "peak Santo Antão"], ["Insel Santo Antao Österreich", "island Santo Antão"],
     ["Berg Kuhnock", "hill Kuhnock"], ["See Ouray", "lake Ouray"], ["Gletscher Rotkees", "glacier Rotkees - Vedretta Lilla"], ["Lago Bruno", "lake Braunsee - Lago Bruno"], ["Lake Gronda", "lake Lago di Gronda"], ["See Bruno", "lake Braunsee - Lago Bruno"], ["Isola Bella", "island Isola Bella"], ["Insel Seeau", "island Seeau"], ["Lac Violet", "lake Lac Violet"], ["Monte Vacca", "hill Kuhnock - Monte Vacca"], ["Green Mountain", "place Green Mountain"]]) {
     const [r] = (await ask(q)).rows;
     assert.equal(r && `${r.kind} ${r.name}`, want, q);

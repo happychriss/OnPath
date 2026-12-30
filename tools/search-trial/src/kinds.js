@@ -1,7 +1,7 @@
 // Words for kinds: "Bahnhof", "Pizzeria", "Sessellift" say what is looked for, not what it is called. The app's list and rule (core
 // QueryMeaning.kt, KindWords), and the words of more languages. Not here: words that are first of all a town ("Essen", "Zug") or a
 // usual part of names ("Berg", "Weg"; "Pass" and the like only alone: ALONE).
-import { tokens } from "./names.js";
+import { oneMistake, tokens } from "./names.js";
 
 const plain = (s) => tokens(s).join(" ");
 const words = new Map(); // word or two words → { main: kinds it means, named: kinds whose name must say it or that fit less, narrow }
@@ -84,6 +84,19 @@ export const landscapeOf = (asked) => {
   const kinds = kindsOf(asked, true);
   return asked.length > 1 && !kindsOf(asked).some(Boolean) && kinds.filter(Boolean).length === 1 ? kinds.find(Boolean) : null;
 };
+
+// real words one letter from such a word, never its typing mistake: the app's list (QueryMeaning.kt, REAL_WORDS), those of five letters and more
+const REAL_WORDS = new Set("ponte ponti conte baden faden alpen sasso butte steil malta basta plage moste mente monde hotte halle stelle porte forte fonts rouge irland ville walle".split(" "));
+
+/** "Insle Helgoland": the question with the word for an island, a lake … spelled right, and the kinds it means; null when there is none. As in the app one mistake
+ *  from five letters on, only beside a name ([joins] are none) and without another word for a kind. */
+export function landscapeSlip(asked, joins) {
+  if (kindsOf(asked, true).some(Boolean)) return null;
+  const right = asked.map((w) => (w.length < 5 || REAL_WORDS.has(w) ? undefined : [...LANDSCAPE.keys()].sort().find((k) => k.length > 4 && oneMistake(w, k))));
+  if (right.filter(Boolean).length !== 1 || !asked.some((w, i) => !right[i] && !joins.has(w))) return null;
+  const { main, named } = LANDSCAPE.get(right.find(Boolean));
+  return { text: asked.map((w, i) => right[i] ?? w).join(" "), kinds: new Set([...main, ...named]) };
+}
 
 /** Every single word that names a kind. */
 export const KIND_WORDS = [...words.keys()].filter((w) => !w.includes(" "));
