@@ -81,7 +81,7 @@ class SettingsScreenshotTest {
             licencesOpen = licencesOpen,
             now = now,
             onTheWay = onTheWay,
-            activity = activity, avoidFerries = avoidFerries,
+            activity = activity, avoidFerries = avoidFerries, planWays = planWays,
         )
     }
 
@@ -108,8 +108,9 @@ class SettingsScreenshotTest {
     /** A tour needs something (location off): Phone setup on top, red mark, "1 item needed for tours". */
     fun listPhoneNeeded() = paparazzi.snapshot { Screen(null, phone = phoneOk.copy(locationOn = false, notificationsOn = false)) }
     fun pace() = paparazzi.snapshot { Screen(SettingsPage.PACE) }
-    /** Plan (owner 2026-11-27): your pace, then "Marked trails" Weniger · Standard · Mehr. */
-    fun plan() = paparazzi.snapshot { Screen(SettingsPage.PLAN) }
+    /** Plan (owner 2026-11-27): your pace, then „Wegwahl“ (owner 2026-12-30) with „Mehr Natur“ on. */
+    fun plan() = paparazzi.snapshot { Screen(SettingsPage.PLAN, avoidFerries = false,
+        planWays = PlanWays(com.onpath.app.routing.WayChoice.withNature(com.onpath.app.routing.MarkedTrails.STANDARD, true))) }
     /** Backup & browser: the backup and the browser sync on one page. */
     fun backupSync() = paparazzi.snapshot { Screen(SettingsPage.BACKUP_SYNC) }
     @Test fun poi() = paparazzi.snapshot { Screen(SettingsPage.POI) }
