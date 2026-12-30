@@ -13,7 +13,30 @@ adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 adb logcat -G 16M; adb logcat -c || true
 R=$(adb shell pm list instrumentation | tr -d '\r' | grep com.onpath.app | head -1 | sed 's/^instrumentation://; s/ .*//')
 echo "runner $R"
-A=(-e class "com.onpath.app.e2e.WebsitePicturesTool#$GROUP" -e pics_lang "$PLANG"); [ -n "$PICS" ] && A+=(-e pics "$PICS")
-timeout 110m adb shell am instrument -w "${A[@]}" "$R" | tail -40
-mkdir -p out; adb pull /sdcard/pics out/ || true
-adb logcat -d -s WebsitePictures:I AndroidRuntime:E | grep -E "PIC|FATAL|Exception" | cut -c1-900 | tail -90
+mkdir -p out/pics
+SRC=app/src/androidTest/java/com/onpath/app/e2e/WebsitePicturesTool.kt
+STEPS=$(python3 - "$SRC" "$GROUP" <<'PY'
+import re, sys
+t = open(sys.argv[1]).read().split("@Test fun " + sys.argv[2] + "(")[1].split("@Test fun ")[0]
+print("\n".join(re.findall(r'step\("([^"]+)"\)', t)))
+PY
+)
+[ -n "$PICS" ] && STEPS=$(echo "$PICS" | tr '+,' '\n\n')
+LOG=out/steps.txt; touch "$LOG"
+# Android itself can crash on the way: the pictures leave the phone at once, what is missing gets another round
+( while true; do adb wait-for-device; adb logcat -s WebsitePictures:I AndroidRuntime:E 2>/dev/null | grep --line-buffered -E "PIC|FATAL|Exception" >> "$LOG"; sleep 2; done ) & A1=$!
+( while true; do sleep 10; for p in $(adb shell ls /sdcard/pics 2>/dev/null | tr -d '\r'); do case "$p" in *.png) [ -s "out/pics/$p" ] || { sleep 1; adb pull "/sdcard/pics/$p" "out/pics/$p" >/dev/null 2>&1; };; esac; done; done ) & A2=$!
+for round in 1 2 3; do
+  LEFT=$(for s in $STEPS; do grep -q "PICSTEP $s ok" "$LOG" || echo "$s"; done | paste -sd+)
+  [ -z "$LEFT" ] && break
+  echo "round $round: $LEFT"
+  timeout 55m adb shell am instrument -w -e class "com.onpath.app.e2e.WebsitePicturesTool#$GROUP" -e pics_lang "$PLANG" -e pics "$LEFT" "$R" | tail -20
+  sleep 12
+  for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && adb shell pm path com.android.settings >/dev/null 2>&1 && break; sleep 5; done
+  adb pull /sdcard/pics out/ || true
+  adb shell am force-stop "${R%%.test/*}" || true
+done
+kill $A1 $A2 2>/dev/null
+sort -u "$LOG" | cut -c1-900 | tail -120
+adb shell cat /proc/meminfo | head -3
+exit 0

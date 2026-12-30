@@ -78,6 +78,8 @@ jobs:
           target: google_apis
           profile: pixel_6
           force-avd-creation: false
+          ram-size: 4096M
+          cores: 4
           emulator-options: -no-snapshot -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: bash tools/dev/website_pictures_ci.sh
