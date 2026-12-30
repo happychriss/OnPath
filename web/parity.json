@@ -4303,7 +4303,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
-      "blob": "8c3e8a04a4e1595a9086daffb6357ab598a4e7a1",
+      "blob": "b7a3d695bf8f6b7c4cc2ec28272bd911d241b9ac",
       "perf": [
         "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
         "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",
@@ -4326,7 +4326,8 @@
         "// a day tour: the first pass splits until the plan follows its track, no call limit that could run out before the",
         "// tour does; a long tour: its usual limit, then the corridor pass repairs what it left",
         "if (out()) { idx += to; break } // the budget is used: the rest as one leg",
-        "var best = -1; var bestExtra = Double.MAX_VALUE"
+        "var best = -1; var bestExtra = Double.MAX_VALUE",
+        "// the recording's pause, a ferry) is millions of cells – out of memory on a phone"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/StreetNames.kt": {

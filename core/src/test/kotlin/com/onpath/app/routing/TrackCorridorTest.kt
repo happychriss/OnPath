@@ -67,6 +67,17 @@ class TrackCorridorTest {
         assertTrue("the quay after the water", r.points.any { Geo.distance(it, p(8000.0, 0.0)) < 30 })
         assertTrue("no point in the water", r.points.none { it.lon > p(3100.0, 0.0).lon && it.lon < p(7900.0, 0.0).lon })
         assertEquals(4, r.points.size)
+        // a train ride of 57 x 57 km in the recording's pause: one straight step, only the cells along it are kept –
+        // every cell of its box was 2 million, about 250 MB (out of memory on a phone)
+        val mx = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+        val before = mx.getThreadAllocatedBytes(Thread.currentThread().id)
+        val grid = TrackCorridor.Grid(listOf(p(0.0, 0.0), p(57_000.0, 57_000.0)), TrackToPlan.DEVIATION_M)
+        val mb = (mx.getThreadAllocatedBytes(Thread.currentThread().id) - before) / 1_000_000
+        assertTrue("$mb MB for one straight step", mb < 10)
+        for (x in listOf(0.0, 10.0, 20_019.0, 40_001.0, 56_900.0)) { // 50 m aside = 35 m from the line, 60 m = 42 m
+            assertTrue("beside it at $x", grid.near(p(x + 50, x)) && grid.near(p(x, x + 50)))
+            assertTrue("too far at $x", !grid.near(p(x + 60, x)) && !grid.near(p(x, x + 60)))
+        }
     }
 
     @Test fun aRoundTripKeepsItsFarPoint() {
