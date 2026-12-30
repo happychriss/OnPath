@@ -127,7 +127,6 @@ class FirstMapDownloadE2ETest : E2EBase() {
             "${shown.first().atMs}–${shown.last().atMs} ms, percent ${shown.first().ui!!.percent}→${shown.last().ui!!.percent}, " +
             "longest stand ${stood} ms, late ${shown.any { it.ui!!.late }}; ${trail(samples)}")
 
-        measureFoundPlace()
         // the routing data loads by itself (our server) – part of the map for here
         val rd5 = File(dataDir, "segments/E10_N45.rd5")
         waitUntil("routing data for Meran loaded", 5 * 60_000L, onTimeout = { shot("no-routing-data"); state() }) {
@@ -179,6 +178,8 @@ class FirstMapDownloadE2ETest : E2EBase() {
         }
         shot("second-area-there")
 
+        foundPlacesMenuComesWithItsMap()
+
         farFlightShowsOnlyTheOverviewThenTheDetails()
 
         // "perf" (MainStall: the main thread blocked at a frame) is the emulator's speed, not the first map: GitHub's
@@ -189,67 +190,56 @@ class FirstMapDownloadE2ETest : E2EBase() {
         assertTrue("problems on the first map: ${bad.joinToString(" | ") { "${it.level} ${it.area}: ${it.message}" }}", bad.isEmpty())
     }
 
-    /** MEASUREMENT ONLY (never merge): a searched place in a new area – from 100 % to the menu to the map, as a timeline and small pictures. */
-    private fun measureFoundPlace() {
+    /**
+     * A place found where the map is not on the phone (Chriss 2026-12-30: at 100 % the menu came first, then it hopped, then the map
+     * was there): its menu comes once the map store with the area is on the map, at the normal zoom, the wait window gone – and the
+     * pin it stands at does not move any more.
+     */
+    private fun foundPlacesMenuComesWithItsMap() {
         val at = GeoPoint(46.5553, 11.7601)
-        device.executeShellCommand("settings put global animator_duration_scale 1")
-        waitUntil("animations on") { android.animation.ValueAnimator.areAnimatorsEnabled() }
-        waitUntil("the first area's neighbours are in", 6 * 60_000L, onTimeout = { state() }) {
+        val area = CellId.at(at)!!
+        waitUntil("nothing loads any more beside the second area", 5 * 60_000L, onTimeout = { state() }) {
             var busy = true
             scenario.onActivity { a -> busy = vm(a).cells.states.value.values.any(com.onpath.app.cells.MapLoadService::loading) || vm(a).mapData.routingLoading }
             !busy
         }
-        val lines = java.util.Collections.synchronizedList(ArrayList<String>())
-        val wall0 = System.currentTimeMillis()
-        fun now() = System.currentTimeMillis() - wall0
-        fun at7(t: Long) = "%07d ".format(t)
-        scenario.onActivity { a ->
-            val v = mapView(a)!!
-            v.addOnDidBecomeIdleListener { lines += at7(now()) + "map idle" }
-            var wasFull = true
-            v.addOnDidFinishRenderingFrameListener(org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener { full, _, _ ->
-                if (full != wasFull) { wasFull = full; lines += at7(now()) + "frame ${if (full) "complete" else "not complete"}" } })
-            vm(a).searchFlow.pickSearchResult(com.onpath.app.search.Place("m", "Wolkenstein", "place", at.lat, at.lon, sub = "village"))
-        }
-        val shots = ArrayList<Pair<Long, String>>()
-        var last = ""; var lastShot = 0L; var openAt = -1L; var settled = 0L; var hundred = -1L
-        val auto = InstrumentationRegistry.getInstrumentation().uiAutomation
-        while (now() < 8 * 60_000L) {
-            var line = ""; var gen = ""; var pct = -1; var menu = false; var zoom = 0.0; var pics = 0
+        onMap { m -> mapOf = m }
+        val course = ArrayList<String>()
+        var joinedAt = -1L; var store = ""; var openAt = -1L; var pinY = 0f; var menu = false; var y = 0f; var zoom = 0.0; var style = ""; var window = false
+        fun look() {
+            var now = ""
             scenario.onActivity { a ->
-                val v = vm(a); val s = com.onpath.app.ui.progress.PlanWait.shown
-                pct = s.window?.percent ?: -1
+                val v = vm(a)
+                if (joinedAt < 0 && v.cells.installed.value.any { it.id == area }) { joinedAt = SystemClock.uptimeMillis(); store = v.dataFiles.mapDir().name }
                 menu = v.placeMenus.poiMenu != null
-                gen = Regex("g\\d{6}").find(mapOf?.style?.json.orEmpty())?.value ?: "-"
-                zoom = mapOf?.cameraPosition?.zoom ?: 0.0
-                pics = mapView(a)?.let { m -> (0 until m.childCount).count { m.getChildAt(it).javaClass == android.widget.ImageView::class.java } } ?: -1
-                val y = mapOf?.projection?.toScreenLocation(org.maplibre.android.geometry.LatLng(at.lat, at.lon))?.y?.toInt()
-                line = "sign=${s.sign} pct=$pct modalOpen=${v.mapData.loadModalOpen} menu=$menu area=${v.cells.state(CellId.at(at)!!).label()} store=${v.cells.generation.value} style=$gen zoom=${"%.1f".format(java.util.Locale.ROOT, zoom)} pinY=$y pictures=$pics"
-            }
-            val t = now()
-            if (line != last) { lines += at7(t) + line; last = line; settled = t }
-            if (pct == 100 && hundred < 0) hundred = t
-            if (menu && openAt < 0) openAt = t
-            if ((hundred >= 0 || menu) && t - lastShot > 250 && shots.size < 80) {
-                lastShot = t
-                auto.takeScreenshot()?.let { b ->
-                    val small = android.graphics.Bitmap.createScaledBitmap(b.copy(android.graphics.Bitmap.Config.ARGB_8888, false), 250, 250 * b.height / b.width, true)
-                    val out = java.io.ByteArrayOutputStream(); small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 45, out)
-                    shots += t to android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                window = v.mapData.loadWindowShown
+                mapOf?.let { m ->
+                    zoom = m.cameraPosition.zoom
+                    style = Regex("g\\d{6}").find(m.style?.json.orEmpty())?.value.orEmpty()
+                    y = m.projection.toScreenLocation(org.maplibre.android.geometry.LatLng(at.lat, at.lon)).y
                 }
+                now = "store=$store style=$style zoom=${"%.1f".format(java.util.Locale.ROOT, zoom)} window=$window menu=$menu y=${y.toInt()}"
             }
-            if (openAt >= 0 && zoom > 13.5 && t - settled > 9_000) break
-            pause(60, "sampling")
+            if (course.lastOrNull()?.substringAfter(' ') != now) course += "${if (joinedAt < 0) "-" else "${SystemClock.uptimeMillis() - joinedAt}ms"} $now"
         }
-        val ev = Problems.events().filter { it.time >= wall0 && it.area in setOf("map", "cells", "plan", "search") }.map { at7(it.time - wall0) + "[${it.area}] ${it.message}" }
-        val all = (lines.toList() + ev).sorted()
-        val from = all.indexOfFirst { it.substringBefore(' ').toLong() >= (if (hundred >= 0) hundred else openAt) - 1_500 }.coerceAtLeast(0)
-        // the failure text holds about 60 kB: five pictures – 100 %, the menu there, the zoom (three)
-        val style = lines.firstOrNull { it.contains("menu=true") && it.contains("style=g000002") }?.substringBefore(' ')?.toLong() ?: openAt
-        val pick = listOf(shots.firstOrNull(), shots.firstOrNull { it.first > openAt + 700 }, shots.firstOrNull { it.first >= style - 100 },
-            shots.firstOrNull { it.first >= style + 500 }, shots.lastOrNull()).filterNotNull().distinct()
-        fail("MEASURED\n" + all.drop(from).joinToString("\n") { "T $it" } + "\nSHOTS ${shots.map { it.first }}\n" +
-            pick.joinToString("\n") { (t, b) -> b.chunked(1_500).mapIndexed { i, c -> "IMG|$t|$i|$c" }.joinToString("\n") })
+        fun said() = "since the area was joined: ${course.takeLast(40)}"
+        scenario.onActivity { a -> vm(a).searchFlow.pickSearchResult(com.onpath.app.search.Place("e2e", "Wolkenstein", "place", at.lat, at.lon, sub = "village")) }
+        waitUntil("the found place's menu", 6 * 60_000L, onTimeout = { shot("no-place-menu"); "${said()}; ${state()}" }) { look(); menu }
+        openAt = SystemClock.uptimeMillis(); pinY = y
+        assertTrue("the menu came before the area was there – ${said()}", joinedAt >= 0)
+        assertTrue("the menu stands beside the wait window – ${said()}", !window)
+        // the emulator's software renderer may need longer than the window waits for the drawn map: then the menu comes without it
+        if (openAt - joinedAt < com.onpath.app.ui.MapReadyHold.MAX_MS) {
+            assertTrue("the menu came before the map of the place – ${said()}", style >= store && zoom > 13.9)
+            while (SystemClock.uptimeMillis() - openAt < 4_000) {
+                look()
+                assertTrue("the menu's pin moved from ${pinY.toInt()} – ${said()}", kotlin.math.abs(y - pinY) < 8)
+                pause(100, "sampling the pin under its open menu")
+            }
+        }
+        android.util.Log.i("FirstMapDownloadE2E", "found place: menu ${openAt - joinedAt} ms after the area was joined; ${said()}")
+        shot("place-menu")
+        scenario.onActivity { a -> vm(a).placeMenus.closeMapOverlays("test") }
     }
 
     /** Pictures over the map: MapLibre's own and a StillPicture. */
