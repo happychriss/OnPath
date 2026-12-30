@@ -38,10 +38,11 @@ class NavStopsNoiseTest {
         assertFalse(g.onFix(pt(1960.0, 0.0), goal, 40.0, 25.0))
     }
 
-    @Test fun aCleanFixStillArrivesAsBefore() {
+    @Test fun aCleanFixArrivesAtTheGoal() {
         val goal = pt(2000.0, 0.0)
         val g = ArrivalGate().apply { restoreAway(true) }
-        assertTrue(g.onFix(pt(1955.0, 0.0), goal, 45.0, 5.0)) // clean GPS: 45 m still counts, as before
+        assertFalse(g.onFix(pt(1955.0, 0.0), goal, 45.0, 5.0)) // clean GPS 45 m before: near, not there
+        assertTrue(g.onFix(pt(1988.0, 0.0), goal, 12.0, 5.0))
         val g2 = ArrivalGate().apply { restoreAway(true) }
         assertTrue(g2.onFix(pt(1990.0, 0.0), goal, 10.0, 40.0)) // a poor fix right at the goal still counts
     }

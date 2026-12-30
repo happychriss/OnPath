@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Landscape
@@ -239,7 +238,7 @@ private fun ReviewHead(t: Tour, onExportTrack: (() -> Unit)?, onExportPlan: (() 
                             GpxWriter.kindSuffix(planned = false, recorded = true)))) { menu = false; go() }
                 }
                 onExportPlan?.let { go ->
-                    ShareItem(Icons.Filled.Route, str(Res.string.routes_review_export_plan),
+                    ShareItem(OnPathIcons.Route, str(Res.string.routes_review_export_plan),
                         str(Res.string.routes_review_export_plan_line, PlanGpx.fileName(t.name))) { menu = false; go() }
                 }
             }

@@ -23,7 +23,7 @@ import com.onpath.strings.*
 import org.junit.Rule
 import org.junit.Test
 
-/** Settings as a list of topics + one page per topic, Offline maps → Clean up / Clear all. */
+/** Settings as a list of topics + one page per topic, Offline maps → Delete unused maps. */
 class SettingsScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(
@@ -50,8 +50,9 @@ class SettingsScreenshotTest {
     private fun Screen(page: SettingsPage?, offline: OfflineMapsUi = OfflineMapsUi(true, areas, wifiOnly = false,
         waiting = WaitingDownloads(2, 0, 60L * 1_048_576)), devTools: Boolean = false, seenMs: Long = now,
         demo: DemoUi? = null, sync: SyncUi = SyncUi(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 3 * 86_400_000L),
-        phone: com.onpath.app.setup.PhoneState? = null, licencesOpen: Boolean = false, problemsOpen: Boolean = false, mapsUnfolded: Boolean = false,
-        onTheWay: Boolean = false, activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE, avoidFerries: Boolean? = null) = OnPathTheme {
+        phone: com.onpath.app.setup.PhoneState? = null, licencesOpen: Boolean = false, problemsOpen: Boolean = false, mapsUnfolded: Boolean = false, offlineMapsOpen: Boolean = false,
+        onTheWay: Boolean = false, activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE, avoidFerries: Boolean? = null,
+        planWays: PlanWays? = null) = OnPathTheme {
         SettingsScreen(
             AppSettings(hiddenPoiKinds = PoiKinds.defaultHidden, offRouteM = 40), {},
             listOf(DataFiles.Check("base.pmtiles", true, "Base map"), DataFiles.Check("pois.geojson", false, "Points of interest")),
@@ -63,6 +64,7 @@ class SettingsScreenshotTest {
             problems = problems,
             mapCells = MapCellsDebug(listOf(Triple("10-543-361", "2026-10-19-s2", 41_400_000L)), emptyList(), "store generation 7", {}, {}, unfolded = mapsUnfolded),
             offlineMaps = offline,
+            offlineMapsOpen = offlineMapsOpen,
             backup = BackupUi("Documents/OnPath", now - 3 * 3_600_000, 28, null, custom = false),
             mapPackage = DataFiles.PackageCheck("Südtirol", listOf(10.70, 46.30, 11.60, 46.85), "2026-10-18T00:00:00Z", emptyList()),
             devToolsOpen = devTools,
@@ -79,7 +81,7 @@ class SettingsScreenshotTest {
             licencesOpen = licencesOpen,
             now = now,
             onTheWay = onTheWay,
-            activity = activity, avoidFerries = avoidFerries,
+            activity = activity, avoidFerries = avoidFerries, planWays = planWays,
         )
     }
 
@@ -95,7 +97,7 @@ class SettingsScreenshotTest {
         androidx.compose.runtime.CompositionLocalProvider(LocalSettingsFirst provides first) { Screen(null, phone = phoneOk, onTheWay = true) }
     }
     /** Live sharing's own page (Chriss 2026-11-28 14:11) with [entry] as live sharing provides it. */
-    fun livePage(entry: LiveShareEntry) = paparazzi.snapshot {
+    fun livePage(entry: LiveShareEntry, name: String? = null) = paparazzi.snapshot(name) {
         androidx.compose.runtime.CompositionLocalProvider(LocalLiveShare provides entry) { Screen(SettingsPage.LIVE, phone = phoneOk) }
     }
 
@@ -106,8 +108,9 @@ class SettingsScreenshotTest {
     /** A tour needs something (location off): Phone setup on top, red mark, "1 item needed for tours". */
     fun listPhoneNeeded() = paparazzi.snapshot { Screen(null, phone = phoneOk.copy(locationOn = false, notificationsOn = false)) }
     fun pace() = paparazzi.snapshot { Screen(SettingsPage.PACE) }
-    /** Plan (owner 2026-11-27): your pace, then "Marked trails" Weniger · Standard · Mehr. */
-    fun plan() = paparazzi.snapshot { Screen(SettingsPage.PLAN) }
+    /** Plan (owner 2026-11-27): your pace, then „Wegwahl“ (owner 2026-12-30) with „Mehr Natur“ on. */
+    fun plan() = paparazzi.snapshot { Screen(SettingsPage.PLAN, avoidFerries = false,
+        planWays = PlanWays(com.onpath.app.routing.WayChoice.withNature(com.onpath.app.routing.MarkedTrails.STANDARD, true))) }
     /** Backup & browser: the backup and the browser sync on one page. */
     fun backupSync() = paparazzi.snapshot { Screen(SettingsPage.BACKUP_SYNC) }
     @Test fun poi() = paparazzi.snapshot { Screen(SettingsPage.POI) }
@@ -196,18 +199,17 @@ class SettingsScreenshotTest {
     /** Paired: the browser's name, "Last synced: 1 min ago", Unpair – no Sync now (it syncs every minute by itself). */
     fun syncPaired() = paparazzi.snapshot { Screen(SettingsPage.SYNC) }
 
-    /** Offline maps → Clean up: what goes and what stays, before anything is removed. */
+    /** Offline maps → Delete unused maps: which and why, before anything is deleted. */
     @Test fun offlineMapsCleanUp() = paparazzi.snapshot {
         Screen(SettingsPage.OFFLINE_MAPS, OfflineMapsUi(true, areas, wifiOnly = false,
-            cleanup = CleanupPreview(List(23) { CellId(500 + it, 361) }, 410L * 1_048_576,
-                listOf("your current plan", "saved routes", "running tour", "where you are now"))))
+            cleanup = CleanupPreview(listOf(UnusedMap(CellId(545, 356), "Innsbruck", 12_600_000), UnusedMap(CellId(541, 360), "near Livigno", 9_400_000)), nearKept = true)))
     }
 
 
-    /** During a tour "Clear all" is off with a short reason. */
+    /** Unfolded, during a tour: the result line over the buttons says the map changes after it. */
     @Test fun offlineMapsDuringATour() = paparazzi.snapshot {
         Screen(SettingsPage.OFFLINE_MAPS, OfflineMapsUi(true, areas, wifiOnly = false,
-            clearAllBlocked = "Not during a tour – the map stays as it is until you end it."))
+            result = OfflineResult.removed(1, 37_800_000, afterTour = true)), offlineMapsOpen = true)
     }
 
 }

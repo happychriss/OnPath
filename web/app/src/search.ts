@@ -359,6 +359,8 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   };
 
   let picked = 0;
+  /** Counts the plan's changes: a menu's rows follow it. */
+  let planGen = 0;
   /**
    * A pick: the pin and its name chip, the map flies there and – once it is there, drawn, no wait window
    * stands, and it was not moved by hand on the way (the app's SharedPlaceMenu) – the pin's menu opens by itself. [fly] false: the pin again where the map is, its menu
@@ -394,20 +396,31 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     const hand = () => { byHand = true; };
     const events = ['mousedown', 'touchstart', 'wheel'] as const;
     for (const e of events) map.on(e, hand);
-    let since = 0;
+    let since = 0, painted = false;
+    let rows: Promise<PinRows> | undefined, rowsFor = -1, ready = false;
     const arrived = () => {
       const current = my === picked && !!marker, now = performance.now();
+      if (!since) { map.once('render', () => { painted = true; }); map.triggerRepaint(); }
       if (!since || host.waiting()) since = now;
-      // its map is still loading: the menu comes with it, never over an empty map
-      if (current && !byHand && !popup && card.hidden && (host.waiting() || map.isMoving() || (!map.areTilesLoaded() && now - since < DRAWN_MS))) {
-        setTimeout(arrived, 100);
-        return;
+      if (current && !byHand && !popup && card.hidden) {
+        // the rows first, so nothing is waited for between "the map is there" and the menu; a changed plan asks afresh
+        if (rowsFor !== planGen) {
+          rowsFor = planGen; ready = false;
+          const asked = rows = host.pinMenu(h), done = () => { if (rows === asked) ready = true; };
+          asked.then(done, done); // a failure is said in openPinMenu
+        }
+        // its map is still loading: the menu comes with it, never over an empty map. Before the first frame here the map
+        // still has the tiles it left, all of them loaded
+        if (host.waiting() || map.isMoving() || (!(painted && ready && map.areTilesLoaded()) && now - since < DRAWN_MS)) {
+          setTimeout(arrived, 100);
+          return;
+        }
       }
       for (const e of events) map.off(e, hand);
       if (my !== picked || !marker) return; // a newer pick, a close or Cancel came first
       if (popup || !card.hidden) return; // the pin was clicked meanwhile: its menu is open
       if (byHand) { nameHeld = false; showName(); console.info('[search] found place: menu not opened – map moved by hand'); return; }
-      void openPinMenu(h);
+      void openPinMenu(h, rows);
     };
     const flyTo = (center: maplibregl.LngLatLike, zoom: number, offset?: [number, number]) =>
       map.flyTo({ center, zoom, ...(offset && { offset }), padding: NO_PADDING, duration: flightMs(map, center, zoom, 700) });
@@ -425,13 +438,13 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   let popup: maplibregl.Popup | null = null;
   let menuGen = 0;
   let menuAt: Hit | null = null;
-  /** The pin's menu: its rows from the page, placed once per opened menu (pinmenu.ts – the app's PinMenuPlace). */
-  const openPinMenu = async (h: Hit) => {
+  /** The pin's menu: its rows from the page ([asked]: already asked for), placed once per opened menu (pinmenu.ts – the app's PinMenuPlace). */
+  const openPinMenu = async (h: Hit, asked?: Promise<PinRows>) => {
     closeMenu(false); host.closeMapMenu();
     const my = ++menuGen;
     nameHeld = true; showName();
     let rows: PinRows;
-    try { rows = await host.pinMenu(h); } catch (e) { if (my === menuGen) { nameHeld = false; showName(); } console.warn('[Problems] WARN search: the found place\'s menu not built', e); return; }
+    try { rows = await (asked ?? host.pinMenu(h)); } catch (e) { if (my === menuGen) { nameHeld = false; showName(); } console.warn('[Problems] WARN search: the found place\'s menu not built', e); return; }
     if (my !== menuGen || chipHit !== h) return; // closed, another pick or the pin removed meanwhile
     host.closeMapMenu(); // one opened while the rows were asked for
     try { showMenu(h, rows, null); } finally { nameHeld = false; showName(); }
@@ -541,7 +554,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   host.kept.onChange(() => { if (!results.hidden && !q.value.trim() && !category) void renderStart(++gen); });
   q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { q.value = ''; run(); } else if (e.key === 'Enter') void submit(); });
   clear.onclick = () => { q.value = ''; run(); q.focus(); };
-  return { close, isOpen: () => popup != null || !card.hidden, removePin, planChanged: () => { void updateJoin(); },
+  return { close, isOpen: () => popup != null || !card.hidden, removePin, planChanged: () => { planGen++; void updateJoin(); },
     showPin: (h: Hit) => { pick(h, false, true); }, hasPin: () => marker != null };
 }
 

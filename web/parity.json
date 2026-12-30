@@ -3,14 +3,14 @@
   "mirrors": [
     {
       "app": "app/src/main/java/com/onpath/app/ui/Screens.kt",
-      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-12-30 (reason 1, planner only): the list is not drawn into a window closed while it was read (plans.ts render) – the app's My routes is a Compose screen, it finds nothing by id",
+      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-12-30 (reason 1, planner only): the list is not drawn into a window closed while it was read (plans.ts render) – the app's My routes is a Compose screen, it finds nothing by id · 2026-12-30 (reason 4): Plan's sign is Material's route turned by 90°, the planner's icons.ts `route` alike",
       "web": [
         "web/app/src/activity.ts",
         "web/app/src/plans.ts",
         "web/app/src/routefilter.ts",
         "web/app/src/style.css"
       ],
-      "blob": "ba6790576d71bb41a5a318e913b48abe7b123905"
+      "blob": "f14552d3c54b51a60147f78a4ab7c3520b72f69a"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
@@ -240,21 +240,21 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PaceSettings.kt",
-      "what": "PaceSection – Your pace: one level for hiking, one for cycling, five levels with their meaning (web: section of the activity drop-down)",
+      "what": "PaceSection – Your pace: one level for hiking, one for cycling, five levels with their meaning; „Wegwahl“ rows asphalt and nature (WayChoiceRows; web: section of the activity drop-down)",
       "web": [
         "web/app/src/activity.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebPace.kt"
       ],
-      "blob": "9c5e2f3b2412d4cc2063cfb0ea3fc8c0c461db64"
+      "blob": "9dcb5318a1a08a73692ffb68ed2eb2ad4ce3433c"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt",
-      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>); hidden POI kinds stored with the kinds known then, new ones of a hidden group stay hidden (PoiKinds.hiddenNow, the engine's poiHidden) – changed the same on both sides, 2026-12-29 · 2026-12-29: mapsKeepFresh, reason (1) app only – the planner keeps no maps",
+      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>); hidden POI kinds stored with the kinds known then, new ones of a hidden group stay hidden (PoiKinds.hiddenNow, the engine's poiHidden) – changed the same on both sides, 2026-12-29 · 2026-12-29: mapsKeepFresh, reason (1) app only – the planner keeps no maps; planWays beside planTrails (WayChoice.code), reason (4) – the planner keeps both in the plan code",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/mapcontent.ts"
       ],
-      "blob": "1440f899236f2bf1adfced2a8e0e5dfcd8ae0294"
+      "blob": "8eaa7af39051d398f6aecc5339a840b84d33d619"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -522,11 +522,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
-      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of",
+      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of · 2026-12-30 (reason 4): Plan's sign is Material's route turned by 90°, the planner's icons.ts `route` alike",
       "web": [
         "web/app/src/routeshape.ts"
       ],
-      "blob": "97f0c8fef23b92f275dd0fa1804169075868bd0f"
+      "blob": "ed18d20eafb467952970662ab21d579c0e9066f7"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",
@@ -679,6 +679,14 @@
         "web/app/src/cells.ts"
       ],
       "blob": "6d3bd70abb865f9941f1b472fe462234173e7a61"
+    },
+    {
+      "app": "app/src/main/java/com/onpath/app/ui/OnPathIcons.kt",
+      "what": "Plan's sign (route turned by 90°): the same path as icons.ts `route` · 2026-12-30 (reason 4)",
+      "web": [
+        "web/app/src/icons.ts"
+      ],
+      "blob": "9de44a582adbf0a222f8613c6fa7c0264ce684ca"
     }
   ],
   "watch": [
@@ -1516,7 +1524,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/BatteryEstimate.kt": {
-      "blob": "85bfe8af428ce9a2ee39a77fdd9d62a06303c6f8",
+      "blob": "79fb7faee002f952d46ef82865de1a22a930c207",
       "perf": [
         "* ran [MIN_MS] and the level fell [MIN_DROP] since the start. Charging, or a level that goes up, starts the count over.",
         "/** Percent per hour, null until the tour ran [MIN_MS] and fell [MIN_DROP] since its start (two steps at least). */",
@@ -1525,9 +1533,9 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/BatterySave.kt": {
-      "blob": "449a05afb63bae1e110188cea5e0896c6e7414d1",
+      "blob": "50181d07c2b442408baa87144670fefb3f74bf8f",
       "perf": [
-        "* „Sparen“ in the question ([BatteryEstimate.asks]); it stays set. While on, GPS runs slow – a fix every [HIKE_MS] on foot,",
+        "* warning ([BatteryWarnings]). While on, GPS runs slow – a fix every [HIKE_MS] on foot,",
         "* [BIKE_MS] by bike – except where it matters (owner: „Ankommen zuerst“): near a junction of the followed route and off",
         "const val HIKE_MS = 30_000L",
         "const val BIKE_MS = 10_000L",
@@ -1560,7 +1568,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/SaveRate.kt": {
-      "blob": "40fe6e09c0153d2b5dae421d9479094cd67bc5a1",
+      "blob": "456a8fc7aa282ded40af9c3ba193fd18c08b7348",
       "perf": [
         "val slowS = (if (bike) BatterySave.BIKE_MS else BatterySave.HIKE_MS) / 1000.0"
       ]
@@ -1572,7 +1580,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/SmartScreen.kt": {
-      "blob": "4146bd47ff3632089748c0075bda7270f6be68d3",
+      "blob": "bd65f7139922db290992101475a8fc32bedca134",
       "perf": [
         "* only after [PocketLogic.BIKE_ARM_MS] covered (owner: a hand reaching for the handlebar phone must not turn",
         "if (activity == Activity.HIKE) ScreenPolicy(keepOn = s.keepScreenOn, pocketAfterMs = PocketLogic.HIKE_ARM_MS, rest = false)",
@@ -1808,7 +1816,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JunctionCues.kt": {
-      "blob": "92c32487e1a822dab3db591a42ed63e6673e49ba",
+      "blob": "fe13b3b0fa74144b0d8ec0bfcf16ca3ae9c36fd4",
       "perf": [
         "* - Cue once, a time before the junction at the current speed: bike [LEAD_S] ([MIN_LEAD_M]…[MAX_LEAD_M]), on foot",
         "const val MAX_LEAD_M = 100.0",
@@ -1856,17 +1864,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/OffRouteDetector.kt": {
-      "blob": "68329c4d162f12d4eeac51739196875d658d8b06",
+      "blob": "998a95ae9b720cd016676d09530e2825d2e8e5c0",
       "perf": [
         "* - Off-route distance = setting + accuracy margin (min(accuracy, [MAX_MARGIN_M])).",
         "* - Confirmed only after [CONFIRM_MS] off **and** having moved [MOVE_M] (+ margin) since leaving: a break with GPS",
         "*   ([shownAlongM] null) and it is confirmed after [EARLY_CONFIRM_MS] and [MOVE_M] instead of [CONFIRM_MS]. It stays",
-        "fun offDistance(accuracyM: Double) = offRouteM + min(max(accuracyM, 0.0), MAX_MARGIN_M)",
         "m.alongM - progressM > SKIP_AHEAD_M + MAX_SPEED_MPS * sinceS",
         "val needMove = MOVE_M + min(f.accuracyM, MAX_MARGIN_M)",
         "if (f.timeMs - leaveStartMs >= (if (leaveEarly) EARLY_CONFIRM_MS else CONFIRM_MS) && leaveMoved >= needMove) {",
         "while (recent.size > 2 && f.timeMs - recent.first().timeMs > HEADING_MAX_MS) recent.removeFirst()",
         "if (now.timeMs - o.timeMs > HEADING_MAX_MS) break",
+        "fun offDistance(offRouteM: Double, accuracyM: Double): Double = offRouteM + min(max(accuracyM, 0.0), MAX_MARGIN_M)",
         "const val CONFIRM_MS = 15_000L",
         "const val EARLY_CONFIRM_MS = 4_000L",
         "const val MAX_MARGIN_M = 20.0",
@@ -1985,7 +1993,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/VoiceGuide.kt": {
-      "blob": "186ca6b2140d2a6fb77fb4bdb5ceeecf514c7284",
+      "blob": "7dc4a578daabe4d9068ce17e54ced86be44f6dad",
       "perf": [
         "* - At least [GAP_MS] between sentences; off route / arrival / no destination never wait. A sentence that had to wait",
         "*   is dropped after [STALE_MS]; a junction is simply said at the next fix (with its distance then).",
@@ -2903,7 +2911,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/TurnDetector.kt": {
-      "blob": "dc8e79c9ed4e1918a463c784395a5d7d6ce11874",
+      "blob": "781a646569e8e81bc1cc796498c950a6e0fb6ce4",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/WaypointInsertion.kt": {
@@ -3421,8 +3429,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/time/TimeEstimate.kt": {
-      "blob": "489b72f14c44248c6d19fb8d0ad6ce9da8916a81",
-      "perf": []
+      "blob": "cd62a25d96c7d2658aeadc2883c7136be8cd985a",
+      "perf": [
+        "const val MINUTE_BELOW_MS = 20 * 60_000L",
+        "val step = if (epochMs - nowMs < MINUTE_BELOW_MS) 60_000L else 300_000L"
+      ]
     },
     "core/src/main/kotlin/com/onpath/app/time/TourReview.kt": {
       "blob": "6c4eb2ccfd5762807128e97943091f2781d1e4ef",
@@ -4123,11 +4134,11 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_live.xml": {
-      "blob": "fbf96c14a98faa7431e10e6661658823fb9866f5",
+      "blob": "df91dfb6c0a834bb7484c3db89fb64c9d4e5ebb8",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_maps.xml": {
-      "blob": "eabd495867f472f7ce9cc4cbb581948cb234ff56",
+      "blob": "1ec7d1388eb9c94860b1384285ba62938d98d443",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_messages.xml": {
@@ -4139,7 +4150,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_navigate.xml": {
-      "blob": "00d1eb24b1db408ed61f21af6d6817f788b6e1df",
+      "blob": "b7d8083d8f69b36ee932ebdd803f6df603fa7ed6",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_plan.xml": {
@@ -4163,7 +4174,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_setup.xml": {
-      "blob": "969215716ba631ee3a44943da54a0284ae2f1edd",
+      "blob": "77ce3724195cf8d46865e40ce59c53991298f057",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_suggest.xml": {
@@ -4195,11 +4206,11 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_live.xml": {
-      "blob": "bff95420ca3d983f5fb5c19e74a34b42f1fa4ca0",
+      "blob": "bd709649657e1f3566f8f84ae91915e73249dc42",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_maps.xml": {
-      "blob": "11e4c3b36f5c5f4f3833e281fb9e4586414e8d5a",
+      "blob": "24eeb6333e4f9b0d987250dded3227f5fc6661b1",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_messages.xml": {
@@ -4211,7 +4222,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_navigate.xml": {
-      "blob": "356a6bde9392c166916ba5ed4eb6d558179485fe",
+      "blob": "4d16acf686b8dd2b6c63749820fdd1f5e098790c",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_plan.xml": {
@@ -4235,7 +4246,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_setup.xml": {
-      "blob": "5bb68edd6d5158a2a236e8f546410db820ddae55",
+      "blob": "3d1e3bdabcba654e802b8a2563fb3f5adf13cbff",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_suggest.xml": {
@@ -4523,7 +4534,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt": {
-      "blob": "1440f899236f2bf1adfced2a8e0e5dfcd8ae0294",
+      "blob": "8eaa7af39051d398f6aecc5339a840b84d33d619",
       "perf": [
         "const val NAV_HOLD_MS = \"navHoldMs\"",
         "storedMs = if (sp.contains(SettingKeys.NAV_HOLD_MS)) sp.getInt(SettingKeys.NAV_HOLD_MS, HoldSetting.DEFAULT_MS) else null,",
@@ -4755,6 +4766,22 @@
     "core/src/main/kotlin/com/onpath/app/search/FarOffPlaces.kt": {
       "blob": "24afbb921852f5389c7ee1faef8209e1f497dabb",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/PlanParts.kt": {
+      "blob": "74ed495e3fa392c70ef140228cd8055b45aaedf2",
+      "perf": [
+        "/** Limits per day of a multi-day tour (owner: \"Natürlich bleiben die Grenzen pro Tag\"); null = no limit. */"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/WayChoice.kt": {
+      "blob": "4e2672dc75c3cf9ba0305644cddbc6fe69736515",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/domain/tour/BatteryWarnings.kt": {
+      "blob": "b422825c03277fde319494af13e180706d7d3f00",
+      "perf": [
+        "/** The use before it is measured: the budget for navigation with the screen on (requirements, section 8). */"
+      ]
     }
   },
   "refs": {
@@ -4763,7 +4790,7 @@
     },
     "web/app/src/activity.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/RoutingContract.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
-      "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRouteSlice.kt": "look: „Fähren meiden“ (Chriss) – the switch shows the open plan's PlanCode tag 8 bit 4 (MarkedTrails.avoidsFerries); main.ts setFerriesAvoided sets it like the app's setAvoidFerries"
+      "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRouteSlice.kt": "look: „Fähren meiden“ (Chriss) – the switch shows the open plan's PlanCode tag 8 bit 4 (MarkedTrails.avoidsFerries); and „Wegwahl“ (tag 12, WayChoice bits; what an activity offers comes from the engine, paceChoices ways); main.ts setRouting sets them like the app's setAvoidFerries, chooseAsphalt, chooseNature"
     },
     "web/app/src/areas.ts": {
       "app/src/main/java/com/onpath/app/ui/PlaceLoad.kt": "look: „Abbrechen“ at a new map stops its open areas in both (PlaceLoad.stopPlan / areas.ts stop); the browser has no routing data of a place and no other owner of an area",

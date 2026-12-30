@@ -18,6 +18,18 @@
     <string name="nav_turn_now">%1$s – jetzt</string>
     <string name="nav_turn_in">%1$s in %2$s</string>
     <string name="nav_turn_distance_now">Jetzt</string>
+    <!-- two close turns on the turn card: "Links, dann rechts" -->
+    <string name="nav_then">%1$s, dann %2$s</string>
+    <string name="nav_then_again">%1$s, dann wieder %2$s</string>
+    <string name="nav_then_left">links</string>
+    <string name="nav_then_slight_left">leicht links</string>
+    <string name="nav_then_sharp_left">scharf links</string>
+    <string name="nav_then_hairpin_left">Kehre links</string>
+    <string name="nav_then_right">rechts</string>
+    <string name="nav_then_slight_right">leicht rechts</string>
+    <string name="nav_then_sharp_right">scharf rechts</string>
+    <string name="nav_then_hairpin_right">Kehre rechts</string>
+    <string name="nav_then_roundabout">Kreisverkehr</string>
 
     <!-- status card -->
     <string name="nav_activity_cd">Aktivität: %1$s</string>
@@ -267,10 +279,11 @@
     <string name="nav_time_moving">Bewegungszeit</string>
     <string name="nav_time_with_breaks">Mit Pausen</string>
     <string name="nav_time_pace_level">Tempo</string>
-    <string name="nav_battery_title">Akku reicht wohl nicht bis zum Ziel</string>
-    <string name="nav_battery_line">Noch etwa %1$s – der Akku (%2$d %) reicht nach bisherigem Verbrauch für etwa %3$s. Sparen: GPS seltener, Live-Teilen langsamer, es bleibt an.</string>
-    <string name="nav_battery_no">Nein danke</string>
-    <string name="nav_battery_save">Sparen</string>
+    <string name="nav_battery_title">Akku könnte vor dem Ziel leer sein</string>
+    <string name="nav_battery_to_go">Akku %1$d %, noch etwa %2$s.</string>
+    <string name="nav_battery_level">Akku %1$d %.</string>
+    <string name="nav_battery_line">OnPath spart Akku: GPS seltener, Live-Teilen langsamer. Deine Tour läuft weiter.</string>
+    <string name="nav_battery_save_off">Sparen ausschalten</string>
     <string name="nav_battery_saving">Akku sparen an</string>
 
     <!-- Ruheansicht beim Radfahren (smarter Bildschirm) -->

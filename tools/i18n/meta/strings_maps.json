@@ -23,9 +23,15 @@
     "priority": 2,
     "confidence": "sicher"
   },
+  "maps_downloaded": {
+    "area": "Settings → Offline maps",
+    "context": "Title of the folded row under the switches; count and size (maps_total) stand below it, a tap unfolds the list",
+    "priority": 2,
+    "confidence": "sicher"
+  },
   "maps_total": {
     "area": "Settings → Offline maps",
-    "context": "Line under the list: %1$d = number of areas, %2$s = total size (\"410 MB\")",
+    "context": "Line under \"Downloaded maps\": %1$d = number of areas, %2$s = total size (\"410 MB\")",
     "priority": 2,
     "confidence": "sicher"
   },
@@ -58,57 +64,32 @@
   },
   "maps_clean_up": {
     "area": "Settings → Offline maps",
-    "context": "Button: remove map areas not needed (shows a question first)",
+    "context": "Button: delete the map areas nothing needs (shows them first and asks)",
     "priority": 2,
     "confidence": "sicher",
     "max": 30
   },
   "maps_clean_up_note": {
     "area": "Settings → Offline maps",
-    "context": "Small line under \"Clean up\"",
+    "context": "Small line under \"Delete unused maps\"",
     "priority": 2,
     "confidence": "sicher"
   },
-  "maps_clear_all_note": {
+  "maps_unused_none": {
     "area": "Settings → Offline maps",
-    "context": "Small line under \"Clear all\": the built-in world overview map is not removed",
+    "context": "\"Delete unused maps\" window: title when every map is needed",
     "priority": 2,
     "confidence": "sicher"
   },
-  "maps_cleanup_removed_note": {
+  "maps_unused_none_why": {
     "area": "Settings → Offline maps",
-    "context": "Clean up question: small line",
+    "context": "\"Delete unused maps\" window: the line under \"No unused maps\"",
     "priority": 2,
-    "confidence": "sicher"
-  },
-  "maps_cleanup_all_in_use": {
-    "area": "Settings → Offline maps",
-    "context": "Clean up question when nothing can be removed",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "maps_clear_all_title": {
-    "area": "Settings → Offline maps",
-    "context": "Dialog title before removing all map areas",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "maps_clear_all_text": {
-    "area": "Settings → Offline maps",
-    "context": "Dialog text: %1$d = number of areas, %2$s = size like \"410 MB\" / \"4,5 MB\"",
-    "priority": 2,
-    "confidence": "bitte prüfen",
-    "doubt": "German \"one\" form rephrased (\"Das heruntergeladene Gebiet …\"); the English one form (\"All 1 … area … are\") is unchanged on purpose"
-  },
-  "maps_result_none": {
-    "area": "Settings → Offline maps",
-    "context": "Result line after Clean up / Clear all when nothing was removed",
-    "priority": 3,
     "confidence": "sicher"
   },
   "maps_result_removed": {
     "area": "Settings → Offline maps",
-    "context": "Result line part: %1$d areas removed (joined with \" · \")",
+    "context": "Result line part: %1$d maps deleted (joined with \" · \")",
     "priority": 2,
     "confidence": "sicher"
   },
@@ -125,30 +106,29 @@
     "priority": 3,
     "confidence": "sicher"
   },
-  "maps_cleanup_nothing": {
+  "maps_unused_title": {
     "area": "Settings → Offline maps",
-    "context": "Clean up dialog title when nothing can go",
-    "priority": 3,
-    "confidence": "sicher"
-  },
-  "maps_cleanup_title": {
-    "area": "Settings → Offline maps",
-    "context": "Clean up dialog title: %1$d = areas, %2$s = size like \"410 MB\" / \"4,5 MB\"",
+    "context": "\"Delete unused maps\" window: title; %1$d = maps, %2$s = size like \"410 MB\" / \"4,5 MB\"",
     "priority": 2,
     "confidence": "sicher"
   },
-  "maps_cleanup_keeps_none": {
+  "maps_unused_delete": {
     "area": "Settings → Offline maps",
-    "context": "Clean up dialog: nothing is in use",
+    "context": "\"Delete unused maps\" window: the red button; %1$d = maps",
     "priority": 2,
     "confidence": "sicher"
   },
-  "maps_cleanup_keeps": {
+  "maps_unused_why": {
     "area": "Settings → Offline maps",
-    "context": "Clean up dialog: %1$s = what is kept, e.g. \"your current plan · saved routes\" (texts from the view model)",
+    "context": "\"Delete unused maps\" question: why, above the list of maps",
     "priority": 2,
-    "confidence": "bitte prüfen",
-    "doubt": "\"Bleibt erhalten:\" followed by a list of things"
+    "confidence": "sicher"
+  },
+  "maps_unused_why_no_position": {
+    "area": "Settings → Offline maps",
+    "context": "The same line when the phone's position is not known: maps around the user are not kept then",
+    "priority": 2,
+    "confidence": "sicher"
   },
   "maps_waiting": {
     "area": "Settings → Offline maps",

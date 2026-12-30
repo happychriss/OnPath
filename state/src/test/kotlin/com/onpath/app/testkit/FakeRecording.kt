@@ -1,6 +1,5 @@
 package com.onpath.app.testkit
 
-import com.onpath.app.data.Geo
 import com.onpath.app.data.TourKind
 import com.onpath.app.debug.Problems
 import com.onpath.app.gpx.TrackPoint
@@ -217,6 +216,7 @@ class FakeRecording(val tours: JdbcTours, private val clock: () -> Long = System
         }
         lastTick = now
         if (gpsLost(now)) nav?.gpsLost() // no alarms without GPS (R-04)
+        arrivalTick(now)
         if (watchdog.due(now, run.paused)) watchdogAlarms++
         if (now - lastStats >= STATS_MS) {
             lastStats = now
@@ -238,14 +238,22 @@ class FakeRecording(val tours: JdbcTours, private val clock: () -> Long = System
         saverNotices++
     }
 
-    /** `RecordingService.checkArrived` (in Navigate; the line's length not cached): the arrival once per line. */
+    /** `RecordingService.checkArrived` (in Navigate): the arrival once per line. */
     private fun checkArrived(pos: GeoPoint, accuracyM: Double) {
         val n = nav?.navigator ?: return
         if (!running || !GuidanceGate.arrivalCheck(run.arrived, run.paused, planQuiet = false)) return
-        val st = n.state
-        if (st.line.size < 2) return
-        val remaining = (Geo.length(st.line) - (st.shownAlongM ?: st.progressM)).coerceAtLeast(0.0)
-        if (!run.arrivalGate.onFix(pos, st.line.last(), remaining, accuracyM, openStops = n.session.openStops)) return
+        val hike = n.session.activity == com.onpath.app.routing.Activity.HIKE
+        if (run.arrivesAt(pos, n.state, hike, accuracyM, n.session.openStops, clock())) arrivedNow(n)
+    }
+
+    /** `RecordingService.arrivalTick`: near the goal without getting there, asked by the clock. */
+    private fun arrivalTick(now: Long) {
+        val n = nav?.navigator
+        if (n == null || !GuidanceGate.arrivalCheck(run.arrived, run.paused, planQuiet = false)) run.arrivalGate.hold()
+        else if (run.arrivalGate.tick(now)) arrivedNow(n)
+    }
+
+    private fun arrivedNow(n: com.onpath.app.navigation.Navigator) {
         run.arrived = true
         run.arrivedToken = n.session.token
         publish(clock())

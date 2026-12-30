@@ -199,7 +199,7 @@ again. Only a new look of the map itself asks for every picture with a map.
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
-| O01 | `O01-handy-tour-bubble-teilen` | Navigate during the tour: the tour bubble (share button + ⚙) above the map bubble, not sharing | – (new) | `plannedLive` | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
+| O01 | `O01-handy-tour-bubble-teilen` | Navigate during the tour: the tour bubble (person in a pin + ⚙) above the map bubble, not sharing | – (new) | `LiveSign*ScreenshotTest_freeTourOff` `_plannedLive` (button states) | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
 | O02 | `O02-handy-standort-teilen-link` | Android share sheet after "Standort teilen": "Verfolge meine Tour: …", the link text blurred, no contacts | – (new) | – | `ui/LiveShareUi.kt`, `ui/LiveShareWiring.kt` |
 | O03 | `O03-handy-teilen-aktiv` | Navigate while sharing: the share button inverted (green filled) | – (new) | `plannedLive` | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
 | O04 | `O04-web-geteilter-standort` | the viewer page from the link, phone size (412 × 915 css px, ×2.625): "Unterwegs · gerade eben", the dot moved along the route, distance, time, battery, last place | – (new) | – | `web/app/src/live/` |

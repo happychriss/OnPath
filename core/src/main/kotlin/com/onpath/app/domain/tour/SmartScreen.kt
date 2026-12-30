@@ -63,7 +63,7 @@ data class RestTarget(val event: RestEvent, val distanceM: Double) {
  */
 object RestEvents {
     const val MERGE_M = 30.0
-    /** Passed this far: the next one counts (like TurnDetector.nextTurn). */
+    /** This close before one the next one counts. */
     const val PASSED_M = 5.0
 
     fun of(line: List<GeoPoint>, turns: List<Turn>): List<RestEvent> {

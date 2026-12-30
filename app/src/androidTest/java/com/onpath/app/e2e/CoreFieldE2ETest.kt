@@ -23,6 +23,7 @@ import com.onpath.strings.nav_keep_recording
 import com.onpath.strings.plan_hint_first_point_question
 import com.onpath.strings.nav_hold_hint
 import com.onpath.strings.nav_status_paused
+import com.onpath.strings.nav_battery_save_off
 import com.onpath.strings.nav_battery_saving
 import com.onpath.strings.nav_settings_cd
 import com.onpath.strings.settings_group_along_route
@@ -1352,6 +1353,36 @@ class CoreFieldE2ETest : E2EBase() {
             routeSettled()
             scenario.onActivity { vm(it).tourSession.startNavigation(force = true) }
             waitUntil("Navigate (recording started)", 20_000) { mode() == AppMode.NAVIGATE }
+            // the battery nearly empty minutes after the start (Chriss 2026-12-30, R-10): said at once and it saves by itself; an answer or a
+            // broken reading never touches the recording. Before the switch below: off by hand holds for the tour.
+            // The reading goes straight to the watcher: a real level ≤ 20 % crashes the emulator's SystemUI
+            waitUntil("the tour follows the route", 20_000) { com.onpath.app.recording.RecordingService.state.value?.nav != null }
+            val watch = com.onpath.app.recording.BatteryWatch
+            val tourId = com.onpath.app.recording.RecordingService.state.value!!.tourId
+            fun battery(level: Int) = android.content.Intent().putExtra(android.os.BatteryManager.EXTRA_LEVEL, level).putExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
+            try {
+                sh("dumpsys battery unplug") // the emulator charges: its own readings would end the warning
+                waitUntil("the emulator's battery no longer charges", 10_000) { watch.now.value.let { it.tourId == tourId && it.level != null && !it.charging } }
+                scenario.onActivity { watch.read(battery(8), tourId) }
+                waitUntil("the battery warning, saving on", 10_000) { watch.question.value?.let { it.tourId == tourId && it.level == 8 && it.saving } == true && watch.saveMark.value == tourId }
+                val notes = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(android.app.NotificationManager::class.java)
+                waitUntil("its notification", 10_000) { notes.activeNotifications.any { it.id == com.onpath.app.recording.BatteryNote.ID } }
+                // „Sparen ausschalten“ on the notification itself, as on the lock screen, tapped twice: the same as in the box
+                val off = notes.activeNotifications.first { it.id == com.onpath.app.recording.BatteryNote.ID }.notification.actions.single()
+                assertEquals(Txt.s(Res.string.nav_battery_save_off), off.title.toString())
+                off.actionIntent.send(); off.actionIntent.send()
+                waitUntil("saving off, the warning answered", 10_000) { watch.saveMark.value == null && watch.question.value == null }
+                scenario.onActivity {
+                    watch.answer(tourId, saveOff = true)
+                    watch.read(object : android.content.Intent() { override fun getIntExtra(name: String?, defaultValue: Int): Int = throw IllegalStateException("broken battery reading (test)") }, tourId)
+                    watch.read(battery(7), tourId)
+                }
+                waitUntil("the notification goes with the answer", 10_000) { notes.activeNotifications.none { it.id == com.onpath.app.recording.BatteryNote.ID } }
+                assertTrue("said once, saving stays off", watch.question.value == null && watch.saveMark.value == null)
+                assertTrue("the tour records on", recording() && com.onpath.app.recording.RecordingService.state.value?.let { it.tourId == tourId && !it.saveFailed } == true)
+            } finally {
+                sh("dumpsys battery reset")
+            }
             // „Akku sparen“ for this tour (Chriss 2026-11-28): the pill under the card, a tap on the pill opens ⚙
             val pill = Txt.s(Res.string.nav_battery_saving)
             assertTrue("no pill before saving is on", goneFresh(By.text(pill), 2_000))

@@ -70,7 +70,8 @@ const P: Record<string, string> = {
   // multi-day tours (owner 2026-11-17, round 3 variant A): a moon ends a day (Material "bedtime"), a bed is a hotel ("hotel")
   moon: 'M12.34 2.02C6.59 1.82 2 6.42 2 12c0 5.52 4.48 10 10 10 3.71 0 6.93-2.02 8.66-5.02-7.51-.25-12.09-8.43-8.32-14.96z',
   bed: 'M7 13c1.66 0 3-1.34 3-3S8.66 7 7 7s-3 1.34-3 3 1.34 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.21-1.79-4-4-4z',
-  route: 'M19 15.18V7c0-2.21-1.79-4-4-4s-4 1.79-4 4v10c0 1.1-.9 2-2 2s-2-.9-2-2V8.82C8.16 8.4 9 7.3 9 6c0-1.66-1.34-3-3-3S3 4.34 3 6c0 1.3.84 2.4 2 2.82V17c0 2.21 1.79 4 4 4s4-1.79 4-4V7c0-1.1.9-2 2-2s2 .9 2 2v8.18c-1.16.41-2 1.51-2 2.82 0 1.66 1.34 3 3 3s3-1.34 3-3c0-1.3-.84-2.4-2-2.82z',
+  // Plan's sign: Material "route" turned by 90° (Chriss 2026-12-30), the same path as the app's OnPathIcons.Route
+  route: 'M8.82 19H17c2.21 0 4-1.79 4-4s-1.79-4-4-4h-10c-1.1 0-2-.9-2-2s.9-2 2-2H15.18C15.6 8.16 16.7 9 18 9c1.66 0 3-1.34 3-3S19.66 3 18 3c-1.3 0-2.4 .84-2.82 2H7c-2.21 0-4 1.79-4 4s1.79 4 4 4H17c1.1 0 2 .9 2 2s-.9 2-2 2h-8.18c-.41-1.16-1.51-2-2.82-2-1.66 0-3 1.34-3 3s1.34 3 3 3c1.3 0 2.4-.84 2.82-2z',
 };
 
 /** The OnPath logo (onpath.earth's brand.svg: green tile, white mountain, yellow path). */

@@ -18,7 +18,7 @@ class BatterySaveWiringTest {
         assertTrue("the running tour binds / ends it", w.contains("BatterySave.afterTourChange(m, prev, now)") && w.contains("prefs?.batterySaveMark = mark"))
         assertTrue("read back at start (R-07)", w.contains("BatterySave.mark = prefs?.batterySaveMark"))
         val q = src("ui/BatteryQuestion.kt")
-        assertTrue("[Sparen] opens ⚙, it does not switch", q.contains("if (save) vm.settingsSlice.openSettingsOnTheWay()"))
+        assertTrue("on with the warning, for this tour (Chriss 2026-12-30)", w.contains("step.save?.let { store(if (it) tour else null) }"))
         assertTrue("the bold line", q.contains("Res.string.settings_battery_save_tour") && q.contains("FontWeight.Bold"))
         assertTrue("the switch writes through the watcher", q.contains("BatteryWatch.setSaving(it)"))
         val screen = src("ui/SettingsScreen.kt")
@@ -40,9 +40,9 @@ class BatterySaveWiringTest {
 
     @Test fun theQuestionOnNavigate() {
         val n = src("ui/NavigateScreen.kt")
-        assertTrue(n.contains("battery = batteryAsk(vm, rec?.tourId?.takeIf { nav != null }, toGoS)"))
+        assertTrue(n.contains("battery = batteryAsk(rec?.tourId?.takeIf { nav != null })"))
         assertTrue("never over an error; no notifications card on a tour (Chriss 2026-11-29)", n.contains("null else ui.battery?.let { batteryMessage(it, onBattery) }"))
-        assertTrue(n.contains("onBattery = { answerBattery(vm, rec?.tourId, it) }"))
+        assertTrue(n.contains("onBattery = { off -> rec?.tourId?.let { com.onpath.app.recording.BatteryWatch.answer(it, saveOff = off) } }"))
         assertTrue("the estimate follows a navigated tour", src("OnPathApp.kt").contains("BatteryWatch.attach(this)"))
     }
 }

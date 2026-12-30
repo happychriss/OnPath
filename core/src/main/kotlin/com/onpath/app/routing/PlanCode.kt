@@ -64,39 +64,6 @@ data class SharedPlan(
     val dayFacts: List<DayFacts?>? = null,
 )
 
-/** One day's numbers as the planner worked them out (whole metres and seconds). */
-data class DayFacts(val distanceM: Int, val ascentM: Int, val descentM: Int, val timeS: Int)
-
-/**
- * An open day end as it travels: the place [lat] / [lon] on the leg that starts at plan point [after] (a line that passes the
- * same place on two legs is told apart by it) – a place, never a distance or a time.
- */
-data class OpenEnd(val after: Int, val lat: Double, val lon: Double)
-
-/** Limits per day of a multi-day tour (owner: "Natürlich bleiben die Grenzen pro Tag"); null = no limit. */
-data class DayLimits(val maxTimeMin: Int? = null, val maxAscentM: Int? = null) {
-    val isNone: Boolean get() = maxTimeMin == null && maxAscentM == null
-
-    companion object {
-        val NONE = DayLimits()
-    }
-}
-
-/**
- * A night mark on a plan point (owner, round 3 variant A): [hotel] null = Übernachtung (blue moon, the point
- * stays on the route), else Hotel (green bed: the point sits at the hotel, the route leads there).
- */
-data class NightMark(val hotel: Hotel? = null) {
-    val isHotel: Boolean get() = hotel != null
-
-    companion object {
-        val OVERNIGHT = NightMark()
-    }
-}
-
-/** A booked hotel: its name and an address and / or a link (Google Maps, Booking) – the phone shows them. */
-data class Hotel(val name: String? = null, val address: String? = null, val link: String? = null)
-
 /**
  * The plan code: compact, URL safe text for a [SharedPlan] (owner).
  * Pure Kotlin, no Android (SharedCoreRuleTest), no platform Base64 (it also runs in the browser).
@@ -137,6 +104,9 @@ data class Hotel(val name: String? = null, val address: String? = null, val link
  *   varint seconds. A reader gives each day of the plan the numbers of the entry with that day's key (none = no numbers
  *   for that day); a day whose places changed loses only its own. Damaged = ignored (reported), the plan stays.
  *   [withoutDerived] gives the code without it (sync compares that).
+ * - 12 = „Wegwahl“ (varint, the [WayChoice] bits from bit 0: 1 = more nature, 2 = less asphalt, 4 = more asphalt), written
+ *   only when a choice is set and always beside tag 8. An older app skips it and keeps all else, „Fähren meiden“ too – so it
+ *   is no part of tag 8, whose unknown values are dropped whole. Unknown bits are ignored; less and more at once = none.
  *
  * Reading never throws: anything broken, too large or of a newer major version is null.
  */
@@ -189,7 +159,8 @@ object PlanCode {
     /** Tag 10 (day numbers bound to the whole trip): retired, neither written nor read. */
     private const val TAG_TRIP_FACTS = 10
     private const val TAG_DAY_FACTS = 11
-    private const val TAG_LAST = TAG_DAY_FACTS
+    private const val TAG_WAYS = 12
+    private const val TAG_LAST = TAG_WAYS
     private const val DAY_FACTS_FORMAT = 1L
     /** The derived tags: no content ([withoutDerived]). */
     private val DERIVED = setOf(TAG_TRIP_FACTS, TAG_DAY_FACTS)
@@ -263,8 +234,10 @@ object PlanCode {
         }
         cleanText(plan.description)?.let { out.field(TAG_DESCRIPTION, it.encodeToByteArray()) }
         field?.let { out.field(TAG_ANCHORS, it) }
-        plan.trails?.takeIf(MarkedTrails::isValid)?.let { out.field(TAG_TRAILS, Wire.Out().apply { varint(it.toLong()) }.toArray()) }
+        val trails = plan.trails?.takeIf(MarkedTrails::isValid)
+        trails?.let { out.field(TAG_TRAILS, Wire.Out().apply { varint(MarkedTrails.plain(it).toLong()) }.toArray()) }
         openEndsField(plan, pts.size)?.let { out.field(TAG_OPEN_ENDS, it) }
+        trails?.let(WayChoice::field)?.let { out.field(TAG_WAYS, it) }
         dayFactsField(plan, out.toArray())?.let { out.field(TAG_DAY_FACTS, it) }
         return Base64Url.encode(out.toArray())
     }
@@ -351,7 +324,7 @@ object PlanCode {
      * The days are cut at the day borders in tour order: the night marks (tag 5, any kind – a plan point) and the open ends of
      * tag 9 (a place on the leg after their plan point; an end comes after a night mark on the same point and before the next
      * point). A day's key is FNV-1a (32 bit) over these bytes: varint activity (the code's own byte), varint level, varint
-     * trails + 1 (0 = none, tag 8), then the day's start border, varint count of plan points strictly inside the day, each of
+     * trails + 1 (0 = none, tag 8; with tag 12 the whole routing value), then the day's start border, varint count of plan points strictly inside the day, each of
      * them, and its end border. A point inside the day is: zigzag lat and lon in 1e-5° (the code's ints), zigzag lat and lon
      * remainder to 1e-6° (tag 7; 0 without it), varint pin (0 / 1), then its anchors (tag 7, absolute 1e-6° zigzag pairs):
      * varint count before, them, varint count after, them. A border is its place only – zigzag lat and lon in 1e-5° (a night's
@@ -390,7 +363,8 @@ object PlanCode {
         var days: Int? = null
         val nights = HashSet<Int>()
         var anchorBytes: ByteArray? = null
-        var trails = -1L
+        var trails: Int? = null
+        var ways = 0
         var endBytes: ByteArray? = null
         for ((tag, data) in fields) {
             val f = Wire.In(data)
@@ -398,7 +372,8 @@ object PlanCode {
                 TAG_DAYS -> days = f.varint().takeIf { it in 1..MAX_DAYS }?.toInt()
                 TAG_NIGHT -> f.varint().takeIf { it > 0 && it < n - 1 }?.let { nights += it.toInt() }
                 TAG_ANCHORS -> anchorBytes = data
-                TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in 0L..15L && MarkedTrails.isValid(it.toInt()) } ?: -1L else -1L
+                TAG_TRAILS -> trails = readTrails(f)
+                TAG_WAYS -> ways = WayChoice.fromField(f)
                 TAG_OPEN_ENDS -> endBytes = data
             }
         }
@@ -422,7 +397,7 @@ object PlanCode {
             val start = borders.getOrNull(day - 1)
             val stop = borders.getOrNull(day)
             val b = Wire.Out()
-            b.varint(activity.toLong()); b.varint(sac.toLong()); b.varint(trails + 1)
+            b.varint(activity.toLong()); b.varint(sac.toLong()); b.varint((trails?.let { it or ways } ?: -1) + 1L)
             fun side(a: List<Pair<Long, Long>>) { b.varint(a.size.toLong()); a.forEach { (x, y) -> b.zigzag(x); b.zigzag(y) } }
             fun inner(p: Place) { b.zigzag(p.la); b.zigzag(p.lo); b.zigzag(p.rla); b.zigzag(p.rlo); b.varint(if (p.pin) 1 else 0); side(p.before); side(p.after) }
             fun border(p: Place, before: Boolean) { b.zigzag(p.la); b.zigzag(p.lo); side(if (before) p.before else p.after) }
@@ -731,6 +706,7 @@ object PlanCode {
         var description: String? = null
         var anchorBytes: ByteArray? = null
         var trails: Int? = null
+        var ways = 0
         var endBytes: ByteArray? = null
         while (r.more()) {
             val tag = r.varint()
@@ -754,7 +730,8 @@ object PlanCode {
                 }
                 TAG_DESCRIPTION -> description = cleanText(f.rest().decodeToString())
                 TAG_ANCHORS -> anchorBytes = f.rest()
-                TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in 0L..15L && MarkedTrails.isValid(it.toInt()) }?.toInt() else null
+                TAG_TRAILS -> trails = readTrails(f)
+                TAG_WAYS -> ways = WayChoice.fromField(f)
                 TAG_OPEN_ENDS -> endBytes = f.rest()
                 TAG_DAY_FACTS -> Unit // read in [decode] with the code's day keys
                 TAG_TRIP_FACTS -> Unit // retired: skipped like a newer app's tag
@@ -766,9 +743,12 @@ object PlanCode {
         anchorBytes?.let { bytes ->
             readAnchors(Wire.In(bytes), la5, lo5)?.let { (p, a) -> exact = p; anchors = a }
         }
-        return SharedPlan(exact, activity, sac, pinned, names, title, days, limits, nights, description, anchors, trails,
+        return SharedPlan(exact, activity, sac, pinned, names, title, days, limits, nights, description, anchors, trails?.let { it or ways },
             if (days != null) endBytes?.let { readOpenEnds(Wire.In(it), points.size) } else null)
     }
+
+    /** Tag 8: a plain level, with or without „Fähren meiden“; anything else = not known. */
+    private fun readTrails(f: Wire.In): Int? = if (f.more()) f.varint().takeIf { it in 0L..15L && MarkedTrails.isPlain(it.toInt()) }?.toInt() else null
 
     private fun readHotel(f: Wire.In): Hotel {
         var name: String? = null; var address: String? = null; var link: String? = null

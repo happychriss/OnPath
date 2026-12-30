@@ -16,7 +16,7 @@ import com.onpath.app.routing.AnchorSet
 import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.DayLine
 import com.onpath.app.routing.GeoPoint
-import com.onpath.app.routing.MarkedTrails
+import com.onpath.app.routing.WayChoice
 import com.onpath.app.routing.NightMark
 import com.onpath.app.routing.PlanAnchors
 import com.onpath.app.routing.PlanDays
@@ -328,7 +328,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
     private fun planJson(p: SharedPlan) = JSONObject().put("points", ptsJson(p.points))
         .put("activity", p.activity.name).put("sac", p.sac).put("pinned", JSONArray(p.pinned.sorted()))
         .put("names", JSONObject().apply { p.names.forEach { (i, n) -> put(i.toString(), n) } })
-        .put("trails", p.trails).put("title", p.title).put("days", MultiDay.of(p)?.let { JSONObject(it.toJson()) })
+        .apply { p.trails?.let { WayChoice.put(this, it) } }.put("title", p.title).put("days", MultiDay.of(p)?.let { JSONObject(it.toJson()) })
         .put("anchors", AnchorsJson.write(p.points, p.anchors)?.let { JSONArray(it) })
 
     private fun plan(o: JSONObject): SharedPlan {
@@ -338,7 +338,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
         val base = SharedPlan(points, Activity.valueOf(o.getString("activity")), o.getInt("sac"),
             (0 until pa.length()).map { pa.getInt(it) }.toSet(), no.keys().asSequence().associate { it.toInt() to no.getString(it) },
             o.optString("title").ifEmpty { null }, anchors = AnchorsJson.read(o.optJSONArray("anchors")?.toString(), points),
-            trails = MarkedTrails.known(if (o.has("trails")) o.optInt("trails", -1) else null))
+            trails = WayChoice.read(o))
         return o.optJSONObject("days")?.let { MultiDay.fromJson(it.toString()) }?.into(base) ?: base
     }
 }

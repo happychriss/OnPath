@@ -106,6 +106,83 @@
     "confidence": "sicher",
     "max": 8
   },
+  "nav_then": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. %1$s = 'nav_dir_…' of the first turn, %2$s = 'nav_then_…' ('Left, then right').",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 24
+  },
+  "nav_then_again": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The same direction twice ('Left, then left again').",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 24
+  },
+  "nav_then_left": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (left).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_slight_left": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (slight left).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_sharp_left": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (sharp left).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_hairpin_left": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (hairpin left).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_right": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (right).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_slight_right": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (slight right).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_sharp_right": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (sharp right).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_hairpin_right": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (hairpin right).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_roundabout": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (roundabout).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
   "nav_activity_cd": {
     "area": "Navigate",
     "context": "Screen reader text of the activity icon on the status card (shown only, not a button). %1$s = activity ('Hike T3')",
@@ -1345,27 +1422,32 @@
   },
   "nav_battery_title": {
     "area": "Battery (R-10)",
-    "context": "Navigate question – Akku sparen, Chriss 2026-11-28",
+    "context": "Navigate question and notification title – Chriss 2026-12-30",
     "priority": 1,
     "confidence": "sicher",
-    "max": 30
+    "max": 44
   },
-  "nav_battery_line": {
+  "nav_battery_to_go": {
     "area": "Battery (R-10)",
-    "context": "Navigate question body: %1$s time still to go, %2$d battery %, %3$s how long it lasts – Akku sparen, Chriss 2026-11-28",
+    "context": "First sentence of the battery warning: %1$d battery %, %2$s time still to go (15 min) – Chriss 2026-12-30",
     "priority": 1,
     "confidence": "sicher"
   },
-  "nav_battery_no": {
+  "nav_battery_level": {
     "area": "Battery (R-10)",
-    "context": "Button – Akku sparen, Chriss 2026-11-28",
+    "context": "First sentence of the battery warning when the time to go is not known: %1$d battery %",
     "priority": 1,
-    "confidence": "sicher",
-    "max": 14
+    "confidence": "sicher"
   },
-  "nav_battery_save": {
+  "nav_battery_line": {
     "area": "Battery (R-10)",
-    "context": "Button – Akku sparen, Chriss 2026-11-28",
+    "context": "Second part of the battery warning: what OnPath does now by itself – Chriss 2026-12-30",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "nav_battery_save_off": {
+    "area": "Battery (R-10)",
+    "context": "Button in the battery warning: switches Akku sparen off again, Chriss 2026-12-30",
     "priority": 1,
     "confidence": "sicher",
     "max": 14

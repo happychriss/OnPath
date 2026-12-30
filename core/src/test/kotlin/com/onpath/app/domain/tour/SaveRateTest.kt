@@ -1,8 +1,11 @@
 package com.onpath.app.domain.tour
 
+import com.onpath.app.data.Geo
 import com.onpath.app.navigation.JunctionCues
 import com.onpath.app.navigation.OffRouteDetector
 import com.onpath.app.navigation.VoiceGuide
+import com.onpath.app.routing.ArrivalGate
+import com.onpath.app.routing.GeoPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,6 +44,30 @@ class SaveRateTest {
         }
     }
 
+    /** „Ziel erreicht“ while saving (captain 2026-12-30): at the destination of a real line, and 60 s after stopping short of it. */
+    private fun arrivesWhileSaving(v: Double, bike: Boolean, phaseS: Int, stopShortM: Double) {
+        fun at(m: Double) = GeoPoint(46.0 + m / 111_195.0, 11.0)
+        val line = (0..20).map { at(it * 100.0) }
+        val end = Geo.length(line)
+        val marks = SaveRate.junctionsAlong(line)
+        val gate = ArrivalGate()
+        var along = v * phaseS
+        var ms = phaseS * 1000L
+        var stoppedMs = -1L
+        while (true) {
+            assertTrue("bike=$bike v=$v phase=$phaseS short=$stopShortM: no arrival", stoppedMs < 0 || ms - stoppedMs <= 75_000L)
+            if (gate.onFix(at(along), line.last(), end - along, 5.0, nowMs = ms)) break
+            val rateMs = BatterySave.rateMs(on = true, bike = bike, fast = SaveRate.fast(along, 0.0, marks, v, bike))
+            for (s in 1..rateMs / 1000) {
+                ms += 1000
+                along = minOf(along + v, end - stopShortM)
+                if (stoppedMs < 0 && along >= end - stopShortM) stoppedMs = ms
+                if (gate.tick(ms)) return assertTrue("after the wait, not at once", stopShortM > ArrivalGate.THERE_M)
+            }
+        }
+        assertTrue("bike=$bike v=$v phase=$phaseS: arrived ${end - along} m before the end", end - along <= ArrivalGate.THERE_M)
+    }
+
     @Test fun aBikeTheNowSentenceAndTheVibrationComeAfterTheEarlyOneSoTheyAreFastToo() {
         for (v in listOf(3.0, 7.0, 14.0)) {
             val now = (v * VoiceGuide.BIKE_NOW_S).coerceIn(VoiceGuide.BIKE_NOW_MIN_M, VoiceGuide.BIKE_NOW_MAX_M)
@@ -54,7 +81,9 @@ class SaveRateTest {
         assertTrue(SaveRate.aheadM(null, bike = false) >= SaveRate.aheadM(3.0, bike = false))
     }
 
-    @Test fun aPastTheJunctionItStaysFastForAWhile() {
+    @Test fun aPastTheJunctionItStaysFastForAWhileAndTheDestinationIsNotMissed() {
+        for ((bike, speeds) in listOf(false to listOf(0.6, 1.4, 2.5), true to listOf(3.0, 7.0, 14.0))) for (v in speeds)
+            for (phase in 0 until 30) for (short in listOf(0.0, 30.0)) arrivesWhileSaving(v, bike, phase, short)
         assertTrue(SaveRate.fast(J + 50.0, 0.0, junctions, 1.4, bike = false))
         assertFalse(SaveRate.fast(J + SaveRate.HIKE_BEHIND_M + 1, 0.0, junctions, 1.4, bike = false))
         assertTrue(SaveRate.fast(J + 120.0, 0.0, junctions, 7.0, bike = true))

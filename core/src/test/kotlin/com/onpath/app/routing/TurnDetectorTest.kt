@@ -112,8 +112,9 @@ class TurnDetectorTest {
         assertEquals(turns[0], t1); assertEquals(200.0, d1, 6.0)
         // just past the first turn → the second
         assertEquals(turns[1], TurnDetector.nextTurn(turns, turns[0].distanceFromStart + 6)!!.first)
-        // standing on the turn (within 5 m) counts as passed
-        assertEquals(turns[1], TurnDetector.nextTurn(turns, turns[0].distanceFromStart - 3)!!.first)
+        // 3 m before the corner it is still that turn, at the corner the next one (owner 2026-12-30: "Right" before the left)
+        assertEquals(turns[0], TurnDetector.nextTurn(turns, turns[0].distanceFromStart - 3)!!.first)
+        assertEquals(turns[1], TurnDetector.nextTurn(turns, turns[0].distanceFromStart)!!.first)
         // after the second turn the third is 800 m away: too far to show
         assertNull(TurnDetector.nextTurn(turns, turns[1].distanceFromStart + 10))
         // within 500 m it shows

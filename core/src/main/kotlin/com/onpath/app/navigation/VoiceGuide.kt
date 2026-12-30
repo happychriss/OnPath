@@ -93,9 +93,9 @@ sealed interface Phrase {
  *   by a waiting sentence (that one waits for it), not by being said as "danach" of the turn before (it gets its own),
  *   not by a fix gap / GPS jump close to it (said while it can still be heard before the turn), not by a stop or a
  *   speed spike right after it was said (said once more when riding on); only a turn really passed stays quiet.
- * - Arrival ([arrive]): on the bike "Ziel erreicht." when really there (≤ [ARRIVE_SAY_BIKE_M]), turns before it still
- *   said; the goal's side when it is not straight ahead ([GoalSide]); "Ziel in 50 Metern, schräg rechts." after the last
- *   turn ([Phrase.GoalAhead]); never waiting for fixes that do not come ([arrivalTick]).
+ * - Arrival ([arrive]): said when the arrival gate asks, i.e. when really there ([com.onpath.app.routing.ArrivalGate]; the
+ *   turns before it are said until then); the goal's side when it is not straight ahead ([GoalSide]); "Ziel in 50 Metern,
+ *   schräg rechts." after the last turn ([Phrase.GoalAhead]).
  * - Two close turns in one sentence (the merge distance of [JunctionCues]); the kind of way when it changes; a quiet
  *   stretch after it ≥ [BIKE_STRAIGHT_M] / [HIKE_STRAIGHT_M] is said ("then 3 km straight on").
  * - The start, a new route and "back on the route" name a long first stretch (owner, [firstStraight]):
@@ -192,12 +192,6 @@ class VoiceGuide {
     private val repeated = HashSet<Int>()
     /** Goal approach ("Ziel in 50 Metern") said for this line. */
     private var goalAheadSaid = false
-    /** The arrival gate fired ([arrive]) and "Ziel erreicht." waits until the rider is really there; since when. */
-    private var arrivalSince: Long? = null
-    /** The closest the rider came to the goal while the arrival waits (passing it says it at once). */
-    private var arrivalClosestM = Double.MAX_VALUE
-    /** The last fix's input while the arrival waits – [arrivalTick] says it from there when no fix comes. */
-    private var arrivalLast: Input? = null
     private var lineLength = 0.0
     /** The progress of the last fix with one ([rewind]). */
     private var lastAlong = Double.NEGATIVE_INFINITY
@@ -240,7 +234,7 @@ class VoiceGuide {
     }
 
     /** The app chose a new line (plan edited): an open off-route question of the old line is gone – no "back on". */
-    fun lineFromApp() { lastOffRoute = false; offRouteSpoken = false; arrivalSince = null; if (started) carryOnPending = true }
+    fun lineFromApp() { lastOffRoute = false; offRouteSpoken = false; if (started) carryOnPending = true }
 
     /** The plan was changed during the tour: "Weiter geht's …" once the new line is on (owner). */
     private var carryOnPending = false
@@ -249,7 +243,7 @@ class VoiceGuide {
     fun newTour() {
         version = Int.MIN_VALUE; size = -1; said.clear(); early.clear(); nowSaid.clear(); repeated.clear(); lineLength = 0.0
         started = false; offRouteSaidMs = null; noGpsSaidMs = null; arrivedSaidMs = null; offRouteSpoken = false
-        carryOnPending = false; goalAheadSaid = false; arrivalSince = null
+        carryOnPending = false; goalAheadSaid = false
         lastSpokenMs = Long.MIN_VALUE / 2; lastOffRoute = false; lastRerouted = false; lastVisited = null
         gpsLostSince = null; gpsSaid = false; gpsGoodSince = null; waiting.clear()
     }
@@ -339,8 +333,6 @@ class VoiceGuide {
                 queue(Phrase.StopReached(i.stops[k].name, k + i.firstNumber, next?.name, nextM, rev != null, rev?.let { turnAfter(it, i) }, rev), i.nowMs)
             }
         }
-        // arrival waits until the rider is really there (bike); the turns before it are still said below
-        if (arrivalSince != null) arrivalNow(i)?.let { return it }
         while (waiting.isNotEmpty() && i.nowMs - waiting.first().second > STALE_MS) waiting.removeFirst()
         val since = i.nowMs - lastSpokenMs
         val gapOk = since >= GAP_MS
@@ -376,9 +368,7 @@ class VoiceGuide {
     }
 
     /** The speed the voice plans with: the window's GPS speed (no fix with one: the activity's typical), capped. */
-    private fun speedOf(i: Input): Double =
-        (i.speedMps?.takeIf { it.isFinite() && it >= 0 } ?: if (bike) SpeedWindow.FALLBACK_MPS else JunctionCues.WALK_FALLBACK_MPS)
-            .coerceAtMost(if (bike) BIKE_MAX_MPS else HIKE_MAX_MPS)
+    private fun speedOf(i: Input): Double = planSpeed(i.speedMps, bike)
 
     /**
      * Seconds from this fix until the turn word of a sentence said now is heard: the fix's age, the speech engine's
@@ -414,7 +404,7 @@ class VoiceGuide {
      */
     private fun goalAhead(i: Input): Phrase.GoalAhead? {
         val along = i.alongM ?: return null
-        if (goalAheadSaid || arrivalSince != null || lineLength < GOAL_AHEAD_LINE_MIN_M) return null
+        if (goalAheadSaid || lineLength < GOAL_AHEAD_LINE_MIN_M) return null
         if (alongs.indices.any { needed[it] && alongs[it] > along - JunctionCues.PASSED_M }) return null
         val toGo = lineLength - along
         val speed = speedOf(i)
@@ -436,58 +426,18 @@ class VoiceGuide {
         if (p == Phrase.Arrived || p is Phrase.ArrivedSide) {
             if (since(arrivedSaidMs, nowMs) < ARRIVED_EVERY_MS) return null
             arrivedSaidMs = nowMs
-            arrivalSince = null
         }
         waiting.clear(); return speak(p, nowMs)
     }
 
     /**
-     * The arrival gate fired ([com.onpath.app.routing.ArrivalGate], up to 50 m before the goal – field, tour
-     * 217: "Ziel erreicht." 31 m before the goal and 9 s before its last right turn, which was never said). On the bike
-     * the sentence waits until the rider is within [ARRIVE_SAY_BIKE_M] of the goal or the line's end, stops, passes the
-     * goal or [ARRIVE_WAIT_MS] went by – the turns before it are still said ([update] goes on while [arrivalPending]).
-     * On foot (or [i] not on the line) it is said at once. Returns the sentence to say now, or null.
+     * The arrival gate asks ([com.onpath.app.routing.ArrivalGate]: really at the goal, past it, or a while near it) – the
+     * sentence comes with the question, on foot and on the bike, with the goal's side when it is not straight ahead; at
+     * most every [ARRIVED_EVERY_MS]. Returns the sentence to say now, or null.
      */
     fun arrive(i: Input): Phrase? {
-        if (since(arrivedSaidMs, i.nowMs) < ARRIVED_EVERY_MS) return null
-        if (arrivalSince == null) { arrivalSince = i.nowMs; arrivalClosestM = Double.MAX_VALUE }
-        return arrivalNow(i)
-    }
-
-    /** "Ziel erreicht." still waits for the rider to be really there ([arrive]); the service keeps feeding [update]. */
-    fun arrivalPending(): Boolean = arrivalSince != null
-
-    /**
-     * The service's clock (every second) while "Ziel erreicht." waits: said without another fix once [ARRIVE_WAIT_MS] went
-     * by since the gate fired, or no fix came for [ARRIVE_NO_FIX_MS] since [lastFixMs] (the gate fired within 50 m of the
-     * goal; a GPS gap there, the phone put away, a demo ride's end – the arrival never waits for fixes, field S10).
-     * From the last fix's position and heading; null = nothing to say now.
-     */
-    fun arrivalTick(nowMs: Long, lastFixMs: Long?): Phrase? {
-        val since = arrivalSince ?: return null
-        val i = arrivalLast ?: return null
-        val noFix = lastFixMs != null && lastFixMs <= nowMs && nowMs - lastFixMs >= ARRIVE_NO_FIX_MS
-        if (!noFix && !(since <= nowMs && nowMs - since >= ARRIVE_WAIT_MS)) return null
-        return arrivalNow(i.copy(nowMs = nowMs), force = true)
-    }
-
-    private fun arrivalNow(i: Input, force: Boolean = false): Phrase? {
-        val since = arrivalSince ?: return null
-        arrivalLast = i
-        val goal = i.stops.lastOrNull()?.point ?: i.line.lastOrNull()
-        val toGoal = if (i.here != null && goal != null) Geo.distance(i.here, goal) else null
-        val toEnd = i.alongM?.let { (lineLength - it).coerceAtLeast(0.0) }
-        toGoal?.let { arrivalClosestM = minOf(arrivalClosestM, it) }
-        val there = minOf(toGoal ?: Double.MAX_VALUE, toEnd ?: Double.MAX_VALUE) <= ARRIVE_SAY_BIKE_M
-        val passed = toGoal != null && toGoal > arrivalClosestM + ARRIVE_PASSED_M
-        val sayNow = force || !bike || toEnd == null || there || passed || i.quiet || i.nowMs - since >= ARRIVE_WAIT_MS
-        if (!sayNow) return null
-        arrivalSince = null
-        arrivalLast = null
-        arrivedSaidMs = i.nowMs
-        waiting.clear()
-        val side = GoalSide.of(i.here, i.headingDeg, goal)
-        return speak(if (side == null || side == GoalSide.AHEAD) Phrase.Arrived else Phrase.ArrivedSide(side), i.nowMs)
+        val side = GoalSide.of(i.here, i.headingDeg, i.stops.lastOrNull()?.point ?: i.line.lastOrNull())
+        return event(if (side == null || side == GoalSide.AHEAD) Phrase.Arrived else Phrase.ArrivedSide(side), i.nowMs)
     }
 
     /**
@@ -535,7 +485,7 @@ class VoiceGuide {
      * of its own; its "now" comes as for every "danach".
      */
     private fun turnAfter(revM: Double, i: Input): Phrase.Junction? {
-        val merge = if (bike) maxOf(JunctionCues.bikeMergeM(speedOf(i)), BIKE_THEN_M) else JunctionCues.hikeMergeM(speedOf(i))
+        val merge = thenWithinM(i.speedMps, bike)
         val k = alongs.indices.firstOrNull { needed[it] && alongs[it] > revM } ?: return null
         if (alongs[k] - revM >= merge || k in said) return null
         early += k
@@ -573,7 +523,7 @@ class VoiceGuide {
         // "danach": the next turn within [BIKE_THEN_M] on the bike (concept: never time for its own two sentences) – named
         // here, and given its own "now" once this one is ridden (owner, tour 217: the right after "Gleich
         // links, danach gleich rechts" was never said again)
-        val merge = if (bike) maxOf(JunctionCues.bikeMergeM(speed), BIKE_THEN_M) else JunctionCues.hikeMergeM(speed)
+        val merge = thenWithinM(i.speedMps, bike)
         val j = alongs.indices.firstOrNull { it > k && needed[it] }?.takeIf { alongs[it] - alongs[k] < merge }
         if (j != null) early += j
         val last = j ?: k
@@ -689,17 +639,12 @@ class VoiceGuide {
         const val WAIT_FOR_TURN_S = 6.0
         /** Bike: a turn this close after the one said is part of its sentence ("Gleich links, danach rechts."). */
         const val BIKE_THEN_M = 100.0
-        /**
-         * Bike: "Ziel erreicht." when within this of the goal or the line's end (owner: ~10 m early is fine;
-         * tour 217 said it 31 m before the goal, before its last turn).
-         */
-        const val ARRIVE_SAY_BIKE_M = 15.0
-        /** … or once the goal is this much farther than the closest the rider came (passed it) … */
-        const val ARRIVE_PASSED_M = 8.0
-        /** … or after this long (the goal in a yard the line does not reach). */
-        const val ARRIVE_WAIT_MS = 20_000L
-        /** … or when no fix came for this long ([arrivalTick]: a GPS gap at the goal, the end of a demo ride). */
-        const val ARRIVE_NO_FIX_MS = 5_000L
+        private fun planSpeed(mps: Double?, bike: Boolean): Double =
+            (mps?.takeIf { it.isFinite() && it >= 0 } ?: if (bike) SpeedWindow.FALLBACK_MPS else JunctionCues.WALK_FALLBACK_MPS)
+                .coerceAtMost(if (bike) BIKE_MAX_MPS else HIKE_MAX_MPS)
+        /** The turn after one is named with it when it is closer than this – in the sentence and on the turn card. */
+        fun thenWithinM(mps: Double?, bike: Boolean): Double = planSpeed(mps, bike).let {
+            if (bike) maxOf(JunctionCues.bikeMergeM(it), BIKE_THEN_M) else JunctionCues.hikeMergeM(it) }
         /** "Ziel in 50 Metern": this many seconds ahead (bike / on foot), within [GOAL_AHEAD_MIN_M] … the max. */
         const val GOAL_AHEAD_BIKE_S = 12.0
         const val GOAL_AHEAD_HIKE_S = 30.0

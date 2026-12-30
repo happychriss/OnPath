@@ -33,10 +33,8 @@ import com.onpath.strings.common_recycle_bin
 import com.onpath.strings.common_restore
 import com.onpath.strings.common_settings
 import com.onpath.strings.maps_clean_up
-import com.onpath.strings.maps_cleanup_all_in_use
-import com.onpath.strings.maps_cleanup_keeps
+import com.onpath.strings.maps_downloaded
 import com.onpath.strings.maps_offline_title
-import com.onpath.strings.msg_cleanup_keeps_saved
 import com.onpath.strings.msg_route_updated_newer_data
 import com.onpath.strings.nav_arrived_title
 import com.onpath.strings.nav_battery_title
@@ -108,7 +106,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
         step("end-save", "newer map data during the tour changes nothing; at the goal End tour offers the bus ride as a summary, the tour is saved, no rating or photo box") { endSave() },
         step("evening", "My tours shows distance, time and climb; the plan shared as a link decodes to the same points; the track exported as GPX and imported again is the same track") { evening() },
         step("bin-restore", "the tour deleted by mistake is in the recycle bin; restored, it is back with all its points") { binRestore() },
-        step("update-cleanup", "after installing the new build over an older one all tours, plans and maps are there; „Clean up“ shows what goes and what stays first, the maps of planned tours stay") { updateCleanup() },
+        step("update-cleanup", "after installing the new build over an older one all tours, plans and maps are there; „Delete unused maps“ shows which and why first, the maps of every tour stay") { updateCleanup() },
         step("restore-new-phone", "a new phone (app data cleared): the backup in Documents/OnPath is offered and restored, the tours are back", startsItself = true) { restoreNewPhone() },
     )
 
@@ -415,7 +413,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
     }
 
     /**
-     * The battery low (captain 2026-12-11: the app's rule stays – 30 min of tour, 3 % drop): the drain started with the GPS
+     * The battery low (captain 2026-12-11: 30 min of tour, 3 % drop; from 30 % down it may warn earlier): the drain started with the GPS
      * gap; before its last step the rule is not met yet and nothing is asked; after it the app asks instead of deciding alone.
      */
     private fun batteryLow(drain: BatteryDrain) {
@@ -424,6 +422,8 @@ class FlowBadDayE2ETest : SuiteFlow() {
         check(drain.stepMs * drain.steps > minMs && drain.steps >= com.onpath.app.domain.tour.BatteryEstimate.MIN_DROP) { "suite-config: the battery drain is shorter than the app's rule" }
         while (drain.done < drain.steps - 1) {
             if (findFresh(By.text(ask), 2_000) != null) {
+                // from 30 % down the app may warn before it has measured anything (Chriss 2026-12-30)
+                if (drain.level <= com.onpath.app.domain.tour.BatteryWarnings.ASSUME_FROM_PCT) { shot("8-battery-question"); return }
                 shot("8-battery-early")
                 throw AssertionError("„$ask“ asked after ${drain.minutes()} min and ${drain.done} % down – before the app's rule (${minMs / 60_000} min, ${com.onpath.app.domain.tour.BatteryEstimate.MIN_DROP} %)")
             }
@@ -628,21 +628,23 @@ class FlowBadDayE2ETest : SuiteFlow() {
         if (lost.isNotEmpty()) throw AssertionError("the older build's tours $lost are gone after the update – now ${all.map { it.name }}")
         val m = memo().getProperty("savedTour")?.toLong()
         if (m != null && db.getTour(m) == null) throw AssertionError("the saved tour $m is gone after the update")
-        // ☰ → Settings → Map → Offline maps → Clean up: what goes and what stays, before anything is removed
+        // ☰ → Settings → Map → Offline maps → Downloaded maps → Delete unused maps: which and why, before anything is deleted
         val cellsBefore = read { it.cells.states.value.size }
         (findFresh(By.desc(Txt.s(Res.string.plan_menu)), 10_000) ?: throw AssertionError("☰ not shown – ${seenTexts()}")).click()
         clickText(Txt.s(Res.string.common_settings))
         clickText(Txt.s(Res.string.settings_page_map))
         clickText(Txt.s(Res.string.maps_offline_title))
+        clickText(Txt.s(Res.string.maps_downloaded)) // folded behind its row
         clickText(Txt.s(Res.string.maps_clean_up))
-        val keeps = Txt.s(Res.string.maps_cleanup_keeps, "").trim()
-        val shown = findFresh(By.textStartsWith(keeps), 10_000)?.text
-            ?: findFresh(By.text(Txt.s(Res.string.maps_cleanup_all_in_use)), 1_000)?.text
-            ?: run { shot("19-cleanup"); throw AssertionError("Clean up: no „$keeps …“ before removing – ${seenTexts()}") }
+        waitUntil("the unused maps worked out", 20_000) { read { it.mapData.cleanupPreview } != null }
+        val asked = read { it.mapData.cleanupPreview }!!
+        for (text in listOf(asked.title, asked.why)) findFresh(By.text(text), 10_000)
+            ?: run { shot("19-cleanup"); throw AssertionError("Delete unused maps: no „$text“ before deleting – ${seenTexts()}") }
         shot("19-cleanup-preview")
-        if (read { it.cells.states.value.size } != cellsBefore) throw AssertionError("Clean up removed areas before the user confirmed")
-        val saved = Txt.s(Res.string.msg_cleanup_keeps_saved)
-        if (shown.startsWith(keeps) && saved !in shown) throw AssertionError("Clean up: „$shown“ – the saved plans' maps are not kept")
+        if (read { it.cells.states.value.size } != cellsBefore) throw AssertionError("Delete unused maps removed areas before the user confirmed")
+        val offered = asked.areas.map { it.id }.toSet()
+        val needed = all.filter { t -> db.loadSegments(t.id).flatten().any { com.onpath.app.cells.CellId.at(com.onpath.app.routing.GeoPoint(it.lat, it.lon)) in offered } }
+        if (needed.isNotEmpty()) throw AssertionError("Delete unused maps offers maps of the tours ${needed.map { it.name }}")
         device.pressBack()
     }
 

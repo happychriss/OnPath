@@ -19,7 +19,7 @@ import java.io.File
 /**
  * CORE FEATURES C6 / C14 – field bug 2026-11-08 (Galaxy S10 right after a phone restart): the data folder could not be
  * read for about a minute, so the map store looked empty. Never delete, rewrite or load again what only looks missing:
- * the store is read once the storage is there, requests made meanwhile are asked then, Clean up / Clear all remove
+ * the store is read once the storage is there, requests made meanwhile are asked then, deleting removes
  * nothing meanwhile, and a store generation is never written over an unreadable folder.
  */
 class StorageNotReadyTest {
@@ -94,9 +94,8 @@ class StorageNotReadyTest {
         assertEquals(emptyList<CellId>(), mc.request(listOf(a), CellReason.POINT, ownPoint = true))
         assertEquals(emptyList<CellId>(), mc.request(listOf(c), CellReason.NEAR, ownPoint = false))
         assertEquals(CellState.None, mc.state(c))
-        assertEquals(emptyList<CellId>(), mc.clearAll())
         mc.delete(listOf(a))
-        // Settings → Clean up: nothing installed is known, so nothing goes
+        // Settings → Delete unused maps: nothing installed is known, so nothing goes
         assertTrue(MapCleanup.plan(mc.installed.value.map { it.id to it.totalBytes }, MapCleanup.Inputs()).nothingToDo)
         assertEquals(saved, queueFile.readText()) // the saved requests are not overwritten
 
@@ -111,11 +110,11 @@ class StorageNotReadyTest {
             (0 until arr.length()).map { arr.getJSONObject(it).getString("id") }.toSet()
         }
         assertEquals(setOf(b.id, c.id), queued) // the installed one is not loaded again
-        // the refused delete / Clear all removed nothing, also after the worker ran
+        // the refused delete removed nothing, also after the worker ran
         Thread.sleep(300)
         assertEquals(listOf(a), mc.installed.value.map { it.id })
         assertEquals(listOf(a), CellStore(data).installed().map { it.id })
-        // Clean up now works on what is really there: a kept around the position, nothing else installed
+        // Delete unused maps now works on what is really there: a kept around the position, nothing else installed
         val plan = MapCleanup.plan(mc.installed.value.map { it.id to it.totalBytes }, MapCleanup.Inputs(position = a.center))
         assertTrue(plan.nothingToDo)
     }

@@ -7,6 +7,7 @@
     <string name="maps_not_available">Map downloads not available in this build.</string>
     <string name="maps_no_areas">No map areas downloaded yet.</string>
     <string name="maps_delete_question">Delete this area? It downloads again when you plan there.</string>
+    <string name="maps_downloaded">Downloaded maps</string>
     <plurals name="maps_total">
         <item quantity="one">%1$d area · %2$s in total</item>
         <item quantity="other">%1$d areas · %2$s in total</item>
@@ -19,30 +20,26 @@
     <string name="maps_keep_fresh">Keep maps up to date on Wi-Fi</string>
     <string name="maps_update_now">Update maps now</string>
     <string name="maps_update_now_note">Maps update monthly on their own; this updates them now.</string>
-    <string name="maps_clean_up">Clean up</string>
-    <string name="maps_clean_up_note">Shows what goes first.</string>
-    <string name="maps_clear_all_note">The world overview stays.</string>
-    <string name="maps_cleanup_removed_note">Removed areas load again when you plan or go there.</string>
-    <string name="maps_cleanup_all_in_use">Every downloaded area is in use.</string>
-    <string name="maps_clear_all_title">Clear all map areas?</string>
-    <plurals name="maps_clear_all_text">
-        <item quantity="one">The %1$d downloaded area (%2$s) is removed, including the one for your current plan and saved plans. The world overview stays; areas load again when needed. Tours and plans are kept.</item>
-        <item quantity="other">All %1$d downloaded areas (%2$s) are removed, including those for your current plan and saved plans. The world overview stays; areas load again when needed. Tours and plans are kept.</item>
-    </plurals>
-    <string name="maps_result_none">No map areas to remove</string>
+    <string name="maps_clean_up">Delete unused maps</string>
+    <string name="maps_clean_up_note">Shows you which ones first.</string>
+    <string name="maps_unused_none">No unused maps</string>
+    <string name="maps_unused_none_why">All maps belong to your tours or to the area around you.</string>
     <plurals name="maps_result_removed">
-        <item quantity="one">%1$d area removed</item>
-        <item quantity="other">%1$d areas removed</item>
+        <item quantity="one">%1$d map deleted</item>
+        <item quantity="other">%1$d maps deleted</item>
     </plurals>
     <string name="maps_result_freed">%1$s freed</string>
     <string name="maps_result_after_tour">the map changes after the tour</string>
-    <string name="maps_cleanup_nothing">Nothing to remove</string>
-    <plurals name="maps_cleanup_title">
-        <item quantity="one">Remove %1$d area · %2$s</item>
-        <item quantity="other">Remove %1$d areas · %2$s</item>
+    <plurals name="maps_unused_title">
+        <item quantity="one">%1$d unused map · %2$s</item>
+        <item quantity="other">%1$d unused maps · %2$s</item>
     </plurals>
-    <string name="maps_cleanup_keeps_none">Nothing is in use – every downloaded area goes.</string>
-    <string name="maps_cleanup_keeps">Keeps: %1$s</string>
+    <plurals name="maps_unused_delete">
+        <item quantity="one">Delete %1$d map</item>
+        <item quantity="other">Delete %1$d maps</item>
+    </plurals>
+    <string name="maps_unused_why">You don't need these maps right now. They're not around you, and none of your tours run through them.</string>
+    <string name="maps_unused_why_no_position">None of your tours run through these maps. Your location isn't known right now, so maps around you may be among them.</string>
     <string name="maps_waiting">Waiting to download</string>
     <string name="maps_waiting_mb">Waiting to download · about %1$d MB</string>
     <plurals name="maps_waiting_areas">

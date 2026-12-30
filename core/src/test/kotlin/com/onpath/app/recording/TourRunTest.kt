@@ -35,7 +35,7 @@ class TourRunTest {
         run.seg++ // resumed after the pause: a new piece
         run.show(pt(9))
         run.saveFailed = true
-        run.arrived = true; run.arrivedToken = 7L; run.lineLength = 3 to 999.0
+        run.arrived = true; run.arrivedToken = 7L; run.arrivalLine = TourRun.ArrivalLine(3, true, 999.0, null)
         run.junctionsTracedVersion = 4; run.t5LastAt = GeoPoint(51.0, 6.9)
         run.offRouteShown = true; run.tracedStep = "q3"
         run.navigating = false; run.navigatingApplied = false; run.stopQuiet.set(stopped = true)
@@ -61,7 +61,7 @@ class TourRunTest {
         assertNull("the first point is not measured from tour 1's last", tourTwo.last)
         assertFalse(tourTwo.paused); assertNull(tourTwo.pausedSinceMs)
         assertFalse(tourTwo.saveFailed)
-        assertFalse(tourTwo.arrived); assertNull(tourTwo.arrivedToken); assertNull(tourTwo.lineLength)
+        assertFalse(tourTwo.arrived); assertNull(tourTwo.arrivedToken); assertNull(tourTwo.arrivalLine)
         assertEquals(Int.MIN_VALUE, tourTwo.junctionsTracedVersion); assertNull(tourTwo.t5LastAt)
         assertFalse(tourTwo.offRouteShown); assertNull(tourTwo.tracedStep)
         assertTrue("a tour starts in Navigate, not in tour 1's Navigation Stopp", tourTwo.navigating)
@@ -147,7 +147,7 @@ class TourRunTest {
         assertFalse(run.arrived)
         assertFalse(run.arrivalGate.onFix(east(75.0), goal, remainingAlongM = 75.0, accuracyM = 5.0))
         assertTrue("arrives (the service then says \"Ziel erreicht\" and the app shows the end sheet)",
-            run.arrivalGate.onFix(east(30.0), goal, remainingAlongM = 30.0, accuracyM = 5.0))
+            run.arrivalGate.onFix(east(10.0), goal, remainingAlongM = 10.0, accuracyM = 5.0))
         run.arrived = true; run.arrivedToken = 2L
         run.followLoaded(token = 2L) // a re-route of the same session
         assertTrue("a re-route keeps the arrival", run.arrived)
