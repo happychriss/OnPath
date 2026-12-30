@@ -514,11 +514,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/PlanWait.kt",
-      "what": "the wait window's tick (TICK_MS 500, the bar creeps between two reports) – loadoverlay.ts; the measure of a held spot begins the route's wait (reason 4, changed alike 2026-12-29) – main.ts heldWait, loadoverlay.ts plan(since)",
+      "what": "the wait window's tick (TICK_MS 500, the bar creeps between two reports) – loadoverlay.ts; the measure of a held spot begins the route's wait (reason 4, changed alike 2026-12-29) – main.ts heldWait, loadoverlay.ts plan(since); it begins with the hold, also while the press waits for the map (holdWaitsForMap; reason 4, changed alike 2026-12-29) – main.ts press before settledPoint",
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "373412bc046d969652d7d27476bc62ef1347925e"
+      "blob": "7701e4ba8a712e217c9409bed4605666c491361b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",

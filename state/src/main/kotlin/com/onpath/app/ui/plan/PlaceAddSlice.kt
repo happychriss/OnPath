@@ -1,5 +1,8 @@
 package com.onpath.app.ui.plan
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.onpath.app.domain.HoldMeasure
 import com.onpath.app.domain.HoldPaths
 import com.onpath.app.domain.PlaceAddMenu
@@ -24,7 +27,10 @@ class PlaceAddSlice(
     holdWorker: CoroutineDispatcher,
     /** Where a measure's result is applied: the view model's scope (the main thread). */
     scope: CoroutineScope,
-) : PlaceAddState(plan, planEdit, planRun, host, router, GivenWayMeasure(HoldPaths(scope, holdWorker), planRun))
+) : PlaceAddState(plan, planEdit, planRun, host, router, GivenWayMeasure(HoldPaths(scope, holdWorker), planRun)) {
+    /** A hold that will set a point still waits for the map's next frame (MapHost): the route's wait has begun already (PlanWait). */
+    var holdWaitsForMap by mutableStateOf(false)
+}
 
 /** A hold has 1.5 s for its measure: the router's other background work stops for it and may go on when it is over. */
 private class GivenWayMeasure(private val paths: HoldPaths, private val planRun: PlanRunSlice) : HoldMeasure by paths {
