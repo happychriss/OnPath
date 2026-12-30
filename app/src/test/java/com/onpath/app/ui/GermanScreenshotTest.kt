@@ -109,6 +109,7 @@ class GermanScreenshotTest {
     @Test fun savedTourBox() = shots.savedTourBox()
     @Test fun shortRecordingBox() = shots.shortRecordingBox()
     @Test fun navigate() = shots.navigate()
+    @Test fun navigateTurnTwoHelp() = shots.navigateTurn()
     @Test fun navigateTurnOnto() = shots.navigateTurnOnto()
     @Test fun navigateNextStop() = shots.navigateNextStop()
     @Test fun navigateNextGoal() = shots.navigateNextGoal()
