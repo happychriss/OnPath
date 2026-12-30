@@ -26,6 +26,9 @@ the real cells of the TEST planner in a browser; the app itself was not run.
    into the package; the style only compares `minz` with the zoom. Line 1.5 px at z8 to 2.2 px at z10. About 50–80 KB
    more per z7 package (rough estimate from the prototype; a package is ~3 MB). z7 stays long-distance only.
 
+Order (captain 2026-12-30): after 0.18.26 and the captain's go. First step: the shields in the Android build of MapLibre,
+with a picture from the emulator. Chriss decides 1 and 2 together; 3 follows from his wish of 2026-12-28.
+
 1 and 2 are style only (no map build). 3 needs the packages rebuilt → [next map build](2026-12-29-next-map-build.md), point 6.
 
 ## Where we do not follow Komoot
