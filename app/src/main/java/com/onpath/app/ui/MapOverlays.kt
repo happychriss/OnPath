@@ -255,7 +255,7 @@ private val PIN_CHIP_TOUCH_PAD = 0.dp
 @Composable
 fun PinChip(name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val desc = str(Res.string.plan_pin_chip_desc, name)
-    Surface(modifier.warmShadow(OnPathShadow.LOW, OnPathShapes.Card), shape = OnPathShapes.Card, color = OnPathColors.Paper,
+    Surface(modifier.floatShadow(OnPathShapes.Card), shape = OnPathShapes.Card, color = OnPathColors.Paper,
         contentColor = OnPathColors.Ink) {
         Row(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = desc; role = Role.Button; onClick { onClick(); true } }

@@ -31,10 +31,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onpath.app.ui.OnPathColors
-import com.onpath.app.ui.OnPathShadow
 import com.onpath.app.ui.OnPathShapes
 
-import com.onpath.app.ui.warmShadow
+import com.onpath.app.ui.floatShadow
 import com.onpath.strings.*
 
 /**
@@ -51,7 +50,7 @@ fun BesideSign(fraction: Float?, count: String?, onClick: () -> Unit, modifier: 
     Box(modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = str(Res.string.maps_bg_chip_click), onClick = onClick)
         .semantics { contentDescription = cd }, contentAlignment = Alignment.Center) {
         Surface(shape = OnPathShapes.Pill, color = OnPathColors.TagContainer, contentColor = OnPathColors.TagInk,
-            modifier = Modifier.warmShadow(OnPathShadow.LOW, OnPathShapes.Pill)) {
+            modifier = Modifier.floatShadow(OnPathShapes.Pill)) {
             Row(Modifier.padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 // the ring a little taller than the text (grows with the phone's font size)
                 val ring = with(LocalDensity.current) { MaterialTheme.typography.labelMedium.fontSize.toDp() } + 6.dp

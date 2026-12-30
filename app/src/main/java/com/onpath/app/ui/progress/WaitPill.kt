@@ -31,9 +31,8 @@ import com.onpath.app.map.MapController
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.ui.AppViewModel
 import com.onpath.app.ui.OnPathColors
-import com.onpath.app.ui.OnPathShadow
 import com.onpath.app.ui.OnPathShapes
-import com.onpath.app.ui.warmShadow
+import com.onpath.app.ui.floatShadow
 import com.onpath.strings.*
 
 /** What the map's wait window will say once it opens ([com.onpath.app.ui.MapLoadModal] sets it while the user waits for a map); null = no map wait. */
@@ -102,7 +101,7 @@ private val DOT_GAP = 28.dp
 @Composable
 fun WaitPill(text: String, modifier: Modifier = Modifier, still: Float? = null) {
     Surface(shape = OnPathShapes.Pill, color = OnPathColors.CardWhite, contentColor = OnPathColors.Ink,
-        modifier = modifier.padding(horizontal = 80.dp).warmShadow(OnPathShadow.LOW, OnPathShapes.Pill).semantics { liveRegion = LiveRegionMode.Polite }) {
+        modifier = modifier.padding(horizontal = 80.dp).floatShadow(OnPathShapes.Pill).semantics { liveRegion = LiveRegionMode.Polite }) {
         Row(Modifier.padding(start = 14.dp, end = 18.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             val m = Modifier.padding(end = 10.dp).size(20.dp)
             if (still != null) CircularProgressIndicator(progress = { still }, modifier = m, color = OnPathColors.PlanAccent, strokeWidth = 2.5.dp)
