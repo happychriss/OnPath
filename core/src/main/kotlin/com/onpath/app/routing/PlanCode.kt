@@ -159,10 +159,7 @@ object PlanCode {
     private const val MAX_TEXT = 16_000
     /** Room kept in [MAX_TEXT] for the link's base URL when anchors are added. */
     private const val LINK_ROOM = 256
-    /**
-     * Longest code of a plan that is saved, shared or kept: [parse] still opens it with its link's base URL in front. Longer
-     * ([tooLong]: many hotels with long links, many long names): refused and said, never cut (captain 2026-12-30).
-     */
+    /** Longest code saved, shared or kept: [parse] opens it with its link's base in front. Longer ([tooLong]): refused, never cut. */
     const val MAX_CODE = MAX_TEXT - LINK_ROOM
     fun tooLong(plan: SharedPlan): Boolean = !tooManyPoints(plan) && encode(plan).length > MAX_CODE
     private const val SCALE = 100_000.0
@@ -501,9 +498,8 @@ object PlanCode {
         for ((tag, d) in parts.second) if (tag !in DERIVED) out.field(tag, d)
         out.field(TAG_DAY_FACTS, dayFactsPayload(kept))
         val full = Base64Url.encode(out.toArray())
-        if (full.length <= MAX_TEXT) return full
-        Problems.trace("plan", "Day numbers not passed on: the plan's code of ${code.length} characters has no room for them")
-        return code
+        if (full.length > MAX_TEXT) Problems.trace("plan", "Day numbers not passed on: the plan's code of ${code.length} characters has no room")
+        return if (full.length > MAX_TEXT) code else full
     }
 
     /** A code's bytes cut into its fixed head and its fields (tag, payload); null = damaged. */
