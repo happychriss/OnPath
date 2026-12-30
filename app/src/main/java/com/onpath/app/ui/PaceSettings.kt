@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onpath.app.data.AppSettings
 import com.onpath.app.routing.Activity
+import com.onpath.app.routing.MarkedTrails
+import com.onpath.app.routing.WayChoice
 import com.onpath.app.time.Pace
 import com.onpath.app.time.TimeEstimate
 import com.onpath.app.time.TourTimes
@@ -70,4 +72,19 @@ internal fun MarkedTrailsRow(settings: AppSettings, onChange: (AppSettings) -> U
     val levels = listOf(AppSettings.MARKED_TRAILS_LESS, AppSettings.MARKED_TRAILS_STANDARD, AppSettings.MARKED_TRAILS_MORE)
     ChoiceRow(SettingsSummary.markedTrailsTitle(activity), null, levels.map { Choice(it, SettingsSummary.markedTrailsLabel(it)) },
         AppSettings.markedTrailsOf(settings.markedTrails), onPick = { onChange(settings.copy(markedTrails = it)) })
+}
+
+/** The open plan's „Wegwahl“ ([WayChoice]): its routing value [trails] and where a pick goes (ui/plan/PlanRouteSlice). */
+data class PlanWays(val trails: Int, val onAsphalt: (Int) -> Unit = {}, val onNature: (Boolean) -> Unit = {})
+
+/** Plan → „Wegwahl“ → asphalt and nature of the open plan (owner 2026-12-30): only the choices that do something for [activity]. */
+@Composable
+internal fun WayChoiceRows(ways: PlanWays, activity: Activity) {
+    val levels = listOfNotNull(MarkedTrails.LESS.takeIf { WayChoice.offered(activity, WayChoice.LESS_ASPHALT) }, MarkedTrails.STANDARD,
+        MarkedTrails.MORE.takeIf { WayChoice.offered(activity, WayChoice.MORE_ASPHALT) })
+    // a level kept from another activity that does nothing here shows as Standard
+    if (levels.size > 1) ChoiceRow(str(Res.string.settings_ways_asphalt), null, levels.map { Choice(it, SettingsSummary.markedTrailsLabel(it)) },
+        WayChoice.asphalt(ways.trails).takeIf { it in levels } ?: MarkedTrails.STANDARD, onPick = ways.onAsphalt)
+    if (WayChoice.offered(activity, WayChoice.NATURE))
+        SwitchRow(str(Res.string.settings_ways_nature), str(Res.string.settings_ways_nature_text), WayChoice.nature(ways.trails), onChange = ways.onNature)
 }

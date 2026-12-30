@@ -40,7 +40,7 @@ class MarkedTrailsTest {
         assertEquals("three levels, three fingerprints", 3, fps.toSet().size)
         assertEquals("the default is Standard", RoutingFingerprint.of(read), fps[MarkedTrails.STANDARD])
         assertNotEquals(fps[0], fps[2])
-        assertEquals("a broken level fingerprints as Standard", fps[1], RoutingFingerprint.of(read, trails = 9))
+        assertEquals("a broken level fingerprints as Standard", fps[1], RoutingFingerprint.of(read, trails = 11))
     }
 
     /** „Fähren meiden“ (Chriss 2026-12-08): the level + NO_FERRIES, one value; every profile gets allow_ferries 0, the level stays. */
@@ -63,5 +63,59 @@ class MarkedTrailsTest {
         val plan = SharedPlan(listOf(GeoPoint(52.7, 5.29), GeoPoint(52.88, 5.36)), Activity.BIKE_TOURING, trails = 5)
         assertEquals(5, PlanCode.decode(PlanCode.encode(plan))!!.trails)
     }
-}
 
+    /** „Wegwahl“ (owner 2026-12-30): without a choice every parameter and the fingerprint are those of 0.18.25 (fixed here). */
+    @Test fun withoutAWayChoiceNothingChanges() {
+        for (a in Activity.entries) for (v in listOf(0, 1, 2, 4, 5, 6)) {
+            val ways = setOf("consider_forest", "consider_noise", "consider_town", "path_preference", "Offroad_factor", "unpavedPenalty")
+            assertEquals("$a $v", emptySet<String>(), kv(a, v).keys intersect ways)
+            assertEquals("$a $v", if (v >= 4) 2 else 1, kv(a, v).size)
+        }
+        val read: (String) -> ByteArray = { n -> "profile $n".encodeToByteArray() }
+        assertEquals(OLD_FINGERPRINTS, listOf(0, 1, 2, 4, 5, 6).map { RoutingFingerprint.of(read, brouter = "b", planner = 1, trails = it) })
+    }
+
+    @Test fun aWayChoiceAddsItsParametersWhereTheActivityOffersIt() {
+        val nature = mapOf("consider_forest" to "1", "consider_noise" to "1", "consider_town" to "1")
+        fun added(a: Activity, v: Int) = kv(a, v) - kv(a, MarkedTrails.STANDARD).keys
+        val natureOn = WayChoice.withNature(MarkedTrails.STANDARD, true)
+        val less = WayChoice.withAsphalt(MarkedTrails.STANDARD, MarkedTrails.LESS)
+        val more = WayChoice.withAsphalt(MarkedTrails.STANDARD, MarkedTrails.MORE)
+        assertEquals(setOf("path_preference"), added(Activity.HIKE, less).keys)
+        assertEquals(setOf("Offroad_factor"), added(Activity.HIKE, more).keys)
+        for (a in listOf(Activity.HIKE, Activity.BIKE_TOURING, Activity.EBIKE, Activity.BIKE_TREKKING)) assertEquals(nature, added(a, natureOn))
+        for (a in listOf(Activity.BIKE_TOURING, Activity.EBIKE, Activity.BIKE_TREKKING)) {
+            assertEquals(setOf("unpavedPenalty"), added(a, less).keys)
+            assertEquals("not offered by bike: does nothing", emptyMap<String, String>(), added(a, more))
+        }
+        for (a in listOf(Activity.MTB, Activity.EMTB)) for (v in listOf(natureOn, less, more)) assertEquals(emptyMap<String, String>(), added(a, v))
+        // BRouter parses every value as a number
+        WayChoice.WEIGHTS.values.forEach { by -> by.values.forEach { it.values.forEach(String::toFloat) } }
+    }
+
+    /** One value: the level, „Fähren meiden“, asphalt and nature change independently of each other; another choice, another fingerprint. */
+    @Test fun theChoicesLiveSideBySide() {
+        val all = (0 until 64).filter(MarkedTrails::isValid)
+        assertEquals("3 levels × ferries × nature × 3 asphalt", 36, all.size)
+        val read: (String) -> ByteArray = { n -> "profile $n".encodeToByteArray() }
+        assertEquals(36, all.map { RoutingFingerprint.of(read, trails = it) }.toSet().size)
+        for (v in all) {
+            fun parts(x: Int) = listOf(MarkedTrails.level(x), MarkedTrails.avoidsFerries(x), WayChoice.nature(x), WayChoice.asphalt(x))
+            val p = parts(v)
+            for (l in 0..2) {
+                assertEquals(listOf(l) + p.drop(1), parts(MarkedTrails.withLevelOf(v, l)))
+                assertEquals(p.take(3) + l, parts(WayChoice.withAsphalt(v, l)))
+            }
+            for (on in listOf(true, false)) {
+                assertEquals(listOf(p[0], on, p[2], p[3]), parts(MarkedTrails.withFerriesAvoided(v, on)))
+                assertEquals(listOf(p[0], p[1], on, p[3]), parts(WayChoice.withNature(v, on)))
+            }
+        }
+        for (v in listOf(3, 7, 11, 48, 49, 64, -1)) assertEquals("$v is broken", MarkedTrails.STANDARD, MarkedTrails.of(v))
+    }
+
+    private companion object {
+        /** RoutingFingerprint of 0.18.25 for the levels 0, 1, 2, 4, 5, 6 with the profiles above. */
+        val OLD_FINGERPRINTS = listOf("r1-ca3dfd3875ba", "r1-31af3fbf9048", "r1-9dab0b539e6b", "r1-a03c84979d6c", "r1-be78d7594776", "r1-fba2c33ca4a0")
+    }
+}

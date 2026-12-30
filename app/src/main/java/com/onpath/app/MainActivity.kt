@@ -271,7 +271,7 @@ class MainActivity : ComponentActivity() {
                             settings = vm.settingsSlice.settings,
                             onChange = vm.settingsSlice::updateSettings,
                             activity = com.onpath.app.ui.tourActivity(vm.recState.collectAsState().value?.nav?.session?.activity, vm.planRoute.activity),
-                            avoidFerries = vm.planRoute.avoidsFerries, onAvoidFerries = vm.planRoute::setAvoidFerries,
+                            avoidFerries = vm.planRoute.avoidsFerries, onAvoidFerries = vm.planRoute::setAvoidFerries, planWays = com.onpath.app.ui.PlanWays(vm.planRoute.trails, vm.planRoute::chooseAsphalt, vm.planRoute::chooseNature),
                             phoneChecks = com.onpath.app.setup.PhoneCheck.all(vm.setup.phone, vm.setup.vibrationUsed, vm.setup.phoneTaken, vm.setup.voiceUsed),
                             phone = vm.setup.phone,
                             onPhoneFix = vm.setup::openSetupStep,

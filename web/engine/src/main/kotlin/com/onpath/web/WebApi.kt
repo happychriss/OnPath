@@ -179,6 +179,15 @@ object Engine {
             searchCost = com.onpath.app.routing.SearchCost({ routeFactor }, { routeFactor = it })).also { engine = it }
     }
 
+    /**
+     * The routing value a new plan starts from while another one is open (a track made a plan, a round trip): the open plan's
+     * without its „Wegwahl“ – that is the open plan's own and never shapes the next one.
+     */
+    internal val newPlanTrails: Int get() = com.onpath.app.routing.MarkedTrails.plain(markedTrails)
+    /** The router for that ([newPlanTrails]). */
+    internal fun newPlanEngine(): com.onpath.app.routing.RoutingEngine =
+        if (newPlanTrails == markedTrails) engine() else engine().withTrails(newPlanTrails)
+
     internal fun parsePoints(points: String): List<GeoPoint> = points.split(';').filter { it.isNotBlank() }.map { p ->
         val (la, lo) = p.split(',').map { it.trim().toDouble() }
         GeoPoint(la, lo)

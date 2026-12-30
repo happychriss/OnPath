@@ -51,7 +51,8 @@ class SettingsScreenshotTest {
         waiting = WaitingDownloads(2, 0, 60L * 1_048_576)), devTools: Boolean = false, seenMs: Long = now,
         demo: DemoUi? = null, sync: SyncUi = SyncUi(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 3 * 86_400_000L),
         phone: com.onpath.app.setup.PhoneState? = null, licencesOpen: Boolean = false, problemsOpen: Boolean = false, mapsUnfolded: Boolean = false,
-        onTheWay: Boolean = false, activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE, avoidFerries: Boolean? = null) = OnPathTheme {
+        onTheWay: Boolean = false, activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE, avoidFerries: Boolean? = null,
+        planWays: PlanWays? = null) = OnPathTheme {
         SettingsScreen(
             AppSettings(hiddenPoiKinds = PoiKinds.defaultHidden, offRouteM = 40), {},
             listOf(DataFiles.Check("base.pmtiles", true, "Base map"), DataFiles.Check("pois.geojson", false, "Points of interest")),
@@ -79,7 +80,7 @@ class SettingsScreenshotTest {
             licencesOpen = licencesOpen,
             now = now,
             onTheWay = onTheWay,
-            activity = activity, avoidFerries = avoidFerries,
+            activity = activity, avoidFerries = avoidFerries, planWays = planWays,
         )
     }
 
@@ -106,8 +107,9 @@ class SettingsScreenshotTest {
     /** A tour needs something (location off): Phone setup on top, red mark, "1 item needed for tours". */
     fun listPhoneNeeded() = paparazzi.snapshot { Screen(null, phone = phoneOk.copy(locationOn = false, notificationsOn = false)) }
     fun pace() = paparazzi.snapshot { Screen(SettingsPage.PACE) }
-    /** Plan (owner 2026-11-27): your pace, then "Marked trails" Weniger · Standard · Mehr. */
-    fun plan() = paparazzi.snapshot { Screen(SettingsPage.PLAN) }
+    /** Plan (owner 2026-11-27): your pace, then „Wegwahl“ (owner 2026-12-30) with „Mehr Natur“ on. */
+    fun plan() = paparazzi.snapshot { Screen(SettingsPage.PLAN, avoidFerries = false,
+        planWays = PlanWays(com.onpath.app.routing.WayChoice.withNature(com.onpath.app.routing.MarkedTrails.STANDARD, true))) }
     /** Backup & browser: the backup and the browser sync on one page. */
     fun backupSync() = paparazzi.snapshot { Screen(SettingsPage.BACKUP_SYNC) }
     @Test fun poi() = paparazzi.snapshot { Screen(SettingsPage.POI) }

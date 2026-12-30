@@ -11,7 +11,7 @@ saved again with newer data is the same plan, never a conflict.
 
 ## Requirements
 **The fingerprint**
-1. The fingerprint covers the routing engine's version, the planner's version, the marked-trails level and the bytes
+1. The fingerprint covers the routing engine's version, the planner's version, the marked-trails level (with a „Wegwahl“ also its weights) and the bytes
    of every routing profile; line endings do not count, comments do.
 2. The planner's version is raised with every change that can give another route for the same points, activity and
    data; refactors that keep every route do not raise it.

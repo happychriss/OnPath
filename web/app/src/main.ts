@@ -27,7 +27,7 @@ import { HOME_ROW_SHOWN } from './pinmenu';
 import { emphasised } from './pinplace';
 import { NO_PADDING, roomFor } from './cardanchor';
 import { icon, activityIcon, needle, logo, type IconName } from './icons';
-import { ActivityPicker, type ActivityRow, type PaceChoices } from './activity';
+import { ActivityPicker, isRouting, LESS_ASPHALT, MORE_ASPHALT, NATURE, NO_FERRIES, type ActivityRow, type PaceChoices } from './activity';
 import { RouteThumbs } from './routethumbs';
 import { holdMenu, pointRowGroup, setRow, type MenuItem } from './menus';
 import { keptStore, searchRecent, type KeptPlaces, type KeptRules } from './keptplaces';
@@ -603,8 +603,8 @@ let codeTrails: number | null = deviceTrails;
 /** The open plan's level [level] (its own), handed to the engine before the plan's route; null / unknown = this browser's –
  *  a [fresh] plan takes it as its own, an opened one's code stays without. */
 function planTrails(level: number | null | undefined, fresh: boolean) {
-  // its own routing value: a level 0…2, + 4 with „Fähren meiden“ (core MarkedTrails.NO_FERRIES)
-  const own = level != null && [0, 1, 2, 4, 5, 6].includes(level) ? level : null;
+  // its own routing value: a level 0…2, + 4 with „Fähren meiden“, + the „Wegwahl“ bits (core MarkedTrails, WayChoice)
+  const own = level != null && isRouting(level) ? level : null;
   codeTrails = own ?? (fresh ? deviceTrails : null);
   const l = own ?? deviceTrails;
   if (l === trails) return;
@@ -2297,7 +2297,7 @@ async function quietLine(code: string): Promise<'kept' | 'later' | 'never'> {
   if (!(await ready)) return 'later';
   const shared = await engine.parse('p=' + code).catch(() => null);
   if (!shared || shared.points.length < 2) return 'never';
-  const own = shared.trails != null && [0, 1, 2, 4, 5, 6].includes(shared.trails) ? shared.trails : deviceTrails;
+  const own = shared.trails != null && isRouting(shared.trails) ? shared.trails : deviceTrails;
   if (own !== trails) return 'later';
   const r = await engine.planIdle(shared.points, shared.activity, shared.sac, shared.pinned, shared.anchors ?? '');
   const p = r.ok ? (r.plan as (PlanResult & { missing?: boolean; slow?: number }) | undefined) : undefined;
@@ -3091,8 +3091,8 @@ async function headerSave() {
 const picker = new ActivityPicker((a, sac) => setActivity(a, sac, true), {
   choices: async (a) => { await paceReady; return JSON.parse(await engine.call('paceChoices', a)) as PaceChoices; },
   pick: setPace,
-}, { level: () => trails & 3, pick: setTrails, ferriesAvoided: () => (trails & 4) !== 0, avoidFerries: setFerriesAvoided });
-/** „Fähren meiden“ (Chriss 2026-12-08): the open plan's own (off by default, not this browser's setting), the plan routes again. */
+}, { level: () => trails & 3, pick: setTrails, ferriesAvoided: () => (trails & NO_FERRIES) !== 0, avoidFerries: (on) => setRouting((trails & ~NO_FERRIES) | (on ? NO_FERRIES : 0)),
+  ways: () => trails & (NATURE | LESS_ASPHALT | MORE_ASPHALT), chooseWays: (clear, set) => setRouting((trails & ~clear) | set) });
 /** The sheet's name row and „how it is routed“ (Chriss 2026-12-10): the tour's name, if it has one, beside Share; the
  *  difficulty (render) and „Fähren gemieden ✕“ – only while it is on, a setting that changes the route quietly must show. */
 function renderProps() {
@@ -3100,12 +3100,13 @@ function renderProps() {
   const pn = $('planName');
   pn.hidden = !name; pn.textContent = name ? shownTitle(name, '') : '';
   if (!state.plan) $('diffBadge').innerHTML = '';
-  const ferries = (trails & 4) !== 0;
+  const ferries = (trails & NO_FERRIES) !== 0;
   $('ferryLine').hidden = !ferries;
   $('props').hidden = !ferries && !$('diffBadge').innerHTML;
 }
-async function setFerriesAvoided(on: boolean) {
-  const value = (trails & 3) + (on ? 4 : 0);
+/** „Fähren meiden“ (Chriss 2026-12-08) and „Wegwahl“ (owner 2026-12-30): the open plan's own (off by default, not this
+ *  browser's setting), the plan routes again. */
+async function setRouting(value: number) {
   if (value === trails) return;
   planEdits++;
   codeTrails = value;
@@ -3119,7 +3120,7 @@ async function setFerriesAvoided(on: boolean) {
 async function setTrails(picked: number) {
   deviceTrails = picked; // the setting for new plans, and the open plan's own from now on
   prefSet('onpath.markedTrails', String(picked));
-  const level = picked + (trails & 4); // the plan's „Fähren meiden“ stays
+  const level = (trails & ~3) | picked; // the plan's „Fähren meiden“ and „Wegwahl“ stay
   const before = codeTrails;
   codeTrails = level;
   if (level === trails) { if (before !== level && state.points.length) { await rememberInAddress(); await renderSaved(); } return; } // an old plan's level is known now
@@ -3182,7 +3183,7 @@ async function applyActivityLook() {
 // „Fähren gemieden ✕“: the ✕ allows ferries again, the plan routes anew; a click on the line never steps the sheet
 $('ferryLine').onclick = (e) => e.stopPropagation();
 $('gpxDevs').onclick = (e) => e.stopPropagation();
-$('ferryOff').onclick = () => { void setFerriesAvoided(false); };
+$('ferryOff').onclick = () => { void setRouting(trails & ~NO_FERRIES); };
 $('activityChip').onclick = (e) => { e.stopPropagation(); closeMenus(); picker.toggle($('activityChip'), state.activity, state.sac); };
 
 // ---- map toolbar (the app's MapControls: eye, compass, locate – always there, greyed when not possible; undo / redo their own pill) ----

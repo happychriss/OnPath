@@ -12,6 +12,8 @@ package com.onpath.app.routing
  * - MTB + E-MTB (mtb.brf `cycleroutes_pref`, profile 0.2): 0.2 · 0.4 · 1.0
  * - Bike, E-bike, Gravel (touring.brf / trekking.brf `stick_to_cycleroutes`, profile false): false · false · true (as 0 / 1)
  *
+ * The same value also carries the plan's „Wegwahl“ choices ([WayChoice]: asphalt, nature) as further bits.
+ *
  * Pure (the web planner compiles it).
  */
 object MarkedTrails {
@@ -25,8 +27,14 @@ object MarkedTrails {
      */
     const val NO_FERRIES = 4
 
-    /** A routing value a plan or the device may hold: a level, with or without [NO_FERRIES]. */
-    fun isValid(v: Int): Boolean = v in LESS..MORE || v in NO_FERRIES + LESS..NO_FERRIES + MORE
+    /** A routing value a plan or the device may hold: a level, with or without [NO_FERRIES] and the [WayChoice] bits. */
+    fun isValid(v: Int): Boolean = v >= 0 && isPlain(v and WayChoice.MASK.inv()) && WayChoice.isValid(v and WayChoice.MASK)
+
+    /** A level with or without [NO_FERRIES], no [WayChoice] (0…2, 4…6): what every app since 0.18.19 reads. */
+    fun isPlain(v: Int): Boolean = v in LESS..MORE || v in NO_FERRIES + LESS..NO_FERRIES + MORE
+
+    /** The part of a routing value without the [WayChoice] bits. */
+    fun plain(v: Int): Int = of(v) and WayChoice.MASK.inv()
 
     /** A stored value that is none of those (a newer or broken store) counts as [STANDARD]. */
     fun of(level: Int): Int = if (isValid(level)) level else STANDARD
@@ -40,8 +48,11 @@ object MarkedTrails {
     /** True when the routing value keeps the route off ferries. */
     fun avoidsFerries(v: Int): Boolean = of(v) and NO_FERRIES != 0
 
-    /** [v] with „Fähren meiden“ on or off, its level kept. */
-    fun withFerriesAvoided(v: Int, avoid: Boolean): Int = level(v) + if (avoid) NO_FERRIES else 0
+    /** [v] with „Fähren meiden“ on or off, all else kept. */
+    fun withFerriesAvoided(v: Int, avoid: Boolean): Int = of(v) and NO_FERRIES.inv() or (if (avoid) NO_FERRIES else 0)
+
+    /** [v] with the level of [other], all else kept. */
+    fun withLevelOf(v: Int, other: Int): Int = of(v) and 3.inv() or level(other)
 
     /** The BRouter profile parameters of the routing value [level] for [activity]. */
     fun keyValues(activity: Activity, level: Int): Map<String, String> {
@@ -53,6 +64,6 @@ object MarkedTrails {
             else -> mapOf("stick_to_cycleroutes" to if (l == MORE) "1" else "0")
         }
         // every profile has allow_ferries (true by default): 0 keeps the route off them
-        return if (avoidsFerries(level)) kv + ("allow_ferries" to "0") else kv
+        return (if (avoidsFerries(level)) kv + ("allow_ferries" to "0") else kv) + WayChoice.keyValues(activity, of(level))
     }
 }
