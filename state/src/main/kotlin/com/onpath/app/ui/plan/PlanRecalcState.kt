@@ -507,14 +507,17 @@ open class PlanRecalcState(
                 Problems.trace("routing", "Route #$gen: routing data missing – the stored line stays until the data is there")
             } else show(it, RouteOwner(pts, act, level, stored = false, trails = run.trails))
             planReach = reach; snapToRoute(pts, res, run)
-            // the points this route belongs to after the snap (the plan's, moved onto the way); the run's when the plan changed meanwhile
-            if (!keepStored && waypoints.toList() == res.points && res.points != pts) show(it, RouteOwner(res.points, act, level, stored = false, trails = run.trails))
+            // the points this route belongs to after the snap (the plan's, moved onto the way; a named stop keeps its place, so the
+            // NAMED result's – else Save stored the route without its line and numbers); the run's when the plan changed meanwhile
+            val now = waypoints.toList()
+            val snapped = now == res.points || now == planResult?.points
+            if (!keepStored && snapped && now != pts) show(it, RouteOwner(now, act, level, stored = false, trails = run.trails))
             rememberLines(run, res)
             // the plan's first route: the sheet rises once to its middle step (owner, [SheetRise] – once per
             // plan is the run's: [RouteRun.sheetRisen])
             after = routeEvent(RouteRun.Event.Succeeded(gen, planMode = mode == AppMode.PLAN,
                 sheetCanRise = SheetRise.rises(risen = false, planSize, mode == AppMode.PLAN, tour.recording),
-                recording = tour.recording, planCurrent = waypoints.toList().let { now -> now == pts || now == res.points }))
+                recording = tour.recording, planCurrent = waypoints.toList() == pts || snapped))
             val take = after.filterIsInstance<RouteRun.Effect.TakeRoute>().firstOrNull() ?: return@onSuccess
             takenRes = res
             if (take.rises) {
