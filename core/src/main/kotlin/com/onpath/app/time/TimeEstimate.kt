@@ -103,7 +103,7 @@ object TimeEstimate {
     }
 
     /** Arrival clock as "16:40" (local time), rounded by [shownArrivalMs]. */
-    fun clock(epochMs: Long, nowMs: Long = System.currentTimeMillis()): String {
+    fun clock(epochMs: Long, nowMs: Long = Clocks.nowMs()): String {
         val c = Calendar.getInstance().apply { timeInMillis = shownArrivalMs(epochMs, nowMs) }
         return "%d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
     }

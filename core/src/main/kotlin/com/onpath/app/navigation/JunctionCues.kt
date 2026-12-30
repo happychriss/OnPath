@@ -184,7 +184,7 @@ object NavNotification {
      * same rounding as in the app (owner: one clock time on both).
      */
     fun of(status: String, junction: Pair<String, Double>?, toGoM: Double?, toGoS: Double?, arrivalMs: Long?,
-           nowMs: Long = System.currentTimeMillis(), distance: (Double) -> String, duration: (Double) -> String): Text? {
+           nowMs: Long = com.onpath.app.time.Clocks.nowMs(), distance: (Double) -> String, duration: (Double) -> String): Text? {
         if (toGoM == null) return null
         // the plain status (same text as RecordingService.notifStatus, so it works in every language)
         val recording = status == Txt.s(Res.string.nav_status_recording)
