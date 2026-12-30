@@ -23,9 +23,15 @@
     "priority": 2,
     "confidence": "sicher"
   },
+  "maps_downloaded": {
+    "area": "Settings → Offline maps",
+    "context": "Title of the folded row under the switches; count and size (maps_total) stand below it, a tap unfolds the list",
+    "priority": 2,
+    "confidence": "sicher"
+  },
   "maps_total": {
     "area": "Settings → Offline maps",
-    "context": "Line under the list: %1$d = number of areas, %2$s = total size (\"410 MB\")",
+    "context": "Line under \"Downloaded maps\": %1$d = number of areas, %2$s = total size (\"410 MB\")",
     "priority": 2,
     "confidence": "sicher"
   },

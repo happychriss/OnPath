@@ -7,6 +7,7 @@
     <string name="maps_not_available">Map downloads not available in this build.</string>
     <string name="maps_no_areas">No map areas downloaded yet.</string>
     <string name="maps_delete_question">Delete this area? It downloads again when you plan there.</string>
+    <string name="maps_downloaded">Downloaded maps</string>
     <plurals name="maps_total">
         <item quantity="one">%1$d area · %2$s in total</item>
         <item quantity="other">%1$d areas · %2$s in total</item>
