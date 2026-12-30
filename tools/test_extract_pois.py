@@ -62,6 +62,34 @@ class Names(unittest.TestCase):
                 {"opening_hours": "Jan-Mar off; May 20-Nov 03: 09:00-17:00"}, {"opening_hours": "Mo-Su 09:00-17:00"}, {}]
         self.assertEqual([0, 1, 0, 0, 1, None, None], [ep.runs_in_summer(t) for t in said])
 
+        # one station mapped twice is one sign (Talstation Wildkogelbahn, Neukirchen, OSM 2026-12-30: the point on the rope and its building)
+        def at(oid, lon, lat, **t):
+            return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [lon, lat]}, "properties": ep.props(oid[0], oid[1:], "lift", t)}
+        house = [(12.28066, 47.25426), (12.28066, 47.25458), (12.28092, 47.25458), (12.28092, 47.25426), (12.28066, 47.25426)]
+        first = ("gondola", None, [(12.28077, 47.25439), (12.28082, 47.27050), (12.28093, 47.27048)])
+        second = ("gondola", None, [(12.28093, 47.27048), (12.2850, 47.2830)])
+        beside = ("chair", None, [(12.28130, 47.25440), (12.2900, 47.2600)])  # 30 m east of the building
+        ropes = [first, second, beside]
+
+        def stations(fs, outlines, ropes):
+            fs = ep.without_outlines(fs, outlines, ropes)
+            ep.name_lifts(fs, [({"name": n}, pts) for n, (_, _, pts) in zip(("Wildkogelbahn I", "Wildkogelbahn II"), ropes)])
+            ep.kind_lifts(fs, ropes)
+            return {f["properties"]["id"]: f["properties"] for f in ep.one_station(fs, ropes)}
+        got = stations([at("w40293262", 12.28079, 47.25438, website="https://w.example"), at("n469635998", 12.28077, 47.25439, name="Talstation Wildkogelbahn"),
+                        at("n469635999", 12.28082, 47.27050, name="Mittelstation Wildkogelbahn"), at("n4581777680", 12.28093, 47.27048, name="Mittelstation Wildkogelbahn"),
+                        at("n5", 12.28130, 47.25440, name="Sessellift")], {"w40293262": house}, ropes)
+        self.assertEqual({"n469635998": "Talstation Wildkogelbahn", "n4581777680": "Mittelstation Wildkogelbahn", "n5": "Sessellift"},
+                         {i: p["name"] for i, p in got.items()})
+        self.assertEqual(("https://w.example", "gondola"), (got["n469635998"]["website"], got["n469635998"]["lift_kind"]))
+        # another lift's building without a point of its own stays
+        self.assertEqual({"n5", "w1"}, set(stations([at("w1", 12.28079, 47.25438), at("n5", 12.28130, 47.25440, name="Sessellift")], {"w1": house}, ropes)))
+        # „Bergstation“ of two ropes 20 m apart: two; of one rope: one
+        up = [("chair", None, [(11.1, 46.70), (11.1, 46.71)]), ("chair", None, [(11.12, 46.70), (11.10026, 46.71)])]
+        two = lambda: [at("n1", 11.1, 46.71, name="Bergstation"), at("n2", 11.10026, 46.71, name="Bergstation")]
+        self.assertEqual({"n1", "n2"}, set(stations(two(), {}, up)))
+        self.assertEqual({"n1"}, set(stations(two(), {}, [("chair", None, [(11.1, 46.70), (11.1, 46.71), (11.10026, 46.71)])])))
+
     def test_observation_towers(self):
         self.assertEqual("viewpoint", ep.classify({"man_made": "tower", "tower:type": "observation", "name": "Turm"}))
         self.assertIsNone(ep.classify({"man_made": "tower", "tower:type": "communication"}))

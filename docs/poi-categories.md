@@ -16,7 +16,7 @@ Named POIs win over unnamed ones of the same kind. Place and peak labels always 
 | --- | --- | --- | --- | --- |
 | `hut` | hut | Mountain hut / Schutzhütte | 1 | on |
 | `bivouac` | hut | Bivouac / Biwak | 1 | on |
-| `lift` | transport | Cable car / lift station; by `lift_kind`: gondola, cable_car, funicular from z12, chair and unknown (older maps) from z13 (`lift_summer`, where OSM says it: chair 1 from z12, a big lift 0 from z13), drag, carpet, goods no sign (the search finds them) | 1 | on |
+| `lift` | transport | Cable car / lift station; by `lift_kind`: gondola, cable_car, funicular from z12, chair and unknown (older maps) from z13 (`lift_summer`, where OSM says it: chair 1 from z12, a big lift 0 from z13), drag, carpet, goods no sign (the search finds them); a station mapped as building and point, or twice under one name, is one | 1 | on |
 | `ferry` | transport | Ferry landing / Fähranleger (amenity=ferry_terminal, a stop with ferry=yes) | 1 | on |
 | `tram` | transport | Tram stop / Straßenbahnhaltestelle (railway=tram_stop; pairs merged like bus stops) | bus layers | on |
 | `via_ferrata` | sight | Via ferrata / Klettersteig (highway=via_ferrata; the sign stands in the middle of the way) | 1 | on |
