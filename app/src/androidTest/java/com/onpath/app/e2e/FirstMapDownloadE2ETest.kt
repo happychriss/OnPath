@@ -202,12 +202,13 @@ class FirstMapDownloadE2ETest : E2EBase() {
         val lines = java.util.Collections.synchronizedList(ArrayList<String>())
         val wall0 = System.currentTimeMillis()
         fun now() = System.currentTimeMillis() - wall0
+        fun at7(t: Long) = "%07d ".format(t)
         scenario.onActivity { a ->
             val v = mapView(a)!!
-            v.addOnDidBecomeIdleListener { lines += "%07d map idle".format(now()) }
+            v.addOnDidBecomeIdleListener { lines += at7(now()) + "map idle" }
             var wasFull = true
             v.addOnDidFinishRenderingFrameListener(org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener { full, _, _ ->
-                if (full != wasFull) { wasFull = full; lines += "%07d frame ${if (full) "complete" else "not complete"}".format(now()) } })
+                if (full != wasFull) { wasFull = full; lines += at7(now()) + "frame ${if (full) "complete" else "not complete"}" } })
             vm(a).searchFlow.pickSearchResult(com.onpath.app.search.Place("m", "Wolkenstein", "place", at.lat, at.lon, sub = "village"))
         }
         val shots = ArrayList<Pair<Long, String>>()
@@ -226,7 +227,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
                 line = "sign=${s.sign} pct=$pct modalOpen=${v.mapData.loadModalOpen} menu=$menu area=${v.cells.state(CellId.at(at)!!).label()} store=${v.cells.generation.value} style=$gen zoom=${"%.1f".format(java.util.Locale.ROOT, zoom)} pinY=$y pictures=$pics"
             }
             val t = now()
-            if (line != last) { lines += "%07d $line".format(t); last = line; settled = t }
+            if (line != last) { lines += at7(t) + line; last = line; settled = t }
             if (pct == 100 && hundred < 0) hundred = t
             if (menu && openAt < 0) openAt = t
             if ((hundred >= 0 || menu) && t - lastShot > 450 && shots.size < 45) {
@@ -240,7 +241,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
             if (openAt >= 0 && zoom > 13.5 && t - settled > 4_000) break
             pause(60, "sampling")
         }
-        val ev = Problems.events().filter { it.time >= wall0 && it.area in setOf("map", "cells", "plan", "search") }.map { "%07d [${it.area}] ${it.message}".format(it.time - wall0) }
+        val ev = Problems.events().filter { it.time >= wall0 && it.area in setOf("map", "cells", "plan", "search") }.map { at7(it.time - wall0) + "[${it.area}] ${it.message}" }
         val all = (lines.toList() + ev).sorted()
         val from = all.indexOfFirst { it.substringBefore(' ').toLong() >= (if (hundred >= 0) hundred else openAt) - 6_000 }.coerceAtLeast(0)
         fail("MEASURED\n" + (all.take(40) + "-----" + all.drop(from)).joinToString("\n") { "T $it" } + "\n" +
