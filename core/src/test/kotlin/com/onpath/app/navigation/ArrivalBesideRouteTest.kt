@@ -4,8 +4,8 @@ import com.onpath.app.data.Geo
 import com.onpath.app.navigation.Trace.line
 import com.onpath.app.navigation.Trace.pt
 import com.onpath.app.navigation.Trace.walk
+import com.onpath.app.recording.TourRun
 import com.onpath.app.routing.Activity
-import com.onpath.app.routing.ArrivalGate
 import com.onpath.app.routing.GeoPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +27,8 @@ class ArrivalBesideRouteTest {
     /** The service's arrival check on every fix: progress on the followed line + the session's open stops. */
     private class Ride(session: NavSession) {
         val nav = Navigator(session)
-        val gate = ArrivalGate().apply { restoreAway(true) }
+        private val run = TourRun().apply { arrivalGate.restoreAway(true) }
+        private val hike = session.activity == Activity.HIKE
         var arrived = false
         /** Metres still to go on the line at the fix that arrived. */
         var arrivedToGoM = Double.NaN
@@ -36,8 +37,9 @@ class ArrivalBesideRouteTest {
             for (f in fixes) {
                 nav.onFix(f)
                 val st = nav.state
-                val remaining = (Geo.length(st.line) - (st.shownAlongM ?: st.progressM)).coerceAtLeast(0.0)
-                if (gate.onFix(f.point, st.line.last(), remaining, f.accuracyM, openStops = nav.session.openStops, nowMs = f.timeMs)) { arrived = true; arrivedToGoM = remaining }
+                if (!run.arrivesAt(f.point, st, hike, f.accuracyM, nav.session.openStops, f.timeMs) || arrived) continue
+                arrived = true
+                arrivedToGoM = Geo.length(st.line) - (st.shownAlongM ?: st.progressM)
             }
         }
     }
@@ -54,6 +56,16 @@ class ArrivalBesideRouteTest {
         val r = Ride(plan(straight, pt(0.0, 0.0), pt(1000.0, 200.0), pt(2000.0, 0.0), activity = Activity.BIKE_TOURING))
         r.feed(walk(0.0 to 0.0, 2000.0 to 0.0, speed = 5.0))
         assertTrue(r.arrived)
+        assertTrue("at the goal, not ${r.arrivedToGoM.toInt()} m before it", r.arrivedToGoM <= 15.0)
+        // left the way 30 m before its end (a yard beside it) and gone on past the goal: asked, not missed
+        val by = Ride(plan(straight, pt(0.0, 0.0), pt(2000.0, 0.0), activity = Activity.BIKE_TOURING))
+        by.feed(walk(0.0 to 0.0, 1970.0 to 0.0, 1970.0 to 60.0, speed = 5.0))
+        assertTrue("past the goal", by.arrived)
+        // the last way round a block: farther from the goal for a while, the line gets shorter – no arrival there
+        val block = line(0.0 to 0.0, 1000.0 to 0.0, 1000.0 to 20.0, 1012.0 to 20.0, 1012.0 to 4.0)
+        val round = Ride(plan(block, pt(0.0, 0.0), pt(1012.0, 4.0), activity = Activity.BIKE_TOURING))
+        round.feed(walk(0.0 to 0.0, 1000.0 to 0.0, 1000.0 to 20.0, 1012.0 to 20.0, 1012.0 to 4.0, speed = 2.0))
+        assertTrue("at the end of the way round, ${round.arrivedToGoM.toInt()} m to go", round.arrivedToGoM <= 15.0)
     }
 
     /** Today's rule stays: a stop the line does reach, passed without a good fix near it, still holds the arrival back. */

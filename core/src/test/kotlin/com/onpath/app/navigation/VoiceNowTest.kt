@@ -1,5 +1,7 @@
 package com.onpath.app.navigation
 
+import com.onpath.app.recording.TourRun
+import com.onpath.app.routing.ArrivalGate
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.JunctionCue
 import org.junit.Assert.assertEquals
@@ -69,108 +71,82 @@ class VoiceNowTest {
         assertTrue("$heard", heard[0].second * 2.0 >= VoiceGuide.BIKE_NOW_MIN_M - 0.5)
     }
 
-    /**
-     * Tour 217, 12:32:29: "Ziel erreicht." 31 m before the goal and 9 s before the line's last right turn, which was never
-     * said. On the bike the arrival waits until within 15 m – the turn before it is said first.
-     */
-    @Test fun onTheBikeArrivedWaitsUntilThere_theLastTurnIsSaidFirst() {
-        val l = line(700, mapOf(690 to JunctionCue.RIGHT))
-        val goal = at(700.0, 8.0)
-        val stops = listOf(NavStop(l.first(), 0.0), NavStop(goal, 700.0, "Olive"))
+    /** What the service does on each fix: the arrival check, then – not arrived – the voice's step. */
+    private class Way(val l: List<GeoPoint>, val bike: Boolean, val speed: Double, goal: GeoPoint) {
+        val run = TourRun().apply { arrivalGate.restoreAway(true) }
         val g = VoiceGuide()
-        val base = VoiceGuide.Input(0, l, 1, 600.0, onRoute = true, speedMps = 4.1, bike = true, stops = stops)
-        g.update(base)
-        fun fix(m: Double, t: Long) = base.copy(nowMs = t, alongM = m, here = at(m), headingDeg = 0.0)
+        val base = VoiceGuide.Input(0, l, 1, 600.0, onRoute = true, speedMps = speed, bike = bike, headingDeg = 0.0,
+            stops = listOf(NavStop(l.first(), 0.0), NavStop(goal, 700.0, "Olive")))
         val said = ArrayList<Pair<Double, Phrase>>()
-        var t = 30_000L
-        var m = 640.0
-        // the arrival gate fires 45 m before the end
-        g.update(fix(m, t))?.let { said += m to it }
-        assertNull("not yet: 60 m to go", g.arrive(fix(655.0, t + 3_600)))
-        assertTrue(g.arrivalPending())
-        m = 655.0; t += 3_600
-        while (m < 705 && g.arrivalPending()) { m += 4.1; t += 1000; g.update(fix(m, t))?.let { said += m to it } }
-        val turn = said.indexOfFirst { (_, p) -> p is Phrase.Junction && p.turn == Turn.RIGHT && p.inM == 0.0 }
-        val arrived = said.indexOfFirst { (_, p) -> p == Phrase.Arrived || p is Phrase.ArrivedSide }
-        assertTrue("$said", turn >= 0 && arrived > turn)
-        assertTrue("arrived within 15 m of the goal or the end: ${said[arrived].first}", 700 - said[arrived].first <= 15.0)
-        assertTrue(!g.arrivalPending())
+        var arrivedAt: Double? = null
+        init { g.update(base) }
+
+        fun fix(m: Double, t: Long, here: GeoPoint) {
+            val i = base.copy(nowMs = t, alongM = m, here = here)
+            if (arrivedAt == null && run.arrivesAt(here, NavState(l, 1, null, null, null, 0.0, shownAlongM = m), !bike, 5.0, 0, t)) arrive(i)
+            if (arrivedAt == null) g.update(i)?.let { said += m to it }
+        }
+        fun arrive(i: VoiceGuide.Input) { arrivedAt = i.alongM; g.arrive(i)?.let { said += i.alongM!! to it } }
     }
+    private fun Phrase.arrival() = this == Phrase.Arrived || this is Phrase.ArrivedSide
 
     /**
-     * Field S10 2026-11-07: "Ziel erreicht." waited on the bike for the next fix (within 15 m, a stop, the goal passed,
-     * 20 s – all measured on fixes). Fixes stopping 20–40 m before the goal (a GPS gap, the phone put away) must not keep
-     * it back: the service's clock says it once no fix came for [VoiceGuide.ARRIVE_NO_FIX_MS], from the last position.
+     * Tour 217, 12:32:29 (bike): "Ziel erreicht." 31 m before the goal and 9 s before the line's last right turn, which was
+     * never said. Owner 2026-12-30 (on foot): 49 m before it, the last left never said. The arrival comes within 15 m, on
+     * foot and on the bike, and the turn before it is said first – also one right at the goal.
      */
-    @Test fun onTheBikeArrivedComesWithoutAnotherFix() {
-        for (lastM in listOf(660.0, 670.0, 680.0)) { // 40, 30, 20 m before the goal
-            val l = line(700)
-            val goal = at(700.0, 10.0)
-            val stops = listOf(NavStop(l.first(), 0.0), NavStop(goal, 700.0))
-            val g = VoiceGuide()
-            val base = VoiceGuide.Input(0, l, 1, 600.0, onRoute = true, speedMps = 5.0, bike = true, stops = stops)
-            g.update(base)
-            val lastFix = 30_000L
-            assertNull("$lastM: waits – not there yet", g.arrive(base.copy(nowMs = lastFix, alongM = lastM, here = at(lastM), headingDeg = 0.0)))
-            assertTrue(g.arrivalPending())
-            // no fix any more: the clock ticks every second
-            assertNull("$lastM: a second without a fix is no gap", g.arrivalTick(lastFix + 1_000, lastFix))
-            assertNull(g.arrivalTick(lastFix + VoiceGuide.ARRIVE_NO_FIX_MS - 1_000, lastFix))
-            val said = g.arrivalTick(lastFix + VoiceGuide.ARRIVE_NO_FIX_MS, lastFix)
-            assertTrue("$lastM: said without a fix: $said", said == Phrase.Arrived || said is Phrase.ArrivedSide)
-            assertTrue(!g.arrivalPending())
-            assertNull("once", g.arrivalTick(lastFix + 10_000, lastFix))
+    @Test fun arrivedOnlyThere_theLastTurnIsSaidFirst() {
+        for ((bike, speed) in listOf(true to 4.1, false to 1.3)) for (turnM in listOf(660, 690)) for (endM in listOf(700.0, 692.0)) {
+            val l = line(700, mapOf(turnM to JunctionCue.RIGHT)).filter { (it.lat - 46.0) / north < endM - 0.5 } + at(endM)
+            val w = Way(l, bike, speed, at(endM, 8.0))
+            var m = 600.0; var t = 30_000L
+            while (m < endM && w.arrivedAt == null) { m += speed; t += 1000; w.fix(minOf(m, endM), t, at(minOf(m, endM))) }
+            val what = "bike $bike, turn at $turnM of $endM: ${w.said}"
+            val turn = w.said.indexOfFirst { (_, p) -> p is Phrase.Junction && p.turn == Turn.RIGHT && (!bike || p.inM == 0.0) }
+            val arrived = w.said.indexOfFirst { (_, p) -> p.arrival() }
+            assertTrue(what, turn >= 0 && arrived > turn)
+            assertTrue(what, endM - w.said[arrived].first <= 15.0)
         }
     }
 
-    /** Fixes going on but never "there" (a goal in a yard): the clock says it [VoiceGuide.ARRIVE_WAIT_MS] after the gate. */
+    /**
+     * Field S10 2026-11-07: fixes stopping 20–40 m before the goal (a GPS gap, the phone put away) must not keep the
+     * arrival back: the service's clock asks after [ArrivalGate.WAIT_MS], and the sentence comes with it, from the last position.
+     */
+    @Test fun onTheBikeArrivedComesWithoutAnotherFix() {
+        for (lastM in listOf(660.0, 670.0, 680.0)) { // 40, 30, 20 m before the goal
+            val w = Way(line(700), bike = true, speed = 5.0, goal = at(700.0, 10.0))
+            w.fix(lastM, 30_000, at(lastM))
+            assertNull("$lastM: waits – not there yet", w.arrivedAt)
+            assertTrue(!w.run.arrivalGate.tick(31_000))
+            assertTrue("$lastM: asked without a fix", w.run.arrivalGate.tick(30_000 + ArrivalGate.WAIT_MS))
+            w.arrive(w.base.copy(nowMs = 30_000 + ArrivalGate.WAIT_MS, alongM = lastM, here = at(lastM)))
+            assertTrue("$lastM: said at once: ${w.said}", w.said.last().second.arrival())
+        }
+    }
+
+    /** Fixes going on but never "there" (a goal in a yard): after the wait, not before – standing at a red light is no arrival. */
     @Test fun onTheBikeTheClockSaysTheArrivalAfterTheWaitAlsoWithFixes() {
-        val l = line(700)
-        val g = VoiceGuide()
-        val base = VoiceGuide.Input(0, l, 1, 600.0, onRoute = true, speedMps = 4.0, bike = true)
-        g.update(base)
-        assertNull(g.arrive(base.copy(nowMs = 30_000, alongM = 660.0)))
-        assertNull(g.arrivalTick(40_000, lastFixMs = 39_500))
-        assertEquals(Phrase.Arrived, g.arrivalTick(30_000 + VoiceGuide.ARRIVE_WAIT_MS, lastFixMs = 49_800))
+        val w = Way(line(700), bike = true, speed = 4.0, goal = at(700.0))
+        for (s in 0L until ArrivalGate.WAIT_MS / 1000) w.fix(660.0, 30_000 + s * 1000, at(660.0))
+        assertNull(w.arrivedAt)
+        w.fix(660.0, 30_000 + ArrivalGate.WAIT_MS, at(660.0))
+        assertEquals(Phrase.Arrived, w.said.last().second)
     }
 
     /** The end of a demo ride (▶ Sim): it stands exactly at the line's end and goes on sending that fix – said there. */
     @Test fun aDemoRideEndingAtTheLineEndSaysTheArrival() {
-        val l = line(700)
-        val g = VoiceGuide()
-        val base = VoiceGuide.Input(0, l, 1, 600.0, onRoute = true, speedMps = 6.0, bike = true)
-        g.update(base)
-        assertNull(g.arrive(base.copy(nowMs = 30_000, alongM = 655.0, here = at(655.0))))
-        assertEquals(Phrase.Arrived, g.update(base.copy(nowMs = 37_000, alongM = 700.0, here = at(700.0), speedMps = 0.0)))
-        assertNull(g.arrivalTick(60_000, 59_000))
+        val w = Way(line(700), bike = true, speed = 6.0, goal = at(700.0))
+        w.fix(655.0, 30_000, at(655.0))
+        assertNull(w.arrivedAt)
+        w.fix(700.0, 37_000, at(700.0))
+        assertEquals(Phrase.Arrived, w.said.last().second)
     }
 
-    /** On foot the arrival is said when the gate fires, as before. */
-    @Test fun onFootArrivedAtOnce() {
-        val l = line(700)
-        val g = VoiceGuide()
-        val base = VoiceGuide.Input(0, l, 1, 600.0, onRoute = true, speedMps = 1.3, bike = false)
-        g.update(base)
-        assertEquals(Phrase.Arrived, g.arrive(base.copy(nowMs = 60_000, alongM = 660.0)))
-    }
-
-    /** Standing (a red light, at the goal's gate) or 20 s after the gate: said then; a passed goal too. */
-    @Test fun onTheBikeArrivedWhenStoppingOrAfterAWhile() {
-        val l = line(700)
-        val base = VoiceGuide.Input(0, l, 1, 600.0, onRoute = true, speedMps = 4.0, bike = true)
-        VoiceGuide().run {
-            update(base)
-            assertNull(arrive(base.copy(nowMs = 30_000, alongM = 660.0)))
-            assertEquals(Phrase.Arrived, update(base.copy(nowMs = 31_000, alongM = 661.0, quiet = true)))
-        }
-        VoiceGuide().run {
-            update(base)
-            assertNull(arrive(base.copy(nowMs = 30_000, alongM = 660.0)))
-            assertNull(update(base.copy(nowMs = 40_000, alongM = 661.0)))
-            assertEquals(Phrase.Arrived, update(base.copy(nowMs = 30_000 + VoiceGuide.ARRIVE_WAIT_MS, alongM = 662.0)))
-        }
-        // "Ziel erreicht" once: the next fixes say nothing more
-        VoiceGuide().run {
+    /** "Ziel erreicht." once, on foot and on the bike: nothing more for 5 minutes. */
+    @Test fun arrivedIsSaidOnce() {
+        for (bike in listOf(true, false)) VoiceGuide().run {
+            val base = VoiceGuide.Input(0, line(700), 1, 600.0, onRoute = true, speedMps = 1.3, bike = bike)
             update(base)
             assertEquals(Phrase.Arrived, arrive(base.copy(nowMs = 30_000, alongM = 690.0)))
             assertNull(update(base.copy(nowMs = 31_000, alongM = 694.0)))

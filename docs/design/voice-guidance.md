@@ -48,8 +48,8 @@ which junctions count in `navigation-cues.md`.
 11. Off the route: where the route lies and how far, only when sure (fresh good fix, moving, a clear heading, the route
     close behind where it was left); every doubt says "please look at your phone". A wrong side is worse than none.
 12. Back on the route; a new route with its first turn; no point ahead after an edit; no GPS for a while (once).
-13. Arrival: on foot at once; on the bike when really at the goal (or after a short wait), with the turns before it
-    still said. When the goal is not straight ahead the voice says on which side it lies, from the heading ridden.
+13. Arrival: together with the question on the screen, on foot and on the bike, when really at the goal
+    (`navigation-v2.md` rule 5); the turns before it are said first. When the goal is not straight ahead the voice says on which side it lies, from the heading ridden.
 14. Never said: time or distance updates, pace, POIs, steepness, the activity check.
 
 **Quiet**
