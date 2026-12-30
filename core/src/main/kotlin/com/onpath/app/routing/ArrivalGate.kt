@@ -22,7 +22,7 @@ class ArrivalGate(
 
         /** "There": this close to the goal or the line's end (the voice's bike rule, for the question and on foot too). */
         const val THERE_M = 15.0
-        /** A turn is done from this close to it ([com.onpath.app.navigation.JunctionCues.PASSED_M]: the card goes on there too). */
+        /** The last turn counts as done this close before it: its cue was given, and a line may end right behind the corner. */
         const val TURN_DONE_M = 5.0
         /** Gone past the goal: this much farther than the closest. */
         const val PASSED_M = 15.0
