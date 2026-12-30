@@ -106,8 +106,8 @@ class MapDataFlow(
         // map areas start loading → MapLoadService keeps it going with the screen off / app left (owner)
         scope.launch {
             var wasLoading = false
-            cells.states.collect { st ->
-                val loading = st.values.any(com.onpath.app.cells.MapLoadService::loading)
+            cells.states.collect {
+                val loading = cells.loadingForUser() // newer maps by themselves: no service (map-cells.md 24)
                 if (loading && !wasLoading && appVisible) com.onpath.app.cells.MapLoadService.ensure(app)
                 wasLoading = loading
             }
