@@ -145,9 +145,6 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-        <receiver
-            android:name=".recording.BatteryAnswerReceiver"
-            android:exported="false" />
         <service
             android:name=".recording.RecordingService"
             android:exported="false"

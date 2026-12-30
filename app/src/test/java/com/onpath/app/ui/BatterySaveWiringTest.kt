@@ -39,10 +39,13 @@ class BatterySaveWiringTest {
     }
 
     @Test fun theQuestionOnNavigate() {
+        fun q() = src("ui/BatteryQuestion.kt")
         val n = src("ui/NavigateScreen.kt")
         assertTrue(n.contains("battery = batteryAsk(rec?.tourId?.takeIf { nav != null })"))
         assertTrue("never over an error; no notifications card on a tour (Chriss 2026-11-29)", n.contains("null else ui.battery?.let { batteryMessage(it, onBattery) }"))
-        assertTrue(n.contains("onBattery = { off -> rec?.tourId?.let { com.onpath.app.recording.BatteryWatch.answer(it, saveOff = off) } }"))
+        assertTrue(n.contains("onBattery = { off -> rec?.tourId?.let { answerBattery(activity, it, off) } }"))
+        assertTrue("held like the bar's buttons (Chriss 2026-12-30)", q().contains("{ onAnswer(true) }.apply { hold = true }") && q().contains("{ onAnswer(false) }.apply { hold = true }"))
+        assertTrue("off only on an unlocked phone (Chriss 2026-12-30)", q().contains("unlockFirst(\"Sparen ausschalten\", evenOnError = false)"))
         assertTrue("the estimate follows a navigated tour", src("OnPathApp.kt").contains("BatteryWatch.attach(this)"))
     }
 }

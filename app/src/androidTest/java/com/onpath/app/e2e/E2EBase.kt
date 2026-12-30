@@ -140,7 +140,7 @@ abstract class E2EBase {
 
     /**
      * A step a person can only take on an unlocked phone (Android's permission dialog; Planen during a tour asks to unlock
-     * first, MainActivity.leaveNavigate): a PIN / fingerprint lock is said plainly – a test cannot unlock it (the test
+     * first, ui/UnlockFirst): a PIN / fingerprint lock is said plainly – a test cannot unlock it (the test
      * Pixel 7, 2026-12-11: its fingerprint bouncer took the touches, the steps timed out).
      */
     protected fun requireUnlocked(why: String) {

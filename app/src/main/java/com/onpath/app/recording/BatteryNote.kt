@@ -12,8 +12,9 @@ import com.onpath.app.debug.Problems
 import com.onpath.strings.*
 
 /**
- * The battery warning outside Navigate (owner 2026-12-30, R-10): a notification with vibration for the phone in the pocket; „Sparen ausschalten“
- * works there too, on the lock screen as well ([BatteryAnswerReceiver]); a tap opens the app, where the box waits. On screen the box asks, so the notification is quiet then ([TourChannels.forQuestion]).
+ * The battery warning outside Navigate (owner 2026-12-30, R-10): a notification with vibration for the phone in the pocket. It has no
+ * button, so a press in the pocket does not end the saving; a tap opens the app, where the box waits. On screen the box asks, so the
+ * notification is quiet then ([TourChannels.forQuestion]).
  */
 object BatteryNote {
     internal const val ID = 49
@@ -37,7 +38,6 @@ object BatteryNote {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-                .apply { if (q.saving) addAction(0, Txt.s(Res.string.nav_battery_save_off), BatteryAnswerReceiver.saveOff(ctx, q.tourId)) }
                 .build())
         } catch (e: Exception) {
             Problems.warn("battery", "Battery notification could not be shown", e)

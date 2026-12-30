@@ -79,10 +79,11 @@ fun ChangePlanButton(onClick: () -> Unit, modifier: Modifier = Modifier, hold: B
  * The locked bar's frame (owner, 09:30): nothing over the buttons at rest – the light buttons say "locked" by
  * themselves. A release before the end shows "Gedrückt halten" for [HoldRule.HINT_MS] right above the tapped button
  * (walnut pill, white words, 16 sp; [HoldRule.hintLeft]) – [HoldButton] adds a short tick. The hint takes its own line
- * over the buttons while it shows, so it never covers a button (the bottom column grows upwards).
+ * over the buttons while it shows, so it never covers a button (the bottom column grows upwards); [hintBelow] = under
+ * them, for a box at the top that grows downwards: the buttons never move under the finger.
  */
 @Composable
-private fun HoldBar(modifier: Modifier, bar: @Composable (onEarly: (Float) -> Unit) -> Unit) {
+internal fun HoldBar(modifier: Modifier, hintBelow: Boolean = false, bar: @Composable (onEarly: (Float) -> Unit) -> Unit) {
     var hintAt by remember { mutableLongStateOf(0L) }
     var tappedX by remember { mutableFloatStateOf(0f) } // the tapped button's centre, window px
     var barLeft by remember { mutableFloatStateOf(0f) }
@@ -90,24 +91,28 @@ private fun HoldBar(modifier: Modifier, bar: @Composable (onEarly: (Float) -> Un
     var hintWidth by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(hintAt) { if (hintAt != 0L) { kotlinx.coroutines.delay(HoldRule.HINT_MS); hintAt = 0L } }
     Column(modifier.fillMaxWidth().onGloballyPositioned { barLeft = it.boundsInWindow().left; barWidth = it.size.width.toFloat() }) {
-        if (hintAt != 0L || LocalHoldHintShown.current) {
-            val left = HoldRule.hintLeft(tappedX - barLeft, hintWidth, barWidth)
-            Box(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                Surface(shape = OnPathShapes.Pill, color = OnPathColors.Green,
-                    modifier = Modifier.onSizeChanged { hintWidth = it.width.toFloat() }
-                        .offset { androidx.compose.ui.unit.IntOffset(left.toInt(), 0) }
-                        .warmShadow(OnPathShadow.HIGH, OnPathShapes.Pill)
-                        .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.TouchApp, null, Modifier.size(20.dp), tint = OnPathColors.CardWhite)
-                        Spacer(Modifier.width(8.dp))
-                        Text(str(Res.string.nav_hold_hint), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                            color = OnPathColors.CardWhite)
+        val hint = @Composable {
+            if (hintAt != 0L || LocalHoldHintShown.current) {
+                val left = HoldRule.hintLeft(tappedX - barLeft, hintWidth, barWidth)
+                Box(Modifier.fillMaxWidth().padding(top = if (hintBelow) 8.dp else 0.dp, bottom = if (hintBelow) 0.dp else 8.dp)) {
+                    Surface(shape = OnPathShapes.Pill, color = OnPathColors.Green,
+                        modifier = Modifier.onSizeChanged { hintWidth = it.width.toFloat() }
+                            .offset { androidx.compose.ui.unit.IntOffset(left.toInt(), 0) }
+                            .warmShadow(OnPathShadow.HIGH, OnPathShapes.Pill)
+                            .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.TouchApp, null, Modifier.size(20.dp), tint = OnPathColors.CardWhite)
+                            Spacer(Modifier.width(8.dp))
+                            Text(str(Res.string.nav_hold_hint), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                                color = OnPathColors.CardWhite)
+                        }
                     }
                 }
             }
         }
+        if (!hintBelow) hint()
         bar { x -> tappedX = x; hintAt = System.nanoTime() }
+        if (hintBelow) hint()
     }
 }
 
