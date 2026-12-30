@@ -3422,6 +3422,7 @@ placeCard = setupSearch({
     const info = JSON.parse(await engine.call('poiMenu', h.kind, nameTags({ name: h.name ?? '' }), '', h.lat, h.lon)) as { sub: string; color: string } | null;
     return placeRows(h, { title: h.title, sub: info?.sub ?? h.subtitle, color: info?.color ?? h.color }, true);
   },
+  waiting: () => overlay.shown,
   menuRoom, // the free map for the found place's pin and its menu (menuRoom above)
   cardShown: (open) => document.body.classList.toggle('card-open', open),
   closeMapMenu: closeMenu,

@@ -46,7 +46,7 @@ class SearchFlow(
         val mapOverlayOpen: Boolean
         val routesOpen: Boolean
         val showSettings: Boolean
-        val loadModalOpen: Boolean
+        val mapWaitSeen: Boolean
         val waypoints: List<GeoPoint>
         /** Points the plan's undo / redo can bring back (their names are kept). */
         fun historyPoints(): Set<GeoPoint>
@@ -75,7 +75,6 @@ class SearchFlow(
     private val mapOverlayOpen get() = host.mapOverlayOpen
     private val routesOpen get() = host.routesOpen
     private val showSettings get() = host.showSettings
-    private val loadModalOpen get() = host.loadModalOpen
     private val waypoints get() = host.waypoints
     private fun enter(m: AppMode) = host.enter(m)
     private fun closeMapOverlays(why: String = "closed") = host.closeMapOverlays(why)
@@ -254,14 +253,14 @@ class SearchFlow(
     /**
      * The camera stopped with a shared place's menu waiting: opens the ring's POI menu when the map is there – same
      * menu and rules as holding the ring ([SharedPlaceMenu]). [cameraLat] / [cameraLon] = camera centre,
-     * [flying] = the flight there still runs.
+     * [flying] = a flight still runs (there, or nearer once its map came).
      */
     fun openSharedMenuIfArrived(cameraLat: Double?, cameraLon: Double?, metersPerPx: Double, arrivedPx: Double, flying: Boolean) {
         val m = searchMark
         val off = if (m != null && cameraLat != null && cameraLon != null && metersPerPx > 0)
             Geo.distance(m.lat, m.lon, cameraLat, cameraLon) / metersPerPx else null
         val step = sharedMenu.check(m?.let { SharedPlaceMenu.key(it.lat, it.lon, it.name) }, off, arrivedPx, canEditMap,
-            elsewhere = mapOverlayOpen || searchOpen || routesOpen || showSettings, loading = loadModalOpen, flying = flying)
+            elsewhere = mapOverlayOpen || searchOpen || routesOpen || showSettings, loading = host.mapWaitSeen, flying = flying)
         pinNameHeld = sharedMenu.nameHeld
         when (step) {
             SharedPlaceMenu.Step.OPEN -> {

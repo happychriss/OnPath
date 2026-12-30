@@ -239,7 +239,18 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     else check(!!g.card && g.card.y + g.card.h >= vp.height - 20 && g.tip.y <= g.card.y + 2 && g.pin.y >= (g.bar ? g.bar.y + g.bar.h - 2 : 0),
       `${what} the menu as a card at the bottom, the pin visible above it (${JSON.stringify({ card: g.card, pin: g.pin })})`);
   };
+  // the map still loads something the whole time (a source held back): the line to the route comes all the same – it was
+  // dropped for good when the place's answer came during the flight (web run 52752198795, slow mode)
+  let release;
+  const held = new Promise((ok) => { release = ok; });
+  await page.route('**/held.geojson', async (r) => { await held; await r.fulfill({ body: '{"type":"FeatureCollection","features":[]}', contentType: 'application/json' }); });
+  await page.evaluate(() => window.__map.addSource('held', { type: 'geojson', data: new URL('held.geojson', location.href).href }));
   await pick('Ifinger');
+  const early = await page.evaluate(() => ({ loading: !window.__map.isStyleLoaded(), line: window.__map.getSource('candidate-join')?.serialize().data.features.length ?? 0 }));
+  check(early.loading && early.line === 1, `${P} found place while the map loads: the dashed line to the route is there (${JSON.stringify(early)})`);
+  release();
+  await page.waitForFunction(() => window.__map.isSourceLoaded('held'), null, { timeout: 10_000 });
+  await page.evaluate(() => window.__map.removeSource('held'));
   let g = await menuGeom();
   checkMenu(g, `${P} small step:`);
   if (phone) {
