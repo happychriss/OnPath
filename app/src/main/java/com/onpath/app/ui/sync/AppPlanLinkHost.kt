@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 /** The app's [PlanLinkHost]: each member hands the call to the view model member the slice's old body called. */
 class AppPlanLinkHost(private val vm: AppViewModel) : PlanLinkHost {
     override fun backToMap() {
-        vm.routes.open = false; vm.settingsSlice.showSettings = false; vm.mapData.offlineResult = null; vm.planRoute.timeDetails = null; vm.planEdit.routeDetailsOpen = false; vm.searchFlow.searchOpen = false
+        vm.routes.open = false; vm.settingsSlice.showSettings = false; vm.mapData.leftOfflineMaps(); vm.planRoute.timeDetails = null; vm.planEdit.routeDetailsOpen = false; vm.searchFlow.searchOpen = false
         vm.placeMenus.closeMapOverlays()
     }
     override fun sayError(text: String, place: NoticePlace) { vm.notices.sayError(text, place) }

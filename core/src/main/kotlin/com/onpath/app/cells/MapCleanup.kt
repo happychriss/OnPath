@@ -5,8 +5,9 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.OfflineCorridor
 
 /**
- * Settings → Offline maps → "Clean up": which installed map areas stay and which go. Pure, unit-tested (`MapCleanupTest`). Kept: the areas along the current plan (its route, else its points), along every saved route,
- * along a running tour (recorded line + followed route) and around the current position (+ [POSITION_MARGIN_M]).
+ * Settings → Offline maps → "Delete unused maps": which installed map areas stay and which go. Pure, unit-tested (`MapCleanupTest`). Kept: the areas along the current plan (its route, else its points), along every saved route,
+ * along a running tour (recorded line + followed route), those a recorded tour runs through (no
+ * corridor; Chriss 2026-12-30) and around the current position (+ [POSITION_MARGIN_M]).
  * Along a line the kept corridor is the one that downloads it ([OfflineCorridor]: hike 10 km, bike 20 km) – an unknown
  * activity keeps the largest, so a bike plan's corridor is never deleted (no download churn).
  * Everything else installed goes – nothing automatic, the user sees [Plan] first.
@@ -29,6 +30,8 @@ object MapCleanup {
         val savedActivities: List<Activity?> = emptyList(),
         /** The running tour's activity, for [tour] and [followed] (null = not known). */
         val tourActivity: Activity? = null,
+        /** The areas recorded tours run through ([through], tour by tour: a phone can hold very many points). */
+        val recorded: Set<CellId> = emptySet(),
     )
 
     data class Plan(
@@ -54,11 +57,15 @@ object MapCleanup {
         }
         line(inputs.plan, inputs.planActivity)
         inputs.savedRoutes.forEachIndexed { i, l -> line(l, inputs.savedActivities.getOrNull(i)) }
+        out += inputs.recorded
         inputs.tour.forEach { line(it, inputs.tourActivity) }
         line(inputs.followed, inputs.tourActivity)
         inputs.position?.let { out += CellId.near(it, POSITION_MARGIN_M) }
         return out
     }
+
+    /** The areas one recorded segment runs through. */
+    fun through(segment: List<GeoPoint>): List<CellId> = CellId.alongLine(segment, 0.0, max = 2000)
 
     /** [installed] = id and size of every installed area. */
     fun plan(installed: List<Pair<CellId, Long>>, inputs: Inputs): Plan {

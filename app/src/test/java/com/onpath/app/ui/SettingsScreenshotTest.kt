@@ -23,7 +23,7 @@ import com.onpath.strings.*
 import org.junit.Rule
 import org.junit.Test
 
-/** Settings as a list of topics + one page per topic, Offline maps → Clean up / Clear all. */
+/** Settings as a list of topics + one page per topic, Offline maps → Delete unused maps. */
 class SettingsScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(
@@ -199,18 +199,17 @@ class SettingsScreenshotTest {
     /** Paired: the browser's name, "Last synced: 1 min ago", Unpair – no Sync now (it syncs every minute by itself). */
     fun syncPaired() = paparazzi.snapshot { Screen(SettingsPage.SYNC) }
 
-    /** Offline maps → Clean up: what goes and what stays, before anything is removed. */
+    /** Offline maps → Delete unused maps: which and why, before anything is deleted. */
     @Test fun offlineMapsCleanUp() = paparazzi.snapshot {
         Screen(SettingsPage.OFFLINE_MAPS, OfflineMapsUi(true, areas, wifiOnly = false,
-            cleanup = CleanupPreview(List(23) { CellId(500 + it, 361) }, 410L * 1_048_576,
-                listOf("your current plan", "saved routes", "running tour", "where you are now"))))
+            cleanup = CleanupPreview(listOf(UnusedMap(CellId(545, 356), "Innsbruck", 12_600_000), UnusedMap(CellId(541, 360), "near Livigno", 9_400_000)), nearKept = true)))
     }
 
 
-    /** During a tour "Clear all" is off with a short reason. */
+    /** Unfolded, during a tour: the result line over the buttons says the map changes after it. */
     @Test fun offlineMapsDuringATour() = paparazzi.snapshot {
         Screen(SettingsPage.OFFLINE_MAPS, OfflineMapsUi(true, areas, wifiOnly = false,
-            clearAllBlocked = "Not during a tour – the map stays as it is until you end it."), offlineMapsOpen = true)
+            result = OfflineResult.removed(1, 37_800_000, afterTour = true)), offlineMapsOpen = true)
     }
 
 }

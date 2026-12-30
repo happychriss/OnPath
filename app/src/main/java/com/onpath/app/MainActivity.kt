@@ -321,7 +321,6 @@ class MainActivity : ComponentActivity() {
                             offlineMaps = run {
                                 val installed by vm.cells.installed.collectAsState()
                                 val states by vm.cells.states.collectAsState()
-                                vm.recState.collectAsState().value // Clear all is blocked while a tour runs
                                 LaunchedEffect(installed) { vm.mapData.loadAreaNames() }
                                 vm.mapData.offlineMapsUi(states, installed).copy(action = loads?.percent, actionAreas = loads?.let { it.areasDone to it.areasTotal } ?: (0 to 0))
                             },
@@ -333,7 +332,6 @@ class MainActivity : ComponentActivity() {
                                 onCleanUp = vm.mapData::prepareCleanup,
                                 onCleanUpConfirm = vm.mapData::confirmCleanup,
                                 onCleanUpCancel = { vm.mapData.cleanupPreview = null },
-                                onClearAll = vm.mapData::clearAllMaps,
                                 onLoads = { loadsOpen = true },
                             ),
                             dataDir = vm.dataFiles.dir.absolutePath,

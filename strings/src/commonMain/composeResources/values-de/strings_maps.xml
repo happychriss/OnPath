@@ -18,30 +18,26 @@
     <string name="maps_keep_fresh">Karten im WLAN aktuell halten</string>
     <string name="maps_update_now">Karten jetzt aktualisieren</string>
     <string name="maps_update_now_note">Monatlich von selbst; hiermit sofort.</string>
-    <string name="maps_clean_up">Aufräumen</string>
-    <string name="maps_clean_up_note">Zeigt vorher, was entfernt wird.</string>
-    <string name="maps_clear_all_note">Die Weltübersicht bleibt.</string>
-    <string name="maps_cleanup_removed_note">Entfernte Gebiete werden wieder geladen, wenn du dort planst oder unterwegs bist.</string>
-    <string name="maps_cleanup_all_in_use">Alle heruntergeladenen Gebiete werden gebraucht.</string>
-    <string name="maps_clear_all_title">Alle Kartengebiete löschen?</string>
-    <plurals name="maps_clear_all_text">
-        <item quantity="one">Das heruntergeladene Gebiet (%2$s) wird entfernt, auch wenn es zu deinem aktuellen oder einem gespeicherten Plan gehört. Die Weltübersicht bleibt; Gebiete werden bei Bedarf wieder geladen. Touren und Pläne bleiben erhalten.</item>
-        <item quantity="other">Alle %1$d heruntergeladenen Gebiete (%2$s) werden entfernt, auch die deines aktuellen und deiner gespeicherten Pläne. Die Weltübersicht bleibt; Gebiete werden bei Bedarf wieder geladen. Touren und Pläne bleiben erhalten.</item>
-    </plurals>
-    <string name="maps_result_none">Keine Kartengebiete zum Entfernen</string>
+    <string name="maps_clean_up">Ungenutzte Karten löschen</string>
+    <string name="maps_clean_up_note">Zeigt dir zuerst, welche.</string>
+    <string name="maps_unused_none">Keine ungenutzten Karten</string>
+    <string name="maps_unused_none_why">Alle Karten gehören zu deinen Touren oder deiner Umgebung.</string>
     <plurals name="maps_result_removed">
-        <item quantity="one">%1$d Gebiet entfernt</item>
-        <item quantity="other">%1$d Gebiete entfernt</item>
+        <item quantity="one">%1$d Karte gelöscht</item>
+        <item quantity="other">%1$d Karten gelöscht</item>
     </plurals>
     <string name="maps_result_freed">%1$s freigegeben</string>
     <string name="maps_result_after_tour">die Karte ändert sich nach der Tour</string>
-    <string name="maps_cleanup_nothing">Nichts zu entfernen</string>
-    <plurals name="maps_cleanup_title">
-        <item quantity="one">%1$d Gebiet entfernen · %2$s</item>
-        <item quantity="other">%1$d Gebiete entfernen · %2$s</item>
+    <plurals name="maps_unused_title">
+        <item quantity="one">%1$d ungenutzte Karte · %2$s</item>
+        <item quantity="other">%1$d ungenutzte Karten · %2$s</item>
     </plurals>
-    <string name="maps_cleanup_keeps_none">Nichts wird gebraucht – alle heruntergeladenen Gebiete werden entfernt.</string>
-    <string name="maps_cleanup_keeps">Bleibt erhalten: %1$s</string>
+    <plurals name="maps_unused_delete">
+        <item quantity="one">%1$d Karte löschen</item>
+        <item quantity="other">%1$d Karten löschen</item>
+    </plurals>
+    <string name="maps_unused_why">Diese Karten brauchst du gerade nicht. Sie liegen nicht in deiner Umgebung, und keine deiner Touren führt hindurch.</string>
+    <string name="maps_unused_why_no_position">Durch diese Karten führt keine deiner Touren. Dein Standort ist gerade nicht bekannt, deshalb können Karten aus deiner Umgebung dabei sein.</string>
     <string name="maps_waiting">Wartet auf Download</string>
     <string name="maps_waiting_mb">Wartet auf Download · etwa %1$d MB</string>
     <plurals name="maps_waiting_areas">

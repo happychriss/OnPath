@@ -441,7 +441,7 @@ class CellDownloadTest {
 
     /**
      * Fresh-install simulation: empty phone → own point → the server builds → download over mobile
-     * data (own point) → map installed; "Clear all" deletes everything → asked again → installed again, same version.
+     * data (own point) → map installed; everything deleted in Settings → asked again → installed again, same version.
      */
     @Test fun freshInstallAndResetLoadTheMapAgain() {
         server.publish(a, "2026-10-21-s3"); server.buildPolls = 2
@@ -451,8 +451,8 @@ class CellDownloadTest {
         waitFor("built + downloaded") { mc.state(a) == CellState.Ready("2026-10-21-s3") }
         assertTrue(File(mc.mapDir()!!, "base.pmtiles").isFile)
         assertEquals(emptyList<CellId>(), mc.outdated())
-        // Settings → Offline maps → Clear all
-        assertEquals(listOf(a), mc.clearAll())
+        // Settings → Offline maps → delete
+        mc.delete(listOf(a))
         waitFor("deleted") { mc.installed.value.isEmpty() }
         assertEquals(listOf(a), mc.missing(listOf(a)))
         mc.request(listOf(a), CellReason.POINT)
@@ -536,7 +536,7 @@ class CellDownloadTest {
     }
 
     /**
-     * Clean up / Clear all: removal goes through the store generation path – batched into one
+     * Delete unused maps: removal goes through the store generation path – batched into one
      * generation, not while the map is dragged, not during a tour.
      */
     @Test fun removalWaitsForTheTourAndTheGestureAndIsBatched() {
@@ -546,12 +546,12 @@ class CellDownloadTest {
         waitFor("both installed") { mc.installed.value.size == 2 }
         val gen = mc.generation.value
         mc.holdUpdates = true
-        mc.delete(listOf(a), "clean up")
+        mc.delete(listOf(a), "unused")
         Thread.sleep(300)
         assertEquals("nothing removed during the tour", gen, mc.generation.value)
         assertEquals(setOf(a), mc.removing())
         mc.userBusy = true
-        mc.delete(listOf(b), "clean up")
+        mc.delete(listOf(b), "unused")
         mc.holdUpdates = false
         Thread.sleep(300)
         assertEquals("nothing removed while dragging", gen, mc.generation.value)
@@ -578,22 +578,6 @@ class CellDownloadTest {
         mc.setForeground(false)
         assertEquals(false, mc.userBusy)
         waitFor("joined after the app was left") { mc.installed.value.size == 1 }
-    }
-
-    @Test fun clearAllRemovesEveryAreaAndEveryRequest() {
-        server.publish(a, "v1"); server.publish(b, "v1"); server.buildPolls = 0
-        val mc = cells(Net())
-        mc.request(listOf(a), CellReason.POINT)
-        waitFor("installed") { mc.installed.value.size == 1 }
-        server.buildPolls = 1_000_000
-        mc.request(listOf(b), CellReason.NEAR)
-        waitFor("b asked") { mc.state(b) != CellState.None }
-        assertEquals(listOf(a), mc.clearAll())
-        waitFor("cleared") { mc.installed.value.isEmpty() }
-        assertEquals(CellState.None, mc.state(a)); assertEquals(CellState.None, mc.state(b))
-        assertEquals(0, mc.waiting().regions)
-        assertEquals(null, mc.mapDir())
-        assertEquals(listOf(a), mc.missing(listOf(a))) // loads again when needed
     }
 
     // ------------------------------------------------------------------------------------------- region packages

@@ -19,6 +19,7 @@ import com.onpath.app.routing.PlannedRoute
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -145,8 +146,11 @@ class MapDataFlow(
     /** This flow's [com.onpath.app.cells.MapCells.relevance] – [stop] removes only its own (two screens can exist at start). */
     private var ownRelevance: com.onpath.app.cells.MapCells.Relevance? = null
 
-    /** Settings → Offline maps → "Clean up": what would be removed, shown until Remove / Cancel; null = no question. */
+    /** Settings → Offline maps → "Delete unused maps": what would be deleted, shown until Delete / Cancel; null = no question. */
     var cleanupPreview by mutableStateOf<CleanupPreview?>(null)
+    /** [prepareCleanup] reads the tours: the button waits. */
+    private var cleanupWorks by mutableStateOf(false)
+    private var cleanupJob: kotlinx.coroutines.Job? = null
     /** Settings → Offline maps: routing bytes per region for (regions, routing data version) – see [offlineMapsUi]. */
     private var routingBytesCache: Pair<Pair<List<com.onpath.app.cells.CellId>, Int>, Map<com.onpath.app.cells.CellId, Long>>? = null
 
@@ -596,29 +600,10 @@ class MapDataFlow(
         closeCellCard()
     }
 
-    /** Offline maps → "Clear all" is not offered while a tour runs (its map must not change under the user's feet). */
+    /** A tour runs: its map must not change under the user's feet, removals wait for its end. */
     val mapsLocked: Boolean get() = recState.value != null || mode == AppMode.NAVIGATE
 
-    /**
-     * Settings → Offline maps → "Clear all" (owner): every downloaded
-     * map area and every waiting request goes, the world overview stays; the area of the position (T3) and the next
-     * point set load again as on a new install. Not during a tour.
-     */
-    fun clearAllMaps() = removeAreas("clear all") {
-        if (mapsLocked) { Problems.info("cells", "Clear all refused: a tour runs"); return@removeAreas }
-        val bytes = offlineBytes(cells.installed.value.map { it.id })
-        val all = cells.clearAll()
-        if (all.isNotEmpty()) removeRoutingParts(all, emptyList())
-        cleanupPreview = null
-        closeCellCard(); t3Pending = true; firstMapWhy.asked()
-        // the user confirmed it on the Offline maps page: the result is a plain line there, nothing on the map (owner)
-        offlineResult = OfflineResult.removed(all.size, bytes, afterTour = false)
-    }
-
-    /**
-     * Settings → Offline maps → "Clear all" / "Clean up" remove: a failure keeps a persistent message (the line on the
-     * page is only for success).
-     */
+    /** Settings → Offline maps → "Delete unused maps": a failure keeps a persistent message (the line on the page is only for success). */
     private inline fun removeAreas(what: String, block: () -> Unit) {
         try { block() } catch (e: Exception) {
             Problems.error("cells", "Offline maps: $what failed", e)
@@ -634,11 +619,15 @@ class MapDataFlow(
         return cells.installed.value.filter { it.id in set }.sumOf { it.totalBytes + (routing[it.id] ?: 0L) }
     }
 
-    /** Offline maps: what the last Clean up / Clear all removed ("37 areas removed · 450 MB freed"); until the page is left. */
+    /** Offline maps: what "Delete unused maps" did ("37 maps deleted · 450 MB freed"); until the page is left. */
     var offlineResult by mutableStateOf<String?>(null)
 
-    /** Settings → Offline maps → "Clean up": what would go, shown before anything is removed ([confirmCleanup]). */
+    /** The Offline maps page is left: its result line and its question go, one still being worked out never comes. */
+    fun leftOfflineMaps() { offlineResult = null; cleanupPreview = null; cleanupJob?.cancel(); cleanupJob = null; cleanupWorks = false }
+
+    /** Settings → Offline maps → "Delete unused maps": the maps that would go, shown before anything is deleted ([confirmCleanup]). */
     fun prepareCleanup() {
+        if (cleanupWorks) return
         val installed = cells.installed.value
         val removing = cells.removing()
         val planLine = route?.points?.takeIf { it.size >= 2 } ?: waypoints.toList()
@@ -648,48 +637,57 @@ class MapDataFlow(
         val followed = rec?.nav?.line.orEmpty()
         val pos = tracker.location.value?.let { GeoPoint(it.latitude, it.longitude) }
         val routingBytes = routingBytesCache?.second.orEmpty()
-        scope.launch {
+        cleanupWorks = true
+        cleanupJob = scope.launch {
             val preview = try {
                 withContext(Dispatchers.IO) {
                     // each saved route keeps the corridor of its own activity (unknown / unreadable → the largest)
-                    val savedWithActivity = db.listTours().filter { it.kind != com.onpath.app.data.TourKind.RECORDED }
+                    val (recorded, planned) = db.listTours().partition { it.kind == com.onpath.app.data.TourKind.RECORDED }
+                    val savedWithActivity = planned
                         .map { t -> db.loadSegments(t.id).flatten().map { GeoPoint(it.lat, it.lon) } to
                             com.onpath.app.debug.enumOrNull<com.onpath.app.routing.Activity>(t.activity, "cells") }
                         .filter { it.first.isNotEmpty() }
                     val saved = savedWithActivity.map { it.first }
+                    // one recorded tour after the other: only its areas are held, never all points at once
+                    val ridden = HashSet<com.onpath.app.cells.CellId>()
+                    for (t in recorded) {
+                        ensureActive() // the page was left
+                        db.loadSegments(t.id).forEach { s -> ridden += com.onpath.app.cells.MapCleanup.through(s.map { GeoPoint(it.lat, it.lon) }) }
+                    }
                     // the running tour keeps the largest corridor (tourActivity unknown): robust, never less than it loaded
                     val inputs = com.onpath.app.cells.MapCleanup.Inputs(planLine, saved, tour, followed, pos,
-                        planActivity = planActivity, savedActivities = savedWithActivity.map { it.second })
+                        planActivity = planActivity, savedActivities = savedWithActivity.map { it.second }, recorded = ridden)
                     val sizes = installed.filter { it.id !in removing }.map { it.id to it.totalBytes + (routingBytes[it.id] ?: 0L) }
                     val plan = com.onpath.app.cells.MapCleanup.plan(sizes, inputs)
-                    CleanupPreview(plan.remove, plan.removeBytes, buildList {
-                        if (planLine.isNotEmpty()) add(Txt.s(Res.string.msg_cleanup_keeps_plan))
-                        if (saved.isNotEmpty()) add(Txt.s(Res.string.msg_cleanup_keeps_saved))
-                        if (rec != null) add(Txt.s(Res.string.msg_cleanup_keeps_tour))
-                        if (pos != null) add(Txt.s(Res.string.msg_cleanup_keeps_position))
-                    })
+                    val bytes = sizes.toMap()
+                    CleanupPreview(plan.remove.map { UnusedMap(it, areaNames[it] ?: coordName(it), bytes[it] ?: 0L) }.sortedBy { it.name },
+                        nearKept = pos != null)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
-                Problems.error("cells", "Clean up could not work out which map areas are needed; nothing removed", e)
+                Problems.error("cells", "Delete unused maps could not work out which map areas are needed; nothing removed", e)
                 sayError(Txt.s(Res.string.msg_cleanup_not_possible), NoticePlace.SETTINGS)
                 return@launch
-            }
-            Problems.trace("cells", "Clean up preview: ${preview.remove.size} region(s) could go (${preview.bytes / 1_048_576} MB); keeps " +
-                preview.keeps.joinToString().ifEmpty { "nothing in use" })
-            cleanupPreview = preview
+            } finally { cleanupWorks = false }
+            Problems.trace("cells", "Delete unused maps, preview: ${preview.areas.size} region(s) could go (${preview.bytes / 1_048_576} MB); " +
+                "position ${if (preview.nearKept) "known" else "unknown"}")
+            val going = installed.map { it.id }.filter { it in removing }
+            // asked again while the last ones still wait for the tour's end: their line, not „no unused maps“
+            if (preview.areas.isEmpty() && going.isNotEmpty()) offlineResult = OfflineResult.removed(going.size, offlineBytes(going), afterTour = mapsLocked)
+            else cleanupPreview = preview
         }
     }
 
-    /** "Clean up" → Remove: the areas of [cleanupPreview] go (after the tour if one runs); routing data they alone need too. */
+    /** "Delete unused maps" → Delete: the areas of [cleanupPreview] go (after the tour if one runs); routing data they alone need too. */
     fun confirmCleanup() {
         val p = cleanupPreview ?: return
         cleanupPreview = null
-        if (p.remove.isEmpty()) return
-        removeAreas("clean up") {
-            val kept = cells.installed.value.map { it.id }.filter { it !in p.remove }
-            cells.delete(p.remove, "Clean up in Settings")
-            removeRoutingParts(p.remove, kept)
-            offlineResult = OfflineResult.removed(p.remove.size, p.bytes, afterTour = mapsLocked)
+        val ids = p.areas.map { it.id }
+        if (ids.isEmpty()) return
+        removeAreas("delete unused maps") {
+            val kept = cells.installed.value.map { it.id }.filter { it !in ids }
+            cells.delete(ids, "Delete unused maps in Settings")
+            removeRoutingParts(ids, kept)
+            offlineResult = OfflineResult.removed(ids.size, p.bytes, afterTour = mapsLocked)
         }
     }
 
@@ -904,7 +902,7 @@ class MapDataFlow(
         val waiting = WaitingDownloads(w?.regions ?: 0, r?.names?.size ?: 0,
             (w?.knownBytes ?: 0L) + (w?.unknownSize ?: 0) * BackgroundProgress.ESTIMATE_BYTES + (r?.let { it.totalBytes - it.doneBytes } ?: 0L))
         return OfflineMapsUi(cells.downloadsAvailable, areas, settings.mapsWifiOnly, loading, waiting.takeIf { it.any },
-            keepFresh = settings.mapsKeepFresh, cleanup = cleanupPreview, result = offlineResult, clearAllBlocked = if (mapsLocked) Txt.s(Res.string.msg_clear_all_blocked) else null)
+            keepFresh = settings.mapsKeepFresh, cleanup = cleanupPreview, cleanupWorks = cleanupWorks, result = offlineResult)
     }
 
     private fun coordName(c: com.onpath.app.cells.CellId): String = c.center.let {

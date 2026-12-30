@@ -5,13 +5,8 @@
     <string name="msg_routing_data_stopped">Download der Karte angehalten. Tippe noch einmal, um fortzufahren.</string>
     <string name="msg_routing_data_present">Die Karte für dieses Gebiet ist schon auf dem Handy.</string>
     <string name="msg_maps_remove_failed">Die Kartengebiete konnten nicht entfernt werden. Deine Karten sind so weit wie möglich unverändert – versuche es später noch einmal.</string>
-    <string name="msg_cleanup_keeps_plan">dein aktueller Plan</string>
-    <string name="msg_cleanup_keeps_saved">gespeicherte Pläne</string>
-    <string name="msg_cleanup_keeps_tour">laufende Tour</string>
-    <string name="msg_cleanup_keeps_position">dein Standort</string>
-    <string name="msg_cleanup_not_possible">Aufräumen ist gerade nicht möglich – es wurde nichts entfernt.</string>
+    <string name="msg_cleanup_not_possible">Ungenutzte Karten lassen sich gerade nicht ermitteln – es wurde nichts gelöscht.</string>
     <string name="msg_area_removed_after_tour">wird nach der Tour entfernt</string>
-    <string name="msg_clear_all_blocked">Nicht während einer Tour – die Karte bleibt, wie sie ist, bis du die Tour beendest.</string>
     <string name="msg_maps_already_checking">Die Kartengebiete werden bereits geprüft.</string>
     <string name="msg_track_save_failing">Die Tour kann nicht mehr gespeichert werden (Speicher voll oder beschädigt). Gib Speicher frei – OnPath versucht es weiter.</string>
     <string name="msg_track_delete_failed_here">Die Tour konnte hier nicht gelöscht werden. Du kannst sie in „Meine Touren“ löschen.</string>
