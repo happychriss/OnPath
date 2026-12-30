@@ -104,8 +104,8 @@ jobs:
       - name: All unit tests + screenshot check
         if: inputs.scope != 'gate'
         run: |
-          ./gradlew --no-daemon :app:recordPaparazziDebug --tests '*MobileFirstShotTest'
-          for f in app/src/test/snapshots/images/*MobileFirstShotTest*.png; do n=$(basename "$f" .png); base64 -w 4000 "$f" | awk -v n="$n" '{print "IMG|" n "|" NR "|" $0}'; done
+          ./gradlew --no-daemon :app:recordPaparazziDebug --tests '*SettingsScreenshotTest.offlineMaps*' --tests '*GermanScreenshotTest.settingsOfflineMaps'
+          for f in app/src/test/snapshots/images/*ffline[M]aps*.png; do n=$(basename "$f" .png); base64 -w 4000 "$f" | awk -v n="$n" '{print "IMG|" n "|" NR "|" $0}'; done
       # The Play app as built (PlayVariantTest): nothing of „OnPath Test“ in it. In a train too, whatever the gate picks. The
       # production key's value does not matter here, only that a Play task runs at all.
       - name: The Play variant
