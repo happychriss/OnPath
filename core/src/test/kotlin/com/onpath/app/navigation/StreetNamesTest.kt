@@ -49,6 +49,9 @@ class StreetNamesTest {
         assertEquals("Via Laurino", StreetNames.pick(italianFirst, "en"))
         assertEquals("Laurinstraße", StreetNames.pick(italianFirst, "de"))
         assertEquals("Bolzano", StreetNames.pick(mapOf("class" to "minor", "name" to "Bolzano / Bozen", "name:de" to "Bozen"), "en"))
+        // a named trail: the voice reads the base map, never the names our own layers draw (extract_overlays.py)
+        assertEquals("Algunder Waalweg", StreetNames.pick(mapOf("class" to "path", "name" to "Algunder Waalweg - Sentiero della roggia di Lagundo",
+            "name:de" to "Algunder Waalweg", "name_de" to "Algunder Waalweg"), "de"))
         // Brno: the German name in the map stands on no sign
         assertEquals("Chorvatská", StreetNames.pick(mapOf("class" to "minor", "name" to "Chorvatská", "name:de" to "Kroatische Straße", "name_de" to "Kroatische Straße"), "de"))
         // Cyrillic: the local name in Latin letters, so the voice can read it

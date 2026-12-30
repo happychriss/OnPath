@@ -37,6 +37,10 @@ object TrackToPlan {
     /** Route points never closer than this along the track (no point clusters on a messy GPS bit). */
     const val MIN_GAP_M = 75.0
 
+    /** [fit]'s share before anything is known of the track: so many calls on so many metres. */
+    private const val USUAL_CALLS = 30.0
+    private const val USUAL_M = 60_000.0
+
     data class Result(
         val points: List<GeoPoint>,
         /** Share (0..1) of the track within [DEVIATION_M] of the planned legs. */
@@ -57,7 +61,7 @@ object TrackToPlan {
             progress: (Int, Int) -> Unit = { _, _ -> },
             /** Routing calls at most; null = [maxCalls] by the track's length. */
             callLimit: Int? = null,
-            /** 0..1: how far along the track the legs are done (they are taken in its order). */
+            /** 0..1 after each leg: the call made, of those the track still open is likely to need (by its length). */
             share: (Double) -> Unit = {}): Result {
         val t = resample(track, STEP_M)
         if (t.size < 2) return Result(t, 1.0, 0, 0)
@@ -87,13 +91,19 @@ object TrackToPlan {
         // legs to check, in track order; a split adds its two halves
         val todo = ArrayDeque<Pair<Int, Int>>()
         idx.zipWithNext().forEach { todo += it }
+        // [share]: the calls a metre took so far (at first [USUAL_CALLS] on [USUAL_M]) tell what the open metres still need
+        var closedM = 0.0; var told = 0.0
+        fun tell() {
+            val perM = (USUAL_CALLS + calls) / (USUAL_M + closedM)
+            told += (1 - told) / (1 + todo.size + perM * (along.last() - closedM).coerceAtLeast(0.0))
+            share(told)
+        }
         // the halves of a leg without a route: tried once, never halved again (field: with the routing data
         // refused, every leg failed and was halved down to MIN_GAP_M – 1 171 points)
         val halves = HashSet<Pair<Int, Int>>()
         while (todo.isNotEmpty() && calls < maxCalls && !cancelled() && cancel?.isCancelled != true) {
             val (i, j) = todo.removeFirst()
-            if (along.last() > 0) share(along[i] / along.last())
-            if (j - i < 2) continue
+            if (j - i < 2) { closedM += along[j] - along[i]; continue }
             val l = line(i, j)
             val split = if (l == null) {
                 // no route between them: try a point half-way once (a gap in the ways, a ferry …)
@@ -102,12 +112,16 @@ object TrackToPlan {
             if (split == null || split - i < 1 || j - split < 1 ||
                 (l == null && (along[split] - along[i] < MIN_GAP_M || along[j] - along[split] < MIN_GAP_M))) {
                 if (l == null) failed++
+                closedM += along[j] - along[i]
+                tell()
                 continue
             }
             idx += split
             if (l == null) { halves += i to split; halves += split to j }
             todo.addFirst(split to j); todo.addFirst(i to split)
+            tell()
         }
+        share(1.0)
         val pts = idx.map { t[it] }
         // how well the plan follows the track (legs already routed; unrouted ones count as not followed)
         var near = 0

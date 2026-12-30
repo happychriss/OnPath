@@ -79,7 +79,7 @@ def run_extract(osm, tmp, x0=-50, y0=-50, x1=550, y1=350, extra=()):
     if res.returncode:
         raise AssertionError(res.stdout + res.stderr)
     layers = {}
-    for name in ("paths", "streets", "routes", "areas", "routelines"):
+    for name in ("paths", "streets", "routes", "areas", "trailnames", "routelines"):
         if name == "routelines" and not os.path.exists(os.path.join(out, name + ".ndjson")):
             continue
         with open(os.path.join(out, name + ".ndjson")) as f:
@@ -105,11 +105,18 @@ class TownsAndLinks(unittest.TestCase):
         o.way([(150, 30), (150, 70)], highway="footway", name="park footway")
         o.way([(60, 20), (100, 20)], highway="path", sac_scale="mountain_hiking", name="graded")
         o.way([(350, 50), (350, 150)], highway="path", name="forest path")
+        # one trail: the sign in two languages, a piece with its German name alone, an unnamed piece of its route
+        waal = "Algunder Waalweg - Sentiero della roggia di Lagundo"
+        o.way([(320, 160), (420, 160)], highway="path", name=waal, **{"name:de": "Algunder Waalweg"})
+        o.way([(420, 160), (460, 160)], highway="path", name="Algunder Waalweg")
+        o.route([o.way([(460, 160), (490, 160)], highway="path")], route="hiking", network="lwn", name=waal)
+        # another name in the app's language stands on no sign
+        o.way([(320, 200), (420, 200)], highway="path", name="Sentiero delle grotte", **{"name:de": "Höhlenweg"})
         o.way([(300, 250), (500, 250)], highway="unclassified", name="country road")
         o.area(10, 150, 40, 180, highway="pedestrian", area="yes")
         cls.tmp = tempfile.TemporaryDirectory()
         layers = run_extract(o, cls.tmp.name)
-        cls.paths, cls.streets = layers["paths"], layers["streets"]
+        cls.paths, cls.streets, cls.names = layers["paths"], layers["streets"], layers["trailnames"]
 
     @classmethod
     def tearDownClass(cls):
@@ -133,6 +140,13 @@ class TownsAndLinks(unittest.TestCase):
         self.assertNotIn("u", self.by_start(60, 20))              # graded trail: hiking look stays
         low = [f["properties"] for f in self.paths if f["tippecanoe"]["minzoom"] == 11]
         self.assertIn({"k": "p", "u": 1}, low)                    # the zoomed-out copy carries it too
+
+    def test_trails_have_the_name_of_their_sign(self):
+        got = [{k: v for k, v in f["properties"].items() if k.startswith("name")} for f in self.names if f["properties"]["len"] >= 99]
+        self.assertIn({"name": "Algunder Waalweg - Sentiero della roggia di Lagundo", "name_de": "Algunder Waalweg", "name_en": "Algunder Waalweg"}, got)
+        self.assertIn({"name": "Sentiero delle grotte", "name_de": "Höhlenweg"}, got)
+        whole = [f["properties"]["len"] for f in self.names if f["properties"].get("name_en") == "Algunder Waalweg"]
+        self.assertTrue(len(whole) == 1 and 165 <= whole[0] <= 175, whole)  # one line over its three ways
 
     def test_town_streets(self):
         town = [f for f in self.streets if f["properties"].get("u") == 1]

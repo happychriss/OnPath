@@ -16,5 +16,8 @@ object OwnSearch {
 
     fun url(applicationId: String = BuildConfig.APPLICATION_ID): String = if (BuildName.isTest(applicationId)) TEST_URL else PRODUCTION_URL
 
+    /** The page of the same service that names every source of its places (tools/search-trial). */
+    fun sourcesUrl(applicationId: String = BuildConfig.APPLICATION_ID): String = url(applicationId).removeSuffix("api/") + "sources"
+
     fun provider(url: String = url()): SearchProvider = OwnSearchProvider(UserAgent.of(BuildConfig.VERSION_NAME), url)
 }

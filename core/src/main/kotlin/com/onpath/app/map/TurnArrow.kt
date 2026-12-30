@@ -82,9 +82,12 @@ data class TurnArrow(
             val at = turn.distanceFromStart
             val taken = Geo.bearing(at(line, cum, at), at(line, cum, minOf(at + maxOf(3.0, arm * 0.15), cum.last())))
             val side = if (turn.angle > 0) 1 else -1
+            fun back(from: Double, b: Double) = Geo.angleDiff(from, b) * side < -JogRule.STRAIGHT_DEG
             return (0 until line.lastIndex).firstOrNull { i ->
-                cum[i] > at && cum[i] < to && cum[i + 1] > cum[i] &&
-                    Geo.angleDiff(taken, Geo.bearing(line[i], line[i + 1])) * side < -JogRule.STRAIGHT_DEG
+                val b = Geo.bearing(line[i], line[i + 1])
+                cum[i] > at && cum[i] < to && cum[i + 1] > cum[i] && back(taken, b) &&
+                    // a small offset ([JogRule]): the turn is the whole of it, the arrow goes on through
+                    (turn.angle * side > JogRule.STRAIGHT_DEG || back(turn.bearingIn + turn.angle, b))
             }?.let { cum[it] }
         }
 

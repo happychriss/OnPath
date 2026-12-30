@@ -56,6 +56,9 @@ function isStale(osmDate, cfg, now) {
   return !Number.isFinite(t) || now - t > cfg.refreshDays * DAY;
 }
 
+/** One of the REBUILD_ONCE cells, not built since its moment (updated_at = when the row became ready, so one build ends it). */
+const isRebuildOnce = (r, cfg) => cfg.rebuildOnce.ids.has(r.id) && (r.updated_at ?? 0) < cfg.rebuildOnce.before;
+
 // ------------------------------------------------------------------------------------------------ fast lane
 // A version can be published into R2 outside a Cloud Run job: tools/dev/publish_cells.sh on a developer PC uploads
 // exactly what job_build.py would (files, manifest, then current.json) – test bucket only (map-hosting.md). D1
@@ -200,7 +203,7 @@ export async function requestCells(env, cfg, body, now = Date.now(), { quotaKey 
       // low-priority refresh like an OSM-old cell (e.g. s3 → s4 = POI priority only)
       const servable = schemaOf(r.version) >= serveSchema(cfg, c.id);
       writes.push(queue(servable ? Math.max(prio, PRIORITY.refresh) : prio));
-    } else if (r.version && isStale(r.osm_date, cfg, now)) writes.push(queue(PRIORITY.refresh)); // old: refresh, low
+    } else if (r.version && (isStale(r.osm_date, cfg, now) || isRebuildOnce(r, cfg))) writes.push(queue(PRIORITY.refresh)); // old: refresh, low
     else if (r.version) {
       // ready and current: only a newer publication outside a job (a rebuild on the same OSM date, "<date>.2-s7")
       // replaces it – adopted below, else the row is just touched

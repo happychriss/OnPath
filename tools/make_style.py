@@ -53,6 +53,12 @@ ONE_NAME = ["format", SIGN, {}, LATIN_LINE, SECOND_LOOK]    # villages, waters, 
 TWO_NAMES = ["format", SIGN, {}, SECOND_LINE, SECOND_LOOK]  # towns, cities (and peaks)
 # along a line there is no second line
 LINE_NAME = ["case", OTHER_SCRIPT, ["concat", SIGN, " · ", ["get", "name:latin"]], SIGN]
+# The names of our own layers (POIs, trails: tools/local_names.py), the same rule: name_de / name_en stand there only when they are
+# another text, name:latin only at another script, so no name of one's own = the local name.
+OUR_SIGN = ["case", ON_SIGN, OWN, LOCAL]
+# along a line there is room for one name: the app language's where there is one, else the local one (captain 2026-12-29)
+OUR_LINE_NAME = ["case", ["all", OTHER_SCRIPT, ["==", OWN, LOCAL]], ["concat", LOCAL, " · ", ["get", "name:latin"]], OWN]
+OUR_SECOND_LINE = ["case", OTHER_SCRIPT, LATIN_LINE, ON_SIGN, "", ["concat", "\n", OWN]]
 # country labels left out when zoomed out (their names would cover their neighbours): ISO 3166 codes
 MICRO_STATES = ["AD", "LI", "MC", "SM", "VA", "MT", "JE", "GG", "IM", "FO", "AX", "GI"]
 
@@ -1743,7 +1749,7 @@ def labels():
 # Tiers ("more at closer zoom"); within a tier the order is the placement priority (first = most important).
 # Collision is on, so dense areas thin out; place/peak labels (above) win over POIs.
 # Format 2: the app puts a POI into vector tiles only from the zoom its kind is drawn (cells/PoiTiles.kt minZoom: train
-# z10, every other kind z13 – Chriss 2026-11-29, app and planner alike) – drawing a kind earlier needs that table changed too (PoiTilesStyleTest fails otherwise).
+# z10, big lifts z12, every other kind z13 – Chriss 2026-11-29 / 2026-12-29, app and planner alike) – drawing a kind earlier needs that table changed too (PoiTilesStyleTest fails otherwise).
 POI_TIERS = [
     # tier, icon minzoom, label minzoom (unused since 2026-11-17: every POI name from POI_NAME_ZOOM, see pois()), kinds
     # every kind from z13 (Chriss 2026-11-29 „Beide ab 13“; before: huts, restaurants … z12, others z14 / z15)
@@ -1761,6 +1767,13 @@ POI_TIERS = [
 # sides of the road merged by extract_pois.py), from BUS_DETAIL_ZOOM every stop on its own.
 BUS_ZOOM = 13
 BUS_DETAIL_ZOOM = 16
+# Lifts by what runs there ("lift_kind", extract_pois.py; PoiTiles.kt the same, Chriss 2026-12-29): the big ones one zoom
+# before the other places (layer "poi-lift", then poi-tier1), those nobody on foot or by bike rides without a sign.
+# No "lift_kind" (older maps) = as every other place.
+# "lift_summer" (1 / 0 where OSM says it): a chair lift that runs in summer comes with the big ones, a big one that does not later.
+LIFT_ZOOM = 12
+BIG_LIFTS = ["gondola", "cable_car", "funicular"]
+LIFTS_WITHOUT_SIGN = ["drag", "carpet", "goods"]
 # Density limit for city POIs (owner 2026-11-13, central London; app cells/PoiDensity.kt): where more than 24
 # restaurants / cafés / bars / snack bars / shops share one map tile of the zoom shown, the POI tiles give the less
 # notable ones "dz" = the first zoom they are drawn at (all from z17). Data without "dz" (GeoJSON) draws as before.
@@ -1874,7 +1887,8 @@ def pois():
             layer(id_=f"{id_}-named", type="symbol", source="pois", minzoom=max(minz, label_z), filter=flt,
                   **({"maxzoom": maxz} if maxz else {}),
                   layout={**icon_layout,
-                          "text-field": ["coalesce", ["get", "name"], KEY_TEXT_LAYOUT["text-field"]],
+                          "text-field": ["format", ["case", has_name, OUR_SIGN, KEY_TEXT_LAYOUT["text-field"]], {},
+                                         ["case", has_name, OUR_SECOND_LINE, ""], SECOND_LOOK],
                           "text-size": named(text_size),
                           # the icon stays when its name has no room (owner 2026-10-23); no name without its icon
                           "text-optional": True, "text-allow-overlap": False, "text-ignore-placement": False,
@@ -1883,12 +1897,14 @@ def pois():
 
     # Bottom-most layer = least important tier; MapLibre places symbols of upper layers first.
     # Bus and tram stops: the merged pair symbol (plus unpaired stops) until BUS_DETAIL_ZOOM, then every stop.
+    lift_kind = ["to-string", ["get", "lift_kind"]]
     is_bus = ["in", kind, ["literal", ["tram", "bus"]]]
     specs = [
         ("poi-rescue", 3, BUS_ZOOM, None, POI_NAME_ZOOM, ["==", kind, "rescue"]),
         (f"poi-bus-detail", 3, BUS_DETAIL_ZOOM, None, POI_NAME_ZOOM, ["all", is_bus, ["!", ["has", "merged"]]]),
         (f"poi-bus", 3, BUS_ZOOM, BUS_DETAIL_ZOOM, POI_NAME_ZOOM, ["all", is_bus, ["!", ["has", "detail"]]]),
-    ] + [(f"poi-tier{tier}", tier, minz, None, POI_NAME_ZOOM, ["all", ["in", kind, ["literal", kinds]], POI_DENSITY_FILTER])
+    ] + [(f"poi-tier{tier}", tier, minz, None, POI_NAME_ZOOM, ["all", ["in", kind, ["literal", kinds]], POI_DENSITY_FILTER]
+          + ([["!", ["in", lift_kind, ["literal", LIFTS_WITHOUT_SIGN]]]] if "lift" in kinds else []))
          for tier, minz, _label_z, kinds in reversed(POI_TIERS)]
     for id_, tier, minz, maxz, label_z, flt in specs:
         icon = badge
@@ -1907,6 +1923,14 @@ def pois():
              text_color=T("poi.label.color") if tier > 1 else T("poi.label.tier1.color"),
              # signs close together in quiet surroundings stand side by side (never a train station, never from z17)
              icon_only={"icon-offset": _spread_offset()})
+    # The big lifts from LIFT_ZOOM: the badge a little smaller, below place and peak names; not moved apart (no other sign is there)
+    pair("poi-lift", LIFT_ZOOM, POI_TIERS[0][1], POI_NAME_ZOOM,
+         ["all", ["==", kind, "lift"],
+          ["any", ["all", ["in", lift_kind, ["literal", BIG_LIFTS]], ["!=", ["get", "lift_summer"], 0]],
+           ["all", ["==", lift_kind, "chair"], ["==", ["get", "lift_summer"], 1]]]],
+         icon_layout={"icon-image": badge, "icon-size": 0.65, "icon-allow-overlap": False, "icon-padding": 1,
+                      "symbol-sort-key": sort_key, "symbol-z-order": "auto"},
+         text_layout={}, text_size=[], text_color=None)
     # Train stations: always prominent (owner request) – their own top POI layers, icon from z10, name from POI_NAME_ZOOM.
     pair("poi-station", 10, None, POI_NAME_ZOOM,
          # U-Bahn stations ("detail") only from z13, after the railway stations
@@ -1939,7 +1963,7 @@ def build(theme=DEFAULT_THEME, fmt=1, out=None):
         via_ferrata(); too_hard(); bike_map(); barriers()
     bridges(); boundaries()
     # Trail / route name labels live in their own module (owned separately from colours).
-    L.extend(style_trail_names.layers())
+    L.extend(style_trail_names.layers(OUR_LINE_NAME))
     # POIs above the trail names: MapLibre places the upper layer's symbols first, so a route number ("40") that repeats
     # along its line must give way to a POI, or the inn vanishes at some zooms (owner field test).
     # a ferry line's name starts at its pier: below the signs, so the landing's sign keeps its place (Santander 2026-12-28)

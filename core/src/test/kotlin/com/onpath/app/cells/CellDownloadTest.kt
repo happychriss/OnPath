@@ -239,7 +239,11 @@ class CellDownloadTest {
             (mc.state(a) as CellState.Failed).message)
     }
 
-    /** A refresh downloads only a newer version and replaces the cell. */
+    /**
+     * A refresh downloads only a newer version and replaces the cell. „Karten im WLAN aktuell halten“ (F-OFF-04) does the same by
+     * itself once a day with what lies finished on the server: the doorman is never asked (no build), an unchanged area loads
+     * nothing, and the map on the phone stays until the newer one is there whole.
+     */
     @Test fun refreshReplacesWithNewerVersion() {
         server.publish(a, "v1"); server.buildPolls = 0
         val mc = cells(Net())
@@ -252,6 +256,64 @@ class CellDownloadTest {
         mc.request(listOf(a), CellReason.REFRESH)
         waitFor("v2") { mc.state(a) == CellState.Ready("v2") }
         assertEquals("v2", mc.installed.value.single().version)
+        newerComesByItselfOnWifiWithoutABuild()
+    }
+
+    private fun newerComesByItselfOnWifiWithoutABuild() {
+        val old = "2026-11-26-s5"; val new = "2026-12-30-s6"
+        server.publish(a, old); server.publish(b, old)
+        val net = Net()
+        var later = 0L
+        var wanted = true // the setting, the battery
+        val mc = MapCells(CellStore(tmp.newFolder("fresh")), api(), net, scope, "0.8.0", pollDelayMs = { 30L }, backgroundPollMs = 30L,
+            now = { System.currentTimeMillis() + later }, regionPackages = false, newerWanted = { wanted }, newerStartMs = 0).also { it.start() }
+        mc.request(listOf(a, b), CellReason.POINT)
+        waitFor("both on the phone") { mc.state(a) == CellState.Ready(old) && mc.state(b) == CellState.Ready(old) }
+        fun current() = server.log.filter { it.endsWith("/current.json") }
+        fun asked() = server.log.filter { it.contains("/cells/request") || it.contains("/cells/status") }
+
+        server.publish(a, new); server.log.clear(); later = NewerMaps.DAY_MS + 60_000
+        fun nothing(why: String) { mc.networkChanged(); Thread.sleep(300); assertEquals(why, emptyList<String>(), server.log.toList()) }
+        net.unmetered = false; nothing("not on mobile data")
+        net.unmetered = true; mc.holdUpdates = true; nothing("not while a tour runs")
+        wanted = false; mc.holdUpdates = false; nothing("not when switched off or the battery is low")
+
+        // the connection breaks in the middle of the newer map: the old one is there, nothing waits or fails on screen
+        wanted = true; server.cutAfter = 200; mc.networkChanged()
+        waitFor("the newer map began and broke") { server.log.any { it.contains("/$new/") } && mc.state(a) == CellState.Ready(old) }
+        assertEquals(old, mc.installed.value.single { it.id == a }.version)
+        assertTrue(File(mc.mapDir()!!, "base.pmtiles").isFile)
+        server.cutAfter = null; later += NewerMaps.RETRY_MS + 1_000; mc.networkChanged()
+        waitFor("the newer map whole") { mc.state(a) == CellState.Ready(new) }
+        assertEquals(mapOf(a to new, b to old), mc.installed.value.associate { it.id to it.version })
+        assertEquals("the doorman was not asked: no build", emptyList<String>(), asked())
+        assertFalse("nothing of the unchanged area", server.log.any { it.contains("/cells/${b.path}/manifest") || it.contains("/${b.path}/$old/") })
+        assertEquals("each area compared once that day", 2, current().size)
+
+        server.log.clear(); later += NewerMaps.DAY_MS; mc.networkChanged()
+        waitFor("compared again the next day") { current().size == 2 }
+        Thread.sleep(200)
+        assertEquals("the same versions: only the two small files", current(), server.log.toList())
+
+        // it waits as a newer one (a tour runs meanwhile) and the user plans there: then the doorman is asked as ever
+        val newest = "2027-02-04-s6"
+        server.publish(a, newest); server.publish(b, newest); server.slowMs = 400
+        later += NewerMaps.DAY_MS; mc.networkChanged()
+        waitFor("a newer map loads") { server.log.any { it.contains("/$newest/") } }
+        mc.tourInBackground = true
+        waitFor("the tour stops it, the installed maps show") { mc.state(a) == CellState.Ready(new) && mc.state(b) == CellState.Ready(old) }
+        assertEquals(emptyList<String>(), asked())
+        server.slowMs = 0
+        mc.request(listOf(a), CellReason.REFRESH, ownPoint = false)
+        waitFor("asked for by the user") { mc.state(a) is CellState.Ready && server.requestReasons.any { (r, ids) -> r == "refresh" && a.id in ids } }
+        mc.tourInBackground = false; mc.networkChanged()
+        waitFor("both newest after the tour") { mc.installed.value.all { it.version == newest } }
+
+        assertFalse(NewerMaps.isNewer(old, new)); assertFalse(NewerMaps.isNewer(null, old)); assertFalse(NewerMaps.isNewer("2026-12-30-s2", old))
+        assertFalse("a developer build stays", NewerMaps.isNewer(new, "2026-10-25-dev10261201-s6"))
+        assertTrue("built again on the same data", NewerMaps.isNewer("2026-11-26.2-s5", old)); assertTrue(NewerMaps.isNewer("2026-11-26-s6", "2026-11-26.3-s5"))
+        assertTrue(NewerMaps.phoneAllows(on = true, saver = false, level = 30)); assertFalse(NewerMaps.phoneAllows(on = true, saver = false, level = 29))
+        assertFalse(NewerMaps.phoneAllows(on = true, saver = true, level = 90)); assertFalse(NewerMaps.phoneAllows(on = false, saver = false, level = 90))
     }
 
     /**

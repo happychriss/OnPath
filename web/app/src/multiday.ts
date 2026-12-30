@@ -6,6 +6,7 @@
 import { floatDialog } from './floatcard';
 import { metres } from './geo';
 import { esc } from './html';
+import { onlineCredit } from './onlinecredit';
 import * as maplibregl from 'maplibre-gl';
 import { encPoints as enc, type EngineClient } from './engine/client';
 import type { Activity, Hit, PlanResult } from './engine/types';
@@ -757,7 +758,7 @@ export class MultiDay {
     type Row = { title: string; sub: string; lat: number; lon: number; name: string | null; address: string | null; link: string | null };
     const show = (rows: Row[], msg: string) => {
       list.innerHTML = rows.map((r, k) => `<li><button data-k="${k}"><b>${esc(r.title)}</b><span class="muted small">${esc(r.sub)}</span></button></li>`).join('');
-      note.textContent = msg;
+      note.innerHTML = msg;
       list.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
         b.onclick = async () => { const r = rows[Number(b.dataset.k)]; d.close(); await this.setHotel(index, end, r.lat, r.lon, r.name, r.address, r.link); };
       });
@@ -780,7 +781,7 @@ export class MultiDay {
       if (my !== gen) return;
       const offline = await this.h.engine.search(s, end[0], end[1], [], '');
       if (my !== gen) return;
-      show(offline.slice(0, 8).map(rowOf), s.length >= 3 ? t('search_searching_online') : offline.length ? '' : t('days_hotel_none'));
+      show(offline.slice(0, 8).map(rowOf), s.length >= 3 ? esc(t('search_searching_online')) : offline.length ? '' : esc(t('days_hotel_none')));
       if (s.length < 3) return;
       let mixed: Hit[] | null = null;
       try {
@@ -789,7 +790,7 @@ export class MultiDay {
       } catch { /* expected: offline or the online search unreachable – the offline rows stay */ }
       if (my !== gen) return;
       const all = mixed ?? offline;
-      show(all.slice(0, 8).map(rowOf), all.length ? (all.some((h) => h.online) ? t('web_search_online_credit') : '') : t('days_hotel_none'));
+      show(all.slice(0, 8).map(rowOf), all.length ? (all.some((h) => h.online) ? onlineCredit() : '') : esc(t('days_hotel_none')));
     };
     q.oninput = () => { clearTimeout(timer); timer = window.setTimeout(() => { void run(); }, 300); };
     d.addEventListener('close', () => { gen++; clearTimeout(timer); });

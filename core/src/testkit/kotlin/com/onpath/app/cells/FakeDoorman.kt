@@ -117,6 +117,11 @@ class FakeDoorman(val root: File, val key: String = "test-key", var buildPolls: 
                 val f = File(root, "cells/f2/$z/$x/$y/$v/manifest.json")
                 if (v == null || !f.isFile) send(ex, 404, """{"error":"not ready"}""") else send(ex, 200, f.readText())
             }
+            // the plain file beside the versions, as the builder leaves it (never counted as asking the doorman)
+            path.startsWith("/v1/files/cells/f2/") && path.endsWith("/current.json") -> {
+                val v = versions[path.removePrefix("/v1/files/cells/f2/").removeSuffix("/current.json").replace('/', '-')]
+                if (v == null) send(ex, 404, """{"error":"not found"}""") else send(ex, 200, JSONObject().put("version", v).toString())
+            }
             path.startsWith("/v1/files/") -> {
                 val f = File(root, path.removePrefix("/v1/files/"))
                 if (!f.isFile) return send(ex, 404, """{"error":"not found"}""")

@@ -69,6 +69,24 @@ class PlaceLabelStyleTest {
         check("place-country", tags("country", "Česko", de = "Tschechien", en = "Czechia"), "Tschechien", "Czechia")
         val overview = mapOf<String, Any>("class" to "city", "name" to "Prague", "name:de" to "Prag", "name_de" to "Prag")
         for (l in listOf("place-city", "place-city-major")) check(l, overview, "Prag", "Prague")
+        // our own layers (tools/local_names.py): name_de / name_en only where they are another text
+        val sign = "Algunder Waalweg - Sentiero della roggia"
+        val waal = mapOf<String, Any>("name" to sign, "name_de" to "Algunder Waalweg", "name_en" to "Algunder Waalweg")
+        val hut = mapOf<String, Any>("kind" to "hut", "name" to "Rifugio Bolzano", "name_de" to "Schlernhaus")
+        val stop = mapOf<String, Any>("kind" to "bus", "name" to "Скопје", "name:nonlatin" to 1, "name:latin" to "Skoplje", "name_en" to "Skopje")
+        val hirzel = mapOf<String, Any>("name" to "Sentiero del Masarè", "name_de" to "Hirzelweg")
+        for (l in listOf("trail-name-t1", "trail-name-t1-up", "trail-name-more")) {
+            check(l, waal, "Algunder Waalweg", "Algunder Waalweg")
+            // along a line there is no second line: a trail keeps its name in the app's language, else the local one
+            check(l, hirzel, "Hirzelweg", "Sentiero del Masarè")
+            check(l, stop, "Скопје · Skoplje", "Skopje")
+            check(l, mapOf("name" to "Meraner Höhenweg"), "Meraner Höhenweg", "Meraner Höhenweg") // as in the maps before
+        }
+        check("poi-tier1-named", hut, "Rifugio Bolzano\nSchlernhaus", "Rifugio Bolzano")
+        check("poi-tier1-named", mapOf("name" to "Meraner Hütte - Rifugio Merano", "name_de" to "Meraner Hütte"), "Meraner Hütte", "Meraner Hütte - Rifugio Merano")
+        check("poi-tier1-named", stop, "Скопје\nSkoplje", "Скопје\nSkopje")
+        check("poi-tier1-named", mapOf("name" to "Leiter Alm"), "Leiter Alm", "Leiter Alm")
+        check("poi-tier1-named", mapOf("id" to "n1"), "n1", "n1") // no name: the key text nobody sees
         // nothing to say
         check("water-label", mapOf("class" to "lake"), "", "")
     }

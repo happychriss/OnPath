@@ -1,7 +1,7 @@
 # Next map build – what goes into it
 
 Owner 2026-12-29: one place for every change that needs a map build; after the holiday, one build for all areas (each
-phone loads the changed files once). Nothing here is built yet. Each point: app and planner alike, pictures before / after.
+phone loads the changed files once). Built and on `main` since 2026-12-30: points 1–3 and part of 4. Each point: app and planner alike, pictures before / after.
 
 1. **Service roads that join two streets, from z12** (Chriss 2026-12-29, yes on the Vellau picture): overlays only →
    [2026-12-29-service-roads-z12.md](2026-12-29-service-roads-z12.md). Open, at a picture: leave them out in towns (proposal: yes).
@@ -11,8 +11,8 @@ phone loads the changed files once). Nothing here is built yet. Each point: app 
    Carry the kind (aerialway=gondola / cable_car / funicular; chair_lift; drag_lift, t-bar, platter, magic_carpet) into
    the places: gondolas, cable cars and funiculars from z12; chair lifts from z13; drag lifts and carpets no sign. Where
    OSM says it runs in summer, use it. Then PoiTiles.VERSION 5 → 6, so that every phone writes its POI tiles once more (5 = lifts at z12 in the tiles, the style draws them from z13 until then).
-4. **Map labels stage 2** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails, POI, route names and
-   addresses keep the local name (extract_overlays, extract_pois, package_routes, extract_addresses prefer German
+4. **Map labels stage 2** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails and POI are built (docs/i18n.md
+   „Place names“); still to do: route names and addresses keep the local name (package_routes, extract_addresses prefer German
    today), plus the local name in the world overview.
 5. **Pre-computed relief**, only if MapLibre does not fix the pale z13 tile edges of the hillshade (13.7.1 and 13.8.1
    alike, probe/hillshade-edges 085f454d2). First: report it to MapLibre (Chriss' word).
@@ -23,5 +23,5 @@ phone loads the changed files once). Nothing here is built yet. Each point: app 
    run and asks for a refresh the server cannot give; green / forbidden ways may differ from the routes. Every area of the
    next build gets the current profiles (field: Chriss' diagnosis 2026-12-29).
 
-**After the release of 0.18.26:** take `REFRESH_DAYS = "33"` out of `[env.test.vars]` in `tools/cloud/worker/wrangler.toml` again (the default, 35,
-holds then) – it only makes TEST build the areas of 2026-11-26 anew when asked.
+**After the release of 0.18.26:** take `REFRESH_DAYS = "33"` (the default, 35, holds then) and `REBUILD_ONCE` out of `[env.test.vars]` in
+`tools/cloud/worker/wrangler.toml` again – they only make TEST build areas anew when asked: those of 2026-11-26, and four named ones once.

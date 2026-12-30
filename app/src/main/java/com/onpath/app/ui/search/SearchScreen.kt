@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -71,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.Layout
@@ -81,11 +83,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onpath.app.data.Format
 import com.onpath.app.domain.PinMenuItems
+import com.onpath.app.search.OwnSearch
 import com.onpath.app.search.Place
 import com.onpath.app.search.SearchHit
 import com.onpath.app.poi.KindSign
 import com.onpath.app.search.SearchKinds
 import com.onpath.app.ui.OnPathColors
+import com.onpath.app.ui.OnPathLinks
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.onpath.strings.*
@@ -381,10 +385,20 @@ private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
     }
     if (ui.onlineDown) item { Hint(str(Res.string.search_online_down)) }
     if (ui.online.isNotEmpty()) {
-        item {
-            Text(str(Res.string.search_online_attribution), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
-        }
+        item { OnlineCredit() }
+    }
+}
+
+/** Under online results: whose data they are, and „Quellen ↗“ – the search service's own page that names every source. */
+@Composable
+private fun OnlineCredit() {
+    val context = LocalContext.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(str(Res.string.search_online_attribution) + " · ", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
+        Text(str(Res.string.search_sources) + "\u00A0↗", style = MaterialTheme.typography.bodySmall, color = OnPathColors.Green,
+            modifier = Modifier.clickable(role = Role.Button) { OnPathLinks.open(context, OwnSearch.sourcesUrl()) }
+                .heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically))
     }
 }
 

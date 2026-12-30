@@ -182,8 +182,15 @@ class StyleFormatTest {
                     assertEquals("$id: names collide", false, lo.optBoolean("text-allow-overlap", false))
                     assertEquals("$id: names block others", false, lo.optBoolean("text-ignore-placement", false))
                     // an unnamed POI's text is its key: never seen, 1 px (inside its own icon)
-                    val field = lo.get("text-field").toString().replace(" ", "")
-                    assertTrue("$id: name, else the key", field.startsWith("""["coalesce",["get","name"],""") && field.contains("""["get","id"]"""))
+                    // (which name, and the small one below it: PlaceLabelStyleTest)
+                    val field = lo.getJSONArray("text-field")
+                    fun branches(i: Int) = field.getJSONArray(i).let { c -> (0 until c.length()).map { c.get(it).toString().replace(" ", "") } }
+                    assertEquals("$id: name and second line", "format", field.getString(0))
+                    val (case, named1, name, key) = branches(1)
+                    assertEquals("$id: name, else the key", listOf("case", """["has","name"]""", """["to-string",["coalesce",["get","id"],["get","pr"],"·"]]"""), listOf(case, named1, key))
+                    assertTrue("$id: the name is the feature's", name.contains("""["get","name"]""") && !name.contains("""["get","id"]"""))
+                    val (case2, named2, _, none) = branches(3)
+                    assertEquals("$id: no second line without a name", listOf("case", """["has","name"]""", ""), listOf(case2, named2, none))
                     assertEquals("$id: key never seen", """["case",["has","name"],1,0]""",
                         l.getJSONObject("paint").get("text-opacity").toString().replace(" ", ""))
                     val twin = byId[id.removeSuffix("-named")] ?: continue

@@ -1377,21 +1377,27 @@ async function press(at: maplibregl.LngLat, marker: number, pt?: maplibregl.Poin
     return;
   }
   if (terrain3d.on) { closeMenu(); return; } // 3D is for looking (the note on the map says so); planning is on the flat map
-  if (pt) pt = await settledPoint(at);
-  if (marker < 0 && pt) marker = markerNear(pt);
-  // a click on my position dot is my position's, never a POI's beside it (the app's MapGestures.decide, owner 2026-12-13)
-  const onDot = marker < 0 && pt != null && position.onDot(pt, matchMedia('(pointer: coarse)').matches);
-  const poi = pt && marker < 0 && !onDot ? poiForPress(pt) : null;
-  const action = await engine.call('gesture', menu != null, marker, poi != null, state.points.length === 0, onDot);
-  // each waits until its menu is open or its point is in the plan (pressInOrder); the route is not waited for
-  if (action.startsWith('PointMenu:')) await pointMenu(Number(action.split(':')[1]));
-  else if (action === 'PoiMenu' && poi) await poiMenu(poi);
-  else if (action === 'FirstPointMenu') await firstPointMenu(at);
-  // a multi-day tour: a click on its route asks „Als Übernachtung“ or „Als Stopp“ (multi-day tours §3.6, owner 2026-11-26)
-  // – and opens the day of that stretch (map → day, owner 2026-11-27): a point added there belongs to that day
-  else if (action === 'AddPoint' && multiDay?.isTour && pt && onRouteLine(pt)) { multiDay.openDayAt(at.lat, at.lng); multiDay.routeMenu(at); }
-  else if (action === 'AddPoint') { void addPoint(at); await editChain; }
-  else if (action === 'CloseMenu') closeMenu();
+  // The click waits for the map (settledPoint, up to 5 s while it draws): the user waits from the click on, so the sign does
+  // too – where the click will most likely set a point. What it turns out to be else (a POI, a menu) ends it.
+  let wait = pt && !menu && marker < 0 && state.points.length > 0 && markerNear(pt) < 0 && !poiForPress(pt)
+    && !position.onDot(pt, matchMedia('(pointer: coarse)').matches) ? measuringWait() : null;
+  try {
+    if (pt) pt = await settledPoint(at);
+    if (marker < 0 && pt) marker = markerNear(pt);
+    // a click on my position dot is my position's, never a POI's beside it (the app's MapGestures.decide, owner 2026-12-13)
+    const onDot = marker < 0 && pt != null && position.onDot(pt, matchMedia('(pointer: coarse)').matches);
+    const poi = pt && marker < 0 && !onDot ? poiForPress(pt) : null;
+    const action = await engine.call('gesture', menu != null, marker, poi != null, state.points.length === 0, onDot);
+    // each waits until its menu is open or its point is in the plan (pressInOrder); the route is not waited for
+    if (action.startsWith('PointMenu:')) await pointMenu(Number(action.split(':')[1]));
+    else if (action === 'PoiMenu' && poi) await poiMenu(poi);
+    else if (action === 'FirstPointMenu') await firstPointMenu(at);
+    // a multi-day tour: a click on its route asks „Als Übernachtung“ or „Als Stopp“ (multi-day tours §3.6, owner 2026-11-26)
+    // – and opens the day of that stretch (map → day, owner 2026-11-27): a point added there belongs to that day
+    else if (action === 'AddPoint' && multiDay?.isTour && pt && onRouteLine(pt)) { multiDay.openDayAt(at.lat, at.lng); multiDay.routeMenu(at); }
+    else if (action === 'AddPoint') { const begun = wait; wait = null; void addPoint(at, begun); await editChain; }
+    else if (action === 'CloseMenu') closeMenu();
+  } finally { wait?.end(); }
 }
 
 /** The click at [pt] is on the planned route line (the pointing hand's rule, 10 px either side). */
@@ -1535,13 +1541,14 @@ function lineSnapAt(lat: number): number {
  * A held spot measured on the paths is a wait (the app's WaitPill text for vm.placeAdd.holdMeasuring: the route's words):
  * the pill after the faces' 0.4 s, no box (the ring at the spot is gone – Chriss 2026-11-29). The route run it leads to goes
  * on with the same wait, one pill from the click to the route (Chriss 2026-12-29, the app's OneWait.In.measuring): the run
- * takes [heldWait] over with its start ([planRun]); a question or an edit without a run ends it.
+ * takes [heldWait] over with its start ([planRun]); a question or an edit without a run ends it. Its clock starts with the
+ * click ([pressedAt]), not when the map had settled for it ([press], [settledPoint]).
  */
 let holdMeasures = 0;
 let heldWait: { since: number; end: () => void } | null = null;
 function measuringWait(): { since: number; end: () => void } {
   const id = `hold${++holdMeasures}`;
-  const w = { since: performance.now(), end: () => { faces.stop(id); if (heldWait === w) heldWait = null; } };
+  const w = { since: pressedAt ?? performance.now(), end: () => { faces.stop(id); if (heldWait === w) heldWait = null; } };
   faces.start(id, { text: () => t('wait_title_route') }, w.since);
   return w;
 }
@@ -1551,13 +1558,14 @@ function measuringWait(): { since: number; end: () => void } {
  * echte Routendifferenz … die kürzere gewinnt; nur fast gleich → fragen“): fewer than 2 points or on the line → where
  * WaypointInsertion puts it; else appending and inserting measured on the real paths (the pill meanwhile): the
  * clearly shorter at once (the new goal / a stop), within 20 % of each other the small menu „Als Stopp“ / „Als Ziel“
- * beside a ring at the spot (holdAddMenu). The next click waits for this one's answer (pressInOrder).
+ * beside a ring at the spot (holdAddMenu). The next click waits for this one's answer (pressInOrder). [begun]: the wait
+ * that already runs since the click ([press]); it is ended here.
  */
-function addPoint(at: maplibregl.LngLat) {
+function addPoint(at: maplibregl.LngLat, begun: ReturnType<typeof measuringWait> | null = null) {
   // ~24 px on screen = "clicked on the line" (the phone uses 24 dp)
   const snap = lineSnapAt(at.lat);
   return queueEdit(async () => {
-    const wait = state.points.length >= 2 && !state.roundTrip ? measuringWait() : null;
+    const wait = begun ?? (state.points.length >= 2 && !state.roundTrip ? measuringWait() : null);
     let a: HoldAnswer;
     try { a = await holdAnswerNow(at, snap); } catch (e) { wait?.end(); throw e; }
     if (a.action === 'ASK') { wait?.end(); holdAddMenu(at, a, snap); return null; }
@@ -1761,7 +1769,7 @@ async function pointMenu(i: number) {
   const poi = state.meta[i]?.pinned ? poiFeatureAt(map, lat, lon) : null;
   const pr = poi?.properties ?? {};
   const info: { title: string; sub: string; color: string; code?: string } | null = poi
-    ? JSON.parse(await engine.call('poiMenu', String(pr.kind ?? ''), String(pr.name ?? ''), pr.ele != null ? String(pr.ele) : '', lat, lon)) : null;
+    ? JSON.parse(await engine.call('poiMenu', String(pr.kind ?? ''), nameTags(pr), pr.ele != null ? String(pr.ele) : '', lat, lon)) : null;
   // „Merken“ on a named route point (new, owner 2026-11-26): its own line when it came from a POI or the search, else the
   // app's Place.ofRoutePoint (name + spot – SavedPlaces matches a kept place by name and spot either way)
   const code = name?.trim() ? (state.meta[i]?.code || info?.code || await engine.call('routePointCode', name, lat, lon)) : undefined;
@@ -1788,6 +1796,9 @@ async function pointMenu(i: number) {
       ? `<span class="txt">${title}<span class="small poidetails" style="color:${info.color}">${esc(info.sub)}</span></span>` : title));
 }
 
+/** The name properties of a POI (local, per app language), for the engine to choose from. */
+const nameTags = (p: Record<string, unknown>) => JSON.stringify(Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith('name'))));
+
 /**
  * POI menu (ui/MapOverlays.PoiMenu): name, kind · elevation; Route – what adding it does (empty plan: Als Start · Als Ziel ·
  * Rundtour ab hier; one point: Als Ziel; 2+: Als Stopp and / or Als Ziel · Als Hotel), the order from the shared code
@@ -1796,9 +1807,9 @@ async function pointMenu(i: number) {
 async function poiMenu(f: MapGeoJSONFeature) {
   const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
   const pr = f.properties ?? {};
-  const info = JSON.parse(await engine.call('poiMenu', String(pr.kind ?? ''), String(pr.name ?? ''), pr.ele != null ? String(pr.ele) : '', lat, lon));
+  const info = JSON.parse(await engine.call('poiMenu', String(pr.kind ?? ''), nameTags(pr), pr.ele != null ? String(pr.ele) : '', lat, lon));
   if (!info) return;
-  const hit = { title: info.title, name: pr.name ? String(pr.name) : null, kind: String(pr.kind ?? ''), lat, lon, code: info.code } as Hit;
+  const hit = { title: info.title, name: pr.name ? info.title : null, kind: String(pr.kind ?? ''), lat, lon, code: info.code } as Hit;
   const r = await placeRows(hit, info, false);
   const at = new maplibregl.LngLat(lon, lat);
   openMenu(at, placeItems(r, null), r.head);
@@ -3408,7 +3419,7 @@ placeCard = setupSearch({
   // from the app's PoiMenu when the place is a POI kind, else the search row's own
   kept, recent: recentSearch,
   pinMenu: async (h) => {
-    const info = JSON.parse(await engine.call('poiMenu', h.kind, h.name ?? '', '', h.lat, h.lon)) as { sub: string; color: string } | null;
+    const info = JSON.parse(await engine.call('poiMenu', h.kind, nameTags({ name: h.name ?? '' }), '', h.lat, h.lon)) as { sub: string; color: string } | null;
     return placeRows(h, { title: h.title, sub: info?.sub ?? h.subtitle, color: info?.color ?? h.color }, true);
   },
   menuRoom, // the free map for the found place's pin and its menu (menuRoom above)

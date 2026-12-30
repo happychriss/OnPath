@@ -6,6 +6,12 @@ const num = (v, d) => {
   return v === undefined || v === null || v === "" || !Number.isFinite(n) ? d : n;
 };
 
+function rebuildOnce(v) {
+  const [time, ids] = String(v ?? "").split("|");
+  const before = Date.parse(time) || 0;
+  return { before, ids: new Set(before && ids ? ids.split(",").map((s) => s.trim()).filter(Boolean) : []) };
+}
+
 export function config(env) {
   return {
     environment: env.ENVIRONMENT || "dev",
@@ -29,6 +35,9 @@ export function config(env) {
     // new map areas (first builds) per IP and UTC day – the cost guard per household (queue.js requestCells); 0 = off
     newCellsPerIpDay: num(env.NEW_CELLS_PER_IP_DAY, 150),
     refreshDays: num(env.REFRESH_DAYS, 35),
+    // "<ISO time>|<cell id>,<cell id>": these cells, when built before that moment, are built anew once when asked, whatever
+    // their OSM date (a new builder without a new CELL_SCHEMA). Empty or unreadable = off. Set it after that builder is out.
+    rebuildOnce: rebuildOnce(env.REBUILD_ONCE),
     jobTimeoutS: num(env.JOB_TIMEOUT_S, 3600),
     avgCellS: num(env.AVG_CELL_S, 330), // raw cuts: 300–370 s per cell (map-hosting.md)
     startupS: num(env.STARTUP_S, 90),

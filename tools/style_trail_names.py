@@ -12,7 +12,7 @@ If the file is missing the app should strip source "trailnames" and layers "trai
 
 Why not the base tiles' transportation_name? It carries path names only at z14 (cut per tile,
 bilingual "DE - IT" strings, a handful at z13), so long names drop at tile edges and cannot be
-prioritised. The overlay has merged lines, German names and a priority tier.
+prioritised. The overlay has merged lines, one language of a sign per app language and a priority tier.
 """
 import json
 
@@ -42,7 +42,7 @@ def _name_layer(tier, minzoom, font, color, size):
             "symbol-placement": "line",
             "symbol-spacing": interp(13, 200, 16, 320),
             "symbol-sort-key": ["-", 0, ["get", "len"]],  # longer trails first
-            "text-field": ["get", "name"],
+            "text-field": None,  # layers()
             "text-font": font,
             "text-size": size,
             "text-letter-spacing": 0.04,
@@ -76,7 +76,8 @@ def with_up(names):
     return out
 
 
-def layers():
+def layers(name):
+    """[name]: the text of a name's line (make_style.py OUR_LINE_NAME)."""
     # Bottom-most first; MapLibre places symbols of upper layers first (= higher priority):
     # route numbers < short names < normal names < Waalwege / long trails.
     ref = {
@@ -99,9 +100,12 @@ def layers():
     more = _name_layer(1, 13, MED, NAME_T1, 11)
     more["id"], more["maxzoom"], more["layout"]["symbol-spacing"] = "trail-name-more", 14, 140
     more["layout"]["text-max-angle"] = 25  # never round a sharp bend, letters lay on each other there
-    return [ref] + with_up([
+    names = [
         more,
         _name_layer(3, 15, ITA, NAME_T2, interp(15, 10.5, 18, 12.5)),
         _name_layer(2, 14, ITA, NAME_T2, interp(14, 10.5, 16, 12, 18, 13)),
         _name_layer(1, 13, MED, NAME_T1, interp(13, 11, 15, 12.5, 17, 14)),
-    ])
+    ]
+    for lyr in names:
+        lyr["layout"]["text-field"] = name
+    return [ref] + with_up(names)

@@ -59,7 +59,7 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
     val progress by rememberUpdatedState(vm.planRun.routeProgress)
     val share by rememberUpdatedState(vm.planRun.routeShare)
     val legs by rememberUpdatedState(labels)
-    val measuring by rememberUpdatedState(vm.placeAdd.holdMeasuring != null)
+    val measuring by rememberUpdatedState(vm.placeAdd.holdWaitsForMap || vm.placeAdd.holdMeasuring != null)
     val gen by rememberUpdatedState(vm.planRun.routeRun.gen)
     // the box before the start says itself what loads: no wait window over it, and none after it for the same maps – as after „OK“
     val starts by rememberUpdatedState(vm.tourSession.startBox != null)

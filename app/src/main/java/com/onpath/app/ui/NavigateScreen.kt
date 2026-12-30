@@ -867,7 +867,7 @@ private fun OffRouteCard(o: OffRouteUi) {
         contentColor = OnPathColors.OnWarnContainer,
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
             contentDescription = listOfNotNull(offRoute, hint, state).joinToString(". ")
-        }.warmShadow(OnPathShadow.LOW, MaterialTheme.shapes.large)) {
+        }.floatShadow(MaterialTheme.shapes.large)) {
         Row(Modifier.heightIn(min = 76.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 when {

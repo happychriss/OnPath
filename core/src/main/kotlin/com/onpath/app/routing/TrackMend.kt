@@ -17,7 +17,7 @@ import com.onpath.app.data.Geo
 internal class TrackMend(
     private val t: List<GeoPoint>, private val along: DoubleArray, private val fixed: Set<Int>,
     private val route: (Int, Int) -> List<GeoPoint>?, private val stopped: () -> Boolean,
-    private val greedy: (Int, Int) -> List<Int>, private val progress: (Double) -> Unit = {},
+    private val greedy: (Int, Int) -> List<Int>, private val bar: ImportBar? = null,
 ) {
     companion object {
         /** A spot worth mending costs at least this ([legCost], m). */
@@ -89,11 +89,16 @@ internal class TrackMend(
         return Spots(missed, off)
     }
 
+    /** Metres of the track in the gaps of the plan [points] (with their padding): what [mend] has to work on. */
+    fun gapM(points: List<Int>): Double = zones(points).sumOf { along[it.second] - along[it.first] }
+
     fun mend(points: List<Int>): List<Int> {
         var plan = points
         val zones = zones(plan)
+        fun progress(share: Double) { bar?.at(ImportBar.Pass.MEND, share) }
         // a zone counts by its length: a long one takes its time
         val all = zones.sumOf { along[it.second] - along[it.first] }.coerceAtLeast(1.0)
+        bar?.work(ImportBar.Pass.MEND, all)
         var done = 0.0
         for (z in zones) {
             if (stopped()) return plan

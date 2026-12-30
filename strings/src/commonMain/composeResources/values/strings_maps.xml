@@ -16,6 +16,7 @@
         <item quantity="other">%1$d more areas are loading.</item>
     </plurals>
     <string name="maps_on_mobile">Download maps on mobile data too</string>
+    <string name="maps_keep_fresh">Keep maps up to date on Wi-Fi</string>
     <string name="maps_update_now">Update maps now</string>
     <string name="maps_update_now_note">Maps update monthly on their own; this updates them now.</string>
     <string name="maps_clean_up">Clean up</string>
