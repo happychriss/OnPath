@@ -190,7 +190,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RouteDialogs.kt",
-      "what": "PlanFromTrackDialog (a long GPX tour becomes a plan) = gpximport.ts busyBox: both show the share done of the shared TrackCorridor.thinned (by the place on the track, 2026-12-28: evenly, never back), one Cancel; the same bar since 2026-12-28 (the wait windows', under the title, no percentage); only the planner has the clock m:ss small under it (Chriss 2026-11-18: it shows that it is alive)",
+      "what": "PlanFromTrackDialog (a long GPX tour becomes a plan) = gpximport.ts busyBox: both show the share done of the shared TrackCorridor.thinned (ImportBar: by the length of what is routed, the gaps by theirs: evenly, never back), one Cancel; the same bar since 2026-12-28 (the wait windows', under the title, no percentage); only the planner has the clock m:ss small under it (Chriss 2026-11-18: it shows that it is alive)",
       "web": [
         "web/app/src/gpximport.ts"
       ],
@@ -2889,7 +2889,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackToPlan.kt": {
-      "blob": "101e7262319f3ee1d837da662e4b14d87424d38a",
+      "blob": "9c479607849bae33ac36d3fbc84d365b0a09608e",
       "perf": [
         "* two halves again. Repeat until every leg follows the track or [MAX_CALLS] routing calls are used. The track's points",
         "const val LEG_TIMEOUT_MS = 120_000L",
@@ -4301,7 +4301,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
-      "blob": "cd03a7b1d96414f86d0a9e0fadbfc296ad2ac6ad",
+      "blob": "bbd7cd11aa71fe3339d125851ee148b5d6627f3a",
       "perf": [
         "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
         "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",
@@ -4710,7 +4710,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackMend.kt": {
-      "blob": "e640301c7138ad5803e396f2b7faedcd4af387e8",
+      "blob": "07a0cb5d1431ac86101e188beeda20d8550d9825",
       "perf": [
         "const val MAX_PROBES = 400",
         "val step = maxOf(PROBE_M, (along[b] - along[a]) / MAX_PROBES)",
@@ -4719,6 +4719,10 @@
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackReasons.kt": {
       "blob": "21daa380c98f8b3740decf499d1afb076d41153b",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/ImportBar.kt": {
+      "blob": "06ba6c6aaf5b318a71c2afbeac74d3b00258eafa",
       "perf": []
     }
   },

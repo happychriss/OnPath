@@ -112,6 +112,20 @@ class TrackCorridorTest {
         // by the place on the track: a straight easy tour is told in small steps too, and to the end (a bar that stands still is no sign of life)
         assertEquals("$seen", 1.0, seen.last().let { (c, b) -> c.toDouble() / b }, 0.0)
         assertTrue("$seen", seen.count { (c, b) -> c < b } >= 5)
+        // no gaps to go round: no share kept for them that is jumped over at the end (it was 45 %)
+        val steps = seen.map { (c, b) -> c.toDouble() / b }.zipWithNext { a, b -> b - a }
+        assertTrue("$seen", steps.max() < 0.3)
+        // a long gap is a long part of the bar: what is left for it once the rest is done
+        fun leftForGaps(gapM: Double): Double {
+            var at = 0.0
+            ImportBar(80_000.0) { assertTrue("$at → $it", it >= at); at = it }.apply {
+                work(ImportBar.Pass.MEND, gapM)
+                for (pass in listOf(ImportBar.Pass.FIRST, ImportBar.Pass.CLOSE, ImportBar.Pass.CLEAN, ImportBar.Pass.AGAIN)) for (s in 1..10) at(pass, s / 10.0)
+            }
+            return 1 - at
+        }
+        assertEquals(0.0, leftForGaps(0.0), 1e-9)
+        assertTrue("${leftForGaps(1_000.0)} ${leftForGaps(20_000.0)}", leftForGaps(1_000.0) < 0.15 && leftForGaps(20_000.0) > 0.5)
     }
 
     @Test fun aPlanIsNeverOverTheCapEvenWhenNothingRoutes() {
