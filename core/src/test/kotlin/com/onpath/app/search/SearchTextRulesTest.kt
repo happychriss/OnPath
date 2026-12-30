@@ -270,6 +270,10 @@ class SearchTextRulesTest {
         assertEquals("Val Gardena|village", first("Val Gardena", pl("Gardena", "other", 47.5, 11.0, sub = "valley"), pl("Val Gardena", "place", 47.6, 11.0, sub = "village")))
         // but what is only called after the island comes behind it; beside another word for a kind it is a part of the name
         assertEquals("Capri|island", first("Insel Capri", pl("Insel Capri", "restaurant", 47.5, 11.0), pl("Capri", "place", 47.55, 11.0, sub = "island")))
+        // first what is of the kind, with or without the word in its name, then the other goals called so, also next door (captain 2026-12-30)
+        assertEquals("Mainau|island", first("Insel Mainau", pl("Insel Mainau", "ferry", 47.5, 11.0), pl("Mainau", "place", 47.6, 11.0, sub = "island")))
+        assertEquals("Lago Blu|lake", first("Lago Blu", pl("Lago Blu", "ferry", 47.5, 11.0), pl("Lago Blu", "hut", 47.5, 11.01), pl("Lago Blu", "lake", 47.6, 11.0)))
+        assertEquals("Zell am See|town", first("Zell am See", pl("Zell am See", "ferry", 47.5, 11.0), pl("Zell am See", "place", 47.6, 11.0, sub = "town")))
         // the landing „Isola Bella“ next door before the peak of that name in Sicily that the service sends first
         val stresa = SearchQuery("Isola Bella", null, 45.885, 8.535)
         val landing = rank("Isola Bella", pl("Isola Bella", "ferry", 45.895, 8.526), pl("Caffetteria Isola Bella", "cafe", 45.896, 8.526), lat = 45.885, lon = 8.535)

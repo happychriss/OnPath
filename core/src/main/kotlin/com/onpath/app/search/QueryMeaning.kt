@@ -53,6 +53,9 @@ class QueryMeaning(val tokens: List<String>) {
     /** [name] (words of a place's name) without its own words for kinds is [rest]: „Bahnhof Marling“, „Marling“. */
     fun isCalled(name: List<String>): Boolean = rest.isNotEmpty() && rest.size < tokens.size && name.containsAll(rest) && name.all { it in rest || isExtra(it) }
 
+    /** „Insel Helgoland“: a place of [kind] ([sortOf]) called „Helgoland“ is called as typed, as if its name had the word. */
+    fun isMeant(kind: String, name: List<String>): Boolean = word.indices.any { landmark[it] && kind in word[it]!!.all } && isCalled(name)
+
     /** Nothing but words for a kind („Bahnhof“, „cable car“, „Hütte in der“): the nearest of them are meant. */
     val onlyKind: Boolean = n > 0 && (0 until n).all { word[it] != null || joins[it] } && word.any { it != null }
 
@@ -147,8 +150,12 @@ class QueryMeaning(val tokens: List<String>) {
         return when {
             // goals called as typed lead; a shop of that name does not jump ahead of nearer ones (owner's „Olive“, 2026-11-28)
             // a word for a kind says what is looked for: a waterfall called „Meraner Hütte“ does not lead „Meraner Hütte“
-            // – beside „Insel“ or „See“ every goal called so does: the landing „Isola Bella“
-            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS && (right || word.indices.all { word[it] == null || slip[it] || landmark[it] }) -> Fit(text + NAMED_SO, 3, false)
+            // – beside „Insel“ or „See“ first the island called so, with or without that word, and a town that has the word in its name
+            // („Zell am See“), then the other goals called so: the landing „Isola Bella“ (captain 2026-12-30; the same rule in the
+            // search service, byGroup in tools/search-trial/src/search.js)
+            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS && (right || word.indices.all { word[it] == null || slip[it] || landmark[it] && kind == "place" }) -> Fit(text + NAMED_SO, 3, false)
+            right && word.indices.any { landmark[it] } && soCalled() -> Fit(text + NAME_BEGINS, 3, false)
+            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS -> Fit(text + NAMED_SO, 2, false)
             named > 0 || exact && n > 1 -> Fit(text + NAME_BEGINS, 2, missing > 0)
             else -> Fit(text, if (sure) 2 else 1, missing > 0)
         }

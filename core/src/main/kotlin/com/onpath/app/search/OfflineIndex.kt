@@ -412,7 +412,7 @@ object SearchRanking {
             val d = Geo.distance(q.refLat, q.refLon, e.place.lat, e.place.lon)
             val (score, tier, via) = towns.score(textMatch(meaning, e), e.place.lat, e.place.lon, boost(meaning, e.place.kind, e.place.sub), d) { near -> textMatch(meaning, e, near) } ?: continue
             cand += SearchHit(e.place, score, tier, d, false, via = if (via >= 0) entries[via].place.name else null)
-            if (!meaning.onlyKind && e.fullNames.any { it == meaning.full }) calledSo += cand.last()
+            if (!meaning.onlyKind && e.fullNames.any { it == meaning.full || meaning.isMeant(QueryMeaning.sortOf(e.place.kind, e.place.sub), it.split(' ')) }) calledSo += cand.last()
             else if (!meaning.onlyKind && e.fullNames.any { it.length > meaning.full.length && it.startsWith(meaning.full) && it[meaning.full.length] != ' ' }) begun += cand.last()
         }
         if (calledSo.isNotEmpty() || begun.isNotEmpty()) for (i in cand.indices) if (cand[i].tier == 3 && cand[i] !in calledSo) cand[i] = cand[i].let { it.copy(score = slipBehind(it.score), tier = 1) }
