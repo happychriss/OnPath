@@ -14,7 +14,8 @@ phone loads the changed files once). Built and on `main` since 2026-12-30: point
    OSM says it runs in summer, use it. Then PoiTiles.VERSION 5 → 6, so that every phone writes its POI tiles once more (5 = lifts at z12 in the tiles, the style draws them from z13 until then).
 4. **Map labels stage 2** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): built (docs/i18n.md „Place names“): trails and
    POI on `main`; route names, addresses and the world overview on `claude/project-thread-h7qs5p`, to land after 0.18.26. The overview
-   is a file of its own: a new R2 folder and `ONPATH_OVERVIEW_URL` (owner); `overview_merge.py --names-only` renames a finished one.
+   is a file of its own: a new R2 folder and `ONPATH_OVERVIEW_URL` (owner); `overview_merge.py --names-only` renames a finished one. After landing and maps-deploy TEST:
+   ask for 10-543-361 once (`REBUILD_ONCE`), then run FlowNewPhoneE2ETest (captain).
 5. **Pre-computed relief**, only if MapLibre does not fix the pale z13 tile edges of the hillshade (13.7.1 and 13.8.1
    alike, probe/hillshade-edges 085f454d2). First: report it to MapLibre (Chriss' word).
 6. **Long routes far out** – concept first (backlog line „long routes stay visible when zoomed out“); may need ranks in

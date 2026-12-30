@@ -26,6 +26,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * The place search as on the evening it failed (Chriss): the online search refuses the connection. „Meran“ and „Bozen“ must
  * stand on top at once (the town list in the app), with the line that it does not answer under the hits.
+ * „Laurinstraße 5“ is found in the loaded map's own addresses (addresses.sqlite, tools/extract_addresses.py).
  * Then it is back: „Restaurant Olive Hilden“ typed in Meran finds the restaurant.
  *
  * No request leaves the phone: [LocalAnswers] takes the place of [Http.driver] for the step. Olive's answer is REBUILT in our
@@ -33,7 +34,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
 
-    /** On the empty plan: the three searches, then „Cancel“ – the plan is as before. */
+    /** On the empty plan: the four searches, then „Cancel“ – the plan is as before. */
     fun townsAndRestaurantOnTop() {
         val before = h.waypointCount()
         val net = LocalAnswers()
@@ -43,6 +44,7 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
             open()
             townWithTheServiceDown("Meran", 46.6713536, 11.1646348)
             townWithTheServiceDown("Bozen", 46.4984781, 11.3547399)
+            addressWithTheServiceDown("Laurinstraße 5", 46.67513, 11.14856)
             net.up = true
             restaurant("Restaurant Olive Hilden", "Restaurant Olive", 51.1655, 6.9395)
             h.clickText(Txt.s(Res.string.common_cancel))
@@ -68,6 +70,14 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
         onTop("„$name“ on top while the service is down", name, lat, lon, TOWN_M) { it.place.sub in SearchKinds.SETTLEMENTS }
         h.shot("search-$name-1-down")
         scrollTo(Txt.s(Res.string.search_online_down))
+    }
+
+    private fun addressWithTheServiceDown(address: String, lat: Double, lon: Double) {
+        type(address)
+        onTop("„$address“ on top while the service is down", address, lat, lon, HOUSE_M) { it.place.kind == "address" }
+        val p = h.read { it.search.ui.results.first().place }
+        Log.i("ONPATH_STEP", "address row: ${p.name} | second ${p.second} | line ${p.address}") // tells which file format it came from
+        h.shot("search-address-down")
     }
 
     private fun restaurant(query: String, name: String, lat: Double, lon: Double) {
@@ -134,6 +144,8 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
     private companion object {
         /** A town's row lies at most this far from its centre (captain). */
         const val TOWN_M = 2_000.0
+        /** A house of the map moves at most this much when it is mapped anew. */
+        const val HOUSE_M = 100.0
         /** Enough for the longest list the search shows. */
         const val MAX_SWIPES = 20
     }

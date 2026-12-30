@@ -31,7 +31,7 @@ class FlowNewPhoneE2ETest : SuiteFlow() {
             n.firstMapLoads(stallMs = 30_000L, expectedMs = cfgSeconds("flow1.first_map_s") * 1000)
             n.zoomLevelsDraw()
         },
-        step("search-places", "Suche mit gestörtem Suchdienst: „Meran“ und „Bozen“ stehen als Ort oben; danach „Restaurant Olive Hilden“ oben") {
+        step("search-places", "Suche mit gestörtem Suchdienst: „Meran“ und „Bozen“ stehen als Ort oben, die Adresse „Laurinstraße 5“ auch; danach „Restaurant Olive Hilden“ oben") {
             SearchPlacesSteps(hands).townsAndRestaurantOnTop()
         },
         step("no-way", "Start in Meran, Ziel ohne Weg: das letzte Stück rot gestrichelt, die rote Zeile nennt das Ziel") {
