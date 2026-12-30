@@ -1,5 +1,6 @@
 package com.onpath.app.sync
 
+import com.onpath.app.debug.Problems
 import com.onpath.app.wire.Base64Url
 import com.onpath.app.routing.PlanCode
 
@@ -103,7 +104,8 @@ class SyncLedger private constructor(
      * of its own. The derived parts pass on by themselves, day by day (captain „the day is the unit“: the phone
      * never writes them, it passes them on): a [plan] without day numbers takes the stored version's for each day whose key is
      * the same ([PlanCode.carryDerived]), and with no [overview] the stored version's pieces of those days stay
-     * ([PlanOverview.pass]) – a changed day loses only its own. Returns the stored item, or null when [id] is not an item id.
+     * ([PlanOverview.pass]) – a changed day loses only its own. Returns the stored item, or null when [id] is not an item id
+     * or [plan] is longer than an item holds ([SyncFormat.MAX_PLAN]): the stored version stays, nothing is cut.
      */
     fun save(id: String, plan: String, title: String?, now: Long, device: String,
              routing: String? = null, routingData: String? = null, favourite: Boolean? = null, overview: String? = null): SyncItem? {
@@ -111,6 +113,10 @@ class SyncLedger private constructor(
         val old = entries[id]
         val before = old?.item?.takeIf { it.kind == SyncItem.PLAN && !it.deleted }
         val code = PlanCode.carryDerived(plan, before?.plan)
+        if (code.length > SyncFormat.MAX_PLAN) {
+            Problems.warn("sync", "Plan code of ${code.length} characters – over ${SyncFormat.MAX_PLAN}, not saved for the sync")
+            return null
+        }
         val line = overview ?: PlanOverview.pass(code, before?.overview)
         return put(SyncItem(id, stamp(old, now), device, kind = SyncItem.PLAN, title = title, plan = code,
             routing = routing, routingData = routingData, favourite = favourite ?: starOf(old), overview = line), old)

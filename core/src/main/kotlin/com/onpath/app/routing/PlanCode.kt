@@ -159,6 +159,12 @@ object PlanCode {
     private const val MAX_TEXT = 16_000
     /** Room kept in [MAX_TEXT] for the link's base URL when anchors are added. */
     private const val LINK_ROOM = 256
+    /**
+     * Longest code of a plan that is saved, shared or kept: [parse] still opens it with its link's base URL in front. Longer
+     * ([tooLong]: many hotels with long links, many long names): refused and said, never cut (captain 2026-12-30).
+     */
+    const val MAX_CODE = MAX_TEXT - LINK_ROOM
+    fun tooLong(plan: SharedPlan): Boolean = !tooManyPoints(plan) && encode(plan).length > MAX_CODE
     private const val SCALE = 100_000.0
     private const val SCALE6 = 1_000_000.0
     /** Anchors: at most this many per side and per plan. */
@@ -206,7 +212,7 @@ object PlanCode {
     /** The activity of a stored [code], or null for a code from a newer app. */
     fun activityOf(code: Int): Activity? = ACTIVITIES.getOrNull(code)
 
-    /** The code for [plan] (without "p="). Over-long names are cut; more than [MAX_POINTS] points: [TooManyPoints]. */
+    /** The code for [plan] (without "p="). Over-long names are cut; more than [MAX_POINTS] points: [TooManyPoints]. Who writes it checks [tooLong]. */
     fun encode(plan: SharedPlan): String {
         if (tooManyPoints(plan)) throw TooManyPoints(plan.points.size)
         val pts = plan.points
@@ -465,7 +471,7 @@ object PlanCode {
      * [code] with the day numbers (tag 11) of [before], day by day (captain „the day is the unit“): when [code]
      * has none of its own, each of its days takes [before]'s entry with the same day key ([dayKeys]); a day without one
      * (changed, or none sent) gets flag 0 (unknown). How the phone passes the planner's numbers on although it writes its
-     * plans itself – it never writes numbers of its own. [code] as it is when no day keeps numbers.
+     * plans itself – it never writes numbers of its own. [code] as it is when no day keeps numbers or it had no room for them.
      */
     fun carryDerived(code: String, before: String?): String {
         if (before == null || before == code) return code
@@ -494,7 +500,10 @@ object PlanCode {
         parts.first.forEach { out.byte(it.toInt()) }
         for ((tag, d) in parts.second) if (tag !in DERIVED) out.field(tag, d)
         out.field(TAG_DAY_FACTS, dayFactsPayload(kept))
-        return Base64Url.encode(out.toArray())
+        val full = Base64Url.encode(out.toArray())
+        if (full.length <= MAX_TEXT) return full
+        Problems.trace("plan", "Day numbers not passed on: the plan's code of ${code.length} characters has no room for them")
+        return code
     }
 
     /** A code's bytes cut into its fixed head and its fields (tag, payload); null = damaged. */

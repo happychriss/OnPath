@@ -866,7 +866,7 @@ const namesText = () => state.meta.map((m, i) => (m.name ? `${i}\t${m.name.repla
  * is never lost. [plan] = the points right after the add – only a Cancel of exactly that plan brings the pin back.
  */
 let pinTaken: { hit: Hit; at: LatLon; plan: string | null } | null = null;
-/** The points a plan holds (PlanCode.MAX_POINTS, asked from the engine once – overPointLimit); 0 = not asked yet. */
+/** The points a plan holds (PlanCode.MAX_POINTS, asked from the engine once – overPlanLimit); 0 = not asked yet. */
 let planMax = 0;
 /** The next commit opens another plan (a link, a saved or recent plan): it starts with nothing to undo (owner 2026-11-13). */
 let freshHistory = false;
@@ -2110,13 +2110,19 @@ function sharedPlan(): SharedPlan {
 
 /** Keeps the plan in the address bar (#p=…): a reload or a bookmark brings it back; nothing goes to a server. */
 /**
- * More points than a plan holds: the fact line (the app's plan_too_many_points) and true – the caller saves, shares or
- * keeps nothing (never the first points alone, Chriss 2026-12-08).
+ * More points than a plan holds, or a code too long to open again (many hotels with long links – PlanCode.tooLong): the
+ * fact line (the app's plan_too_many_points / plan_too_long) and true – the caller saves, shares or keeps nothing (never
+ * the first points alone, Chriss 2026-12-08; never a cut code).
  */
-async function overPointLimit(): Promise<boolean> {
+async function overPlanLimit(): Promise<boolean> {
   if (!planMax) planMax = Number(await engine.call('planMaxPoints').catch(() => '')) || 1000;
-  if (state.points.length <= planMax) return false;
-  status(tp('plan_too_many_points', state.points.length - planMax, planMax, state.points.length - planMax), 'error');
+  if (state.points.length > planMax) {
+    status(tp('plan_too_many_points', state.points.length - planMax, planMax, state.points.length - planMax), 'error');
+    return true;
+  }
+  // expected: an engine that fails here fails the caller's own encode next, and that is reported there
+  if (await engine.encode({ ...sharedPlan(), derived: true }).catch(() => null) !== '') return false;
+  status(t('plan_too_long'), 'error');
   return true;
 }
 async function rememberInAddress() {
@@ -2125,7 +2131,7 @@ async function rememberInAddress() {
   if (!state.points.length) { if (location.hash) history.replaceState(null, '', page); storeDraft(''); return; }
   const asked = location.href;
   if (!(await ready)) return;
-  if (await overPointLimit()) return; // no code for it: the address keeps the last plan that had one
+  if (await overPlanLimit()) return; // no code for it: the address keeps the last plan that had one
   const code = await engine.encode(sharedPlan());
   // the address changed while the engine encoded (a plan link opened, the hash typed): that newer address wins – writing
   // the old plan over it would make its hashchange see "our own address update" and drop the link (CI 2026-11-06)
@@ -2160,7 +2166,7 @@ function storeDraft(code: string) {
 /** Another tab takes over (onetab.ts): the open plan as it is now – unsaved changes too – into the folder's draft, awaited. */
 async function flushDraft() {
   if (!draftsOn || !syncRef) return; // the draft was never restored here: this tab changed nothing to keep
-  const code = state.points.length && !(await overPointLimit()) ? await engine.encode(sharedPlan()) : '';
+  const code = state.points.length && !(await overPlanLimit()) ? await engine.encode(sharedPlan()) : '';
   if (state.points.length && !code) return; // no code for it: the draft keeps the last plan that had one
   await syncRef.setDraft(openPlan(code));
 }
@@ -3074,7 +3080,7 @@ async function headerSave() {
   const send = () => { if (sync.status.paired) sync.sendAll(); };
   if (saveState === 'save' || (saveState === 'saved' && !waiting)) {
     // a failed write (quota, storage reset, private mode) is said, never silent (review 2026-11-01, web M11)
-    if (await overPointLimit()) return;
+    if (await overPlanLimit()) return;
     try { await saveRoute(sync, plansHost, send); } catch (e) { problem('sync', 'route not saved', e, 'error'); status(t('web_save_failed'), 'error'); }
     return;
   }
@@ -3657,6 +3663,7 @@ async function keepAsRecentNow(why: string, prof?: { activity: typeof state.acti
   const twin = await savedTwin(plan.points, plan.anchors, plan.tour);
   if (plan.points.length > (planMax || 1000)) return; // no code for it: not kept under Zuletzt (Save says why)
   const code = await engine.encode(plan);
+  if (!code) return; // too long for a code: as above
   const dated = datedName();
   if (bin && twin) return; // Verwerfen on exactly a saved route's points: that route is the plan – nothing to bin
   // Verwerfen: the plan into the recycle bin (30 days), Zuletzt as it is; else the plan under Zuletzt
@@ -3722,7 +3729,7 @@ const plansHost = {
   },
   current: async () => {
     if (state.points.length < 2 || !(await ready)) return null;
-    if (await overPointLimit()) return null; // no code for it: nothing saved, the line says why
+    if (await overPlanLimit()) return null; // no code for it: nothing saved, the line says why
     await settledForSave(); // saved = shown (owner 2026-11-28): never in the middle of the settling
     if (state.points.length < 2) return null;
     // the tests: what the saved code was made from (the settle state and the line at that moment)
@@ -3954,7 +3961,7 @@ const share = async () => {
   closeMenus();
   if (state.points.length < 2) { status(t('plan_err_set_start_dest')); return; }
   // Export GPX of the shown plan lives here since the sheet has no ⋯ (owner 2026-10-31); it needs the planned line
-  if (await overPointLimit()) return;
+  if (await overPlanLimit()) return;
   const plan = sharedPlan();
   shareDialog(linkPage() + '#p=' + await engine.encode({ ...plan, derived: true }), state.title, plan.points.length,
     Number(await engine.call('shareQrMax')), appHint, state.plan ? exportGpx : undefined);

@@ -417,6 +417,10 @@ class MultiDaySlice(
         val c = flow.day?.takeIf { flow.following } ?: return false
         if (MultiDay.of(c.whole) == null) return false
         if (savingWhole) return true
+        if (com.onpath.app.routing.PlanCode.tooLong(c.whole)) { // the trip as it would be stored: refused and said, never cut
+            host.showSaveProblem(com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_too_long))
+            return true
+        }
         savingWhole = true
         // the trip's own profile (MD-12): Save over the trip only runs while the day's is the trip's ([leavesTrip]) – the phone
         // never changes the whole trip's activity or T level, and the trip's detour points stay as they are

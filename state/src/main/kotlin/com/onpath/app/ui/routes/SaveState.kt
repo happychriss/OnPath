@@ -21,6 +21,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanCode
 import com.onpath.app.routing.PlanNames
 import com.onpath.app.routing.PlannedRoute
+import com.onpath.app.routing.SharedPlan
 import com.onpath.app.sync.SaveRule
 import com.onpath.app.ui.Background
 import com.onpath.app.ui.NameProposal
@@ -159,6 +160,10 @@ open class SaveState(
             host.say(Txt.p(Res.plurals.plan_too_many_points, pts.size - PlanCode.MAX_POINTS, PlanCode.MAX_POINTS, pts.size - PlanCode.MAX_POINTS), NoticeKind.ERROR, NoticePlace.MAP)
             return
         }
+        if (tooLong(pts)) {
+            host.say(Txt.s(Res.string.plan_too_long), NoticeKind.ERROR, NoticePlace.MAP)
+            return
+        }
         val dated = host.datedName()
         val taken = plannedNames()
         val kindChanged = kindChanged()
@@ -170,6 +175,13 @@ open class SaveState(
         names.ask("askSave", pts, r, nameWaitMs) { proposed ->
             if (proposed != null) dialog.proposed(ask, RouteRules.newRouteName(proposed, dated, taken))
         }
+    }
+
+    /** The plan's code is longer than one that opens again ([PlanCode.tooLong]). */
+    private fun tooLong(pts: List<GeoPoint>): Boolean {
+        val names = host.stops(pts).mapIndexedNotNull { i, w -> w.name?.let { i to it } }.toMap()
+        val bare = SharedPlan(pts, host.activity, host.sac, plan.pinnedIndices(), names, trails = host.trails)
+        return PlanCode.tooLong(host.days(pts)?.into(bare) ?: bare)
     }
 
     /**

@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-30, fix/plan-too-long, captain): parity reason (3) shared code – a plan whose code is too long to open again (many hotels with long links) is refused with one line (`plan_too_long`), never cut; app and planner alike. Nothing to do.
 - → [hp] (cloud 2026-12-30, claude/project-thread-ug2geg, Chriss): parity reason (3) shared code – search: a small place on another continent comes after what the loaded maps have within 100 km („ola“ on Sal; core OfflineIndex goalsFirst). Nothing to do.
 - → [hp] (cloud 2026-12-30, feat/one-sign-per-lift-station, Chriss): parity reason (3) map cells – a lift station mapped twice in OSM is one sign. Nothing to do.
 - → [hp] (cloud 2026-12-29, claude/project-thread-j0v72g, Chriss): parity reason (3) shared style and map cells – service roads that join two roads from z12, a salt pond is wetland, lifts carry `lift_kind`. Look once.

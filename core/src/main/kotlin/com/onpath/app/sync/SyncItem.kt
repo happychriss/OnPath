@@ -143,6 +143,7 @@ object SyncFormat {
     const val ID_BYTES = 16
     const val DEVICE_BYTES = 8
     const val MAX_TITLE = 100
+    /** Longest plan code: a longer one is refused ([SyncLedger.save]), never cut – a cut code is no plan any more. */
     const val MAX_PLAN = 16_000
     const val MAX_NAME = 60
     /** Largest track field (bytes): a longer track is thinned until it fits ([TrackCode.fit]). */
@@ -197,7 +198,10 @@ object SyncFormat {
         out.varint(item.updatedAt.coerceAtLeast(0))
         out.byte(if (item.deleted) 1 else 0)
         clean(item.title, MAX_TITLE)?.let { out.field(TAG_TITLE, it.encodeToByteArray()) }
-        item.plan?.filter(Base64Url::isCodeChar)?.take(MAX_PLAN)?.takeIf { it.isNotEmpty() }?.let { out.field(TAG_PLAN, it.encodeToByteArray()) }
+        item.plan?.filter(Base64Url::isCodeChar)?.takeIf { it.isNotEmpty() }?.let {
+            require(it.length <= MAX_PLAN) { "plan code of ${it.length} characters – an item holds at most $MAX_PLAN" }
+            out.field(TAG_PLAN, it.encodeToByteArray())
+        }
         clean(item.name, MAX_NAME)?.let { out.field(TAG_NAME, it.encodeToByteArray()) }
         item.track?.let(Base64Url::decode)?.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let { out.field(TAG_TRACK, it) }
         item.pairCode?.takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(Base64Url::isCodeChar) }
