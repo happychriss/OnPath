@@ -393,9 +393,7 @@ class RecordingService : Service() {
                 return START_STICKY
             }
         }
-        // Already recording: every startForegroundService() must be answered with startForeground(), or the
-        // system kills the process ("did not call startForeground") – a double tap on Start must not do that.
-        if (tourId >= 0) {
+        if (tourId >= 0) { // already recording (a double tap on Start): answered too, or the system kills the process
             if (waiting && intent?.action == ACTION_START) waitIsOver()
             goForeground(); return START_STICKY
         }
@@ -404,6 +402,9 @@ class RecordingService : Service() {
         // ACTION_START, ACTION_WAIT, or a sticky restart by the system (null intent): continue an active recording – also one
         // that waited for its maps: the app is gone, nobody else would start the tour.
         val continueId = intent?.getLongExtra(EXTRA_CONTINUE_ID, -1L) ?: -1L
+        waiting = intent?.action == ACTION_WAIT
+        // the app's start is answered before any check can stop the service – else Android ends the app with it
+        val answered = intent != null && goForeground()
         val existing = try {
             if (continueId >= 0) db.getTour(continueId) else if (intent == null) db.findActiveRecording() else null
         } catch (e: Exception) {
@@ -418,8 +419,7 @@ class RecordingService : Service() {
             return START_NOT_STICKY
         }
         if (!tracker.hasGps()) { failLoud(Txt.s(Res.string.nav_rec_fail_no_gps), "Recording stopped: this device has no GPS."); return START_NOT_STICKY }
-        waiting = intent?.action == ACTION_WAIT
-        if (!goForeground()) {
+        if (!answered && !goForeground()) {
             failLoud(Txt.s(Res.string.nav_rec_fail_blocked), "Recording could not start – Android blocked it. Open OnPath and try again.")
             return START_NOT_STICKY
         }
@@ -870,7 +870,7 @@ class RecordingService : Service() {
         loudNote(Txt.s(Res.string.nav_rec_stopped_title), text, "Recording stopped")
         vibrate()
         _startFailed.value = text
-        stopSelf()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE); stopSelf()
     }
 
     /**

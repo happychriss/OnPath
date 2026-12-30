@@ -30,6 +30,7 @@ class SharedPlaceMenuTest {
         assertEquals(Step.WAIT, m.at(4_000.0, flying = true))
         assertTrue("on the way the pin alone, no name", m.nameHeld)
         assertEquals(Step.WAIT, m.at(null)) // camera unknown
+        assertEquals("the place in the middle, the map still goes nearer: the menu would move", Step.WAIT, m.at(0.0, flying = true))
         assertEquals(Step.OPEN, m.at(0.0)) // flyTo centres exactly on the ring
         assertEquals(Step.NONE, m.at(0.0)) // a later camera stop opens nothing
     }

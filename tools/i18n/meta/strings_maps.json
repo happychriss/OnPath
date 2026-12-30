@@ -523,6 +523,12 @@
     "priority": 2,
     "confidence": "sicher"
   },
+  "maps_phase_drawing": {
+    "area": "Background downloads",
+    "context": "Wait window at 100 %, beside a small turning ring: everything is downloaded, the map is still being drawn",
+    "priority": 2,
+    "confidence": "sicher"
+  },
   "maps_phase_finishing": {
     "area": "Background downloads",
     "context": "Phase: being joined into the map",

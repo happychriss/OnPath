@@ -53,6 +53,10 @@ sealed interface CellState {
     data class Failed(val message: String, val retryable: Boolean = true) : CellState
 }
 
+/** States that mean "still on its way to the phone". */
+fun CellState.isLoading() = this is CellState.Requested || this is CellState.Queued || this is CellState.Building ||
+    this is CellState.Downloading || this is CellState.Installing
+
 /** Short plain-language line for a state ("building – base 40 %", "downloading 60 %") – debug list, card rows. */
 fun CellState.label(): String = when (this) {
     CellState.None -> Txt.s(Res.string.maps_state_not_on_phone)

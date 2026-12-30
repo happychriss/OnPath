@@ -690,6 +690,21 @@ class PlanSyncTest {
         assertEquals(0, a.since)
         assertTrue(a.outbox().all { it.item.kind == SyncItem.PLAN } && a.outbox().size == 1)
         assertFalse(box.stored().contains("Waalweg"))
+        // a plan code longer than an item holds, already in the store of the app before the update: it is not sent and stays
+        // here as it is – never cut –, everything else goes on
+        val long = plan + "A".repeat(16_500 - plan.length)
+        val item = SyncItem(id(3), 500, web, title = "Too long", plan = long)
+        val store = "onpath-sync 1 0\n0 d ${SyncFormat.toText(SyncFormat.encode(item))}\n"
+        val c = SyncLedger.read(store)
+        assertEquals(long, c.get(id(3))!!.plan)
+        c.save(id(4), plan, "Next to it", 600, web)
+        val all = FakeMailbox(); val d = SyncLedger.empty()
+        all.round(c); all.round(d)
+        assertEquals(listOf("Next to it"), d.plans().map { it.title })
+        assertTrue(c.outbox().isEmpty())
+        val kept = SyncLedger.read(c.write())
+        assertEquals(long, kept.get(id(3))!!.plan)
+        assertTrue("still marked as not sent", kept.entries[id(3)]!!.dirty)
     }
 
     /** The mailbox's rules (web/host/src/sync.js) in a few lines: revisions, compare-and-set on the base revision. */

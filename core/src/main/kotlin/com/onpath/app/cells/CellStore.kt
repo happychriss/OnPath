@@ -277,24 +277,18 @@ class CellStore(
             tmp.deleteRecursively()
             if (!tmp.mkdirs()) throw StoreException(Txt.s(Res.string.maps_err_store_not_writable),
                 IOException("mkdirs failed: ${tmp.path}"))
-            // space: the new generation is at most the sum of its inputs
-            val need = LAYERS.sumOf { n ->
-                (if (n in region) File(dataDir, n).length() else 0L) + (cur?.dir?.let { File(it, n).length() } ?: 0L) +
-                    add.sumOf { File(it.dir, n).length() }
-            } + (cur?.dir?.let { File(it, POIS).length() } ?: 0L) + add.sumOf { File(it.dir, POIS).length() } +
-                (if (POIS in region) File(dataDir, POIS).length() else 0L) +
-                // POI tiles: the previous ones + about the size of the new cells' GeoJSON
-                (cur?.dir?.let { File(it, PoiTiles.FILE).length() } ?: 0L) + add.sumOf { File(it.dir, POIS).length() } + MARGIN
+            val input = space.inputBytes(cur, region, add)
+            val need = space.needed(cur, region, keptIds, addIds, add)
             val free = freeSpace(storeDir)
             if (free < need) throw StoreException(Txt.s(Res.string.maps_err_store_space, need / MB, free / MB))
-            // the pieces' bytes: what [need] counts without the margin, the POI tiles by their cost ([poiWork]);
+            // the pieces' bytes: what [StoreSpace.inputBytes] counts, the POI tiles by their cost ([poiWork]);
             // [inPieces] = the pieces that are in
             val poiEstimate = (cur?.dir?.let { File(it, PoiTiles.FILE).length() } ?: 0L) + add.sumOf { File(it.dir, POIS).length() }
             val poiWork = poiJoin.poiTilesWork(cur, region, keptIds, add)
-            // the POIs' GeoJSON is parsed and written again: it counts POI_MERGE_COST per byte (need counts it once)
+            // the POIs' GeoJSON is parsed and written again: it counts POI_MERGE_COST per byte ([StoreSpace.inputBytes] counts it once)
             val poiMergeBytes = (cur?.dir?.let { File(it, POIS).length() } ?: 0L) + add.sumOf { File(it.dir, POIS).length() } +
                 (if (POIS in region) File(dataDir, POIS).length() else 0L)
-            val work = (need - MARGIN - poiEstimate + poiWork + (POI_MERGE_COST - 1) * poiMergeBytes).coerceAtLeast(1L)
+            val work = (input - poiEstimate + poiWork + (POI_MERGE_COST - 1) * poiMergeBytes).coerceAtLeast(1L)
             var inPieces = 0L
             var told = false
             fun tell(d: Long) { if (stop()) throw PoiTilesJoin.Stopped(); try { progress((inPieces + d).coerceAtMost(work), work) } catch (e: Exception) {
@@ -402,6 +396,11 @@ class CellStore(
         finishCommit(gen, add, remove - addIds, setOfNotNull(number, cur?.number, inUse), f0, t0)
         return gen
     }
+
+    private val space = StoreSpace(dataDir, freeSpace)
+
+    /** [StoreSpace.roomForNewer] in this store. */
+    fun roomForNewer(m: CellManifest, reused: Long, waiting: List<Download>) = space.roomForNewer(root.apply { mkdirs() }, current(), regionFiles(), m, reused, waiting)
 
     /**
      * True when the current generation has its POIs only as GeoJSON (written by an app before [PoiTiles]) or as tiles of an

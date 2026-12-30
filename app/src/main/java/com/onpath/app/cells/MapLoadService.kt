@@ -71,7 +71,7 @@ class MapLoadService : Service() {
             var idleSince = 0L
             while (isActive) {
                 val states = cells.states.value.values
-                val busy = states.any(::loading) || routingLoading()
+                val busy = cells.loadingForUser() || routingLoading()
                 val now = System.currentTimeMillis()
                 if (RecordingService.state.value != null) break // the tour keeps the app alive now
                 if (!busy) { if (idleSince == 0L) idleSince = now; if (now - idleSince >= IDLE_STOP_MS) break } else idleSince = 0L
@@ -160,8 +160,7 @@ class MapLoadService : Service() {
         private const val IDLE_STOP_MS = 6_000L
 
         /** States that mean "still on its way to the phone". */
-        fun loading(s: CellState) = s is CellState.Requested || s is CellState.Queued || s is CellState.Building ||
-            s is CellState.Downloading || s is CellState.Installing
+        fun loading(s: CellState) = s.isLoading()
 
         /**
          * The notification's line: „3 von 7 Kartenbereichen“ (the areas counted – the sign's facts, VISION: no

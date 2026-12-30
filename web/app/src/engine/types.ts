@@ -127,8 +127,8 @@ export interface EngineReply { id: number; ok: boolean; result?: RouteResult; pl
   notes?: { area: string; message: string; detail: string }[] }
 /** What a plan waits for: the routing data under it ([bytes] still to download when it started, [done] of them
  * received so far – sizes from the rd5 files' index), then the router. */
-export type Progress = { phase: 'download'; bytes: number; done: number } | { phase: 'route' }
-  /** A plan: [done] of [total] legs to route (the wait window's steps); a GPX track's fit: [text] "37 %". */
+export type Progress = { phase: 'download'; bytes: number; done: number; /** A GPX track's import: its bar while the data loads, "3.4 %". */ text?: string } | { phase: 'route' }
+  /** A plan: [done] of [total] legs to route (the wait window's steps); a GPX track's import (loading, then routing): [text] "37.2 %". */
   | { phase: 'legs'; text: string; done?: number; total?: number;
       /** The legs finished since the last report (leg store name, text): kept by the page – a stopped or crashed worker's
        *  finished legs stay (owner 2026-11-29 12:52) */
