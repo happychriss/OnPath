@@ -33,6 +33,9 @@ const SIZE = [0.78, 0.85, 0.92, 0.985];
 export const ORDER = ['train', 'hut', 'bivouac', 'lift', 'ferry', 'shelter', 'restaurant', 'cafe', 'viewpoint', 'spring', 'waterfall', 'castle', 'via_ferrata',
   'water', 'bar', 'fast_food', 'camping', 'church', 'ruins', 'cave', 'museum', 'chapel', 'tram', 'bus', 'rescue'];
 
+/** Lifts nobody on foot or by bike rides ("lift_kind"): the style draws no sign (PoiTiles.LIFTS_WITHOUT_SIGN), so they move no other aside. */
+export const LIFTS_WITHOUT_SIGN = ['drag', 'carpet', 'goods'];
+
 /** One sign: Web Mercator position (0..1), the first and the last zoom it is drawn at, a train station or not, its
  *  importance (lower = placed first). */
 export interface SpreadPoint { mx: number; my: number; from: number; to: number; train: boolean; rank: number }
@@ -159,6 +162,7 @@ export function applySpread(features: PoiFeature[]): number {
     const p = f.properties;
     if (!p || typeof p.kind !== 'string') continue;
     for (let z = MIN_ZOOM; z <= MAX_ZOOM; z++) { delete p[`x${z}`]; delete p[`y${z}`]; }
+    if (p.kind === 'lift' && LIFTS_WITHOUT_SIGN.includes(String(p.lift_kind))) continue;
     let c: unknown = f.geometry?.coordinates;
     while (Array.isArray(c) && Array.isArray(c[0])) c = c[0]; // the first position, as GeoJsonMerge.firstPosition
     if (!Array.isArray(c) || typeof c[0] !== 'number' || typeof c[1] !== 'number') continue;
