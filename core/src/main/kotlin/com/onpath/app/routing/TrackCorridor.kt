@@ -227,9 +227,11 @@ object TrackCorridor {
      */
     fun thinned(track: List<GeoPoint>, engine: RoutingEngine, activity: Activity, sacLimit: Int = 3, corridorM: Double? = null,
                 cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
+                /** The bar that ran while the routing data loaded ([ImportBar.load]) goes on, telling its own [ImportBar.say]; null = one from 0, told to [progress]. */
+                loadBar: ImportBar? = null,
                 progress: (Int, Int) -> Unit = { _, _ -> }): TrackToPlan.Result {
         var said = 0
-        val bar = ImportBar(Geo.length(track)) { share ->
+        val bar = loadBar ?: ImportBar(Geo.length(track)) { share ->
             val now = (share * STEPS).toInt().coerceIn(0, STEPS)
             // a cancelled run ends its passes early: no progress to tell
             if (now > said && !cancelled() && cancel?.isCancelled != true) { said = now; progress(now, STEPS) }

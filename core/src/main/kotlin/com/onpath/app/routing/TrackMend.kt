@@ -161,7 +161,18 @@ internal class TrackMend(
         val whole = thin(listOfNotNull(left) + chain.points + listOfNotNull(right)).let { w -> w.filter { it != left && it != right } }
         if (stopped()) return plan
         fun missed(p: List<Int>) = (listOfNotNull(left) + p + listOfNotNull(right)).zipWithNext().sumOf { (x, y) -> missedM(x, y) }
-        return if (total(whole) < total(old) && missed(whole) < missed(old) + KEEP_M) before + whole + after else plan
+        // the longest stretch off the track: a piece left out may join two gaps, but many small savings never make one long
+        // stretch (field 2026-12-30: 77 points gave way to 6 over 180 km, 93 km beside the track at a time after 29)
+        fun longest(p: List<Int>): Double {
+            var most = 0.0; var now = 0.0; var last = -2
+            for ((x, y) in (listOfNotNull(left) + p + listOfNotNull(right)).zipWithNext()) {
+                val l = route(x, y)
+                val off = if (l == null) (x..y).map { it to if (it > x) along[it] - along[it - 1] else 0.0 } else spots(x, y, l).missed
+                for ((k, d) in off) { now = if (k - last <= 1) now + d else d; last = k; most = maxOf(most, now) }
+            }
+            return most
+        }
+        return if (total(whole) < total(old) && missed(whole) < missed(old) + KEEP_M && longest(whole) < longest(old) + KEEP_M) before + whole + after else plan
     }
 
     /** Points the legs do without go (never the first and last of [p], never a fixed one). */

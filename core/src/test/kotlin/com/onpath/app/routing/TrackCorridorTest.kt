@@ -126,6 +126,20 @@ class TrackCorridorTest {
         }
         assertEquals(0.0, leftForGaps(0.0), 1e-9)
         assertTrue("${leftForGaps(1_000.0)} ${leftForGaps(20_000.0)}", leftForGaps(1_000.0) < 0.15 && leftForGaps(20_000.0) > 0.5)
+        // the planner's loading comes first: it moves the bar at once and by its bytes, a slow line has the longer part of it
+        fun afterLoad(ms: Double): List<Double> {
+            val told = ArrayList<Double>()
+            ImportBar(80_000.0) { told += it }.apply {
+                load(0, 1, 0.0, 0.0, 0.0)
+                for (k in 0..10) load(1, 1, k / 10.0, 1.0, ms * k / 10)
+                loaded()
+                for (pass in listOf(ImportBar.Pass.FIRST, ImportBar.Pass.CLOSE, ImportBar.Pass.CLEAN, ImportBar.Pass.AGAIN, ImportBar.Pass.MEND)) at(pass, 1.0)
+            }
+            assertTrue("$told", told.first() > 0 && told.zipWithNext().all { (a, b) -> b >= a } && told.size >= 14)
+            assertEquals(1.0, told.last(), 1e-9)
+            return told
+        }
+        assertTrue(afterLoad(60_000.0)[11] > afterLoad(5_000.0)[11] + 0.2)
     }
 
     @Test fun aPlanIsNeverOverTheCapEvenWhenNothingRoutes() {

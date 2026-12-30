@@ -190,7 +190,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RouteDialogs.kt",
-      "what": "PlanFromTrackDialog (a long GPX tour becomes a plan) = gpximport.ts busyBox: both show the share done of the shared TrackCorridor.thinned (ImportBar: by the length of what is routed, the gaps by theirs: evenly, never back), one Cancel; the same bar since 2026-12-28 (the wait windows', under the title, no percentage); only the planner has the clock m:ss small under it (Chriss 2026-11-18: it shows that it is alive)",
+      "what": "PlanFromTrackDialog (a long GPX tour becomes a plan) = gpximport.ts busyBox: both show the share done of the shared TrackCorridor.thinned (ImportBar: by the length of what is routed, the gaps by theirs: evenly, never back), one Cancel; the planner's bar begins with the loading of the track's routing data (ImportBar.load – the app opens this window only with all data here, so nothing loads in it) and goes on a little (at most 3 %) while one long leg reports nothing; routing data missing or not checked: no plan on both sides, the shared plan_from_track_wait (TrackToPlanState; the planner: in the track's panel over „Plan a route from it“ until the next try); the same bar since 2026-12-28 (the wait windows', under the title, no percentage); only the planner has the clock m:ss small under it (Chriss 2026-11-18: it shows that it is alive)",
       "web": [
         "web/app/src/gpximport.ts"
       ],
@@ -2891,7 +2891,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackToPlan.kt": {
-      "blob": "9c479607849bae33ac36d3fbc84d365b0a09608e",
+      "blob": "ef46fcc0941a08b63a10927cd475fd986059413f",
       "perf": [
         "* two halves again. Repeat until every leg follows the track or [MAX_CALLS] routing calls are used. The track's points",
         "const val LEG_TIMEOUT_MS = 120_000L",
@@ -3795,7 +3795,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/TrackToPlanState.kt": {
-      "blob": "c4a6c02d6ee5e0b3b8f5cb6de7ad1f83748baa51",
+      "blob": "fa5aa904ccd7893175f752d0dceebf095063e0e7",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesOpenState.kt": {
@@ -4303,7 +4303,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
-      "blob": "bbd7cd11aa71fe3339d125851ee148b5d6627f3a",
+      "blob": "8c3e8a04a4e1595a9086daffb6357ab598a4e7a1",
       "perf": [
         "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
         "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",
@@ -4712,7 +4712,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackMend.kt": {
-      "blob": "07a0cb5d1431ac86101e188beeda20d8550d9825",
+      "blob": "ca12a65aa98184b852c8bef2feea738a2f94b774",
       "perf": [
         "const val MAX_PROBES = 400",
         "val step = maxOf(PROBE_M, (along[b] - along[a]) / MAX_PROBES)",
@@ -4724,8 +4724,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/ImportBar.kt": {
-      "blob": "06ba6c6aaf5b318a71c2afbeac74d3b00258eafa",
-      "perf": []
+      "blob": "c1ac2299914a683be93091813dbe73bb9249a866",
+      "perf": [
+        "private const val USUAL_LOAD_MS = 20_000.0",
+        "val allMs = (USUAL_LOAD_MS * USUAL_LOAD_SEEN + ms) / (USUAL_LOAD_SEEN + share)"
+      ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/NewerMaps.kt": {
       "blob": "ad598bda8c5ffe3a80aa626eb1b5840194ba66b2",

@@ -103,6 +103,15 @@ class TrackMendTest {
         val r = TrackCorridor.thinned(line(0.0 to 0.0, 12_000.0 to 0.0), net, Activity.BIKE_TOURING)
         assertTrue("${r.points}", r.points.none { it.lon > p(4100.0, 0.0).lon && it.lon < p(6100.0, 0.0).lon })
         assertTrue("${Geo.length(routed(r, net))} m", Geo.length(routed(r, net)) < 14_300)
+        // … but a track the router may only take in short pieces (200 m every 1.5 km, a road 300 m beside it) is not given up
+        // for the road alone: many small savings never make one long stretch beside the track (field 2026-12-30: 29 → 93 km)
+        val pieces = (0 until 8).map { 1500.0 + it * 1500 }
+        val road = Net(Way(1.0, false, 0.0 to 0.0, 0.0 to 300.0, 13_500.0 to 300.0, 13_500.0 to 0.0, 15_500.0 to 0.0),
+            *pieces.map { Way(1.0, false, it to 300.0, it to 0.0, it + 200 to 0.0, it + 200 to 300.0) }.toTypedArray())
+        val track = line(0.0 to 0.0, 15_500.0 to 0.0)
+        val off = routed(TrackCorridor.thinned(track, road, Activity.BIKE_TOURING), road).let { l -> track.map { Geo.distanceToLine(it.lat, it.lon, l) > 40 } }
+        var now = 0; val longest = 10 * off.maxOf { now = if (it) now + 1 else 0; now }
+        assertTrue("$longest m beside the track at a time", longest <= 4_000)
     }
 
     /** Where no way leads round the gap at all, the plan keeps both sides and the leg between them stays without a route. */

@@ -463,7 +463,7 @@ class RoutesFlowTest : RoutesFlowBase() {
         assertEquals(0, app.bgEx.size)
     }
 
-    @Test fun aCheckOfTheRoutingDataThatFailsStillPlansFromTheTrackAndIsReported() {
+    @Test fun aCheckOfTheRoutingDataThatFailsMakesNoPlanSaysSoAndIsReported() {
         val app = App()
         shownTrack(app)
         val failing = object : RoutesHost by app.host {
@@ -472,7 +472,9 @@ class RoutesFlowTest : RoutesFlowBase() {
         val s = RoutesSlice(app.plan, app.routes, app.save, app.tour, app.planRoute, app.store, app.camera, failing, app.scope, app.io, app.main) { 0L }
         s.showTrack(ShownTrack(null, "GPX", listOf(listOf(a, b, c)), emptyList(), 3_000.0, 0.0, 0.0, 0.0))
         s.planFromShown()
-        assertTrue("busy: the run goes on", s.planFromTrackBusy)
+        assertFalse("no run without the check", s.planFromTrackBusy)
+        assertEquals(Txt.s(Res.string.plan_from_track_wait), app.notes.single().first)
+        assertNotNull("the track stays shown", s.shown)
         assertTrue(problems.said("routing").any { it.contains("Routing data along the track not checked") })
         app.settle()
     }
