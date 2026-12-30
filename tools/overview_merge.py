@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Finish the world overview base map shipped in the APK (tools/build_overview.sh, docs/map-pipeline.md §9b).
 
-  overview_merge.py WORLD_RAW.pmtiles NE.sqlite OUT.pmtiles --geonames DIR [--maxzoom Z]
-  overview_merge.py OVERVIEW.pmtiles  NE.sqlite OUT.pmtiles --geonames DIR --names-only
+  overview_merge.py WORLD_RAW.pmtiles NE.sqlite OUT.pmtiles --names TSV [--maxzoom Z]
+  overview_merge.py OVERVIEW.pmtiles  NE.sqlite OUT.pmtiles --names TSV --names-only
 
 --names-only: the input is a finished overview; only its place layer is made anew, every other byte of the tiles stays.
 
@@ -32,7 +32,7 @@ from pmtiles.writer import Writer
 from shapely.affinity import affine_transform
 from shapely.geometry import MultiLineString, MultiPoint, MultiPolygon, Point, box, shape
 
-from overview_names import NE_LANGS, LocalNames, town_names
+from overview_names import NE_LANGS, read, town_names
 
 EXTENT = 4096
 OPTS = {"y_coord_down": True, "extents": EXTENT}
@@ -116,9 +116,9 @@ def overzoom(feats, dz, x, y):
     return out
 
 
-def ne_places(db, geonames=None):
+def ne_places(db, local):
     """[(lon, lat, first tile zoom, properties)] – countries and populated places in OpenMapTiles' place schema. A country has
-    its English and German name; a town its local one, when [geonames] (the folder of overview_names.py) is given."""
+    its English and German name; a town its local one from [local] (overview_names.read)."""
     c = sqlite3.connect(db)
     out = []
     for name, de, lon, lat, rank, minl, iso in c.execute(
@@ -127,15 +127,14 @@ def ne_places(db, geonames=None):
             props = {"class": "country", "rank": int(rank), "name": name, **({"name:de": de, "name_de": de} if de else {}),
                      **({"iso_a2": iso} if iso and iso != "-99" else {})}
             out.append((lon, lat, max(1, int(math.floor(minl)) - PLACE_LEAD), props))
-    rows = c.execute(f"select name, longitude, latitude, scalerank, adm0cap, min_zoom, featurecla, geonameid, "
-                     f"{', '.join('name_' + k for k in NE_LANGS)} from ne_10m_populated_places").fetchall()
-    local = LocalNames(geonames, {i: (r[7], r[2], r[1], [n for n in (r[0], *r[8:]) if n]) for i, r in enumerate(rows)
-                                  if r[0] and r[1] is not None}) if geonames else None
-    for i, (name, lon, lat, sr, cap, minz, fc, _, *named) in enumerate(rows):
+    for name, lon, lat, sr, cap, minz, fc, qid, country, region, land, *named in c.execute(
+            "select name, longitude, latitude, scalerank, adm0cap, min_zoom, featurecla, wikidataid, iso_a2, adm1name, adm0name, "
+            f"{', '.join('name_' + k for k in NE_LANGS)} from ne_10m_populated_places"):
         if not name or lon is None:
             continue
         props = {"class": "city", "rank": min(int(sr) + 1, 10),
-                 **town_names(local, i, {k: v.strip() for k, v in zip(NE_LANGS, named) if v}, name.strip())}
+                 **town_names(local, qid, "XK" if land == "Kosovo" else country, region,
+                              {k: v.strip() for k, v in zip(NE_LANGS, named) if v}, " ".join(name.split()))}
         if cap:
             props["capital"] = 2
         elif fc and "Admin-1" in fc:
@@ -170,7 +169,7 @@ def main():
     ap.add_argument("input")
     ap.add_argument("ne", help="natural_earth_vector.sqlite (Planetiler's sources)")
     ap.add_argument("out")
-    ap.add_argument("--geonames", help="folder with GeoNames' files (overview_names.py): the towns' local names")
+    ap.add_argument("--names", required=True, help="the towns' local names (overview_names.py)")
     ap.add_argument("--names-only", action="store_true", help="the input is a finished overview: only its places are new")
     ap.add_argument("--maxzoom", type=int, help="leave out deeper zoom levels of the input")
     a = ap.parse_args()
@@ -180,7 +179,7 @@ def main():
         h, md = r.header(), r.metadata()
         raw = {t: d for t, d in all_tiles(r.get_bytes)}
     maxz = min(h["max_zoom"], a.maxzoom if a.maxzoom is not None else 99)
-    places = ne_places(a.ne, a.geonames)
+    places = ne_places(a.ne, read(a.names))
     by_tile = {}
     for lon, lat, first, props in places:
         for z in range(max(0, first), maxz + 1):

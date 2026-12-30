@@ -51,16 +51,14 @@ class Names(unittest.TestCase):
         self.assertEqual(("Hauptstraße", (None, None, None, None)), address(name="Hauptstraße")[:2])
         self.assertEqual((None, None, "Lenina", "Lenina"), address(name="улица", **{"name:en": "Lenina"})[1])
         # the world overview's towns
-        towns = on.LocalNames.__new__(on.LocalNames)
-        towns.langs = {"CZ": ("cs",), "GR": ("el",), "JP": ("ja",), "US": ()}
-        row = lambda i, name, cc: [i, name] + [""] * 6 + [cc, "", "", ""]
-        towns.town = {1: row("1", "Prague", "CZ"), 2: row("2", "Athens", "GR"), 3: row("3", "Tokyo", "JP"), 4: row("4", "Athens", "US")}
-        towns.names = {"1": {"cs": [((0,), "Praha")]}}
-        self.assertEqual({"name": "Praha", "name_de": "Prag", "name_en": "Prague", "name:latin": "Praha"}, on.town_names(towns, 1, {"de": "Prag"}, "Prague"))
-        self.assertEqual({"name": "Αθήνα", "name_de": "Athen", "name_en": "Athens", "name:nonlatin": 1, "name:latin": "Athens"},
-                         on.town_names(towns, 2, {"de": "Athen", "el": "Αθήνα"}, "Athens"))
-        self.assertEqual({"name": "Tokyo", "name_de": "Tokio"}, on.town_names(towns, 3, {"de": "Tokio", "ja": "東京都"}, "Tokyo"))  # no glyphs
-        self.assertEqual({"name": "Athens", "name:latin": "Athens"}, on.town_names(towns, 4, {"en": "Athens"}, "Athens"))
+        local = {("Q1", "cs"): "Praha", ("Q2", "el"): "Αθήνα", ("Q239", "nl"): "Brussel", ("Q239", "fr"): "Bruxelles", ("Q5", "fr"): "Genève"}
+        town = lambda q, cc, en, de, region="": on.town_names(local, q, cc, region, {"de": de, "en": en}, en)
+        self.assertEqual({"name": "Praha", "name_de": "Prag", "name_en": "Prague", "name:latin": "Praha"}, town("Q1", "CZ", "Prague", "Prag"))
+        self.assertEqual({"name": "Αθήνα", "name_de": "Athen", "name_en": "Athens", "name:nonlatin": 1, "name:latin": "Athens"}, town("Q2", "GR", "Athens", "Athen"))
+        self.assertEqual({"name": "Tokyo", "name_de": "Tokio"}, town("Q3", "JP", "Tokyo", "Tokio"))  # no glyphs
+        self.assertEqual({"name": "Athens", "name:latin": "Athens"}, town("Q4", "US", "Athens", "Athens"))
+        self.assertEqual("Genève", town("Q5", "CH", "Geneva", "Genf", "Genève")["name"])
+        self.assertEqual("Bruxelles - Brussel", town("Q239", "BE", "Brussels", "Brüssel")["name"])
 
     def test_lifts_get_their_line(self):
         self.assertEqual("lift", ep.classify({"railway": "station", "station": "funicular"}))

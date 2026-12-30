@@ -3,8 +3,6 @@
 
   overview_sources.py PLANETILER_SOURCES_DIR PLANETILER_VERSION OUT.txt
 
-GeoNames' files (the towns' local names, overview_names.py) lie in the folder "geonames" beside the others.
-
 One line per source file: address, date, checksum. Date = the newest entry inside the zip (for a plain file its
 own): the day the source was made, not the day it was downloaded. Fails when a source is missing – an overview without its sources is not published.
 """
@@ -19,8 +17,7 @@ SOURCES = [
      "© OpenStreetMap contributors, ODbL 1.0"),
     ("natural_earth_vector.sqlite.zip", "https://naciscdn.org/naturalearth/packages/natural_earth_vector.sqlite.zip",
      "Natural Earth, public domain"),
-    *((f"geonames/{n}", f"https://download.geonames.org/export/dump/{n}", "GeoNames, CC BY 4.0")
-      for n in ("cities500.zip", "alternateNamesV2.zip", "countryInfo.txt")),
+    ("wikidata-names.tsv", "https://query.wikidata.org/ (tools/overview_names.py)", "Wikidata, CC0"),
 ]
 
 

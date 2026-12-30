@@ -144,6 +144,20 @@ class AddressSearchTest {
                     assertEquals("Pawigl 12 · Meran", idx.search(AddressQuery.parse("Pawigl 12")).first().place.name)
                 }
             }
+            // the app up to 0.18.25 reads the columns it knows by their names and finds what it found
+            val columns = ArrayList<String>()
+            val old = AddressIndex.open(data) { f ->
+                val db = JdbcAddressDb(f)
+                object : AddressDb by db {
+                    override fun rows(sql: String, vararg args: String): List<Array<Any?>> =
+                        if ("'format'" in sql) emptyList() else db.rows(sql, *args).also { columns += sql }
+                }
+            }
+            old.use { idx ->
+                for (q in listOf("Laurinstraße 5, Meran", "via Roma 3 Bolzano", "Pawigl 12", "Laurinstraße Gratsch"))
+                    assertEquals(find(q), idx.search(AddressQuery.parse(q)))
+            }
+            assertTrue(columns.none { "*" in it || "sign" in it })
         } finally { java.util.Locale.setDefault(before); data.deleteRecursively() }
         // the fraction's name finds the street too
         assertEquals("Laurinstraße · Gratsch", find("Laurinstraße Gratsch").first().place.name)

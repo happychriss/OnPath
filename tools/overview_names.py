@@ -1,34 +1,55 @@
 #!/usr/bin/env python3
 """The local names of the world overview's towns (overview_merge.py; owner 2026-12-26 "the local name first", docs/i18n.md).
 
-Natural Earth has a town's name in some 25 languages, but does not say which one is spoken there, and Czech, Danish, Romanian …
-are missing. GeoNames (https://www.geonames.org, CC BY 4.0) has the languages of a country and the names in them; the two
-are joined by name and place, else by Natural Earth's `geonameid` (Prague's is a town in Oklahoma, Veliko Tarnovo's the next
-town). DIR holds cities500.zip, alternateNamesV2.zip and countryInfo.txt from
-https://download.geonames.org/export/dump/ (as for build_towns.py).
+  tools/overview_names.py NE.sqlite OUT.tsv      # asks Wikidata (CC0), a few minutes; OUT: id \\t language \\t name
 
-Kept as before (the app's language, no `name:latin`): a town GeoNames does not know by such a name, and a name in letters the map's font has
-no glyphs for (all but Latin, Greek and Cyrillic: FontGlyphsTest) – an empty label would be worse than an English one.
+Natural Earth has a town's name in some 25 languages (from Wikidata, too), but does not say which one is spoken there, and Czech,
+Danish, Romanian … are missing. So: the language of the country or region from the tables below, and the town's name in it from
+Wikidata, by the id Natural Earth gives.
+
+Kept as before (the app's language, no `name:latin`): a town of a country not in LANG_OF – the map's font has no glyphs for Arabic,
+Chinese … (only Latin, Greek, Cyrillic: FontGlyphsTest), an empty label would be worse than an English one – or without a name there.
 """
-from difflib import SequenceMatcher
+import csv
+import io
+import re
+import sqlite3
+import sys
+import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
-from build_towns import lines, norm
 from local_names import other_script
 
-# Natural Earth's name_<language> columns
-NE_LANGS = ("ar", "bn", "de", "el", "en", "es", "fa", "fr", "he", "hi", "hu", "id", "it", "ja", "ko", "nl", "pl", "pt", "ru",
-            "sv", "tr", "uk", "ur", "vi", "zh")
-OWN_LETTERS = {"be", "bg", "el", "mk", "ru", "sr", "uk"}  # GeoNames has transcriptions under these, too
-# regions (country.admin1 or country.admin1.admin2) that speak another language than their country's first one
-REGIONS = {**{f"CH.{c}": ("fr",) for c in ("GE", "VD", "NE", "JU", "FR", "VS")}, "CH.TI": ("it",),
-           "BE.WAL": ("fr",), "BE.VLG": ("nl",), "CA.10": ("fr",)}
-CO_OFFICIAL = {"ES": ("ca", "gl", "eu")}  # the sign may be in one of these: GeoNames' main name says so („Lleida“)
-# regions with both languages on the sign, in the order OSM writes them ("Bolzano - Bozen")
-TWO_ON_SIGN = {"BE.BRU": ("fr", "nl"), "IT.17.BZ": ("it", "de")}
+# Natural Earth's name_<language> columns the overview uses
+NE_LANGS = ("de", "en")
+# language -> its countries (ISO 3166); en = Natural Earth's own name stands
+LANG_OF = {country: lang for lang, countries in {
+    "en": "US GB IE AU NZ CA ZA IN PH NG KE UG GH ZM ZW BW NA MW LS SZ SL LR GM JM GY BZ BS TT BB AG DM GD KN LC VC FJ PG SB VU TO WS SG "
+          "MT MU SC GI IM FK KY TC BM GU AS VI MP SS RW",
+    "de": "DE AT LI CH", "fr": "FR MC LU GF GP MQ RE YT NC PF CI SN CM CD CG GA BF ML NE TD CF TG BJ GN MG HT BI", "it": "IT SM VA",
+    "es": "ES MX AR PE CL CO BO VE PY EC UY DO GT CU HN NI CR SV PA GQ PR", "pt": "PT BR AO MZ GW CV ST", "nl": "NL BE SR AW CW",
+    "da": "DK", "fo": "FO", "nb": "NO SJ", "sv": "SE AX", "fi": "FI", "is": "IS", "et": "EE", "lv": "LV", "lt": "LT", "pl": "PL",
+    "cs": "CZ", "sk": "SK", "hu": "HU", "sl": "SI", "hr": "HR", "bs": "BA ME", "sr": "RS", "mk": "MK", "sq": "AL XK", "el": "GR CY",
+    "bg": "BG", "ro": "RO MD", "uk": "UA", "be": "BY", "ru": "RU", "kk": "KZ", "ky": "KG", "tg": "TJ", "mn": "MN", "tr": "TR",
+    "az": "AZ", "uz": "UZ", "tk": "TM", "ca": "AD", "vi": "VN", "id": "ID", "ms": "MY BN", "sw": "TZ",
+}.items() for country in countries.split()}
+# (country, Natural Earth's adm1name) with another language than the country's
+REGIONS = {**{("CH", r): "fr" for r in ("Genève", "Vaud", "Neuchâtel", "Valais", "Fribourg", "Jura")}, ("CH", "Ticino"): "it",
+           **{("BE", r): "fr" for r in ("Liege", "Namur", "Hainaut", "Luxembourg", "Walloon Brabant")}, ("CA", "Québec"): "fr",
+           ("ES", "Cataluña"): "ca", ("ES", "Islas Baleares"): "ca", ("ES", "Galicia"): "gl"}
+# both languages on the sign, in the order OSM writes them ("Bolzano - Bozen")
+TWO_ON_SIGN = {"Q239": ("fr", "nl"), "Q6526": ("it", "de")}
 
 
-NEAR = 0.3  # degrees between Natural Earth's and GeoNames' point of one town
+DISTRICT = re.compile(r"^(городской округ|Municipio de) ")  # Natural Earth's id is sometimes the district's, not the town's
+
+
+def languages(qid, country, region):
+    """The languages on the sign of a town, () = keep it as it is."""
+    lang = REGIONS.get((country, region)) or LANG_OF.get(country)
+    return TWO_ON_SIGN.get(qid) or ((lang,) if lang else ())
 
 
 def drawable(name):
@@ -36,92 +57,55 @@ def drawable(name):
     return all(not c.isalpha() or c < "\u0530" or "\u1e00" <= c < "\u2000" for c in name)
 
 
-class LocalNames:
-    """GeoNames' entries for the towns [wanted], {key: (geonameid, lat, lon, its names)}, with their names in the languages
-    spoken there."""
-
-    def __init__(self, src, wanted):
-        src = Path(src)
-        self.langs = {}  # country -> its languages; none = English is an official one, its towns keep Natural Earth's name
-        for l in (src / "countryInfo.txt").read_text("utf-8").splitlines():
-            if l and not l.startswith("#"):
-                f = l.split("\t")
-                spoken = f[15].split(",")
-                self.langs[f[0]] = () if f"en-{f[0]}" in spoken else (spoken[0].split("-")[0], *CO_OFFICIAL.get(f[0], ()))
-        self.town = self.joined(wanted, list(lines(src / "cities500.zip", "cities500.txt")))  # key -> GeoNames' line
-        by_id = {t[0]: t for t in self.town.values()}
-        self.names = {}  # id -> language -> [(rank, name)]
-        for f in lines(src / "alternateNamesV2.zip", "alternateNamesV2.txt"):
-            t = by_id.get(f[1])
-            if t is None or f[2] not in self.spoken(t)[0]:
-                continue
-            preferred, short, colloquial, historic = ((f[i] if i < len(f) else "") == "1" for i in (4, 5, 6, 7))
-            if not (colloquial or historic):
-                rank = (f[2] in OWN_LETTERS and not other_script(f[3]), f[3] != t[1], not preferred, short, int(f[0]))
-                self.names.setdefault(f[1], {}).setdefault(f[2], []).append((rank, f[3].strip()))
-
-    @staticmethod
-    def joined(wanted, cities):
-        ids, grid = {f[0]: f for f in cities}, {}
-        for f in cities:
-            grid.setdefault((int(float(f[4]) // 1), int(float(f[5]) // 1)), []).append(f)
-
-        def near(f, lat, lon):
-            return abs(float(f[4]) - lat) < NEAR and abs(float(f[5]) - lon) < NEAR * 2
-        out = {}
-        for key, (gid, lat, lon, names) in wanted.items():
-            names = {norm(n) for n in names}
-            y, x = int(lat // 1), int(lon // 1)
-            f = max((c for i in (-1, 0, 1) for j in (-1, 0, 1) for c in grid.get((y + i, x + j), ())
-                     if near(c, lat, lon) and names & {norm(c[1]), norm(c[2])}), key=lambda c: int(c[14] or 0), default=None)
-            g = ids.get(str(gid))
-            if not f and g and near(g, lat, lon) and any(SequenceMatcher(None, norm(g[2]), n).ratio() > 0.6 for n in names):
-                f = g
-            if f:
-                out[key] = f
-        return out
-
-    def spoken(self, t):
-        """(the languages of town [t], both on its sign?)"""
-        country, region = t[8], f"{t[8]}.{t[10]}"
-        two = TWO_ON_SIGN.get(region) or TWO_ON_SIGN.get(f"{region}.{t[11]}")
-        return (two, True) if two else (REGIONS.get(region) or self.langs.get(country, ()), False)
-
-    def of(self, key, ne, english):
-        """(local name, its language or None) of a town, None when unknown. [ne]: language -> Natural Earth's name, [english]:
-        its main one."""
-        t = self.town.get(key)
-        if t is None:
-            return None
-        langs, two = self.spoken(t)
-        if not langs:
-            return english, None
-        names = self.names.get(t[0], {})
-
-        def named(lang):
-            return ne.get(lang) or (min(names[lang])[1] if lang in names else None)
-        if two:
-            return " - ".join(dict.fromkeys(filter(None, map(named, langs)))) or t[1], None
-        for lang in langs[1:]:
-            if t[1] in (n for _, n in names.get(lang, ())):
-                return t[1], lang
-        name = named(langs[0])
-        return (name, langs[0]) if name else (t[1], None)
+def read(path):
+    """{(id, language): name} of the file main() wrote."""
+    return {(q, lang): name for q, lang, name in (l.split("\t") for l in Path(path).read_text("utf-8").splitlines())}
 
 
-def town_names(local, key, ne, english):
-    """The name attributes of an overview town (tools/local_names.py's rule; `name:latin` = it has its local name)."""
+def town_names(local, qid, country, region, ne, english):
+    """The name attributes of an overview town (tools/local_names.py's rule; `name:latin` = it has its local name).
+    [local]: read(); [ne]: language -> Natural Earth's name, [english]: its main one."""
+    langs = languages(qid, country, region)
+    name = english if langs == ("en",) else " - ".join(dict.fromkeys(filter(None, (local.get((qid, k)) for k in langs))))
     de = ne.get("de")
-    if local and ne.get("en") and key in local.town and ne["en"] == local.town[key][1]:  # both say so: „Copenhagen“, not the main „København“
-        english = ne["en"]
-    found = local.of(key, ne, english) if local else None
-    if not found or not drawable(found[0]):
+    if not name or not drawable(name):
         return {"name": english, **({"name_de": de} if de else {})}
-    name, lang = found
-    if ne.get("en") == name:  # „Plzeň“ in English, too – not the main one's „Pizen“
+    en = ne.get("en") or english
+    if english == name and langs != ("en",) and not en.startswith(name):  # its main name is the local one: „København“
+        english = en
+    if en == name:  # „Plzeň“ in English, too – not the main one's „Pizen“
         english = name
-    out = {"name": name, **({"name_de": de} if de and de != name and lang != "de" else {}),
+    out = {"name": name, **({"name_de": de} if de and de != name and langs != ("de",) else {}),
            **({"name_en": english} if english != name else {})}
     if other_script(name):
         out["name:nonlatin"] = 1
     return {**out, "name:latin": english if other_script(name) else name}
+
+
+def main(db, out):
+    want = {}  # language -> ids
+    for qid, country, region, land in sqlite3.connect(db).execute(
+            "select wikidataid, iso_a2, adm1name, adm0name from ne_10m_populated_places"):
+        for lang in languages(qid, "XK" if land == "Kosovo" else country, region) if qid else ():
+            if lang != "en":
+                want.setdefault(lang, set()).add(qid)
+    rows = []
+    for lang, ids in sorted(want.items()):
+        ids = sorted(ids)
+        for i in range(0, len(ids), 250):
+            q = (f"SELECT ?i ?l WHERE {{ VALUES ?i {{ {' '.join('wd:' + x for x in ids[i:i + 250])} }} "
+                 f"?i rdfs:label ?l . FILTER(LANG(?l) = \"{lang}\") }}")
+            req = urllib.request.Request("https://query.wikidata.org/sparql", urllib.parse.urlencode({"query": q}).encode(),
+                                         {"Accept": "text/csv", "User-Agent": "map-overview-names/1.0"})
+            with urllib.request.urlopen(req, timeout=90) as r:
+                rows += [(x["i"].rsplit("/", 1)[1], lang, DISTRICT.sub("", " ".join(x["l"].split())))
+                         for x in csv.DictReader(io.StringIO(r.read().decode("utf-8")))]
+            time.sleep(1)
+    Path(out).write_text("".join("\t".join(r) + "\n" for r in sorted(rows)), "utf-8")
+    print(f"{len(rows)} names of {sum(map(len, want.values()))} asked for, {len(want)} languages")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    main(*sys.argv[1:])

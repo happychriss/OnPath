@@ -349,7 +349,7 @@ Together ~14 MB (budget for the APK: ≤ ~15 MB). Build time: Planetiler ~1 min,
 
 `tools/overview_merge.py` fills what the empty-OSM run leaves out: the `place` layer (Natural Earth countries and
 populated places with OpenMapTiles' attributes `class` country / city, `rank` = NE scalerank + 1 resp. labelrank,
-`capital` 2 / 4, `name`, `name_de`, `iso_a2`; a town also its local name, joined from GeoNames (`tools/overview_names.py`; not where the map's font lacks the letters, e.g. Arabic); a place goes into tiles from its NE `min_zoom` − 2 on, so the z5 tiles
+`capital` 2 / 4, `name`, `name_de`, `iso_a2`; a town also its local name, from Wikidata (CC0; `tools/overview_names.py`; not where the map's font lacks the letters, e.g. Arabic); a place goes into tiles from its NE `min_zoom` − 2 on, so the z5 tiles
 carry what the over-zoomed views up to z9 need) and, because OpenMapTiles takes borders from OSM from z5 and lakes /
 rivers / land use from z6, copies the last Natural Earth level of those layers into the deeper tiles (z5 borders from
 z4; with `BASE_MAXZOOM=6` also z6 water, rivers, land use from z5).

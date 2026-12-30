@@ -52,10 +52,9 @@ rm -rf "$WORK/tmp/planetiler-overview"
 NE="$WORK/tmp/natural_earth_vector.sqlite"
 [ -s "$NE" ] || unzip -o -j -q "$PLANETILER_SOURCES/natural_earth_vector.sqlite.zip" '*natural_earth_vector.sqlite' -d "$WORK/tmp"
 log "base: places (+ z6+ borders / lakes / rivers when BASE_MAXZOOM > 5)"
-for f in cities500.zip alternateNamesV2.zip countryInfo.txt; do  # the towns' local names (overview_names.py); -R: GeoNames' own date
-  [ -s "$PLANETILER_SOURCES/geonames/$f" ] || curl -fR --create-dirs -o "$PLANETILER_SOURCES/geonames/$f" "https://download.geonames.org/export/dump/$f"
-done
-python3 "$TOOLS/overview_merge.py" "$WORK/tmp/overview-raw.pmtiles" "$NE" "$OUT/overview/base.pmtiles" --geonames "$PLANETILER_SOURCES/geonames"
+# the towns' local names; delete the file to ask Wikidata again
+[ -s "$PLANETILER_SOURCES/wikidata-names.tsv" ] || python3 "$TOOLS/overview_names.py" "$NE" "$PLANETILER_SOURCES/wikidata-names.tsv"
+python3 "$TOOLS/overview_merge.py" "$WORK/tmp/overview-raw.pmtiles" "$NE" "$OUT/overview/base.pmtiles" --names "$PLANETILER_SOURCES/wikidata-names.tsv"
 
 log "hill shade z0-$HILLSHADE_MAXZOOM (pre-rendered, WebP lossy q$HILLSHADE_QUALITY)"
 rm -f "$OUT/overview/terrain.pmtiles"  # the raster-dem of older overviews: no longer shipped
