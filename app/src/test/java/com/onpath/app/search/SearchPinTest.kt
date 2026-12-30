@@ -113,7 +113,8 @@ object SearchFixture {
 
     private fun f(d: Double) = String.format(Locale.ROOT, "%.6f", d)
 
-    fun place(p: Place) = "${p.id}|${p.name}|${p.kind}|${p.sub}|${p.lat}|${p.lon}|${p.ele}|${p.alt}|${p.source}|${p.poi}"
+    /** A second name shows here (none of these places has one: the recorded answers are from before [Poi.second][com.onpath.app.poi.Poi.second]). */
+    fun place(p: Place) = "${p.id}|${p.name}|${p.kind}|${p.sub}|${p.lat}|${p.lon}|${p.ele}|${p.alt}|${p.source}|${p.poi}".replace(", second=null)", ")")
 
     /** Every query's answer as text lines (all hits; the first 5 with the place's details). */
     fun answers(search: (SearchQuery) -> List<SearchHit>): String = buildString {
