@@ -152,8 +152,6 @@ class MapDataFlow(
 
     /** The loading modal waits for the map / routing data of the user's area. */
     val loadModalOpen: Boolean get() = loadModalFor.isNotEmpty() || routingModal
-    /** The user still sees a map wait: it loads, is drawn ([MapReadyHold]), or its window stands – no menu opens by itself meanwhile. */
-    val mapWaitSeen: Boolean get() = loadModalOpen || drawing || loadWindowShown; private var drawing by mutableStateOf(false)
 
     /** Routing data is loading now (the plan's notice says "loading" rather than "not yet"). */
     val routingLoading: Boolean get() = routingData.loading; val routingComing: Boolean get() = routingData.coming // coming: loading, or online with nothing open (W1)
@@ -703,7 +701,7 @@ class MapDataFlow(
     fun packageAreas(): List<DoubleArray> = cells.packageAreas()
 
     /** The wait window is on screen: the quiet map pill and the overview pill stay away (one notice, owner). */
-    var loadWindowShown by mutableStateOf(false); var hereChecking by mutableStateOf(false); private set // the server is asked for the map here: it loads or a question follows
+    var loadWindowShown by mutableStateOf(false); /* the wait is over, its window held until the map drew it ([MapReadyHold]) */ var drawing by mutableStateOf(false); private set; var hereChecking by mutableStateOf(false); private set // the server is asked for the map here: it loads or a question follows
 
     /** × on the overview pill, kept for this app run; a tap on the map or a point there still offers the map. */
     val overviewClosed = OverviewClosed()
