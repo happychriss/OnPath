@@ -603,10 +603,7 @@ class MapDataFlow(
     /** A tour runs: its map must not change under the user's feet, removals wait for its end. */
     val mapsLocked: Boolean get() = recState.value != null || mode == AppMode.NAVIGATE
 
-    /**
-     * Settings → Offline maps → "Delete unused maps": a failure keeps a persistent message (the line on the
-     * page is only for success).
-     */
+    /** Settings → Offline maps → "Delete unused maps": a failure keeps a persistent message (the line on the page is only for success). */
     private inline fun removeAreas(what: String, block: () -> Unit) {
         try { block() } catch (e: Exception) {
             Problems.error("cells", "Offline maps: $what failed", e)
