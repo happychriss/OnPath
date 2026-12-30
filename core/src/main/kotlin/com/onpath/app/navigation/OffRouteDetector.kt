@@ -180,7 +180,7 @@ class OffRouteDetector(
         val dOn = dOff / 2
         val h = move()
         val pick = pick(l, p, dOff, h) ?: return Status(state, null, progressM)
-        val m = pick.match
+        val m = if (pick.jumped) pick.match else holdStretch(l, p, pick.match)
         lastDistanceM = m.distanceM
         val early = started && reached && (state == State.ON_ROUTE || state == State.LEAVING) && !backward &&
             leavingByHeading(l, f, m.distanceM, h)
@@ -279,6 +279,29 @@ class OffRouteDetector(
 
     private fun startLeaving(f: Fix, early: Boolean = false) {
         state = State.LEAVING; leaveStartMs = f.timeMs; leaveStart = f.point; leaveMoved = 0.0; leaveEarly = early
+    }
+
+    /**
+     * The progress does not leap over a corner while the user still walks along the stretch before it: beside the route (a
+     * position 15–20 m off, field 2026-12-30: route left, 30 m on right) the piece after the corner comes nearer than the
+     * street walked on, the left was taken as done and never said. [m] = the nearest place; kept when it is no leap or runs
+     * the user's way itself (a real short cut), else the place on the stretch walked on, until its corner. On foot only: on
+     * the bike the voice speaks long before the corner, the leap loses nothing there (replayed old / new).
+     */
+    private fun holdStretch(l: NavLine, p: GeoPoint, m: NavLine.Match): NavLine.Match {
+        if (headingRule /* bike */ || state != State.ON_ROUTE || !started || gap || recent.size < 2) return m
+        val step = Geo.distance(recent[recent.size - 2].point, p)
+        if (m.alongM - progressM <= HOLD_LEAP_M + 2 * step) return m
+        val way = move(HOLD_HEADING_M)?.let { Geo.bearing(it.from, p) } ?: return m
+        fun runsMyWay(seg: Int) = l.cum[seg + 1] - l.cum[seg] < 0.5 ||
+            abs(Geo.angleDiff(way, Geo.bearing(l.points[seg], l.points[seg + 1]))) <= HOLD_ANGLE
+        if (runsMyWay(m.seg)) return m
+        var seg = l.segmentAt(progressM - 0.5)
+        if (!runsMyWay(seg)) return m
+        while (seg < m.seg && runsMyWay(seg + 1)) seg++
+        val stay = l.match(p, progressM - BACK_M, l.cum[seg + 1], preferAlongM = progressM) ?: return m
+        return if (stay.distanceM <= HOLD_OFF_M && stay.alongM >= highM - HOLD_BACK_M && stay.alongM < l.cum[seg + 1] - 0.5)
+            stay else m
     }
 
     /** [headingRule]: riding away from the line at speed (see the class comment). */
@@ -397,13 +420,13 @@ class OffRouteDetector(
         while (recent.size > 2 && f.timeMs - recent.first().timeMs > HEADING_MAX_MS) recent.removeFirst()
     }
 
-    private fun move(): Move? {
+    private fun move(minM: Double = HEADING_M): Move? {
         val now = recent.lastOrNull() ?: return null
         for (k in recent.size - 2 downTo 0) {
             val o = recent[k]
             if (now.timeMs - o.timeMs > HEADING_MAX_MS) break
             val d = Geo.distance(o.point, now.point)
-            if (d >= HEADING_M) return Move(o.point, d, o.timeMs)
+            if (d >= minM) return Move(o.point, d, o.timeMs)
         }
         return null
     }
@@ -460,6 +483,15 @@ class OffRouteDetector(
         const val LEARN_BACK_M = 30.0
         /** Walking direction from fixes at least this far apart … */
         const val HEADING_M = 30.0
+        /** A corner is not leapt over ([holdStretch]): progress further ahead than this (+ twice the step) is a leap … */
+        const val HOLD_LEAP_M = 10.0
+        /** … held while the last metres walked run along the stretch, within this angle … */
+        const val HOLD_HEADING_M = 15.0
+        const val HOLD_ANGLE = 45.0
+        /** … not turned back on it already, at most GPS noise … */
+        const val HOLD_BACK_M = 3.0
+        /** … and this near to it (further off, the street beside is walked on purpose). */
+        const val HOLD_OFF_M = 25.0
         /** … and at most this old. */
         const val HEADING_MAX_MS = 180_000L
         /** |cos| above this: the line runs with / against the walking direction (~72°). */
