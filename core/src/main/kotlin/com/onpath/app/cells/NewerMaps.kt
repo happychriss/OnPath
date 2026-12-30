@@ -56,11 +56,16 @@ class NewerMaps internal constructor(
             if (left == null && p != null) { load(p); return 0L }
             return check(t, api)
         } catch (e: CellApi.ApiException) {
+            // an answer that will not change by itself: this area is left out, tomorrow's check finds it again; the others go on
+            if (e.failure !in PASSING) {
+                val c = left?.removeFirstOrNull() ?: p?.id
+                Problems.info("cells", "Newer maps on Wi-Fi: map area $c left out today (${e.failure}); the map on the phone stays", e)
+                if (left == null && p != null) cells.cancel(listOf(p.id))
+                return 0L
+            }
             retryAt = t + RETRY_MS
             Problems.info("cells", "Newer maps on Wi-Fi: stopped (${e.failure}); goes on later, the maps on the phone stay", e)
             ask() // what was found before it stopped
-            // an answer that will not change by itself: tomorrow's check finds the area again
-            if (p != null && left == null && e.failure !in PASSING) cells.cancel(listOf(p.id))
             return 0L
         }
     }

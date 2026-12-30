@@ -34,6 +34,8 @@ class FakeDoorman(val root: File, val key: String = "test-key", var buildPolls: 
     @Volatile var corruptNext = false
     /** Like a doorman before region packages: any request / status naming a z7 id is a 400 "bad cell id". */
     @Volatile var rejectPackages = false
+    /** The area whose `current.json` holds no version. */
+    @Volatile var brokenCurrent: CellId? = null
     /** Ids named in request calls, one list per call (to see that packages go in calls of their own). */
     val requestCalls = CopyOnWriteArrayList<List<String>>()
     /** The same calls with the reason the app gave ("point", "refresh", …): a retry after a slow answer is no refresh. */
@@ -120,7 +122,8 @@ class FakeDoorman(val root: File, val key: String = "test-key", var buildPolls: 
             // the plain file beside the versions, as the builder leaves it (never counted as asking the doorman)
             path.startsWith("/v1/files/cells/f2/") && path.endsWith("/current.json") -> {
                 val v = versions[path.removePrefix("/v1/files/cells/f2/").removeSuffix("/current.json").replace('/', '-')]
-                if (v == null) send(ex, 404, """{"error":"not found"}""") else send(ex, 200, JSONObject().put("version", v).toString())
+                if (v == null) send(ex, 404, """{"error":"not found"}""")
+                else send(ex, 200, if (brokenCurrent?.let { path.contains("/${it.path}/") } == true) "{}" else JSONObject().put("version", v).toString())
             }
             path.startsWith("/v1/files/") -> {
                 val f = File(root, path.removePrefix("/v1/files/"))

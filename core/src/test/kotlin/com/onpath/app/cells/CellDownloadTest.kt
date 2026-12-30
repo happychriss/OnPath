@@ -299,6 +299,14 @@ class CellDownloadTest {
         // room again: the next day they come
         free = { Long.MAX_VALUE }; later += NewerMaps.DAY_MS; mc.networkChanged()
         waitFor("both newer") { mc.installed.value.size == 2 && mc.installed.value.all { it.version == new } }
+        // the server's file of one area is broken: left out that day, the others are compared and loaded
+        val next = "2027-01-15-s6"
+        server.publish(a, next); server.publish(b, next); server.brokenCurrent = a; server.log.clear()
+        later += NewerMaps.DAY_MS; mc.networkChanged()
+        waitFor("the other area is newer") { mc.state(b) == CellState.Ready(next) }
+        assertEquals("the broken one stays", CellState.Ready(new), mc.state(a))
+        assertEquals("and is asked once that day", 1, server.log.count { it.contains("/${a.path}/current.json") })
+        server.brokenCurrent = null
         // a join that is stopped, not failed: what was downloaded stays
         val newest = "2027-02-04-s6"; val whole = File(store.downloadDir, "${b.id}/$newest")
         var stopped = false

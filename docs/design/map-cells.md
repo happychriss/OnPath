@@ -78,7 +78,8 @@ How the server builds and serves the areas: `map-hosting.md`. File formats and h
     plans there. Only on Wi-Fi, not during a tour, not with the battery saver on or below 30 %; every other request goes
     first. It runs only while the app's process lives: no service and no alarm of its own.
     It loads only when the whole new map store fits beside the old one; else, or when the store cannot be written, its
-    downloads are deleted, the areas on the phone stay as they are, and the next day looks again.
+    downloads are deleted, the areas on the phone stay as they are, and the next day looks again. An area whose answer
+    from the server is unusable is left out that day; the others go on.
 25. A newer version already built loads in the background; the map is veiled for those seconds, then switches. A
     version that must be built first shows a small hint with the time; planning goes on with the current map.
 26. During a tour an area that was missing appears by itself, softly, as soon as it is loaded; following, voice and recording go
