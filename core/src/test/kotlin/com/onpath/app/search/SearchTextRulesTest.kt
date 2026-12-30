@@ -323,6 +323,14 @@ class SearchTextRulesTest {
         // name to jump ahead with: „Le Fayet - Gare“ 13 km stood before the station next door)
         val named = rank("Einkehr", pl("Gasthof Post", "restaurant", 47.5, 11.0), pl("Einkehr", "restaurant", 47.6, 11.0))
         assertEquals(listOf("Gasthof Post", "Einkehr"), named.map { it.place.name })
+        // a whole mail pasted into the search: every run of its 600 words was over 500 MB (out of memory on a phone)
+        val mail = (1..600).map { "wort$it" }
+        val mx = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+        val before = mx.getThreadAllocatedBytes(Thread.currentThread().id)
+        val towns = QueryMeaning(mail).towns.map { it.second }
+        val mb = (mx.getThreadAllocatedBytes(Thread.currentThread().id) - before) / 1_000_000
+        assertTrue("$mb MB for a pasted mail", mb < 20)
+        assertTrue("names of a few words are still looked for", "wort600" in towns && "wort7 wort8 wort9 wort10" in towns)
     }
 
     @Test fun aWordForAKindInsideAnotherWordIsNoneOfIt() {
