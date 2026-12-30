@@ -34,13 +34,16 @@ abstract class LiveShareShots(private val locale: Locale) {
         LiveShareEntry(row = { o -> LiveShareRow(sign, o) }, page = { LiveSharePage(sign, actions, {}, name, {}, ended) })
 
     // ⚙ on the way (Chriss 2026-11-28 14:11): ONE row „Standort teilen“ with its state, first in the list
-    /** Not sharing: „Nicht aktiv“. */
+    /** Not sharing: the row says what it is for. */
     @Test fun entry() = settings.onTheWayWith { LiveShareRow(LiveSign.NONE) {} }
     /** Sharing, uploads get through: „Aktiv“. */
     fun live() = settings.onTheWayWith { LiveShareRow(LiveSign.LIVE) {} }
 
-    /** Sharing: Name · Link nochmal teilen · Teilen beenden. */
-    @Test fun pageLive() = settings.livePage(entry(LiveSign.LIVE, sharing))
+    /** Not sharing: what it is for, Name · Standort teilen; then sharing: Name · Link nochmal teilen · Teilen beenden. */
+    @Test fun pageLive() {
+        settings.livePage(entry(LiveSign.NONE, listOf(LiveAction.SHARE)), "off")
+        settings.livePage(entry(LiveSign.LIVE, sharing))
+    }
     @Test fun nameDialog() = paparazzi.snapshot {
         OnPathTheme { Box(Modifier.fillMaxSize()) { MapPlaceholder(Modifier.fillMaxSize()); LiveNameDialog("", {}, {}) } }
     }

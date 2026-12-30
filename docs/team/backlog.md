@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-30, claude/project-thread-iakm05, Chriss): parity reason (1) app only – „Standort teilen“ says what it is for (row, page, welcome page) and its button is a person in a pin; the planner cannot share a location. Nothing to do.
 - → [hp] (cloud 2026-12-30, claude/project-thread-8q9crj, captain): the GPX import test set + the 503 probe on this branch (planner bar with the loading; no plan with missing routing data, app too). Parity: bar (1), data guard (3).
 - → [hp] (cloud 2026-12-30, fix/plan-too-long, captain): parity reason (3) shared code – a plan whose code is too long to open again (many hotels with long links) is refused with one line (`plan_too_long`), never cut; app and planner alike. Nothing to do.
 - → [hp] (cloud 2026-12-30, feat/menu-after-map, Chriss): parity reason (4) changed the same – a found place's menu opens only once its map is drawn and no wait window stands (app MapReadyHold + SharedPlaceMenu, planner search.ts `arrived`). The ring „Karte wird aufgebaut“ is app only: the planner's window ends with its tiles. Look once.
@@ -32,6 +33,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **„Standort teilen“ says what it is for, new sign** (Chriss 2026-12-30, for 0.18.26) – branch `claude/project-thread-iakm05`: LiveSharePage.kt, LiveShareUi.kt, strings_live, strings_setup.
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.

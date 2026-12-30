@@ -4134,7 +4134,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_live.xml": {
-      "blob": "fbf96c14a98faa7431e10e6661658823fb9866f5",
+      "blob": "df91dfb6c0a834bb7484c3db89fb64c9d4e5ebb8",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_maps.xml": {
@@ -4174,7 +4174,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_setup.xml": {
-      "blob": "969215716ba631ee3a44943da54a0284ae2f1edd",
+      "blob": "77ce3724195cf8d46865e40ce59c53991298f057",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_suggest.xml": {
@@ -4206,7 +4206,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_live.xml": {
-      "blob": "bff95420ca3d983f5fb5c19e74a34b42f1fa4ca0",
+      "blob": "bd709649657e1f3566f8f84ae91915e73249dc42",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_maps.xml": {
@@ -4246,7 +4246,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_setup.xml": {
-      "blob": "5bb68edd6d5158a2a236e8f546410db820ddae55",
+      "blob": "3d1e3bdabcba654e802b8a2563fb3f5adf13cbff",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_suggest.xml": {
