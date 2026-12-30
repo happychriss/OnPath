@@ -242,6 +242,7 @@ class Handler(osmium.SimpleHandler):
         self.seen = set()
         self.motorways = []  # [(lon, lat)…]
         self.lines = []  # (local_names, [(lon, lat)…]) of the cable cars, chairlifts and funiculars with a name
+        self.outlines = {}  # id -> [(lon, lat)…] of the lift stations mapped as a building or a platform
         self.lifts = []  # (lift kind, runs in summer, [(lon, lat)…]) of every lift's line
 
     def add(self, prefix, oid, kind, t, lon, lat):
@@ -281,6 +282,8 @@ class Handler(osmium.SimpleHandler):
             return
         if not coords:
             return
+        if kind == "lift":
+            self.outlines[f"w{w.id}"] = coords
         if len(coords) >= 4 and coords[0] == coords[-1]:
             pt = Polygon(coords).representative_point()
         elif len(coords) >= 2:
@@ -398,6 +401,94 @@ def kind_lifts(feats, lines):
     return n
 
 
+OUTLINE_REACH = 30.0  # metres from a station's building to the point of the same station
+SAME_STATION = 60.0  # metres between two stations of one name
+# words that say no more than which end of a lift it is, as words() gives them (de, it, fr, en, sl)
+END_WORDS = set("""station bergstation talstation mittelstation zwischenstation umlenkstation berg tal mitte
+    stazione monte valle intermedia intermedio arrivo partenza a di
+    gare amont aval intermediaire superieure inferieure depart arrivee sommet de d en du
+    top bottom upper lower middle mid valley mountain summit base intermediate
+    postaja zgornja spodnja vmesna""".split())
+
+
+def metres_to(lon, lat, line):
+    """Metres from a point to a line of (lon, lat); 0 inside a closed one."""
+    k = 111320 * math.cos(math.radians(lat))
+    pts = [((x - lon) * k, (y - lat) * 110540) for x, y in line]
+    best, within = min(math.hypot(x, y) for x, y in pts), False
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, -(ax * dx + ay * dy) / ((dx * dx + dy * dy) or 1.0)))
+        best = min(best, math.hypot(ax + t * dx, ay + t * dy))
+        if (ay > 0) != (by > 0) and ax - ay * dx / dy > 0:
+            within = not within
+    return 0.0 if within and line[0] == line[-1] else best
+
+
+def ropes_at(f, lines):
+    """Which of [lines] (Handler.lifts) a station is a point of, else the nearest one within STATION_REACH: their numbers."""
+    near = sorted((metres_to(*f["geometry"]["coordinates"], pts), i) for i, (_, _, pts) in enumerate(lines))
+    return {i for d, i in near if d <= ON_LINE} or {i for d, i in near[:1] if d <= STATION_REACH}
+
+
+def without_outlines(feats, outlines, lines):
+    """A station mapped twice, as its building and as a point on the lift's line (Talstation Wildkogelbahn, Chriss
+    2026-12-30), is one: the point stays and takes what only the building says. A building without a point in it
+    or within OUTLINE_REACH stays, and one that another lift ends in (its rope, not the point's)."""
+    points = [f for f in feats if f["properties"]["kind"] == "lift" and f["properties"]["id"] not in outlines]
+    ropes = {id(f): ropes_at(f, lines) for f in points}
+    gone = set()
+    for f in feats:
+        p = f["properties"]
+        outline = outlines.get(p["id"])
+        if not outline:
+            continue
+        own = {i for i, (_, _, pts) in enumerate(lines) if any(metres_to(*end, outline) <= ON_LINE for end in (pts[0], pts[-1]))}
+        near = sorted(((metres_to(*q["geometry"]["coordinates"], outline), q["properties"]["id"], q) for q in points
+                       if not own or not ropes[id(q)] or own & ropes[id(q)]), key=lambda n: n[:2])
+        if not near or near[0][0] > OUTLINE_REACH:
+            continue
+        gone.add(id(f))
+        take_over(near[0][2]["properties"], p)
+    return [f for f in feats if id(f) not in gone]
+
+
+def take_over(p, other):
+    """[p] of a station gets what only [other], the same station, says; another name is found by the search."""
+    names = lambda q: {k: v for k, v in q.items() if k.startswith("name")}
+    if not p.get("name"):
+        p.update(names(other))
+    alt = alt_names(p.get("name"), p.get("alt", "").split("|") + [v for v in names(other).values() if v != 1] + other.get("alt", "").split("|"))
+    if alt:
+        p["alt"] = alt
+    for k, v in other.items():
+        if k not in ("alt", "pr", "lift_kind", "lift_summer") and not k.startswith("name"):
+            p.setdefault(k, v)
+    if "lift_summer" in other and p.get("lift_kind") == other.get("lift_kind"):
+        p["lift_summer"] = max(p.get("lift_summer", 0), other["lift_summer"])
+    p["pr"] = max(p["pr"], other["pr"])
+
+
+def one_station(feats, lines):
+    """Stations of one name within SAME_STATION are one: the biggest lift's (LIFT_RANK), a point before a building. A name
+    that says only which end it is („Bergstation“) counts for stations of the same rope alone: three lifts meet on many a summit."""
+    rank = lambda p: LIFT_RANK.index(p["lift_kind"]) if p.get("lift_kind") in LIFT_RANK else len(LIFT_RANK)
+    kept, gone = defaultdict(list), set()
+    lifts = [f for f in feats if f["properties"]["kind"] == "lift" and f["properties"].get("name")]
+    for f in sorted(lifts, key=lambda f: (rank(f["properties"]), f["properties"]["id"][0] != "n", -len(f["properties"]), f["properties"]["id"])):
+        name = f["properties"]["name"]
+        says = tuple(words(name)) or (name,)
+        ropes = ropes_at(f, lines) if set(says) <= END_WORDS else None
+        for g, others in kept[says]:
+            if metres_to(*f["geometry"]["coordinates"], [g["geometry"]["coordinates"]]) <= SAME_STATION and (ropes is None or ropes & others):
+                gone.add(id(f))
+                take_over(g["properties"], f["properties"])
+                break
+        else:
+            kept[says].append((f, ropes))
+    return [f for f in feats if id(f) not in gone]
+
+
 MOTORWAY_REACH = 40.0  # metres from the middle of a carriageway to its emergency phones
 
 
@@ -488,8 +579,14 @@ def main():
     minlon, minlat, maxlon, maxlat = map(float, sys.argv[3:7])
     h = Handler()
     h.apply_file(pbf, locations=True)
+    stations = len(h.feats)
+    h.feats = without_outlines(h.feats, h.outlines, h.lifts)
+    print("lift stations mapped twice", stations - len(h.feats))
     print("lifts named by their line", name_lifts(h.feats, h.lines))
     print("lifts of a known kind", kind_lifts(h.feats, h.lifts))
+    stations = len(h.feats)
+    h.feats = one_station(h.feats, h.lifts)
+    print("lift stations of one name", stations - len(h.feats))
     h.feats = one_each(off_motorway(h.feats, h.motorways))
     h.feats, merged = merge_duplicates(h.feats)
     add_priorities(h.feats)
