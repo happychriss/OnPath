@@ -489,8 +489,8 @@ class ScreenshotTest {
         NavFrame(navUi.copy(recordedM = 0.0, elapsedS = 40, arriveAt = "16:40", approx = approxLine(fix)))
     }
 
-    /** „Akku reicht wohl nicht bis zum Ziel“ (Chriss 2026-11-28, picture akku-varianten, R-10): [Nein danke] [Sparen]. */
-    fun navigateBatteryQuestion() = paparazzi.snapshot { NavFrame(navUi.copy(arriveAt = "16:40", battery = BatteryAskUi("2:54 h", 31, "1:50 h"))) }
+    /** „Akku könnte vor dem Ziel leer sein“ (Chriss 2026-12-30, R-10): OnPath saves already; [Sparen ausschalten] [OK]. */
+    fun navigateBatteryQuestion() = paparazzi.snapshot { NavFrame(navUi.copy(arriveAt = "16:40", battery = BatteryAskUi(8, 900.0, saving = true))) }
 
     /** The question: stays until answered or back on the route; big buttons in thumb reach above the map controls. */
     fun navigateRerouteQuestion() = paparazzi.snapshot {

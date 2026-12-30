@@ -115,6 +115,15 @@ class HintsAlongRoutePrefsTest {
         w.announceCrossings = v.announceCrossings; w.diagnosticsSeenMs = v.diagnosticsSeenMs
         w.routingDataCheckedAt = v.routingDataCheckedAt; w.followIsTrack = v.followIsTrack
         assertEquals("written back: the same keys, the same values", seedValues, out)
+        // the battery warnings of a tour hold over a restart (R-10): answered = not said again, switched off = not on again; a new tour is fresh
+        val said = com.onpath.app.domain.tour.BatteryWarnings.State(com.onpath.app.domain.tour.BatteryWarnings.Stage.LOW, declined = true)
+        val battery = mutableMapOf<String, Any?>()
+        Prefs(MapPrefs(battery), dir).setBatteryWarnings(7L, said)
+        val restarted = Prefs(MapPrefs(battery), dir)
+        assertEquals(said, restarted.batteryWarnings(7L)); assertEquals(com.onpath.app.domain.tour.BatteryWarnings.State(), restarted.batteryWarnings(8L))
+        fun atEight(tour: Long) = com.onpath.app.domain.tour.BatteryWarnings(restarted.batteryWarnings(tour)).update(8, false, null, 900.0, saving = false, arrived = false)
+        assertEquals("the same tour: silent", com.onpath.app.domain.tour.BatteryWarnings.Step(), atEight(7L))
+        assertEquals("a new tour: said, and it saves", com.onpath.app.domain.tour.BatteryWarnings.Step(com.onpath.app.domain.tour.BatteryWarnings.Stage.LOW, save = true), atEight(8L))
         // the camera and last seen (written in the background) are read from their keys; the old learned pace is dropped once
         val lazy = mutableMapOf<String, Any?>("camLat" to 51.5f, "camLon" to 6.5f, "camZoom" to 13f, "lastSeenAt" to 99L,
             "lastSeenOk" to "LOCATION,BRAND", "paceStore" to "x")

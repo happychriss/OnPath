@@ -416,7 +416,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
     }
 
     /**
-     * The battery low (captain 2026-12-11: the app's rule stays – 30 min of tour, 3 % drop): the drain started with the GPS
+     * The battery low (captain 2026-12-11: 30 min of tour, 3 % drop; from 30 % down it may warn earlier): the drain started with the GPS
      * gap; before its last step the rule is not met yet and nothing is asked; after it the app asks instead of deciding alone.
      */
     private fun batteryLow(drain: BatteryDrain) {
@@ -425,6 +425,8 @@ class FlowBadDayE2ETest : SuiteFlow() {
         check(drain.stepMs * drain.steps > minMs && drain.steps >= com.onpath.app.domain.tour.BatteryEstimate.MIN_DROP) { "suite-config: the battery drain is shorter than the app's rule" }
         while (drain.done < drain.steps - 1) {
             if (findFresh(By.text(ask), 2_000) != null) {
+                // from 30 % down the app may warn before it has measured anything (Chriss 2026-12-30)
+                if (drain.level <= com.onpath.app.domain.tour.BatteryWarnings.ASSUME_FROM_PCT) { shot("8-battery-question"); return }
                 shot("8-battery-early")
                 throw AssertionError("„$ask“ asked after ${drain.minutes()} min and ${drain.done} % down – before the app's rule (${minMs / 60_000} min, ${com.onpath.app.domain.tour.BatteryEstimate.MIN_DROP} %)")
             }

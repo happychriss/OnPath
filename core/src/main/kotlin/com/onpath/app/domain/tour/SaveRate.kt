@@ -7,7 +7,7 @@ import com.onpath.app.routing.GeoPoint
 
 /**
  * Where „Akku sparen“ must measure every second again (owner, captain: arriving first, VISION): near a
- * junction of the followed route – from far enough ahead that the slow fix before it still lands before the first cue or
+ * junction of the followed route or its destination – from far enough ahead that the slow fix before it still lands before the first cue or
  * sentence, until a little past it (a wrong branch is seen at once) – and whenever the position is off the route or not on
  * it at all. Without a followed route there is no junction: the slow rate holds throughout. Pure; [junctionsAlong] keeps
  * the last line's junction positions.
@@ -52,11 +52,11 @@ object SaveRate {
     private var lineKey: Any? = null
     private var junctions = DoubleArray(0)
 
-    /** The junction positions of [line] (points with a turn), cached per line object. */
+    /** Where [line] needs every second: its junctions (points with a turn) and its end – „Ziel erreicht“ in time. Cached per line object. */
     fun junctionsAlong(line: List<GeoPoint>): DoubleArray {
         if (lineKey !== line) {
             val cum = Geo.cumulative(line)
-            junctions = line.indices.filter { line[it].turn != null }.map { cum[it] }.toDoubleArray()
+            junctions = line.indices.filter { line[it].turn != null || it == line.lastIndex }.map { cum[it] }.toDoubleArray()
             lineKey = line
         }
         return junctions
