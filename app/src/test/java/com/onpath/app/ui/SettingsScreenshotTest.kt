@@ -95,7 +95,7 @@ class SettingsScreenshotTest {
         androidx.compose.runtime.CompositionLocalProvider(LocalSettingsFirst provides first) { Screen(null, phone = phoneOk, onTheWay = true) }
     }
     /** Live sharing's own page (Chriss 2026-11-28 14:11) with [entry] as live sharing provides it. */
-    fun livePage(entry: LiveShareEntry) = paparazzi.snapshot {
+    fun livePage(entry: LiveShareEntry, name: String? = null) = paparazzi.snapshot(name) {
         androidx.compose.runtime.CompositionLocalProvider(LocalLiveShare provides entry) { Screen(SettingsPage.LIVE, phone = phoneOk) }
     }
 

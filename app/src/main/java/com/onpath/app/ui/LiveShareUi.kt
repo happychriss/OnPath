@@ -24,7 +24,7 @@ import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.PersonPinCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.onpath.app.ui.common.FloatTone
 import com.onpath.app.ui.common.FloatDialog
@@ -49,7 +48,7 @@ import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.ui.live.LiveSign
 import com.onpath.strings.*
 
-/** One row as the on-the-way Settings draw theirs: the symbol, the label (+ a small second line), the whole row tappable. */
+/** One row as the on-the-way Settings draw theirs: the symbol, the label (+ a small second line, wraps), the whole row tappable. */
 @Composable
 internal fun LiveRow(icon: ImageVector, label: String, sub: String? = null, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onClick)
@@ -58,8 +57,7 @@ internal fun LiveRow(icon: ImageVector, label: String, sub: String? = null, onCl
         Spacer(Modifier.width(24.dp))
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
-            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -90,8 +88,8 @@ object LiveShareLook {
 }
 
 /**
- * The share button on top of Navigate's tour bubble (owner): the share symbol, plain while not sharing; while
- * sharing a 40 dp filled circle – green (uploads get through) or grey (waiting for the network) – with a white symbol.
+ * The share button on top of Navigate's tour bubble (owner): a person in a location pin (others see where you are), plain
+ * while not sharing; while sharing a 40 dp filled circle – green (uploads get through) or grey (waiting for the network) – with a white symbol.
  * A tap: not sharing → [onAction] SHARE (name question / share sheet); sharing → a small menu "Link nochmal teilen" /
  * "Teilen beenden". [size] = the map controls' slot (56 dp).
  */
@@ -104,10 +102,10 @@ fun LiveShareButton(sign: LiveSign, size: Dp, onOpen: () -> Unit) {
             .clickable(role = Role.Button, onClick = onOpen)
             .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
             when (look) {
-                ShareLook.PLAIN -> Icon(Icons.Outlined.Share, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
+                ShareLook.PLAIN -> Icon(Icons.Outlined.PersonPinCircle, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
                 else -> Box(Modifier.size(40.dp).background(if (look == ShareLook.GREEN) OnPathColors.Green else OnPathColors.Grey, CircleShape),
                     contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.Share, null, tint = OnPathColors.CardWhite, modifier = Modifier.size(24.dp))
+                    Icon(Icons.Outlined.PersonPinCircle, null, tint = OnPathColors.CardWhite, modifier = Modifier.size(24.dp))
                 }
             }
         }
