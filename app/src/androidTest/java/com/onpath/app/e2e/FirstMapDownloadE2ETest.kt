@@ -36,6 +36,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
 
     private val meran = GeoPoint(MERAN_LAT, MERAN_LON)
 
+    private var trail0 = ""
     private class Sample(val atMs: Long, val ui: MapLoadUi?, val sign: Boolean, val own: CellState, val generation: Int, val zoom: Double)
 
     @Test fun freshInstallLoadsTheMapForHereJoinsItAndRoutes() {
@@ -104,6 +105,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
             pause(250, "sampling interval of the wait window's percent")
         }
         val readyMs = samples.last().atMs
+        trail0 = trail(samples)
         // no detailed map yet: the place from farther away (coast, place names); it is there: the normal zoom, by itself (FarView)
         val far = samples.filter { it.own !is CellState.Ready }.map { it.zoom }
         assertTrue("while the map was missing the camera never stood at the far view: $far", far.lastOrNull()?.let { kotlin.math.abs(it - FarView.ZOOM) < 0.1 } == true)
@@ -243,7 +245,9 @@ class FirstMapDownloadE2ETest : E2EBase() {
         }
         android.util.Log.i("FirstMapDownloadE2E", "found place: menu ${openAt - joinedAt} ms after the area was joined; ${said()}")
         shot("place-menu")
-        fail("MEASURED menu ${openAt - joinedAt} ms after the join; ${said()}")
+        val ev = Problems.events().filter { it.area in setOf("rest", "map", "cells", "plan") }.reversed(); val e0 = ev.firstOrNull()?.time ?: 0L
+        val first = "FIRST MAP ${trail0}"
+        fail("MEASURED menu ${openAt - joinedAt} ms after the join; ${said()}; $first; EVENTS " + ev.joinToString(" | ") { "${it.time - e0} ${it.area} ${it.message.take(90)}" }.takeLast(45_000))
         scenario.onActivity { a -> vm(a).placeMenus.closeMapOverlays("test") }
     }
 

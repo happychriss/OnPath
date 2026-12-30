@@ -227,6 +227,7 @@ class MapDataFlow(
 
     /** The map style loaded from [dir]: when it is a cell store generation, older generations can go (R-16). [onMapRests]: it is drawn – the wait window stays at 100 until then ([MapReadyHold], owner: no white). */
     fun onMapStyleLoaded(dir: java.io.File?) {
+        Problems.trace("rest", "style loaded ${dir?.name}")
         com.onpath.app.cells.CellStore.generationOf(dir).also { readyHold.styled(it ?: cells.generation.value) }?.let { gen -> scope.launch(Dispatchers.IO) { cells.confirmLoaded(gen) } }
     }
     fun onMapRests() = readyHold.rests(); private val readyHold = MapReadyHold()

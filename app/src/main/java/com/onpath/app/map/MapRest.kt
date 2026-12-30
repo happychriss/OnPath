@@ -11,11 +11,12 @@ internal class MapRest(private val view: MapView, private val moves: () -> Boole
     private var looks = false
     /** A frame since the idle still missed something. */
     private var unfinished = false
-    private val look = Runnable { looks = false; if (!unfinished && !moves()) rests() }
+    private val look = Runnable { looks = false; com.onpath.app.debug.Problems.trace("rest", "look unfinished=$unfinished moves=${moves()}"); if (!unfinished && !moves()) rests() }
 
     fun idle() {
         if (looks && !unfinished) return // idle after every step of the dot: the look comes all the same
         looks = true; unfinished = false
+        com.onpath.app.debug.Problems.trace("rest", "idle")
         view.removeCallbacks(look)
         view.postDelayed(look, StillPicture.REST_MS)
     }
