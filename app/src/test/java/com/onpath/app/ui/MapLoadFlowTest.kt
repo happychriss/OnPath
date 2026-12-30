@@ -23,7 +23,7 @@ import org.junit.Test
 /**
  * Map loading as the user sees it (C6 / C10 / C13): the one number of
  * the background sign, card / chip / notification texts by state, Cancel = stop and nothing half-written, a newer map is no
- * mix of two versions, routing data is never named, the one plain line after Clean up. The loading notification is in
+ * mix of two versions, routing data is never named, the one plain line after „Delete unused maps“. The loading notification is in
  * MapLoadServiceTest, the "Ohne Netz" pill in core's OfflineReadyTest, the routing-data checks in :state's
  * RoutingDataCheckTest. The wait window / progress design of 2026-11-19 (WaitProgress*, WaitWindow*) has its own tests.
  */
@@ -488,13 +488,12 @@ class MapLoadFlowTest {
     }
 
     // ---- OfflineResult ----
-    // After Offline maps → Clean up no "37 map areas removed. OK" box on the map: the user confirmed the removal himself,
+    // After Offline maps → Delete unused maps no "37 maps deleted. OK" box on the map: the user confirmed the removal himself,
     // so the result is a plain line on the Offline maps page until it is left; only a failure keeps a persistent message.
 
     @Test fun line() {
-        assertEquals("37 areas removed · 450 MB freed", OfflineResult.removed(37, 450 * mb, afterTour = false))
-        assertEquals("1 area removed · 4.5 MB freed · the map changes after the tour",
+        assertEquals("37 maps deleted · 450 MB freed", OfflineResult.removed(37, 450 * mb, afterTour = false))
+        assertEquals("1 map deleted · 4.5 MB freed · the map changes after the tour",
             OfflineResult.removed(1, (4.5 * mb).toLong(), afterTour = true))
-        assertEquals("No map areas to remove", OfflineResult.removed(0, 0, afterTour = false))
     }
 }

@@ -4127,7 +4127,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_maps.xml": {
-      "blob": "8e158df90c6193b77b182114571a5a726fc16785",
+      "blob": "1ec7d1388eb9c94860b1384285ba62938d98d443",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_messages.xml": {
@@ -4199,7 +4199,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_maps.xml": {
-      "blob": "541db2c16689d83f51a420c5b23aabb877255c90",
+      "blob": "24eeb6333e4f9b0d987250dded3227f5fc6661b1",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_messages.xml": {

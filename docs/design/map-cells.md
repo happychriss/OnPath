@@ -105,6 +105,6 @@ How the server builds and serves the areas: `map-hosting.md`. File formats and h
 
 **Keeping and deleting**
 36. Settings → Offline maps lists the areas by name with size (routing data included) and date, the total, Delete,
-    Clear all and "Update maps now".
+    "Update maps now" and "Delete unused maps" (what stays: `docs/core-features/C14-offline-maps-cleanup.md`).
 37. Deleting an area also removes the routing data no other area needs; nothing is deleted during a tour.
-38. Clear all makes the next start load the map as on a new phone.
+38. Every map deleted: the next start loads the map as on a new phone.

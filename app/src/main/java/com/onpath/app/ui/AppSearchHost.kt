@@ -20,7 +20,7 @@ class AppSearchHost(private val vm: AppViewModel) : SearchFlow.Host {
     override fun closeMapOverlays(why: String) = vm.placeMenus.closeMapOverlays(why)
     override fun backToMap() {
         vm.routes.open = false; vm.settingsSlice.showSettings = false
-        vm.mapData.offlineResult = null; vm.planRoute.timeDetails = null; vm.planEdit.routeDetailsOpen = false
+        vm.mapData.leftOfflineMaps(); vm.planRoute.timeDetails = null; vm.planEdit.routeDetailsOpen = false
     }
     override fun closeShownTrack() { if (vm.routesFlow.shown != null) vm.routesFlow.closeShown() }
     override fun flyTo(at: GeoPoint, zoom: Double) {

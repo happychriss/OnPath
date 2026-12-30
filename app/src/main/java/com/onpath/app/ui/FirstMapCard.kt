@@ -104,7 +104,7 @@ class FirstMapReason(private val noMapYet: () -> Boolean, private val prefs: com
 
     fun stop() { closed(); stopped = true }
 
-    /** The user asked for a map ([why]) – or cleared all maps (null: as on a new install). */
+    /** The user asked for a map ([why]; null: not known). */
     fun asked(why: CellWhy? = null) {
         if (stopped && why != CellWhy.HERE && why != CellWhy.UPDATE) stopped = false
     }
