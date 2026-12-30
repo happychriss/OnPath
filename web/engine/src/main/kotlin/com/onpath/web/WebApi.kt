@@ -1434,6 +1434,7 @@ external fun planProgress(text: String)
 @JSExport fun putFile(relPath: String, data: Int8Array) = Engine.putFile(relPath, data.copyToJavaArray())
 
 @JSExport fun partsNeeded(points: String, activity: String): String = Engine.partsNeeded(points, activity)
+@JSExport fun partsMissing(points: String, activity: String): Boolean = Engine.dataMissing(points, activity)
 /** The user pressed „Erneut versuchen“ on legs not worked out: the next run is that one more try (NotRoutedRetry). */
 @JSExport fun planRetryAsked() = Engine.notRoutedRetry.userAsked()
 @JSExport fun sameRouteCase(code: String): String = Engine.sameRouteCase(code)

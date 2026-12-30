@@ -16,6 +16,8 @@ interface WasmEngine {
   setLanguage(lang: string): string;
   putFile(path: string, data: Int8Array): void;
   partsNeeded(points: string, activity: string): string;
+  /** Routing data [points] need, there is some, and it is not here (Engine.dataMissing). */
+  partsMissing(points: string, activity: string): boolean;
   putLayout(tile: string, index: Int8Array, tail: Int8Array): void;
   noTile(tile: string): void;
   putPart(tile: string, index: number, data: Int8Array): boolean;
@@ -531,6 +533,27 @@ function noPart(tile: string, i: number, err: unknown): number {
   return 0;
 }
 
+/**
+ * After a track's import without all its routing data („The map for this tour is still loading – try again in a moment“):
+ * the missing parts are asked for again by themselves, after [fetchRetry]'s pauses, as long as it waits for a busy server.
+ * The next try joins these downloads. Still failing at the end (offline): that try asks again itself and says the same.
+ * Abbrechen and a newer import stop it.
+ */
+let missingLoad: AbortController | null = null;
+async function loadMissing(e: WasmEngine, points: string, activity: string) {
+  const ctl = new AbortController(), id = -1; // no request of the page's (their ids begin at 1)
+  missingLoad?.abort(); missingLoad = ctl;
+  const start = Date.now();
+  try {
+    for (let pause = 1500; e.partsMissing(points, activity) && Date.now() - start < BUSY_MAX_MS; pause = Math.min(20_000, pause * 2)) {
+      loads.set(id, ctl);
+      await wait(pause, ctl.signal);
+      await ensureParts(e, points, activity, undefined, undefined, ctl.signal);
+    }
+  } catch (err) { if (!isAbort(err)) note('routing', 'Routing data for a track not loaded again', err); }
+  finally { if (missingLoad === ctl) { missingLoad = null; loads.delete(id); } }
+}
+
 /** A whole file (the packed preview host keeps binaries as base64 text). Null when it is not there. */
 async function fileBytes(url: string): Promise<Uint8Array | null> {
   if (packed && !url.endsWith('.geojson')) return fetchPacked(url);
@@ -751,6 +774,7 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
         : e.planFromTrack(req.points, req.activity, req.sac), stats: { bytesFetched: fetched } as RouteStats,
         problems: JSON.parse(e.problems()) });
       } finally { gp.onpathPlanProgress = undefined; }
+      void loadMissing(e, req.points, req.activity ?? '');
       // its legs into the browser like a plan's (owner 2026-11-26: a tour made from a track, opened again, routed every leg)
       legsOut(e);
       return;

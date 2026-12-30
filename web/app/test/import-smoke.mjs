@@ -25,10 +25,11 @@ const segments = segmentsDir(process.argv[2]);
 const fixture = (n) => path.join(here, 'fixtures', n);
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
 // the routing data's requests: held back or refused while a step asks for it (6.), else served as ever
-const data = { mode: 'serve', held: [] };
+const data = { mode: 'serve', held: [], refused: 0, served: 0 };
 const intercept = (req, res) => {
-  if (data.mode === 'serve' || !req.url.startsWith('/segments/')) return false;
-  if (data.mode === 'refuse') res.writeHead(503).end(); else data.held.push(res);
+  if (!req.url.startsWith('/segments/')) return false;
+  if (data.mode === 'serve') { if (data.refused) data.served++; return false; }
+  if (data.mode === 'refuse') { data.refused++; res.writeHead(503).end(); } else data.held.push(res);
   return true;
 };
 const { server, url, browser, check, fails, errors } = await start({ segments, intercept });
@@ -815,7 +816,10 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
   const wait = /name="plan_from_track_wait">([^<]+)</.exec(fs.readFileSync(path.join(here, '../../../strings/src/commonMain/composeResources/values/strings_plan.xml'), 'utf8'))[1];
   const no = await p.evaluate(() => ({ points: window.__state.points.length, status: document.getElementById('status').textContent, again: !!document.querySelector('#planFromTrack') }));
   check(no.points === 0 && no.status.includes(wait) && no.again, `a part of the routing data not loaded: no plan, the page says so, the track can be tried again (${JSON.stringify(no)})`);
+  // „still loading“ is true: the page asks for the missing data again by itself, without a press
+  const asked = data.refused;
   data.mode = 'serve';
+  check(await waitUntil(() => data.served > 0, 30_000), `the missing routing data is asked for again by itself (${data.served} answered, ${asked} refused before)`);
   await p.click('#planFromTrack', { timeout: 5_000 }).catch(() => {});
   const km = await p.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1' && window.__state.plan.distanceM, null, { timeout: 120_000 })
     .then((h) => h.jsonValue()).catch(() => 0);

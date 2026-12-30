@@ -783,7 +783,7 @@ function busyBox(onCancel: () => void): HTMLDialogElement & { progress(text: str
     if (bar) { bar.setAttribute('aria-valuenow', String(Math.floor(shown))); bar.querySelector<HTMLElement>('i')!.style.width = `${shown.toFixed(1)}%`; }
   };
   // one long leg (the first, a gap's) reports nothing until it is routed: the bar goes on a little, slower and slower,
-  // at most [AHEAD] beyond what is done – a worker that hangs does not fill it
+  // at most [AHEAD] beyond what is done and never to the end – a worker that hangs does not fill it
   const ahead = setInterval(() => draw(done + Math.min(AHEAD, (100 - done) / 10) * (1 - Math.exp((at - performance.now()) / AHEAD_MS))), 250);
   d.addEventListener('close', () => { clearInterval(clock); clearInterval(ahead); });
   return Object.assign(d, { progress: (s: string) => { // "37.2 %" (WebTrackToPlan): a tenth, so a slow line moves it too
