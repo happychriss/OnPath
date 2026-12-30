@@ -473,10 +473,13 @@ class WebsitePicturesTool : E2EBase() {
 
     private fun along(): Double = nav()?.progressM ?: 0.0
 
-    /** The metres of the green turn card; a large number when it shows none. */
+    /** The metres of the green turn card – it is one spoken text ("In 190 m links"); a large number when it shows none. */
     private fun turnM(): Int {
-        val m = Pattern.compile("(\\d+)[\\s\\u00a0\\u202f]*m")
-        return runCatching { device.findObjects(By.text(m)).filter { it.visibleBounds.top < device.displayHeight / 7 }.minByOrNull { it.visibleBounds.top }?.text?.filter { it.isDigit() }?.toInt() }.getOrNull() ?: 9_999
+        val m = Pattern.compile("\\D*(\\d+)[\\s\\u00a0\\u202f]*m\\b.*", Pattern.DOTALL)
+        return runCatching {
+            device.findObjects(By.desc(m)).filter { it.visibleBounds.top < device.displayHeight / 7 }.minByOrNull { it.visibleBounds.top }
+                ?.contentDescription?.let { t -> m.matcher(t).takeIf { it.matches() }?.group(1)?.toInt() }
+        }.getOrNull() ?: 9_999
     }
 
     /** Walks on along the followed line at [mps] until [until]. */
