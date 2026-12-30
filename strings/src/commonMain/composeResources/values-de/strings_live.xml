@@ -9,7 +9,7 @@
     <string name="live_name_row">Name auf der Seite</string>
     <string name="live_status_on">Aktiv</string>
     <string name="live_status_waiting">Aktiv · wartet auf Netz</string>
-    <string name="live_purpose_row">Freunde können per Link sehen, wo du bist</string>
+    <string name="live_purpose_row">Freunde können über einen Link sehen, wo du bist</string>
     <string name="live_purpose_who">Wer deinen Link bekommt, sieht im Browser auf der Karte, wo du unterwegs bist. Ohne App, ohne Konto.</string>
     <string name="live_purpose_until">Das Teilen endet mit der Tour. Dein Weg ist danach noch 12 Stunden zu sehen.</string>
     <string name="live_only_on_tour">Teilen geht während einer Tour.</string>

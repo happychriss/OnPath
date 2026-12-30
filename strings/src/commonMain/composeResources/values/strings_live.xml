@@ -9,7 +9,7 @@
     <string name="live_name_row">Name on the page</string>
     <string name="live_status_on">On</string>
     <string name="live_status_waiting">On · waiting for network</string>
-    <string name="live_purpose_row">Friends can see where you are with your link</string>
+    <string name="live_purpose_row">Friends can see where you are via a link</string>
     <string name="live_purpose_who">Anyone with your link sees where you are on a map in their browser. No app, no account.</string>
     <string name="live_purpose_until">Sharing ends with your tour. Your track stays visible for another 12 hours.</string>
     <string name="live_only_on_tour">Sharing works during a tour.</string>
