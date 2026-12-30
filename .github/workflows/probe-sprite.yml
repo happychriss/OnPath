@@ -1,0 +1,19 @@
+# PROBE, never merged: do the planner's @2x sprites load in a browser on a machine without a proxy?
+name: Probe sprite
+on:
+  push:
+    branches: [probe/sprite-2x]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          cd tools/probe && npm init -y >/dev/null && npm i playwright@1.55.0 >/dev/null && npx playwright install --with-deps chromium firefox webkit >/dev/null 2>&1
+          env | grep -i _proxy || echo "no proxy"
+          for h in plan plan-test; do curl -sL -o /dev/null -w "curl $h %{http_code} after %{num_redirects}\n" "https://$h.onpath.earth/sprites/onpath@2x.json"; done
+          node sprite.mjs
