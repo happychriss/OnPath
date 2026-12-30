@@ -139,7 +139,8 @@ class OneWait {
         lastContent = content
         val form = when {
             // the gap after the last run / the end: the box shows its last picture – a route's only briefly (it is simply done)
-            !on -> if (boxed && (content != Content.ROUTE || now - lastOn < ROUTE_HOLD_MS)) WaitForm.BOX else WaitForm.NOTHING
+            // – and so is a map's that was held until the map had drawn it, with no route behind it
+            !on -> if (boxed && (content != Content.ROUTE && !(lastMap?.drawing == true && !sawRoute) || now - lastOn < ROUTE_HOLD_MS)) WaitForm.BOX else WaitForm.NOTHING
             boxed || failed -> WaitForm.BOX
             !flow && i.route == null && unanswered(map, now) -> WaitForm.NOTHING
             // no window of its own: the box comes with the run
@@ -234,7 +235,7 @@ class OneWait {
             count = map?.count?.takeIf { !allDone }, hint = mapWin?.hint, mobileLine = mapWin?.mobileLine,
             // the time left at the bar's right end (owner, Fassung C): the map part's, then the route's estimate
             barLabel = (if (map != null) map.barLabel else route?.barLabel)?.takeIf { !allDone },
-            loads = WaitLoads.MAPS, loading = map != null)
+            loads = WaitLoads.MAPS, loading = map != null, busy = map?.drawing == true)
     }
 
     /** The two rows of every map wait in the box (owner): „Karte laden · Route berechnen“. */

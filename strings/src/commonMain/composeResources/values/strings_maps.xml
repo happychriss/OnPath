@@ -161,6 +161,7 @@
     <string name="maps_chip_map">Map</string>
     <string name="maps_phase_loading">loading</string>
     <string name="maps_phase_finishing">almost done</string>
+    <string name="maps_phase_drawing">Drawing the map</string>
     <string name="maps_phase_preparing">being prepared</string>
     <string name="maps_phase_waiting">waiting</string>
     <string name="wait_title_map">Map for your area</string>

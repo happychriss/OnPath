@@ -213,10 +213,19 @@ const pinMenuOpen = () => page.waitForSelector('.holdpopup.pinmenu .pointmenu, #
 const pickFirst = async (q) => { await searchFor(q); await page.click('#results .hit'); await pinMenuOpen(); await page.waitForTimeout(400); };
 const box = (sel) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; }, sel);
 // every frame until the menu is there: does the name chip show on the way?
-await page.evaluate(() => { window.__chipFrames = 0; const look = () => {
+// The map there loads slowly (Chriss 2026-12-30: the menu came before its map): the menu waits for it, 8 s at most
+const slowly = async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue().catch(() => {}); };
+await ctx.route('**/data/cells/**', slowly);
+await page.evaluate(() => { window.__chipFrames = 0; window.__mapAtMenu = null; let arrivedAt = 0; const look = () => {
+  const open = document.querySelector('.pinmenu, .pinmenucard'), pin = document.querySelector('.candidate');
+  if (pin && !arrivedAt && !window.__map.isMoving()) arrivedAt = performance.now();
+  if (open) window.__mapAtMenu = { drawn: window.__map.areTilesLoaded(), window: !!document.querySelector('.waitveil'), waitedMs: Math.round(performance.now() - arrivedAt) };
   if (document.querySelector('.pinchip')?.checkVisibility()) window.__chipFrames++;
   if (!document.querySelector('.pinmenu, .pinmenucard')) requestAnimationFrame(look); }; look(); });
 await pickFirst('Vellau');
+await ctx.unroute('**/data/cells/**', slowly);
+const mapAtMenu = await page.evaluate(() => window.__mapAtMenu);
+check(!!mapAtMenu && !mapAtMenu.window && (mapAtMenu.drawn || mapAtMenu.waitedMs >= 7900), `the menu comes once its map is drawn, no wait window beside it (${JSON.stringify(mapAtMenu)})`);
 const chipFrames = await page.evaluate(() => window.__chipFrames);
 const CANCEL = await page.evaluate(() => window.__t('common_cancel'));
 let rows = await menuRows();

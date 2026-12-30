@@ -673,11 +673,11 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
     LaunchedEffect(c, passed, trackSize / 20) {
         snapshotFlow { vm.placeAdd.candidateJoin() }.distinctUntilChanged().collect { c.setCandidateJoin(it?.first, it?.second) }
     }
-    // Google Maps place → go there (owner): the ring's menu opens by itself once the camera has arrived there (and the
-    // map-download modal for it is gone) – checked on every camera stop while it waits (SharedPlaceMenu)
-    LaunchedEffect(c, vm.searchFlow.sharedMenuWaiting, vm.searchFlow.cameraIdleTick, vm.mapData.loadModalOpen) {
+    // Google Maps place → go there (owner): the ring's menu opens by itself once the camera has arrived there (and its map
+    // is drawn, the wait window gone) – checked on every camera stop while it waits (SharedPlaceMenu), and while a flight runs
+    LaunchedEffect(c, vm.searchFlow.sharedMenuWaiting, vm.searchFlow.cameraIdleTick, vm.mapData.mapWaitSeen) {
         if (!vm.searchFlow.sharedMenuWaiting) return@LaunchedEffect
-        delay(SharedPlaceMenu.SETTLE_MS)
+        do delay(SharedPlaceMenu.SETTLE_MS) while (c.flights.flying)
         val t = try { c.map.cameraPosition.target } catch (e: Exception) {
             Problems.warn("map", "Camera position unreadable; shared place menu waits", e); null
         }

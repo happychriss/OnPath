@@ -159,6 +159,7 @@
     <string name="maps_chip_map">Karte</string>
     <string name="maps_phase_loading">lädt</string>
     <string name="maps_phase_finishing">fast fertig</string>
+    <string name="maps_phase_drawing">Karte wird aufgebaut</string>
     <string name="maps_phase_preparing">wird vorbereitet</string>
     <string name="maps_phase_waiting">wartet</string>
     <string name="wait_title_map">Karte für deine Gegend</string>

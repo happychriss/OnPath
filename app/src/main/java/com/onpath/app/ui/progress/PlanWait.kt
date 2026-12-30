@@ -47,10 +47,10 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val owner = remember { OneWait() }
     val route = remember { RouteWait(com.onpath.app.data.progressMemoryOf(ctx)) }
-    // the map wait, about every second (MapWait measures per second)
+    // the map wait, about every second (MapWait measures per second); once only the map draws, its end is seen soon
     val loadUi by produceState<MapLoadUi?>(null, vm.mapData.cellJob, vm.tourSession.mode) {
         vm.cells.states.collectLatest { states ->
-            while (true) { value = vm.mapData.mapLoadUi(states, android.os.SystemClock.uptimeMillis()); delay(1000) }
+            while (true) { value = vm.mapData.mapLoadUi(states, android.os.SystemClock.uptimeMillis()); delay(if (value?.drawing == true) 200 else 1000) }
         }
     }
     val why = RouteWhy.text()
