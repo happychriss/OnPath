@@ -109,7 +109,8 @@ class FirstMapDownloadE2ETest : E2EBase() {
         shot("map-ready")
 
         // helper: the valley station of the Wildkogelbahn, as the app draws it
-        for ((n, z) in listOf("station-z16" to 16.0, "station-z15" to 15.0, "station-z17" to 17.2)) {
+        pause(25_000, "the app's own camera move is over")
+        for ((n, z) in listOf("station-z16" to 16.0, "station-z15" to 15.0, "station-z17" to 17.2, "station-z16b" to 16.0)) {
             onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(org.maplibre.android.geometry.LatLng(47.25439, 12.28077), z)) }
             pause(20_000, "tiles drawn for the picture")
             onMap { m ->
