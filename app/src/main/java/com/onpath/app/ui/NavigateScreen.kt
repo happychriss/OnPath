@@ -1058,7 +1058,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         positionCopy = location?.let { NavText.positionCopy(it.latitude, it.longitude) },
         fixAgeS = location?.let { com.onpath.app.recording.LocationTracker.ageSeconds(it) },
         approx = prov?.let { approxLine(it) },
-        battery = batteryAsk(vm, rec?.tourId?.takeIf { nav != null }, toGoS), batterySaving = batterySaving(rec?.tourId),
+        battery = batteryAsk(rec?.tourId?.takeIf { nav != null }), batterySaving = batterySaving(rec?.tourId),
     )
     // developer tools: the Navigate "Sim" follows a changed line (plan edit, new route) from where it is
     LaunchedEffect(line) { vm.demo.navSimFollow(line) }
@@ -1074,7 +1074,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         attention = SmartScreen.needsUser(paused = rec?.paused == true, gpsLost = rec?.gpsLost == true && rec.gpsStill != true,
             hadGpsFix = rec?.hadGpsFix == true, provisional = prov != null, offRouteAlert = rec?.offRouteAlert == true,
             prompt = prompt != null, notOnRoute = notOnRoute, noFix = location == null, notFollowing = !vm.map.followMe,
-            dialog = vm.restBlocked()),
+            dialog = vm.restBlocked() || ui.battery != null),
         target = restTarget, fix = location)
     val rest = restWanted && restTarget != null
     LaunchedEffect(rest) { vm.screenRest = rest }
@@ -1087,7 +1087,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
             onTakeRoute = vm.tourSession::takeNewRoute, onKeepRoute = vm.tourSession::keepOriginalRoute, onTakeVia = vm.tourSession::takeViaRoute,
             onLeadThere = vm.tourSession::leadToStart, onJustRecord = vm.tourSession::justRecord, onCancelLead = vm.tourSession::cancelLead, onJoinHere = vm.tourSession::joinHere, onLeadFailedOk = vm.tourSession::leadFailedOk,
             onProfileScrub = vm.map::navScrub, onProfileRelease = vm.map::navScrubEnd,
-            onBattery = { answerBattery(vm, rec?.tourId, it) }, onBatterySaving = vm.settingsSlice::openSettingsOnTheWay,
+            onBattery = { off -> rec?.tourId?.let { com.onpath.app.recording.BatteryWatch.answer(it, saveOff = off) } }, onBatterySaving = vm.settingsSlice::openSettingsOnTheWay,
             error = vm.notices.errorCard, onErrorOk = { vm.notices.errorCard = null }, onCover = onCover,
             sim = if (!vm.settingsSlice.devToolsShown) null else { {
                 val demo by com.onpath.app.recording.DemoLocation.state.collectAsState()

@@ -280,10 +280,11 @@
     <string name="nav_time_moving">Moving time</string>
     <string name="nav_time_with_breaks">With breaks</string>
     <string name="nav_time_pace_level">Pace level</string>
-    <string name="nav_battery_title">The battery may not last to the destination</string>
-    <string name="nav_battery_line">About %1$s to go – at the current rate the battery (%2$d%) lasts about %3$s. To save power: GPS less often, live sharing slower; the tour keeps running.</string>
-    <string name="nav_battery_no">No thanks</string>
-    <string name="nav_battery_save">Save battery</string>
+    <string name="nav_battery_title">Battery may run out before the destination</string>
+    <string name="nav_battery_to_go">Battery %1$d%, about %2$s to go.</string>
+    <string name="nav_battery_level">Battery %1$d%.</string>
+    <string name="nav_battery_line">OnPath is saving battery: GPS less often, live sharing slower. Your tour keeps running.</string>
+    <string name="nav_battery_save_off">Turn off saving</string>
     <string name="nav_battery_saving">Saving battery</string>
 
     <!-- rest view while cycling (smart screen) -->

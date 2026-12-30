@@ -89,6 +89,7 @@ object Diagnostics {
             .put("timezone", TimeZone.getDefault().id)
             .put("app", safe { app() })
             .put("device", safe { device() })
+            .put("battery", safe { battery(context) })
             .put("settings", safe { settings(context) })
             .put("data", safe { data(context) })
             .put("style", safe { style(context) })
@@ -120,6 +121,17 @@ object Diagnostics {
     private fun device() = JSONObject().put("model", Build.MODEL).put("manufacturer", Build.MANUFACTURER)
         .put("sdk", Build.VERSION.SDK_INT).put("release", Build.VERSION.RELEASE)
         .put("abis", JSONArray(Build.SUPPORTED_ABIS.toList()))
+
+    /** The battery now (the sticky broadcast, no receiver stays) and the phone's own saver. */
+    private fun battery(context: Context): JSONObject {
+        val i = context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        val level = i?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = i?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        return JSONObject().put("percent", if (level >= 0 && scale > 0) level * 100 / scale else JSONObject.NULL)
+            .put("charging", (i?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0)
+            .put("phoneSaver", pm.isPowerSaveMode)
+    }
 
     private fun settings(context: Context): JSONObject {
         val s = Prefs(context).settings

@@ -1524,7 +1524,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/BatteryEstimate.kt": {
-      "blob": "85bfe8af428ce9a2ee39a77fdd9d62a06303c6f8",
+      "blob": "79fb7faee002f952d46ef82865de1a22a930c207",
       "perf": [
         "* ran [MIN_MS] and the level fell [MIN_DROP] since the start. Charging, or a level that goes up, starts the count over.",
         "/** Percent per hour, null until the tour ran [MIN_MS] and fell [MIN_DROP] since its start (two steps at least). */",
@@ -1533,9 +1533,9 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/BatterySave.kt": {
-      "blob": "449a05afb63bae1e110188cea5e0896c6e7414d1",
+      "blob": "50181d07c2b442408baa87144670fefb3f74bf8f",
       "perf": [
-        "* „Sparen“ in the question ([BatteryEstimate.asks]); it stays set. While on, GPS runs slow – a fix every [HIKE_MS] on foot,",
+        "* warning ([BatteryWarnings]). While on, GPS runs slow – a fix every [HIKE_MS] on foot,",
         "* [BIKE_MS] by bike – except where it matters (owner: „Ankommen zuerst“): near a junction of the followed route and off",
         "const val HIKE_MS = 30_000L",
         "const val BIKE_MS = 10_000L",
@@ -1568,7 +1568,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/SaveRate.kt": {
-      "blob": "40fe6e09c0153d2b5dae421d9479094cd67bc5a1",
+      "blob": "456a8fc7aa282ded40af9c3ba193fd18c08b7348",
       "perf": [
         "val slowS = (if (bike) BatterySave.BIKE_MS else BatterySave.HIKE_MS) / 1000.0"
       ]
@@ -4776,6 +4776,12 @@
     "core/src/main/kotlin/com/onpath/app/routing/WayChoice.kt": {
       "blob": "4e2672dc75c3cf9ba0305644cddbc6fe69736515",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/domain/tour/BatteryWarnings.kt": {
+      "blob": "b422825c03277fde319494af13e180706d7d3f00",
+      "perf": [
+        "/** The use before it is measured: the budget for navigation with the screen on (requirements, section 8). */"
+      ]
     }
   },
   "refs": {
