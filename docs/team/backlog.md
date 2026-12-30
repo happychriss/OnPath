@@ -10,6 +10,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## For the roles
 - → [hp] (cloud 2026-12-30, claude/project-thread-h7qs5p, Chriss): parity reason (3) shared style and map data – route names in the app's language where there is one, towns of the world overview with their local name (docs/i18n.md „Place names“). Look once.
+- → [hp] (cloud 2026-12-30, claude/project-thread-ug2geg, Chriss): parity reason (3) shared code – search: a small place on another continent comes after what the loaded maps have within 100 km („ola“ on Sal; core OfflineIndex goalsFirst). Nothing to do.
 - → [hp] (cloud 2026-12-30, feat/one-sign-per-lift-station, Chriss): parity reason (3) map cells – a lift station mapped twice in OSM is one sign. Nothing to do.
 - → [hp] (cloud 2026-12-29, claude/project-thread-j0v72g, Chriss): parity reason (3) shared style and map cells – service roads that join two roads from z12, a salt pond is wetland, lifts carry `lift_kind`. Look once.
 - → [hp] (cloud 2026-12-29, feat/lift-signs-by-kind, Chriss): parity reason (4) changed the same – lift signs by `lift_kind` (big ones z12, chair z13, drag / carpet / goods none), poispread.ts too. Look once.
@@ -18,7 +19,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - → [hp] (cloud 2026-12-29, fix/hidden-signs-stay-hidden, Chriss): parity reason (4) changed the same – a hidden group of map signs stays hidden with the kinds an update adds (PoiKinds.hiddenNow, mapcontent.ts). Look once.
 - → [hp] (cloud 2026-12-29, design/map-pill-shadow, Chriss): parity reason (4) changed the same – everything that floats over the map has the menus' shadow (app FloatShadow = OnPathShadow.HIGH, planner --float-shadow = --shadow-high). Look once.
 - → [hp] (cloud 2026-12-29, claude/project-thread-8q9crj, captain): after the holiday run the GPX import test set (`GpxImportCheck.kt` + `gpx-import-check.mjs` over `external-docs/gpx`) once before / after the new import bar (ImportBar): only the bar changed, the plans must be equal. Parity reason (3).
-- → [hp] (cloud 2026-12-29, feat/maps-wifi-refresh, Chriss): parity reason (1) app only – newer maps come by themselves on Wi-Fi; the planner keeps no maps. Nothing to do.
 - → [hp] (cloud 2026-12-29, claude/project-thread-a26dwy, Chriss): parity reason (3) shared code – a word for a kind alone („Flughafen“, „Bahnhof“) shows nothing farther than 50 km, also from the loaded maps, and so does a chip without a text; „Flughafen“ is such a word now (core QueryMeaning, OfflineIndex). Nothing to do.
 - → [hp] (cloud 2026-12-29, feat/wetland-komoot, Chriss): parity reason (3) shared style – wetland a pale grey-green area, marsh tufts from z14. Look once.
 - → [hp] (donald 2026-12-28, fix/regional-routes-stronger, Chriss): parity reason (4) changed the same – regional routes 2.2 px at z10, in routezooms.ts too (thin local lines with them); in full from z10 on both (shared Overview.merge). Look once.
@@ -48,6 +48,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.
+- [cloud] **E2E pictures with names, signs and dashes: emulator renderer** (captain 2026-12-30) – branch `ci/e2e-full-map-pictures`, file .github/workflows/e2e.yml; measured on the helper branch `claude/project-thread-9n1tlb` (never merge).
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
