@@ -31,7 +31,7 @@ t = open(sys.argv[1]).read().split("@Test fun " + sys.argv[2] + "(")[1].split("@
 print("\n".join(re.findall(r'step\("([^"]+)"\)', t)))
 PY
 )
-[ -n "$PICS" ] && STEPS=$(echo "$PICS" | tr '+,' '\n\n')
+[ -n "$PICS" ] && STEPS=$(echo "$STEPS" | grep -xF "$(echo "$PICS" | tr '+,' '\n\n')")
 LOG=out/steps.txt; touch "$LOG"
 # Android itself can crash on the way: the pictures leave the phone at once, what is missing gets another round
 ( while true; do adb wait-for-device; adb logcat -s WebsitePictures:I AndroidRuntime:E 2>/dev/null | grep --line-buffered -E "PIC|FATAL|Exception" >> "$LOG"; sleep 2; done ) & A1=$!
