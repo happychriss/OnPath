@@ -217,9 +217,12 @@ object Engine {
      * layout shows empty (open sea, no ways) is never downloaded (worker.ts) and is not missing (Chriss' Papua New Guinea
      * plan 2026-12-10 said „Karte lädt …“ with every byte there); a tile whose layout is not known yet is (offline).
      */
-    internal fun dataMissing(points: String, activity: String = ""): Boolean =
+    internal fun dataMissing(points: String, activity: String = ""): Boolean = partsMissing(points, activity).isNotEmpty()
+
+    /** … which parts ([Rd5Parts]): a download that failed (worker.ts noPart) or none asked for yet. */
+    internal fun partsMissing(points: String, activity: String = ""): List<String> =
         Rd5Parts.forCorridor(corridorPoints(parsePoints(points), activityOrNull(activity)), OfflineCorridor.marginM(activityOrNull(activity)))
-            .any { it !in have && it.tile !in noTiles && (layouts[it.tile]?.first?.let { ix -> ix.size(it.index) > 0 } ?: true) }
+            .filter { it !in have && it.tile !in noTiles && (layouts[it.tile]?.first?.let { ix -> ix.size(it.index) > 0 } ?: true) }.map { it.key }
 
     /** Tiles the map server has no file for (404: open sea – BRouter has none): no data to load there, none missing. */
     private val noTiles = HashSet<String>()

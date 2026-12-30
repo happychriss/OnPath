@@ -87,6 +87,11 @@ object WebImport {
      * the track is already in place (the page fetched its parts; one missing = the plain error, never a plan without it). `{"points": [[lat, lon], …]}` or {"error": …}.
      */
     fun planFromTrack(track: String, activity: String, sac: Int, loadBar: com.onpath.app.routing.ImportBar? = null): String { return try {
+        val missing = Engine.partsMissing(track, activity)
+        if (missing.isNotEmpty()) {
+            Problems.warn("routing", "Track → plan: routing data not here: ${missing.joinToString(" ")}")
+            return "{\"error\":" + Engine.str(Txt.s(Res.string.plan_from_track_wait)) + "}"
+        }
         val t = Engine.parsePoints(track)
         val act = Activity.valueOf(activity)
         val t0 = System.currentTimeMillis()

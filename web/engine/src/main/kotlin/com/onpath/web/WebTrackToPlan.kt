@@ -82,8 +82,11 @@ object WebTrackToPlan {
                 override fun closeShown() = Unit // the page closes its panel when it commits
                 override val activity = act
                 override val sac = sac
-                override fun routingParts(track: List<GeoPoint>, act: Activity) = emptyList<String>()
-                override fun ensureRoutingData(parts: List<String>) = emptyList<String>()
+                // six decimals as the page asked for them: the same parts as the worker loaded
+                override fun routingParts(track: List<GeoPoint>, act: Activity) =
+                    Engine.partsMissing(track.joinToString(";") { Engine.num(it.lat, 6) + "," + Engine.num(it.lon, 6) }, act.name)
+                override fun ensureRoutingData(parts: List<String>) = parts.also {
+                    if (it.isNotEmpty()) Problems.warn("routing", "Track → plan: routing data not here: ${it.joinToString(" ")}") }
                 override fun change(block: MutableList<GeoPoint>.() -> Unit) { result = ArrayList<GeoPoint>().apply(block) }
                 override fun rememberPlaceName(p: GeoPoint, name: String) { names[p] = name }
                 override fun say(text: String, kind: NoticeKind, place: NoticePlace) { said += text }

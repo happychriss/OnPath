@@ -9,7 +9,9 @@
 //    once (TrackToPlan) with the track under it and how much it follows; Save keeps only the plan; Cancel → the panel;
 // 3. a .gpx dropped on the map (route + waypoints, <type>MTB</type>), the track removed;
 // 4. Export GPX ⇄ Import GPX keeps the sport and the line;
-// 5. a point the route does not reach: the app's PlanGaps red line + Show.
+// 5. a point the route does not reach: the app's PlanGaps red line + Show;
+// 6. the routing data of a track loads slowly: the import's bar moves with it from the start; a download that fails: the
+//    app's „still loading – try again“ and no plan; tried again with all data: the plan along the track.
 // Needs only the rd5 (no map data, CI). Usage: node test/import-smoke.mjs [segmentsDir]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +24,14 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = segmentsDir(process.argv[2]);
 const fixture = (n) => path.join(here, 'fixtures', n);
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
-const { server, url, browser, check, fails, errors } = await start({ segments });
+// the routing data's requests: held back or refused while a step asks for it (6.), else served as ever
+const data = { mode: 'serve', held: [] };
+const intercept = (req, res) => {
+  if (data.mode === 'serve' || !req.url.startsWith('/segments/')) return false;
+  if (data.mode === 'refuse') res.writeHead(503).end(); else data.held.push(res);
+  return true;
+};
+const { server, url, browser, check, fails, errors } = await start({ segments, intercept });
 // The online search answers with the one town asked for – no network in the test
 const TOWNS = { Hilden: [6.9353, 51.1693], 'Buenos Aires': [-58.3816, -34.6037], 'München': [11.5755, 48.1374] };
 /** A page of its own browser storage (its tours, its drafts). */
@@ -779,6 +788,40 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
   await page.waitForFunction(() => !document.getElementById('trackUnder') && !window.__gpx.shown, null, { timeout: 30_000 }).catch(() => {});
   const after = await page.evaluate(() => ({ panel: !!document.getElementById('trackUnder'), shown: !!window.__gpx.shown, pts: window.__state.points.length }));
   check(shownBefore && !after.panel && !after.shown && after.pts >= 2, `another route opened over a shown track: the track gives way, the route alone (${JSON.stringify({ shownBefore, ...after })})`);
+}
+
+// 6. München: a part of the routing data the start view did not load
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await ctx.newPage();
+  watchErrors(p, { push: (e) => { if (!/status of 503/.test(e)) errors.push(e); } }); // the refused data below
+  await p.goto(url + 'index.html');
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  await p.evaluate(() => { window.__bar = [];
+    new MutationObserver(() => { const i = document.querySelector('dialog.trackbusy[open] .wwbar i'); if (i) window.__bar.push(parseFloat(i.style.width || '0')); })
+      .observe(document.body, { childList: true, subtree: true, attributes: true }); });
+  data.mode = 'hold';
+  await p.evaluate((text) => { window.__import = window.__gpx.importFile(new File([text], 'munich-bike.gpx', { type: 'application/gpx+xml' })); },
+    fs.readFileSync(fixture('munich-bike.gpx'), 'utf8'));
+  await p.waitForSelector('dialog.trackbusy[open]', { timeout: 30_000 });
+  await waitUntil(() => data.held.length > 0, 30_000);
+  await p.waitForTimeout(2000);
+  const bar = await p.evaluate(() => window.__bar);
+  check(data.held.length > 0 && bar.at(-1) > 0 && bar.every((w, i) => i === 0 || w >= bar[i - 1]) && bar.at(-1) < 50,
+    `the routing data still loads: after 2 s the import's bar has moved, not far (${bar.at(-1)} %)`);
+  data.mode = 'refuse';
+  for (const res of data.held.splice(0)) res.writeHead(503).end();
+  await p.evaluate(() => window.__import);
+  const wait = /name="plan_from_track_wait">([^<]+)</.exec(fs.readFileSync(path.join(here, '../../../strings/src/commonMain/composeResources/values/strings_plan.xml'), 'utf8'))[1];
+  const no = await p.evaluate(() => ({ points: window.__state.points.length, status: document.getElementById('status').textContent, again: !!document.querySelector('#planFromTrack') }));
+  check(no.points === 0 && no.status.includes(wait) && no.again, `a part of the routing data not loaded: no plan, the page says so, the track can be tried again (${JSON.stringify(no)})`);
+  data.mode = 'serve';
+  await p.click('#planFromTrack', { timeout: 5_000 }).catch(() => {});
+  const km = await p.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1' && window.__state.plan.distanceM, null, { timeout: 120_000 })
+    .then((h) => h.jsonValue()).catch(() => 0);
+  const straight = await p.evaluate(() => (window.__state.plan?.legs ?? []).filter((l) => l.straight).length);
+  check(km > 5500 && km < 6300 && straight === 0, `tried again with all routing data: the plan along the track (${Math.round(km)} of 6000 m, ${straight} straight legs)`);
+  await ctx.close();
 }
 
 await browser.close(); server.close();
