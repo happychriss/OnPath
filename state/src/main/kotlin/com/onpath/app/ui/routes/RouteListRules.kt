@@ -7,7 +7,7 @@ import com.onpath.strings.*
 import org.jetbrains.compose.resources.StringResource
 
 // My routes' list rules (the activity filter, the favourites, the sort chips' texts) – plain, listed for the planner
-// (state/web-ready.txt); the chips and the star are the app's Compose (ActivityFilter.kt, Favourites.kt, RouteSortChips.kt).
+// (state/web-ready.txt); the chips and the star are the app's Compose (ActivityFilter.kt, Favourites.kt, RoutesHead.kt).
 
 /**
  * My routes filtered by activity (owner, after the sketches): a chip after "☆ Favoriten" always names one
@@ -58,7 +58,7 @@ object Favourites {
     fun shown(list: List<Tour>, onlyFavourites: Boolean): List<Tour> = if (onlyFavourites) list.filter { it.favourite } else list
 }
 
-/** The sort chips' texts ([RouteSortChips]): a key's label and, for a key with a direction, "längste zuerst" …. */
+/** The sort chips' texts: a key's label and, for a key with a direction, "längste zuerst" …. */
 object RouteSortTexts {
     fun key(k: RouteSort.Key): StringResource = when (k) {
         RouteSort.Key.NEWEST -> Res.string.routes_sort_newest

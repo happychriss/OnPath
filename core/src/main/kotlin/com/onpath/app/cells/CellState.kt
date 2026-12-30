@@ -22,6 +22,11 @@ enum class CellReason(val api: String) {
      * itself, quietly: no card, no modal, never dropped as stale; the server builds it at refresh priority.
      */
     PACKAGE("refresh"),
+    /**
+     * A newer version of an installed cell that lies finished on the server ([NewerMaps], once a day on Wi-Fi): loaded without asking
+     * the doorman, so it never starts a build – never sent.
+     */
+    NEWER("none"),
 }
 
 /** What the phone knows about one cell – the card and the Settings list show this. */

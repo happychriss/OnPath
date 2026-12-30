@@ -231,7 +231,7 @@ class DiskIndex internal constructor(
         val meaning = QueryMeaning(qTokens)
         val nk = w.kinds.size
         val inCategory = BooleanArray(nk) { kinds == null || w.kinds[it] in kinds }
-        val boost = DoubleArray(nk) { SearchKinds.boost(w.kinds[it], w.subs[it]) }
+        val boost = DoubleArray(nk) { SearchRanking.boost(meaning, w.kinds[it], w.subs[it]) }
         val reach = DoubleArray(nk) { QueryMeaning.reach(w.kinds[it], w.subs[it]) }
         // how each query word matches each word of the vocabulary (Match ordinal; higher = better)
         val match = Array(nq) { t -> val qt = qTokens[t]; ByteArray(w.vocab.size) { v -> SearchText.matchWord(qt, w.vocab[v]).ordinal.toByte() } }
@@ -246,7 +246,8 @@ class DiskIndex internal constructor(
                 if (it > 0) towns.add(bits, w.kinds[kc], w.subs[kc], it == 2, w.lat[i], w.lon[i], Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i]), i)
             }
         }
-        val meant = BooleanArray(nk) { w.kinds[it] in meaning.kinds }
+        val sorts = Array(nk) { QueryMeaning.sortOf(w.kinds[it], w.subs[it]) }
+        val meant = BooleanArray(nk) { sorts[it] in meaning.kinds }
         val best = IntArray(nq)
         val cand = ArrayList<Cand>()
         val calledSo = ArrayList<Cand>(); val begun = ArrayList<Cand>()
@@ -262,7 +263,7 @@ class DiskIndex internal constructor(
                 if (o > 0) any = true
             }
             if (!any) continue // no word of its own: a town alone finds nothing
-            fun fit(near: Int) = meaning.judge(w.kinds[kc], near, w.cuisine[i].toInt(), w.named[i], { fullNameMatch(w, i, nq, match, exactId, qTokens) },
+            fun fit(near: Int) = meaning.judge(sorts[kc], near, w.cuisine[i].toInt(), w.named[i], { fullNameMatch(w, i, nq, match, exactId, qTokens) },
                 { canBeCalled && isCalled(w, i, rest) }) { MATCHES[best[it]] }
             val d = Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i])
             val (score, tier, via) = towns.score(fit(0), w.lat[i], w.lon[i], boost[kc], d) { fit(it) } ?: continue
@@ -361,13 +362,13 @@ class DiskIndex internal constructor(
         val web: String?, val wiki: String?, val cuisine: String?, val cell: Int, val full: String?, val second: String?,
     ) {
         fun place(): Place = when (part) {
-            PART_POI -> Place.fromPoi(Poi(pid ?: "", kind, name, lat, lon, ele, oh, phone, web, wiki, cuisine, splitAlt(alt)))
+            PART_POI -> Place.fromPoi(Poi(pid ?: "", kind, name, lat, lon, ele, oh, phone, web, wiki, cuisine, splitAlt(alt), second))
             else -> Place(id = pid ?: "", name = name, kind = kind, lat = lat, lon = lon, ele = ele, sub = sub,
                 source = Place.Source.MAP, alt = splitAlt(alt), second = second)
         }
 
         /** The [k]-th merged trail (this row is its kept piece). */
-        fun trail(k: Int) = Place("t:$k", name, "trail", lat, lon, source = Place.Source.TRAIL)
+        fun trail(k: Int) = Place("t:$k", name, "trail", lat, lon, source = Place.Source.TRAIL, alt = splitAlt(alt), second = second)
 
         companion object {
             fun of(r: SearchDb.Row) = Row(r.long(0).toInt(), r.str(1)!!, r.long(2).toInt(), r.str(3), r.str(4)!!, r.str(5), r.str(6),

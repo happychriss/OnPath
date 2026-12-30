@@ -283,9 +283,6 @@ class Rd5PartStore(
         return Plan(tile, fetch, keep, record, bytes, r)
     }
 
-    /** Bytes still to load for [parts] (network for the index; 0 = all here). For "about X MB" before loading. */
-    fun bytesToLoad(parts: Collection<Part>): Long = plan(parts).sumOf { it.bytes }
-
     private fun staged(tile: String, r: RemoteTile, i: Int): File {
         val version = Rd5Parts.creationTime(r.tail) ?: r.head.lastModified
         return File(staging(), "${tile.removeSuffix(".rd5")}-$version-$i.part")

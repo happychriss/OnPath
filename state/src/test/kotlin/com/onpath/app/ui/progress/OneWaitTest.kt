@@ -89,6 +89,18 @@ class OneWaitTest {
         // the old run ends, a new one starts 300 ms later at 0 % – today the box vanished for 5 s here
         for (t in 6_200L..6_400L step 100) assertEquals(OneWait.Sign.BOX, w.next(OneWait.In(), t).sign)
         for (t in 6_500L..12_000L step 100) assertEquals("at $t", OneWait.Sign.BOX, w.next(OneWait.In(route = route(5)), t).sign)
+
+        // a held spot is measured, its point is set, the route runs: one pill from the hold on, the box 5 s after the hold (Chriss 2026-12-29)
+        val h = OneWait()
+        for (t in 0L..7_000L step 100) {
+            val s = h.next(if (t < 1_500) OneWait.In(measuring = true) else OneWait.In(route = route(5)), t).sign
+            val want = when { t < WaitForm.LOOP_MS -> OneWait.Sign.NONE; t < WaitForm.BOX_MS -> OneWait.Sign.PILL; else -> OneWait.Sign.BOX }
+            assertEquals("hold, at $t", want, s)
+        }
+        // the measure ends in the question stop / goal: the pill goes at once and nothing of it comes back
+        val q = OneWait()
+        for (t in 0L..700L step 100) q.next(OneWait.In(measuring = true), t)
+        for (t in 800L..3_000L step 100) assertEquals("question, at $t", OneWait.Sign.NONE, q.next(OneWait.In(), t).sign)
     }
 
     /** The flow's bar never goes back – also when a new run starts at 0 or a step's own number drops. */
@@ -348,6 +360,9 @@ class OneWaitTest {
         b.next(OneWait.In(map = mapLoading), 500)
         for (t in 1_000L..19_500L step 500) assertEquals(OneWait.Sign.NONE, b.next(OneWait.In(map = mapLoading, blocked = true), t).sign)
         assertEquals(OneWait.Sign.BOX, b.next(OneWait.In(map = mapLoading), 20_000).sign)
+        // the map came in while the search was open: no box with its last picture after it (Chriss 2026-12-28)
+        for (t in 20_500L..30_000L step 500) assertEquals(OneWait.Sign.NONE, b.next(OneWait.In(blocked = true), t).sign)
+        for (t in 30_500L..33_000L step 500) assertEquals("at $t", OneWait.Sign.NONE, b.next(OneWait.In(), t).sign)
         assertEquals(LoadStep.DOWNLOAD, mapLoading.step)
     }
 

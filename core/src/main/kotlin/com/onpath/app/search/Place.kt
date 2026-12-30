@@ -1,5 +1,6 @@
 package com.onpath.app.search
 
+import com.onpath.app.data.Format
 import com.onpath.app.poi.Poi
 import com.onpath.app.poi.PoiGroup
 import com.onpath.app.poi.PoiKind
@@ -59,7 +60,7 @@ data class Place(
     val exact: Boolean? = null,
     /**
      * The place's name in the app's language (or, for another script, in Latin letters), shown small beside the local [name];
-     * null when that one says it already ([PlaceNames]). Map places only, also in [alt]; a kept place does without it.
+     * null when that one says it already ([PlaceNames]). From the map only, also in [alt]; a kept place does without it.
      */
     val second: String? = null,
 ) {
@@ -79,6 +80,9 @@ data class Place(
     /** The kind for line 2; null when it is the [title] already. */
     val kindLine: String? get() = kindInfo.label.takeIf { name != null }
 
+    /** The line under the [title] in a place's menu, app and planner: kind and height; null when neither says more than the title. */
+    val menuLine: String? get() = listOfNotNull(kindLine, ele?.let { Format.meters(it.toDouble()) }).joinToString(" · ").ifEmpty { null }
+
     /** The municipality for line 2 of an address, when it differs from the village in the name; else null. */
     val municipality: String?
         get() = town?.takeIf { village != null && SearchText.normalize(it) != SearchText.normalize(village) }
@@ -86,10 +90,10 @@ data class Place(
     val openingHoursLines: List<String> get() = poi?.openingHoursLines ?: emptyList()
 
     /** As a [Poi] (for the existing card / pinned-POI logic). */
-    fun toPoi(): Poi = poi ?: Poi(id = id, kind = kind, name = name, lat = lat, lon = lon, ele = ele)
+    fun toPoi(): Poi = poi ?: Poi(id = id, kind = kind, name = name, lat = lat, lon = lon, ele = ele, second = second)
 
     companion object {
-        fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p, alt = p.alt)
+        fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p, alt = p.alt, second = p.second)
 
         /**
          * A named route point as a place to keep („Merken“ in the point menu, owner). The point keeps only its
@@ -127,7 +131,7 @@ object SearchKinds {
         "village" to Res.string.search_place_village, "hamlet" to Res.string.search_place_hamlet,
         "suburb" to Res.string.search_place_suburb, "neighbourhood" to Res.string.search_place_neighbourhood,
         "quarter" to Res.string.search_place_quarter, "isolated_dwelling" to Res.string.search_place_isolated_dwelling,
-        "locality" to Res.string.search_place_locality,
+        "locality" to Res.string.search_place_locality, "island" to Res.string.search_place_island,
     )
 
     /**
@@ -194,7 +198,7 @@ object SearchKinds {
     fun boost(kind: String, sub: String?): Double = when (kind) {
         "hut", "peak" -> 12.0
         "bivouac", "viewpoint", "train", "lift", "ferry" -> 8.0
-        "place" -> when (sub) { "city", "town" -> 14.0; "village", "municipality" -> 10.0; "suburb" -> 6.0; "hamlet" -> 4.0; else -> 2.0 }
+        "place" -> when (sub) { "city", "town" -> 14.0; "village", "municipality", "island" -> 10.0; "suburb" -> 6.0; "hamlet" -> 4.0; else -> 2.0 }
         "saddle", "waterfall", "castle" -> 6.0
         "trail", "shelter", "camping", "spring", "ruins", "museum", "hostel", "via_ferrata" -> 4.0
         "guest_house" -> 3.0

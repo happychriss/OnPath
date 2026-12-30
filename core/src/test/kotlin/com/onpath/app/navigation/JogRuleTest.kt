@@ -4,6 +4,9 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.JunctionCue
 import com.onpath.app.routing.JunctionShape
 import com.onpath.app.routing.JunctionShape.Branch
+import com.onpath.strings.Res
+import com.onpath.strings.Txt
+import com.onpath.strings.voice_turn_slight_left
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -144,6 +147,8 @@ class JogRuleTest {
         // a hook over to the path beside it (Meran 2026-12-27): card, vibration and voice name the turn it ends in
         aHookOverToThePathBesideItIsTheTurnItEndsIn()
         aHookFromTheOtherSideIsTheTurnItEndsInToo()
+        // a small offset in the way: the word says what the arrow on the map shows (Pixel 7, 2026-12-27)
+        aSmallOffsetIsSaidAsTheArrowShowsIt()
     }
 
     /**
@@ -224,7 +229,7 @@ class JogRuleTest {
     /** Meran, the station's forecourt (Rundgang ride 2026-12-27): the real line of BRouter, bike and on foot. */
     private val forecourt = listOf(46.673529 to 11.148338, 46.673521 to 11.148326, 46.673416 to 11.148462, 46.672589 to 11.149532)
 
-    /** What the turn card, the vibration and the voice (its "now" sentences) say on [l]. */
+    /** What the turn card, the vibration and the voice (its "now" sentences; on foot there are no others) say on [l]. */
     private fun told(l: List<GeoPoint>, bike: Boolean): Triple<List<com.onpath.app.routing.TurnKind>, List<JunctionCue>, List<String>> {
         val end = com.onpath.app.data.Geo.cumulative(l).last().toInt()
         val cues = if (bike) JunctionCues.bike() else JunctionCues()
@@ -232,7 +237,7 @@ class JogRuleTest {
         val felt = (0..end step 2).mapNotNull { m -> cues.update(l, 1, m.toDouble(), true, speed) }
         val g = VoiceGuide(); var t = 0L; var m = 0.0; val said = ArrayList<String>()
         while (m <= end) {
-            g.update(VoiceGuide.Input(t, l, 1, m, true, speed, bike))?.let { if (it is Phrase.Junction && it.inM == 0.0) said += VoiceText.of(it) }
+            g.update(VoiceGuide.Input(t, l, 1, m, true, speed, bike))?.let { if (it is Phrase.Junction && (!bike || it.inM == 0.0)) said += VoiceText.of(it) }
             t += 1000; m += speed
         }
         return Triple(ScreenTurns.of(l, hike = !bike).map { it.kind }, felt, said)
@@ -266,6 +271,33 @@ class JogRuleTest {
             else -> p
         } }
         assertEquals(listOf(com.onpath.app.routing.TurnKind.LEFT), told(line, bike = false).first)
+    }
+
+    /**
+     * Meran, Lazagsteig (Pixel 7 2026-12-27, the real line of BRouter on foot): the path bends right over its last 5 m, then
+     * "left" by 79° – in all 16°. The card, the vibration and the voice said "left", the arrow pointed nearly straight on.
+     */
+    private fun aSmallOffsetIsSaidAsTheArrowShowsIt() {
+        val lazag = listOf(46.671775 to 11.170773, 46.671818 to 11.170853, 46.671926 to 11.171040, 46.672039 to 11.171219,
+            46.672052 to 11.171252, 46.672053 to 11.171281, 46.672044 to 11.171299, 46.672240 to 11.171604, 46.672340 to 11.171751,
+            46.672432 to 11.171847, 46.672571 to 11.172041, 46.672754 to 11.172496).map { GeoPoint(it.first, it.second) }
+            .toMutableList().also { it[6] = it[6].copy(turn = JunctionCue.LEFT, shape = JunctionShape(-79f, 6, 6, listOf(Branch(102f, 12)))) }
+        // the same with the kink right after the junction: 4 m to the left, then on as before
+        val after = line(Triple(0.0, 80, null), Triple(280.0, 4, JunctionCue.LEFT), Triple(0.0, 80, null), angles = listOf(-80f))
+        for (l in listOf(lazag, after)) for (bike in listOf(false, true)) {
+            val (card, felt, said) = told(l, bike)
+            assertEquals(listOf(com.onpath.app.routing.TurnKind.SLIGHT_LEFT), card)
+            assertEquals(listOf(JunctionCue.SLIGHT_LEFT), felt)
+            assertTrue(said.toString(), said.single().contains(Txt.s(Res.string.voice_turn_slight_left)))
+            val turn = ScreenTurns.of(l, hike = !bike).single()
+            for (p in com.onpath.app.map.TurnArrow.of(l, turn)!!.pieces.filter { it.minZoom in 14..17 }) {
+                assertEquals("zoom ${p.minZoom}", 0.0, com.onpath.app.data.Geo.angleDiff(turn.bearingIn, p.bearing), JogRule.TURN_DEG)
+            }
+        }
+        // a way that really goes off to the left stays "left": the kink 15 m on, or one that turns off again behind it
+        for (l in listOf(line(Triple(0.0, 80, null), Triple(280.0, 15, JunctionCue.LEFT), Triple(0.0, 80, null), angles = listOf(-80f)),
+            line(Triple(0.0, 80, null), Triple(280.0, 4, JunctionCue.LEFT), Triple(0.0, 7, null), Triple(270.0, 80, null), angles = listOf(-80f))))
+            assertEquals(listOf(com.onpath.app.routing.TurnKind.LEFT), told(l, bike = false).first)
     }
 
     /** A real U-turn a few metres after a turn, and two lefts that make a hairpin, stay what they are. */

@@ -1,11 +1,13 @@
 package com.onpath.app.flows
 
 import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellReason
+import com.onpath.app.cells.CellSource
+import com.onpath.app.cells.CellTriggers
 import com.onpath.app.data.AppSettings
 import com.onpath.app.data.Geo
 import com.onpath.app.data.MultiDay
 import com.onpath.app.data.RoutingDataNotice
-import com.onpath.app.data.Tour
 import com.onpath.app.data.TourKind
 import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.NotRouted
@@ -35,11 +37,13 @@ import com.onpath.app.testkit.FakeRoutingEngine
 import com.onpath.app.testkit.JdbcTourRows
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.testkit.RealLife
 import com.onpath.app.testkit.RouterFailure
 import com.onpath.app.testkit.VirtualDelayDispatcher
+import com.onpath.app.testkit.held
 import com.onpath.app.time.TourTimes
 import com.onpath.app.ui.Camera
 import com.onpath.app.ui.MapViewHost
@@ -65,7 +69,6 @@ import com.onpath.app.ui.plan.PlanRoutePrefs
 import com.onpath.app.ui.plan.PlanRouteSlice
 import com.onpath.app.ui.plan.PlanRunHost
 import com.onpath.app.ui.plan.PlanRunSlice
-import com.onpath.app.ui.plan.PlanStore
 import com.onpath.app.ui.plan.PointNames
 import com.onpath.app.ui.plan.RouteSearchProgress
 import com.onpath.app.ui.plan.RouterPort
@@ -93,7 +96,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -217,20 +219,25 @@ class EditPlanFlowTest {
         val names = HashMap<GeoPoint, String>()
         val client = FakeRecordingClient()
 
-        val planStore = object : PlanStore {
-            override var points: List<GeoPoint> = emptyList(); override var pinned: Set<GeoPoint> = emptySet()
-            override var savedName: String? = null; override var savedId: Long = -1L; override var savedPoints: List<GeoPoint>? = null
-        }
+        val planStore = MemoryPlanStore()
         val plan = PlanDocument(planStore)
 
-        private fun exec(ex: ManualExecutor): kotlinx.coroutines.ExecutorCoroutineDispatcher = object : java.util.concurrent.AbstractExecutorService() {
-            override fun execute(command: Runnable) = ex.execute(command)
-            override fun shutdown() = Unit
-            override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
-            override fun isShutdown() = false
-            override fun isTerminated() = false
-            override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
-        }.asCoroutineDispatcher()
+        /** The map areas asked for a newer version (the server has one for the installed area along the route), and the clock of the hour. */
+        val newerAsked = ArrayList<List<CellId>>()
+        var areaClock = 1_000_000L
+        private val areas = CellTriggers(object : CellSource {
+            override fun cellsAround(p: GeoPoint, radiusM: Double) = listOf(CellId(1, 1))
+            override fun cellsAlong(line: List<GeoPoint>, corridorM: Double) = listOf(CellId(1, 1))
+            override fun missing(cells: List<CellId>) = emptyList<CellId>()
+            override fun hasDetailedMap(p: GeoPoint) = true
+            override fun request(cells: List<CellId>, reason: CellReason, ownPoint: Boolean): List<CellId> {
+                if (reason == CellReason.REFRESH) newerAsked += cells
+                return cells
+            }
+            override fun installedAmong(cells: List<CellId>) = cells
+            override fun markUsed(cells: Collection<CellId>) = Unit
+            override val downloadsAvailable = true
+        }) { areaClock }
 
         val mapData = object : MapDataPort {
             override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?) = MapDataPort.PostRoute(listOf("E9_N50"), tilesMissing, listOf(CellId(1, 1)))
@@ -239,7 +246,7 @@ class EditPlanFlowTest {
             override val routingComing: Boolean get() = false
             override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) = Unit
             override fun routeComputed(line: List<GeoPoint>, corridor: List<CellId>?, dest: GeoPoint?, activity: Activity?) = Unit
-            override fun freshenAlong(line: List<GeoPoint>, corridor: List<CellId>?, activity: Activity?) = Unit
+            override fun freshenAlong(line: List<GeoPoint>, corridor: List<CellId>?, activity: Activity?) { areas.freshenAlong(line, corridor, activity) }
         }
 
         lateinit var planRoute: PlanRouteSlice
@@ -381,7 +388,7 @@ class EditPlanFlowTest {
                     override fun clearShownNote() = Unit
                     override fun showWhole(points: List<GeoPoint>) = Unit
                 },
-                threads = RoutingThreads(routing = exec(routingEx), background = exec(bgEx), check = exec(ManualExecutor("check")), hold = exec(ManualExecutor("hold"))),
+                threads = RoutingThreads(routing = held(routingEx), background = held(bgEx), check = held(ManualExecutor("check")), hold = held(ManualExecutor("hold"))),
             )
             planRun = PlanRunSlice(planRoute.runCauses, object : PlanRunHost {
                 override fun points() = plan.points.toList()
@@ -497,7 +504,7 @@ class EditPlanFlowTest {
                 override fun rememberPoiKind(p: GeoPoint, kind: String?) = Unit
                 override fun stopIndexAt(lat: Double, lon: Double): Int = plan.points.indexOfFirst { it.lat == lat && it.lon == lon }
                 override fun routeIndexOf(place: Place): Int? = plan.points.indexOfFirst { it.lat == place.lat && it.lon == place.lon }.takeIf { it >= 0 }
-            }, HoldRouter { _, _, _, _, _ -> error("no hold measured in this flow") }, exec(ManualExecutor("hold")), scope)
+            }, HoldRouter { _, _, _, _, _ -> error("no hold measured in this flow") }, held(ManualExecutor("hold")), scope)
             refresh()
         }
 
@@ -1002,6 +1009,8 @@ class EditPlanFlowTest {
      * Undo and Redo bring an earlier plan back (captain 2026-12-05: does Undo restore a remembered route without a run?): they change
      * the points and run again (PlanEditState.step → recalc; the legs come from the leg store) – after each, Save stores that plan
      * with its numbers.
+     * Field bug, Pixel 7 2026-12-28 (0.18.25, no tour): the areas on the phone kept their old map, a route after an edit asked for no
+     * newer one. Each route of the edited plan asks for the area along it when its hour is over, within the hour nothing more.
      */
     @Test fun afterUndoAndRedoSaveStoresThatPlanWithItsNumbers() {
         for (redo in listOf(false, true)) {
@@ -1011,14 +1020,21 @@ class EditPlanFlowTest {
             val listed = phone.geplant()
             phone.lay(five)
             phone.settle(w, "$where: first plan")
+            val area = listOf(CellId(1, 1))
+            phone.newerAsked.clear(); phone.areaClock += CellTriggers.FRESH_CHECK_MS
             phone.add.addPlace(Place("goal-u", "Ziel am Hang", "place", 50.600, 9.380), AddRole.DESTINATION)
+            assertEquals("$where: newer maps are not asked for before the route is there", emptyList<List<CellId>>(), phone.newerAsked)
             phone.settle(w, "$where: a new destination")
+            assertEquals("$where: the edited plan's route asks for a newer map once", listOf(area), phone.newerAsked)
             phone.planEdit.undoStep()
             phone.settle(w, "$where: undo")
+            assertEquals("$where: within the hour not again", listOf(area), phone.newerAsked)
             assertEquals("$where: the five points again", five, phone.plan.points.toList())
             if (redo) {
+                phone.areaClock += CellTriggers.FRESH_CHECK_MS
                 phone.planEdit.redoStep()
                 phone.settle(w, "$where: redo")
+                assertEquals("$where: after the hour again", listOf(area, area), phone.newerAsked)
                 assertEquals("$where: six points", 6, phone.plan.points.size)
             }
             phone.saveAndCheck(listed, where, if (redo) "Nach Wiederholen" else "Nach Rückgängig")

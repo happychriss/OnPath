@@ -391,6 +391,11 @@ let importBtn = '#importGpx';
 if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; }
 check(await page.isVisible(importBtn) && await page.isEnabled(importBtn) && (await page.textContent(importBtn)).includes(importBtn === '#importGpx' ? 'GPX' : 'Import GPX') && (importBtn !== '#importGpx' || await page.getAttribute(importBtn, 'aria-label') === 'Import GPX'),
   'Import GPX: its own button „GPX“ with ↑ (wide, Chriss 2026-12-10; aria-label Import GPX) / in Plan ▾ (phone), also on an empty plan');
+// every state of the busy box: its bar (the wait windows', as the app's) and its words
+await page.evaluate(() => { window.__busy = [];
+  new MutationObserver(() => { const d = document.querySelector('dialog.trackbusy[open]'); if (!d) return;
+    const bar = d.querySelector('.wwbar i'); window.__busy.push({ w: bar ? parseFloat(bar.style.width || '0') : null, words: d.innerText });
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true }); });
 const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(importBtn)]);
 await replacing(page, () => chooser.setFiles(fixture('komoot-hike.gpx')));
 // the busy box comes by itself (no "Plan a route from it" to press)
@@ -399,6 +404,14 @@ check(autoBox, 'the plan is made at once: the busy box without a press');
 const grey = await page.evaluate(() => window.__gpx.under && (window.__map.getSource('gpx-track')?.serialize().data.features ?? []).some((f) => f.properties.c === 'under'));
 check(grey, 'the track is drawn dark grey while the plan is made');
 await page.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 });
+{
+  const busy = await page.evaluate(() => window.__busy), w = busy.map((x) => x.w);
+  check(w.length > 2 && w.every((x) => x != null) && w.every((x, i) => i === 0 || x >= w[i - 1]) && w[w.length - 1] > 50,
+    `the busy box shows how far it is as a bar, never back (${[...new Set(w)].join(' ')})`);
+  // the clock is the one number (Chriss 2026-11-18 „die Uhr zeigt, dass er lebt“); no percentage
+  check(busy.every((x) => !x.words.includes('%') && (x.words.match(/\d[\d:]*/g) ?? []).every((n) => /^\d+:\d\d$/.test(n)))
+    && busy.some((x) => /\d:\d\d/.test(x.words)), `… no percentage, only the clock under it (${JSON.stringify(busy.at(-1)?.words)})`);
+}
 await planned();
 await page.waitForFunction(() => !!window.__under, null, { timeout: 30_000 }).catch(() => {});
 check(!(await page.$('#trackPanel')) && !!(await page.$('#trackUnder')), 'no track panel: the bar above the plan');
@@ -500,14 +513,20 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
   check(q.devs > 0 && q.pct < 95 && q.shown, `a stretch across country: drawn in the GPX colour after the real fit (${JSON.stringify(q)})`);
   // the list of deviations (Chriss 2026-12-10 22:03, field B): in the sheet under the difficulty, no heading – the line,
   // then one row per stretch, longest first, „km X · L off the track · up to M away“; a click shows that stretch
-  const rows = await page.$$eval('#gpxDevs .devrow', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  const rows = await page.$$eval('#gpxDevs .devrow', (r) => r.map((x) => x.firstChild.textContent.replace(/\s+/g, ' ').trim()));
   const head = await page.textContent('#gpxDevs').catch(() => '');
   check(await page.isVisible('#gpxDevs') && /follows the track for \d+%\./.test(head) && /\d+\sdeviations?:/.test(head),
     `the sheet lists the deviations under the line (${head.replace(/\s+/g, ' ').trim().slice(0, 90)})`);
-  check(rows.length >= 1 && rows.every((r) => /^km [\d.,]+ · [\d.,]+ (k?m) off the track · up to [\d.,]+ (k?m) away$/.test(r)),
+  check(rows.length >= 1 && rows.every((r) => /^km [\d.,]+ · [\d.,]+ (k?m) (off the track|detour) · up to [\d.,]+ (k?m) away$/.test(r)),
     `each row: km · length · how far (${JSON.stringify(rows.slice(0, 3))})`);
-  const lenOf = (r) => { const m = r.match(/· ([\d.,]+) (k?m) off/); return parseFloat(m[1].replace(',', '.')) * (m[2] === 'km' ? 1000 : 1); };
+  const lenOf = (r) => { const m = r.match(/· ([\d.,]+) (k?m) /); return parseFloat(m[1].replace(',', '.')) * (m[2] === 'km' ? 1000 : 1); };
   check(rows.every((r, i) => i === 0 || lenOf(rows[i - 1]) >= lenOf(r)), 'longest first');
+  // … and under it the reason from the routing data (Chriss 2026-12-27): there is no way across the country
+  const why = await page.waitForSelector('#gpxDevs .why', { timeout: 30_000 }).then(() => page.$$eval('#gpxDevs .why', (w) => w.map((x) => x.textContent)), () => []);
+  const noWay = await page.evaluate(() => window.__engine.call('trackReasons', '46.6700,11.1300;46.6700,11.1300|', 'HIKE', 2).then((r) => JSON.parse(r)));
+  // the page's word from its source (the CI smoke job has the checkout and the built page, not src/gen/texts.ts)
+  const noWayText = /<string name="web_gpx_why_no_way">([^<]*)</.exec(fs.readFileSync(path.join(here, '../../strings/values/strings_web.xml'), 'utf8'))[1];
+  check(why.includes(noWayText) && noWay.length === 2 && !noWay[1], `the longest stretch says why (${JSON.stringify(why)}, an empty one nothing: ${JSON.stringify(noWay)})`);
   const cam0 = await page.evaluate(() => JSON.stringify([window.__map.getCenter(), window.__map.getZoom()]));
   await page.click('#gpxDevs .devrow');
   await page.waitForTimeout(1500);

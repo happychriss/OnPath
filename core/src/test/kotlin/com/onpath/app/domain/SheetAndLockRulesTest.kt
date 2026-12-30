@@ -8,11 +8,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The tour bar's unlock window and the plan sheet's settling (converted from UnlockWindowTest and SheetDragTest –
- * test audit G11, in git history): one hold unlocks 10 s, where the dragged sheet settles.
+ * The tour bar's unlock window and the plan sheet's settling: one hold unlocks 10 s, where the dragged sheet settles.
  */
 class SheetAndLockRulesTest {
-    // ---- from UnlockWindowTest.kt ----
+    // ---- UnlockWindow ----
     // One hold unlocks the bar for 10 s (owner 2026-11-07 09:05; 10 s since 2026-11-08) – [UnlockWindow].
     private val t0 = 1_000_000L
 
@@ -81,7 +80,7 @@ class SheetAndLockRulesTest {
         assertEquals(t0 + UnlockWindow.OPEN_MS, UnlockWindow.afterFire(t0))
     }
 
-    // ---- from SheetDragTest.kt ----
+    // ---- SheetDrag ----
     // Where the dragged plan sheet settles (three steps, no jumping).
     // small 200, profile 500, points 900
     private val steps = listOf(200f, 500f, 900f)

@@ -328,7 +328,7 @@ class MainActivity : ComponentActivity() {
                             offlineMapsCb = com.onpath.app.ui.OfflineMapsCallbacks(
                                 onDelete = vm.mapData::deleteMapArea,
                                 onWifiOnly = { on -> vm.settingsSlice.updateSettings(vm.settingsSlice.settings.copy(mapsWifiOnly = on)) },
-                                onUpdateNow = vm.mapData::updateMapsNow,
+                                onKeepFresh = { on -> vm.settingsSlice.updateSettings(vm.settingsSlice.settings.copy(mapsKeepFresh = on)) }, onUpdateNow = vm.mapData::updateMapsNow,
                                 onCancelAll = vm.mapData::cancelAllDownloads,
                                 onCleanUp = vm.mapData::prepareCleanup,
                                 onCleanUpConfirm = vm.mapData::confirmCleanup,

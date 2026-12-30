@@ -137,7 +137,8 @@ export class RouteProfile {
       for (let i = 0; i < p.dist.length; i++) if (p.dist[i] >= r[0] - 1 && p.dist[i] <= r[1] + 1) idx.push(i);
       if (idx.length >= 2) {
         from = Math.min(r[0], p.dist[idx[0]]); // the day's own start, also where its first metres have no height
-        shown = { total: r[1] - from, dist: idx.map((i) => p.dist[i] - from), ele: idx.map((i) => p.ele[i]), steep: idx.map((i) => p.steep[i] ?? 0), fill: p.fill && idx.map((i) => p.fill![i] ?? 0) };
+        shown = { total: r[1] - from, dist: idx.map((i) => p.dist[i] - from), ele: idx.map((i) => p.ele[i]), steep: idx.map((i) => p.steep[i] ?? 0), fill: p.fill && idx.map((i) => p.fill![i] ?? 0),
+          up: p.up && idx.map((i) => (p.up![i] ?? 0) - (p.up![idx[0]] ?? 0)) }; // the day's own climb, 0 at its start
       }
     }
     if (shown === p) this.sheetHost.removeAttribute('data-day'); else this.sheetHost.dataset.day = '1';

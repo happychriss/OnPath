@@ -3,7 +3,7 @@
   "mirrors": [
     {
       "app": "app/src/main/java/com/onpath/app/ui/Screens.kt",
-      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none)",
+      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-12-30 (reason 1, planner only): the list is not drawn into a window closed while it was read (plans.ts render) – the app's My routes is a Compose screen, it finds nothing by id",
       "web": [
         "web/app/src/activity.ts",
         "web/app/src/plans.ts",
@@ -20,7 +20,7 @@
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "58619a998e90c1de8c8c9461343258bd8ea1f107"
+      "blob": "778311a22ca52f71202af157d87d1dc1953a0e2e"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -28,7 +28,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "f0d6d98e71c89b036d58dce54bb0a748e55c6114"
+      "blob": "67255359685e24c66e43db52ba5c37a062a45b88"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt",
@@ -45,7 +45,15 @@
         "web/app/src/search.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "7388d4737657858df02a44cac40197e42cb7171e"
+      "blob": "6ea8f811f42d189d34e14c6d80b4884a91cd4662"
+    },
+    {
+      "app": "app/src/main/java/com/onpath/app/map/MapGlide.kt",
+      "what": "the map glides on after the finger leaves it, from the finger's speed, about 0.75 s at a normal swipe – dragPan GLIDE (Chriss 2026-12-29, reason 4: planner changed alike); while following only a real flick glides: app only; after a pinch the app zooms on with the fingers' speed (Pinch, at most one level): reason 1, app only – the planner keeps MapLibre GL's own zoom inertia, which takes no options (Chriss 2026-12-29)",
+      "web": [
+        "web/app/src/main.ts"
+      ],
+      "blob": "9c86cd356d65d08d3870179b975a92821148ca95"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapFooter.kt",
@@ -54,7 +62,7 @@
         "web/app/src/position.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "4053f00d16ba86871472d493827fb464818ad5f9"
+      "blob": "885ce2bb8833cd5db29de7f3d99c789ad2576124"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt",
@@ -138,7 +146,7 @@
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "44424702a0d3d39da2a2a76c30da122d0e9c4317"
+      "blob": "1479379d7efaf93c2944d25010c0f79b3dd5fc07"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
@@ -179,6 +187,14 @@
         "web/app/src/plans.ts"
       ],
       "blob": "f4824f4984fdcc5fb4c9cf257dc8dfe26477f68d"
+    },
+    {
+      "app": "app/src/main/java/com/onpath/app/ui/RouteDialogs.kt",
+      "what": "PlanFromTrackDialog (a long GPX tour becomes a plan) = gpximport.ts busyBox: both show the share done of the shared TrackCorridor.thinned (ImportBar: by the length of what is routed, the gaps by theirs: evenly, never back), one Cancel; the same bar since 2026-12-28 (the wait windows', under the title, no percentage); only the planner has the clock m:ss small under it (Chriss 2026-11-18: it shows that it is alive)",
+      "web": [
+        "web/app/src/gpximport.ts"
+      ],
+      "blob": "42d39ca49d32a4ec2da5de533c170aa656c0a4cc"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -233,19 +249,20 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt",
-      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>)",
+      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>); hidden POI kinds stored with the kinds known then, new ones of a hidden group stay hidden (PoiKinds.hiddenNow, the engine's poiHidden) – changed the same on both sides, 2026-12-29 · 2026-12-29: mapsKeepFresh, reason (1) app only – the planner keeps no maps",
       "web": [
-        "web/app/src/main.ts"
+        "web/app/src/main.ts",
+        "web/app/src/mapcontent.ts"
       ],
-      "blob": "1bb51bb27989b17c0559e30f77ee73d438815101"
+      "blob": "1440f899236f2bf1adfced2a8e0e5dfcd8ae0294"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
-      "what": "multiPolygon – the packages' boxes put into the labels' within filter at runtime (merge itself runs at build time, OverviewStyle.kt) · the region view at detail zoom (owner, captain): above zoom 9, where no area is built, the planner draws the region package's map magnified and paler (cells.ts regionView: sources regionbase / regionoverlays to z9, copies of the package's layers from z10 under detail-cover) – planner only: the app plans where its areas are installed · 2026-12-27: the detailed map comes in over half a zoom level (Overview.comesIn, F-MAP-15) – reason (3) shared code: it is in the style merge the planner builds with, same on both sides",
+      "what": "multiPolygon – the packages' boxes put into the labels' within filter at runtime (merge itself runs at build time, OverviewStyle.kt) · the region view at detail zoom (owner, captain): above zoom 9, where no area is built, the planner draws the region package's map magnified and paler (cells.ts regionView: sources regionbase / regionoverlays to z9, copies of the package's layers from z10 under detail-cover) – planner only: the app plans where its areas are installed · 2026-12-27: the detailed map comes in over half a zoom level (Overview.comesIn, F-MAP-15) – reason (3) shared code: it is in the style merge the planner builds with, same on both sides · 2026-12-28: the regional route lines are left out of it, whole from z10 – same shared code",
       "web": [
         "web/app/src/overview.ts"
       ],
-      "blob": "ddcaad16c59539bd9d71d05de1f1b668df10bc12"
+      "blob": "4bbf8d2e88b516e83e8e4def9e32c65f7c231964"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt",
@@ -274,11 +291,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
-      "what": "Format.number / Format.distance – numbers the page writes itself (leg distances, profile axis): decimal comma in German",
+      "what": "Format.number / Format.distance – numbers the page writes itself (leg distances, profile axis): decimal comma in German; Format.whole / Format.meters = whole / meters: metres and whole km with grouped thousands everywhere („1.128 m“ / “1,128 m”, 2026-12-28). A plan's length is its line's in both (Planner.lineNumbers in :core, as the profile's axis, the points and the days count it)",
       "web": [
         "web/app/src/i18n.ts"
       ],
-      "blob": "233e5d2901d69aaf35820b6b8ca4ed5ca248a577"
+      "blob": "538457dd4e8c658ac6c80427c626a056259d2b0b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RoutesHead.kt",
@@ -361,14 +378,15 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/SearchScreen.kt",
-      "what": "the empty search (recentSection, owner compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-12-27 the note before the first online search is gone (Chriss): neither side shows one · 2026-12-26 resultSubtitle with the second name: WebSearch.subtitle, changed alike · 2026-12-27 KindIcon draws the map's pictogram (KindSigns, shared): the page alike, html.ts kindSign · 2026-12-27 resultSubtitle is the shared SearchLines.subtitle (core: height marked, the town it was found at, a lift's line, the words in the page's language) – WebSearch.subtitle calls the same",
+      "what": "the empty search (recentSection, owner compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-12-27 the note before the first online search is gone (Chriss): neither side shows one · 2026-12-26 resultSubtitle with the second name: WebSearch.subtitle, changed alike · 2026-12-27 KindIcon draws the map's pictogram (KindSigns, shared): the page alike, html.ts kindSign · 2026-12-27 resultSubtitle is the shared SearchLines.subtitle (core: height marked, the town it was found at, a lift's line, the words in the page's language) – WebSearch.subtitle calls the same · 2026-12-29 OnlineCredit, the link „Quellen ↗“ after the credit under online results: onlinecredit.ts, changed alike",
       "web": [
+        "web/app/src/onlinecredit.ts",
         "web/app/src/pinmenu.ts",
         "web/app/src/search.ts",
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "07374bcc91bc72e5032b280ab5255537c844e1ee"
+      "blob": "84160a060ba1ee91a85064470812149fe056e81b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -379,7 +397,7 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "126c29fc06dfbff2330506024b064f8d64bb1efd"
+      "blob": "a5438bb11ac54530f06aa9ebabe435e4ab841572"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
@@ -389,7 +407,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "6730cabb9473c48fb52c687db603c603c6601eea"
+      "blob": "aa8a3a19102244d2371602a8335873e552c256e6"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatLayer.kt",
@@ -426,7 +444,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "8312a39be4355b96934ea5d0716aaea3f792645a"
+      "blob": "1ef0c96ea3ebf1ad053b8a6869aaf5e08e3d3bc3"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt",
@@ -463,12 +481,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RouteRowActions.kt",
-      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration) and each action in one place (plans.ts)",
+      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration), the length = the route's line also for a tour saved before 2026-12-28 (app: Tour.shownDistanceM, the stored line measured when the list is read; planner: it keeps no whole line, so such a row is worked out again quietly where the routing data is in the page, else at its opening – planstats.ts oldLength), and each action in one place (plans.ts)",
       "web": [
         "web/app/src/planstats.ts",
         "web/app/src/plans.ts"
       ],
-      "blob": "4a84357b13960e88046feeeffbeb2c4f7c5e5a41"
+      "blob": "90df17eea014c40ee0306e184d54ebc0f1b75bb4"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/PointMarkSize.kt",
@@ -496,11 +514,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/PlanWait.kt",
-      "what": "the wait window's tick (TICK_MS 500, the bar creeps between two reports) – loadoverlay.ts",
+      "what": "the wait window's tick (TICK_MS 500, the bar creeps between two reports) – loadoverlay.ts; the measure of a held spot begins the route's wait (reason 4, changed alike 2026-12-29) – main.ts heldWait, loadoverlay.ts plan(since); it begins with the hold, also while the press waits for the map (holdWaitsForMap; reason 4, changed alike 2026-12-29) – main.ts press before settledPoint",
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "74802fd9636587b3c02611192e809fc057da0855"
+      "blob": "7701e4ba8a712e217c9409bed4605666c491361b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
@@ -508,7 +526,7 @@
       "web": [
         "web/app/src/routeshape.ts"
       ],
-      "blob": "1a89ef9c575df624ef02a5feb2153e6122c6bfe4"
+      "blob": "97f0c8fef23b92f275dd0fa1804169075868bd0f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",
@@ -548,13 +566,13 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitPill.kt",
-      "what": "the three faces of waiting (Chriss, F-PLAN-32) – same: app and planner serve the same situation. WaitPillHost: one white pill with a spinner in the middle of the visible map, in the words of the box that follows (route wait_title_route, map the window's title, round trips wait_title_suggest; a held spot measured = the route's words), never over a menu (.pointmenu / the search list), never beside a question (a message card, an open dialog), never over the own position (WaitPillPlace, through the engine), gone when the box comes",
+      "what": "the three faces of waiting (Chriss, F-PLAN-32) – same: app and planner serve the same situation. WaitPillHost: one white pill with a spinner in the middle of the visible map, in the words of the box that follows (route wait_title_route, map the window's title, round trips wait_title_suggest; a held spot measured = the route's words, one pill from the hold to the route – Chriss 2026-12-29, both sides changed alike), never over a menu (.pointmenu / the search list), never beside a question (a message card, an open dialog), never over the own position (WaitPillPlace, through the engine), gone when the box comes",
       "web": [
         "web/app/src/waitfaces.ts",
         "web/app/src/main.ts",
         "web/app/src/style.css"
       ],
-      "blob": "e1e98f8a1e6de6babb92c5be23fb9a46dcacf63e"
+      "blob": "d6606df68b06846536720e9e3f84ef8afbfabc44"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/SuggestWait.kt",
@@ -563,7 +581,7 @@
         "web/app/src/suggest.ts",
         "web/app/src/waitfaces.ts"
       ],
-      "blob": "5bb9a0eec6bbb3474ce1e38cff07097b248b1684"
+      "blob": "863051d2b6efb93e346abcbd24508ac8935e5196"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/suggest/SuggestSlice.kt",
@@ -747,11 +765,11 @@
     {
       "app": "app/src/main/java/com/onpath/app/data/Rd5PartStore.kt",
       "why": "rd5 part storage (web: Engine.writeParts)",
-      "blob": "395f79dc87f60bfbb1c1f1f645cffb75ef9ca948"
+      "blob": "3fc8e08e6a8c2f67420fdaec185206e5c071facc"
     },
     {
       "app": "tools/make_style.py",
-      "why": "map style (the web copies the generated style). On purpose different (owner: big screen vs phone): the planner shows the signed routes further out – regional (net 2) from z10, every signed route from z11.5, 1.8–2.4 px, bikes and hiking (web/app/src/routezooms.ts overrides route_tiers()'s zooms and the overview widths; colours stay the app's); a change to route_tiers / the route layers' ids → check routezooms.ts",
+      "why": "map style (the web copies the generated style). On purpose different (owner: big screen vs phone): regional routes (net 2) start at z10 in both; the planner shows every signed route from z11.5 (the app z12), 2.2–2.4 px, bikes and hiking (web/app/src/routezooms.ts overrides route_tiers()'s zooms and the overview widths; colours stay the app's); a change to route_tiers / the route layers' ids → check routezooms.ts",
       "blob": "6d2b002a988eb4e78058fe665ea7e72c8fa4430d"
     },
     {
@@ -771,8 +789,8 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt",
-      "why": "(Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route",
-      "blob": "83ee6f6e02d7dfaeb9a07d8f55073950111941b9"
+      "why": "(Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route; In.measuring (Chriss 2026-12-29: one sign from the hold to the route) – reason (4) changed alike: main.ts heldWait",
+      "blob": "6dfef862625c8538ddf3a6d8e1f86bbfcf370eeb"
     }
   ],
   "shared": {
@@ -1069,7 +1087,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/Format.kt": {
-      "blob": "233e5d2901d69aaf35820b6b8ca4ed5ca248a577",
+      "blob": "538457dd4e8c658ac6c80427c626a056259d2b0b",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/Geo.kt": {
@@ -1315,7 +1333,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt": {
-      "blob": "f0d6d98e71c89b036d58dce54bb0a748e55c6114",
+      "blob": "67255359685e24c66e43db52ba5c37a062a45b88",
       "perf": [
         "* Keeps the highest value it gave – a new search inside the same leg (a retry) or a leg from the cache never moves it"
       ]
@@ -1438,7 +1456,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/PlanSession.kt": {
-      "blob": "5886cd9df694af47df4145127e04dca74cf0aa39",
+      "blob": "008818c45855e6fe18d615f781b4f36340ec90ca",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/RouteBack.kt": {
@@ -1786,7 +1804,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JogRule.kt": {
-      "blob": "92cbd2026e0181dbd08e9483d0db9f13aba7b2dd",
+      "blob": "ac5d7364c83acfa32d5dddae79665b0373bfd9f8",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JunctionCues.kt": {
@@ -1967,7 +1985,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/VoiceGuide.kt": {
-      "blob": "661fc43513894a20cdb84860d8f3790acdafe587",
+      "blob": "186ca6b2140d2a6fb77fb4bdb5ceeecf514c7284",
       "perf": [
         "* - At least [GAP_MS] between sentences; off route / arrival / no destination never wait. A sentence that had to wait",
         "*   is dropped after [STALE_MS]; a junction is simply said at the next fix (with its distance then).",
@@ -1994,6 +2012,7 @@
         "(i.fixAgeMs.coerceIn(0, MAX_FIX_AGE_MS) + i.speechStartMs.coerceIn(0, MAX_SPEECH_START_MS)) / 1000.0 + NOW_WORD_S",
         "val along = i.alongM ?: return Double.MAX_VALUE",
         "val k = alongs.indices.firstOrNull { needed[it] && it !in said && alongs[it] >= along - JunctionCues.PASSED_M } ?: return Double.MAX_VALUE",
+        "if (heldByTurnBack(k, along, i)) return Double.MAX_VALUE",
         "/** An app event (arrival, nothing ahead after an edit): said at once, never waits; \"arrived\" at most every [ARRIVED_EVERY_MS]. */",
         "if (since(arrivedSaidMs, nowMs) < ARRIVED_EVERY_MS) return null",
         "* goal or [ARRIVE_WAIT_MS] went by – the turns before it are still said ([update] goes on while [arrivalPending]).",
@@ -2872,7 +2891,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackToPlan.kt": {
-      "blob": "101e7262319f3ee1d837da662e4b14d87424d38a",
+      "blob": "9c479607849bae33ac36d3fbc84d365b0a09608e",
       "perf": [
         "* two halves again. Repeat until every leg follows the track or [MAX_CALLS] routing calls are used. The track's points",
         "const val LEG_TIMEOUT_MS = 120_000L",
@@ -2928,7 +2947,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "826d19753c782596acce4c1a50b69794f2a4740a",
+      "blob": "93cbe4d5a80c6ec7d3ebeb65610bd113fc1b8457",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
@@ -2943,7 +2962,7 @@
         "return withRoute.sortedWith(ORDER).take(q.limit)",
         "return out.sortedWith(ORDER).take(q.limit)",
         "fun withTowns(hits: List<SearchHit>, towns: List<SearchHit>, limit: Int): List<SearchHit> {",
-        "return (map + towns.filter { t -> map.none { SearchMerge.sameTown(it.place, t.place) } }).sortedWith(ORDER).take(limit)"
+        "return if (near.isEmpty()) own.take(limit) else (own.take(limit) + near).sortedWith(ORDER) // nearly named like the text: [nearTown]"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
@@ -2981,7 +3000,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SearchLines.kt": {
-      "blob": "3bb93ef359b91b72235d6f0e9bcfecc29d673817",
+      "blob": "d9846492b51940505349cbca295dbe8870fea111",
       "perf": [
         "const val MAX_RECENT = 20",
         "* [p] first, the same place not twice, at most [MAX_RECENT]. Picked again from „Zuletzt gesucht“ (no text typed) it keeps",
@@ -3095,8 +3114,9 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/NetReader.kt": {
-      "blob": "e5357355a06bc2f2b906cfd9d0f5ffe04d4198e7",
+      "blob": "891fe75f7ee98f82d5d04a3337e6c9ba281b6b23",
       "perf": [
+        "if (m < (best[key]?.m ?: Double.MAX_VALUE)) best[key] = Under(tags,",
         "private inner class Tiles(val rc: RoutingContext, private val budget: Long) {",
         "if (bytes > budget) evict(key)",
         "/** Least recently used tiles first, those without queued nodes; tiles with queued nodes only above 4 × budget. */",
@@ -3495,7 +3515,7 @@
       "perf": []
     },
     "app/src/main/java/com/onpath/app/map/Overview.kt": {
-      "blob": "ddcaad16c59539bd9d71d05de1f1b668df10bc12",
+      "blob": "4bbf8d2e88b516e83e8e4def9e32c65f7c231964",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/map/ActivityLayers.kt": {
@@ -3791,7 +3811,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanDocument.kt": {
-      "blob": "09334ca3d7f9cf4373da32ca706dc253cb327839",
+      "blob": "3be16148900237caba291b62132d8ba491f8286f",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/NoticeBoard.kt": {
@@ -3799,7 +3819,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/MultiDayFlow.kt": {
-      "blob": "ec3f4d6258e4015e9c0791c48cebb15976d0cbf6",
+      "blob": "ae13c20215b27dd9c5c28ca2b069a568a6d63ffd",
       "perf": [
         "*   memory; Save stores the trip while the day's start and goal stay (MD-3), a copy otherwise (MD-4).",
         "Problems.trace(\"plan\", \"Day ${c.part.first}–${c.part.last}: change written back into the trip in memory (${whole.points.size} points; stored only by Save)\")"
@@ -3852,7 +3872,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanEditState.kt": {
-      "blob": "27c78fc6398db0e4e69c66d7a2f85c3eee6d47f6",
+      "blob": "47636ea3f5387b5c722b056108d564bbcd161df3",
       "perf": [
         "// meanwhile (followFromPlan lives in memory only; Pixel: a blue line without points stayed). A shown"
       ]
@@ -4002,7 +4022,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
-      "blob": "8312a39be4355b96934ea5d0716aaea3f792645a",
+      "blob": "1ef0c96ea3ebf1ad053b8a6869aaf5e08e3d3bc3",
       "perf": [
         "const val FOLLOWS_MS = 10_000L",
         "fun follows(routeStartMs: Long): Boolean = mapDoneAt >= 0 && routeStartMs - mapDoneAt in 0..FOLLOWS_MS",
@@ -4035,7 +4055,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "6730cabb9473c48fb52c687db603c603c6601eea",
+      "blob": "aa8a3a19102244d2371602a8335873e552c256e6",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
@@ -4135,7 +4155,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_search.xml": {
-      "blob": "8225d655aa3ff9e5d7354d4ff3336aabb8400896",
+      "blob": "d094d37a6741bf1a4165c150be24ff9c4e4ed59d",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_settings.xml": {
@@ -4207,7 +4227,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_search.xml": {
-      "blob": "d1f5a80f0bf3fe27bdae02c90021ab7e08601eab",
+      "blob": "acfe42a80e26ee8fc0e48963e91427408656241a",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_settings.xml": {
@@ -4283,7 +4303,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
-      "blob": "aab84c18519165b46ab864bbcd32374eee083fc8",
+      "blob": "bbd7cd11aa71fe3339d125851ee148b5d6627f3a",
       "perf": [
         "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
         "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",
@@ -4294,7 +4314,7 @@
         "// a day tour has no call budget that could run out before the tour does (owner: „lieber länger",
         "val budget = if (total <= THIN_EXACT_UP_TO_M) Int.MAX_VALUE / 8",
         "else maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0 * perKm).toInt())",
-        "else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))",
+        "else engine.route(listOf(pts[i], pts[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))",
         "finally { progress(calls, budget) }",
         "val out = { calls - start >= budget * 2 || stopped() }",
         "idx = greedy(t, along, fixed.sorted(), corridor, ::route, { calls - start >= budget * 2 || stopped() }, stepM, exactM)",
@@ -4502,7 +4522,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt": {
-      "blob": "1bb51bb27989b17c0559e30f77ee73d438815101",
+      "blob": "1440f899236f2bf1adfced2a8e0e5dfcd8ae0294",
       "perf": [
         "const val NAV_HOLD_MS = \"navHoldMs\"",
         "storedMs = if (sp.contains(SettingKeys.NAV_HOLD_MS)) sp.getInt(SettingKeys.NAV_HOLD_MS, HoldSetting.DEFAULT_MS) else null,",
@@ -4631,7 +4651,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/map/TurnArrow.kt": {
-      "blob": "881ddbc7916bd3341c69e668ecae6cd11c4f4dd3",
+      "blob": "b54ba82c945ffdcaa45c9ac817eb08aa01d6da66",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/SpurCue.kt": {
@@ -4684,11 +4704,48 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/QueryMeaning.kt": {
-      "blob": "b83f649e73b6381a94109a9825076a16dac650f9",
+      "blob": "6ca8ab3b898c83412e1d972d6e0f132a19ed0486",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/map/NameLines.kt": {
       "blob": "179eee345cdaa9f9828b37f9b079543066b768bc",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/TrackMend.kt": {
+      "blob": "07a0cb5d1431ac86101e188beeda20d8550d9825",
+      "perf": [
+        "const val MAX_PROBES = 400",
+        "val step = maxOf(PROBE_M, (along[b] - along[a]) / MAX_PROBES)",
+        "if (c < (enter[q][f]?.first ?: Double.MAX_VALUE)) enter[q][f] = c to Step(p, came.key, e)"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/TrackReasons.kt": {
+      "blob": "21daa380c98f8b3740decf499d1afb076d41153b",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/ImportBar.kt": {
+      "blob": "06ba6c6aaf5b318a71c2afbeac74d3b00258eafa",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/NewerMaps.kt": {
+      "blob": "ad598bda8c5ffe3a80aa626eb1b5840194ba66b2",
+      "perf": [
+        "retryAt = t + RETRY_MS",
+        "const val START_DELAY_MS = 60_000L",
+        "const val DAY_MS = 24L * 3600 * 1000",
+        "const val RETRY_MS = 15 * 60_000L",
+        "fun due(last: Long, now: Long): Boolean = now - last >= DAY_MS || now < last"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/TurnBacks.kt": {
+      "blob": "5bea6b3c6add5c2b6a27e90ae1d324664739c756",
+      "perf": [
+        "if (named && nowMs - namedMs < SENTENCE_MS && turnM - along >= roomM) return true",
+        "const val SENTENCE_MS = 5_000L"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/VoiceWords.kt": {
+      "blob": "30073ba619b85fc1486957b6b119f94e175aa78b",
       "perf": []
     }
   },
@@ -4771,6 +4828,7 @@
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRunSlice.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
     },
     "web/app/src/main.ts": {
+      "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt": "look: named for context – the page has no OneWait; heldWait hands the click's measure to the run's wait (waitfaces.ts, WaitForm through the engine)",
       "app/src/main/java/com/onpath/app/ui/PlanTop.kt": "look: when the route's map question shows – after the wait window",
       "app/src/main/java/com/onpath/app/ui/PlanFacts.kt": "look: the plan's numbers in one row – time, length, climb over descent",
       "core/src/main/kotlin/com/onpath/app/domain/PlanCamera.kt": "look: the one-point zoom of Show whole route (14) is the app's ONE_POINT_ZOOM, named beside the number in fitRoute",

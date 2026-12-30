@@ -13,6 +13,7 @@ import com.onpath.app.time.Pace
  */
 object SettingKeys {
     const val POI_HIDDEN = "poiHidden"
+    const val POI_KNOWN = "poiKnown"
     const val POI_DEFAULTS_VER = "poiDefaultsVer"
     const val CONTOURS = "contours"
     const val HILLSHADE = "hillshade"
@@ -39,6 +40,7 @@ object SettingKeys {
     const val HIKE_PACE = "hikePace"
     const val BIKE_PACE = "bikePace"
     const val MAPS_WIFI_ONLY = "mapsWifiOnly"
+    const val MAPS_KEEP_FRESH = "mapsKeepFresh"
     const val MARKED_TRAILS = "markedTrails"
     const val LAST_ACTIVITY = "lastActivity"
     const val DEFAULT_ACTIVITY = "defaultActivity"
@@ -52,6 +54,9 @@ object SettingKeys {
 
 /** Reads and writes [AppSettings] (and the last activity / difficulty) in a [KeyValueStore]; no Android in it. */
 object StoredSettings {
+    /** „Karten im WLAN aktuell halten“ alone: the map worker asks it while it loads. */
+    fun mapsKeepFresh(sp: KeyValueStore): Boolean = sp.getBoolean(SettingKeys.MAPS_KEEP_FRESH, true)
+
     /** „Markierten Wegen folgen“ alone: a value of the wrong type never crashes – Standard, reported. */
     fun markedTrails(sp: KeyValueStore): Int =
         try { AppSettings.markedTrailsOf(sp.getInt(SettingKeys.MARKED_TRAILS, AppSettings.MARKED_TRAILS_STANDARD)) } catch (e: ClassCastException) {
@@ -104,13 +109,19 @@ object StoredSettings {
         Problems.warn("settings", "Setting $key unreadable, using Average pace", e); Pace.DEFAULT
     }
 
-    /** Hidden POI kinds; a set stored under older defaults is upgraded once ([PoiKinds.upgradeHidden]). */
+    /**
+     * Hidden POI kinds; after an update once: a set stored under older defaults is upgraded ([PoiKinds.upgradeHidden]) and
+     * a group the user hid stays hidden with its new kinds ([PoiKinds.hiddenNow]).
+     */
     private fun hiddenPoiKinds(sp: KeyValueStore): Set<String> {
         val kinds = PoiKinds
         val stored = sp.getStringSet(SettingKeys.POI_HIDDEN, null)?.toSet() ?: return kinds.defaultHidden
-        if (sp.getInt(SettingKeys.POI_DEFAULTS_VER, 0) >= kinds.DEFAULTS_VERSION) return stored
-        val now = kinds.upgradeHidden(stored)
-        sp.edit().putStringSet(SettingKeys.POI_HIDDEN, HashSet(now)).putInt(SettingKeys.POI_DEFAULTS_VER, kinds.DEFAULTS_VERSION).apply()
+        val known = sp.getStringSet(SettingKeys.POI_KNOWN, null)?.toSet()
+        val current = sp.getInt(SettingKeys.POI_DEFAULTS_VER, 0) >= kinds.DEFAULTS_VERSION
+        if (current && known != null && known.containsAll(kinds.keys)) return stored
+        val now = kinds.hiddenNow(if (current) stored else kinds.upgradeHidden(stored), known)
+        sp.edit().putStringSet(SettingKeys.POI_HIDDEN, HashSet(now)).putStringSet(SettingKeys.POI_KNOWN, HashSet(kinds.keys))
+            .putInt(SettingKeys.POI_DEFAULTS_VER, kinds.DEFAULTS_VERSION).apply()
         return now
     }
 
@@ -152,11 +163,13 @@ object StoredSettings {
         hikePace = pace(sp, SettingKeys.HIKE_PACE_LEVEL, SettingKeys.HIKE_PACE),
         bikePace = pace(sp, SettingKeys.BIKE_PACE_LEVEL, SettingKeys.BIKE_PACE),
         mapsWifiOnly = sp.getBoolean(SettingKeys.MAPS_WIFI_ONLY, false),
+        mapsKeepFresh = mapsKeepFresh(sp),
         markedTrails = AppSettings.markedTrailsOf(sp.getInt(SettingKeys.MARKED_TRAILS, AppSettings.MARKED_TRAILS_STANDARD)),
     )
 
     fun write(sp: KeyValueStore, v: AppSettings) = sp.edit()
         .putStringSet(SettingKeys.POI_HIDDEN, HashSet(v.hiddenPoiKinds))
+        .putStringSet(SettingKeys.POI_KNOWN, HashSet(PoiKinds.keys))
         .putInt(SettingKeys.POI_DEFAULTS_VER, PoiKinds.DEFAULTS_VERSION)
         .putBoolean(SettingKeys.CONTOURS, v.contours)
         .putBoolean(SettingKeys.HILLSHADE, v.hillshade)
@@ -178,6 +191,7 @@ object StoredSettings {
         .putString(SettingKeys.BIKE_PACE_LEVEL, v.bikePace.name)
         .remove(SettingKeys.HIKE_PACE).remove(SettingKeys.BIKE_PACE) // the old three-level keys, migrated by [pace]
         .putBoolean(SettingKeys.MAPS_WIFI_ONLY, v.mapsWifiOnly)
+        .putBoolean(SettingKeys.MAPS_KEEP_FRESH, v.mapsKeepFresh)
         .putInt(SettingKeys.MARKED_TRAILS, v.markedTrails)
         .apply()
 }

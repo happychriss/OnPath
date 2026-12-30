@@ -26,6 +26,8 @@ object TrackCorridor {
     const val EXACT_M = 250.0
     /** The first pass's call limit for a day tour: a cap against a run-away, far above what a day tour needs. */
     const val DAY_FIRST_CALLS = 5_000
+    /** [thinned]'s progress runs to this. */
+    private const val STEPS = 1_000
     /** How many points on a leg without a usable route may go (an island the track visited by boat has a few). */
     const val BAD_WINDOW = 6
     /** A leg's extra length beyond which it is no way but an absurd detour (also beyond half the track there). */
@@ -47,6 +49,10 @@ object TrackCorridor {
             corridorM: Double? = null,
             /** Plan points to start from instead of the farthest-reach pass (track samples, e.g. [TrackToPlan.fit]'s): only the clean-up runs. */
             startFrom: List<GeoPoint>? = null,
+            /** Last pass: go round gaps closely and back to the track ([TrackMend]; the import). */
+            mend: Boolean = false,
+            /** The import's bar, told how much work each pass has and how far it is (with [startFrom]). */
+            bar: ImportBar? = null,
             /** Fixed steps along the track instead of the galloping reach (halving only where a step does not fit; the clean-up joins them). */
             stepM: Double? = null,
             /** Halving stops when the reach is known this exactly. */
@@ -63,13 +69,14 @@ object TrackCorridor {
         val budget = if (total <= THIN_EXACT_UP_TO_M) Int.MAX_VALUE / 8
             else maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0 * perKm).toInt())
         var calls = 0
-        val lines = HashMap<Pair<Int, Int>, List<GeoPoint>?>()
+        var lines = HashMap<Pair<Int, Int>, List<GeoPoint>?>()
+        var pts = t; var m = along // the track the plan's points are numbers of (the last pass has more places on it)
         fun stopped() = cancelled() || cancel?.isCancelled == true
         fun route(i: Int, j: Int): List<GeoPoint>? = lines.getOrPut(i to j) {
             calls++
             try {
-                val r = if (cancel == null) engine.route(listOf(t[i], t[j]), activity, sacLimit)
-                    else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))
+                val r = if (cancel == null) engine.route(listOf(pts[i], pts[j]), activity, sacLimit)
+                    else engine.route(listOf(pts[i], pts[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))
                 r.points.takeIf { it.size >= 2 }
             } catch (e: RoutingException) { null } // expected: no route here – the leg is narrowed, or kept as a leg not routed
             finally { progress(calls, budget) }
@@ -89,10 +96,16 @@ object TrackCorridor {
             val out = { calls - start >= budget * 2 || stopped() }
             val fixedUp = ArrayList<Int>().apply { add(from.first()) }
             for ((a, b) in from.zipWithNext()) {
+                if (total > 0) bar?.at(ImportBar.Pass.CLOSE, along[a] / total)
                 if (out() || fits(t, along, a, b, route(a, b), corridor)) fixedUp += b
-                else fixedUp += greedy(t, along, listOf(a, b), corridor, ::route, out).drop(1)
+                else fixedUp += greedy(t, along, listOf(a, b), corridor, ::route, out) { if (total > 0) bar?.at(ImportBar.Pass.CLOSE, along[it] / total) }.drop(1)
             }
             idx = fixedUp.distinct()
+            if (bar != null && !stopped()) {
+                bar.at(ImportBar.Pass.CLOSE, 1.0)
+                // the gaps are known from here on: the last pass counts by their length (no routing call for it)
+                if (mend) bar.work(ImportBar.Pass.MEND, TrackMend(t, along, fixed, { a, b -> lines[a to b] }, ::stopped, { _, _ -> emptyList() }).gapM(idx))
+            }
         } else while (true) {
             val start = calls
             idx = greedy(t, along, fixed.sorted(), corridor, ::route, { calls - start >= budget * 2 || stopped() }, stepM, exactM)
@@ -102,13 +115,20 @@ object TrackCorridor {
         // clean-up: a point the route does without goes (not the fixed ones) – passes until none goes any more
         val kept = idx.toMutableList()
         val cleanStart = calls
+        var pass = ImportBar.Pass.CLEAN
         do {
             val before = kept.size
             var k = 1
             while (k < kept.size - 1 && !stopped() && calls - cleanStart < budget) {
                 val a = kept[k - 1]; val b = kept[k + 1]
+                if (total > 0) bar?.at(pass, along[kept[k]] / total)
                 if (kept[k] !in fixed && fits(t, along, a, b, route(a, b), corridor)) kept.removeAt(k) else k++
             }
+            bar?.at(pass, 1.0)
+            // the next pass only routes the legs that are new
+            pass = ImportBar.Pass.AGAIN
+            bar?.work(pass, if (kept.size == before) 0.0 else (1 until kept.size - 1).sumOf { n ->
+                if (kept[n] in fixed || (kept[n - 1] to kept[n + 1]) in lines) 0.0 else along[kept[n + 1]] - along[kept[n - 1]] })
         } while (kept.size < before && !stopped() && calls - cleanStart < budget) // again until nothing more goes (owner)
         // every leg once more against the track (captain): one that leaves the corridor gets its points back
         if (!stopped()) {
@@ -142,6 +162,27 @@ object TrackCorridor {
                 k++ // the map has no way here at all: the planner shows the leg straight, honestly
             }
         }
+        if (mend && !stopped()) {
+            bar?.work(ImportBar.Pass.AGAIN, 0.0)
+            // a long straight step of the file gets places on it: the way there may only be taken when a point says so
+            val place = IntArray(t.size)
+            val dense = ArrayList<GeoPoint>(t.size)
+            for (k in t.indices) {
+                if (k > 0) {
+                    val n = (Geo.distance(t[k - 1], t[k]) / TrackMend.PLACE_M).toInt()
+                    if (n >= 2) for (s in 1 until n) dense += GeoPoint(t[k - 1].lat + (t[k].lat - t[k - 1].lat) * s / n, t[k - 1].lon + (t[k].lon - t[k - 1].lon) * s / n)
+                }
+                place[k] = dense.size; dense += t[k]
+            }
+            val inDense = HashMap<Pair<Int, Int>, List<GeoPoint>?>()
+            lines.forEach { (leg, l) -> inDense[place[leg.first] to place[leg.second]] = l }
+            lines = inDense; pts = dense; m = Geo.cumulative(dense)
+            val none = { stopped() }
+            val mended = TrackMend(pts, m, fixed.map { place[it] }.toSet(), ::route, ::stopped,
+                { a, b -> greedy(pts, m, listOf(a, b), TrackToPlan.DEVIATION_M, ::route, none) }, bar).mend(kept.map { place[it] })
+            kept.clear(); kept += mended
+            val ends = fixed.map { place[it] }; fixed.clear(); fixed += ends
+        }
         // never over the cap (legs without a route are never dropped by the clean-up): evenly fewer, start, goal and the
         // fixed points kept (field: 1 171 points from a refused download could not be saved)
         if (kept.size > CAP) {
@@ -159,10 +200,10 @@ object TrackCorridor {
             val l = route(a, b)
             if (l == null) { failed++; continue }
             val g = Grid(l, TrackToPlan.DEVIATION_M)
-            for (s in a..b) if (g.near(t[s])) near++
+            for (s in a..b) if (g.near(pts[s])) near++
         }
-        val n = t.size + kept.size - 2
-        return TrackToPlan.Result(kept.map { t[it] }, if (n > 0) near.toDouble() / n else 1.0, calls, failed)
+        val n = pts.size + kept.size - 2
+        return TrackToPlan.Result(kept.map { pts[it] }, if (n > 0) near.toDouble() / n else 1.0, calls, failed)
     }
 
     /** The clean-up corridor of the import ([thinned]): a day tour stays exact, a longer one takes a parallel way up to here. */
@@ -180,29 +221,37 @@ object TrackCorridor {
      * A GPX track as a plan – the import of app and planner (captain, measured „F150“: Chriss' 2 691 km tour
      * 470 → 210 points, follows 98.9 %, ~1.9× the time): [TrackToPlan.fit]'s short legs first, then only the clean-up
      * pass in [corridorM] (default [thinCorridor]) – each point the route between its neighbours does without goes.
-     * [progress] runs once over both passes (the clean-up as the last fifth).
+     * At last [TrackMend]: gaps gone round closely, no way beside the track
+     * where the track itself may be taken (Chriss 2026-12-27). [progress] (done, of how many) runs once over the passes,
+     * by the length of what is routed ([ImportBar]), never back.
      */
     fun thinned(track: List<GeoPoint>, engine: RoutingEngine, activity: Activity, sacLimit: Int = 3, corridorM: Double? = null,
                 cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
                 progress: (Int, Int) -> Unit = { _, _ -> }): TrackToPlan.Result {
-        var firstBudget = 1
+        var said = 0
+        val bar = ImportBar(Geo.length(track)) { share ->
+            val now = (share * STEPS).toInt().coerceIn(0, STEPS)
+            // a cancelled run ends its passes early: no progress to tell
+            if (now > said && !cancelled() && cancel?.isCancelled != true) { said = now; progress(now, STEPS) }
+        }
         // a day tour: the first pass splits until the plan follows its track, no call limit that could run out before the
         // tour does; a long tour: its usual limit, then the corridor pass repairs what it left
         val day = Geo.length(track) <= THIN_EXACT_UP_TO_M
-        val first = TrackToPlan.fit(track, engine, activity, sacLimit, cancelled, cancel, { c, b -> firstBudget = b; progress(c, b + b / 4) },
-            callLimit = if (day) DAY_FIRST_CALLS else null)
+        val first = TrackToPlan.fit(track, engine, activity, sacLimit, cancelled, cancel,
+            callLimit = if (day) DAY_FIRST_CALLS else null, share = { bar.at(ImportBar.Pass.FIRST, it) })
         if (cancelled() || cancel?.isCancelled == true || first.points.size <= 2) return first
-        val total = firstBudget + firstBudget / 4
-        val n = maxOf(1, first.points.size)
+        bar.gaps(Geo.length(track) * (1 - first.follows) * ImportBar.GAP_PER_MISSED)
         val corridor = corridorM ?: thinCorridor(Geo.length(track))
-        val r = fit(track, engine, activity, sacLimit, cancelled, cancel,
-            { c, _ -> progress(firstBudget + minOf(c, n) * (firstBudget / 4) / n, total) }, corridor, first.points)
+        val r = fit(track, engine, activity, sacLimit, cancelled, cancel, corridorM = corridor, startFrom = first.points,
+            mend = true, bar = bar)
         return r.copy(calls = first.calls + r.calls)
     }
 
     /** From each point the farthest track sample the route reaches inside [corridor]; [fixed] points are always taken. */
-    private fun greedy(t: List<GeoPoint>, along: DoubleArray, fixed: List<Int>, corridor: Double,
-                       route: (Int, Int) -> List<GeoPoint>?, out: () -> Boolean, step: Double? = null, exact: Double = EXACT_M): List<Int> {
+    internal fun greedy(t: List<GeoPoint>, along: DoubleArray, fixed: List<Int>, corridor: Double,
+                       route: (Int, Int) -> List<GeoPoint>?, out: () -> Boolean, step: Double? = null, exact: Double = EXACT_M,
+                       /** The sample reached. */
+                       reached: (Int) -> Unit = {}): List<Int> {
         val idx = arrayListOf(fixed.first())
         for ((from, to) in fixed.zipWithNext()) {
             var i = from
@@ -229,6 +278,7 @@ object TrackCorridor {
                 idx += ok
                 reach = step ?: maxOf(FIRST_REACH_M, along[ok] - along[i])
                 i = ok
+                reached(i)
             }
         }
         return idx.distinct()
@@ -271,7 +321,7 @@ object TrackCorridor {
     }
 
     /** A polyline in a grid of [r]-sized cells: is a point within [r] of it. */
-    private class Grid(private val line: List<GeoPoint>, private val r: Double) {
+    internal class Grid(private val line: List<GeoPoint>, private val r: Double) {
         private val lat0 = line.first().lat
         private val kx = 111_320.0 * cos(lat0 * kotlin.math.PI / 180.0); private val ky = 110_540.0
         private val xs = DoubleArray(line.size) { (line[it].lon - line[0].lon) * kx }

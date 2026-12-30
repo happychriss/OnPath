@@ -186,8 +186,28 @@ class RoutesSlice(
                     .onFailure { e -> Problems.warn("routes", "The followed plan's name of tour $id not read – its day line without the route", e) }.getOrNull() },
                     ::dayEndsOf)
             }
-            withContext(main) { routes.show(list, load); host.kickThumbs() }
+            withContext(main) { routes.show(list.map(::withLine), load); host.kickThumbs() }
+            // the lengths not read yet come after the list, which never waits for them (once per route and app run)
+            val open = list.filter { it.lengthFromLine && !lineLengths.containsKey(lineKey(it)) }
+            if (open.isNotEmpty()) {
+                open.forEach(::readLine)
+                withContext(main) { routes.show(list.map(::withLine), load) }
+            }
         }
+    }
+
+    /** The length of each planned route's stored line, by [lineKey] ([Tour.lineM]) – kept while the route is unchanged (the list is read every 15 s). */
+    private val lineLengths = java.util.concurrent.ConcurrentHashMap<String, Double>()
+
+    private fun lineKey(t: Tour) = "${t.id}|${t.distanceM}|${t.ascentM}|${t.waypoints.hashCode()}"
+
+    private fun withLine(t: Tour): Tour = if (t.lengthFromLine) t.copy(lineM = lineLengths[lineKey(t)]) else t
+
+    /** Blocking (IO): [t]'s line measured as the plan measures its own ([com.onpath.app.data.Geo.length] over the whole line); not read (reported): the stored length stays. */
+    private fun readLine(t: Tour) {
+        lineLengths[lineKey(t)] = runCatching { com.onpath.app.data.Geo.length(store.loadSegments(t.id).flatten().map { it.toGeo() }).takeIf { it > 0.0 } }
+            .onFailure { Problems.warn("routes", "The line of route ${t.id} not read – the list shows its stored length", it) }
+            .getOrNull() ?: t.distanceM
     }
 
     /** Recorded tours that rode a day: did the track reach the day's goal (MD-5) – by tour id and length, a done track does not change. */
@@ -365,6 +385,9 @@ class RoutesSlice(
      */
     val planFromTrackBusy: Boolean get() = trackToPlan.busy
 
+    /** How far that is, 0..100: the box's bar. */
+    val planFromTrackPercent: Int get() = trackToPlan.percent
+
     fun cancelPlanFromTrack() = trackToPlan.cancel()
 
     /** The track sheet's "Als Plan übernehmen" ([TrackToPlanState.planFromShown]). */
@@ -431,13 +454,17 @@ class RoutesSlice(
  */
 class CoroutineTrackFitter(private val scope: CoroutineScope, private val planRoute: PlanRouteSlice) : TrackFitter {
     override fun fit(track: List<GeoPoint>, act: Activity, level: Int, cancel: RouteCancel,
-                     got: (TrackToPlan.Result?) -> Unit) {
+                     progress: (Int) -> Unit, got: (TrackToPlan.Result?) -> Unit) {
         scope.launchSafe("app", "planFromLine") {
+            var said = 0 // thousands of routing calls: only a new percent goes to the caller's thread
             val r = withContext(planRoute.threads.background) {
                 try {
                     val eng = planRoute.routingEngine(null) // a new plan: the device's marked-trails level
                     if (eng is StraightLineEngine) null
-                    else TrackCorridor.thinned(track, eng, act, level, cancel = cancel) // the import with the fewest points (captain)
+                    else TrackCorridor.thinned(track, eng, act, level, cancel = cancel, progress = { done, max ->
+                        val now = (100L * done / max.coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                        if (now > said) { said = now; scope.launchSafe("app", "planFromLine progress") { progress(now) } }
+                    }) // the import with the fewest points (captain)
                 } catch (e: Exception) {
                     if (!cancel.isCancelled) Problems.error("routing", "Track could not be turned into a plan", e); null
                 }

@@ -63,8 +63,7 @@ import kotlin.random.Random
  * it matters, and the next write works. One row per (file kind x damage); a failing row is named in the message.
  * The `:core` readers are in `core/…/BrokenFilesTest`.
  *
- * Replaces BrokenFollowFileTest, BrokenPlanPrefsTest, BrokenRoutingFilesTest, BrokenSmallFilesTest,
- * BrokenTourJsonTest and BrokenSyncFilesTest (audit group G01). The pass over broken sync files (C11 / C16: no route
+ * The pass over broken sync files (C11 / C16: no route
  * lost or binned) is its own named test below.
  */
 class BrokenAppFilesTest {

@@ -29,9 +29,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -70,8 +72,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,11 +83,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onpath.app.data.Format
 import com.onpath.app.domain.PinMenuItems
+import com.onpath.app.search.OwnSearch
 import com.onpath.app.search.Place
 import com.onpath.app.search.SearchHit
 import com.onpath.app.poi.KindSign
 import com.onpath.app.search.SearchKinds
 import com.onpath.app.ui.OnPathColors
+import com.onpath.app.ui.OnPathLinks
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.onpath.strings.*
@@ -116,7 +122,7 @@ data class SearchActions(
  * „Abbrechen“; under it the categories as one row of round coloured signs ([CATEGORY_ROW], the map's POI colours) –
  * always, while typing too (a filter on the typed text); favourites, recent searches and the hits in light rounded groups, every row
  * with its kind's coloured sign; ONE mixed result list – offline places, POIs, trails, addresses and online results,
- * best match first, each row saying "near your route" / "online"; and one fixed row above the keyboard that hands the
+ * best match first, each row on the route saying "near your route"; and one fixed row above the keyboard that hands the
  * query to Google Maps („Google Maps ↗“).
  */
 @Composable
@@ -128,7 +134,8 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
 
     // the page fills the status bar too – no map strip above the field
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+        // over the keyboard, else over the system buttons (the keyboard's padding holds theirs)
+        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SearchField(ui.query, ui.searching, actions, Modifier.weight(1f).focusRequester(focus)) { actions.onSubmit(); focusManager.clearFocus() }
                 TextButton(onClick = actions.onBack) { Text(str(Res.string.common_cancel), style = MaterialTheme.typography.bodyLarge) }
@@ -327,7 +334,7 @@ internal fun GroupHead(text: String, action: Pair<String, () -> Unit>?) {
 /** The grey part of a compact row: kind · height · distance (Zuhause: the place's name first). */
 internal fun compactLine(h: SearchHit, withTitle: Boolean = false): String = buildList {
     if (withTitle) add(h.place.title()) else add(h.place.kindInfo.label)
-    if (!withTitle) h.place.ele?.let { add("$it m") }
+    if (!withTitle) h.place.ele?.let { add(Format.meters(it.toDouble())) }
     add(Format.distance(h.distanceM))
 }.joinToString(" · ")
 
@@ -378,10 +385,20 @@ private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
     }
     if (ui.onlineDown) item { Hint(str(Res.string.search_online_down)) }
     if (ui.online.isNotEmpty()) {
-        item {
-            Text(str(Res.string.search_online_attribution), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
-        }
+        item { OnlineCredit() }
+    }
+}
+
+/** Under online results: whose data they are, and „Quellen ↗“ – the search service's own page that names every source. */
+@Composable
+private fun OnlineCredit() {
+    val context = LocalContext.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(str(Res.string.search_online_attribution) + " · ", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f, fill = false))
+        Text(str(Res.string.search_sources) + "\u00A0↗", style = MaterialTheme.typography.bodySmall, color = OnPathColors.Green,
+            modifier = Modifier.clickable(role = Role.Button) { OnPathLinks.open(context, OwnSearch.sourcesUrl()) }
+                .heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically))
     }
 }
 
@@ -430,8 +447,31 @@ private fun Hint(text: String) {
 @Composable
 fun KindIcon(place: Place, size: Int = 36) = KindSign(place.kind, place.kindInfo.glyph, Color(SearchKinds.argb(place.kind)), size.dp)
 
-/** "Mountain hut · 2 325 m · 3.4 km", "Town · Hohenelbe · 1.2 km" (second name), "Address · Lana · 1.2 km" (municipality of a village address), "… · online". */
+/** "Mountain hut · 2 325 m · 3.4 km", "Town · Hohenelbe · 1.2 km" (second name), "Address · Lana · 1.2 km" (municipality of a village address). */
 fun resultSubtitle(h: SearchHit): String = com.onpath.app.search.SearchLines.subtitle(h) // the planner's WebSearch.subtitle too
+
+/**
+ * The row's second line. Where it is too long (large type) its end is cut short first, then the kind and the town, never the
+ * distance (user-eye test 2026-12-27). The planner: search.ts subLine.
+ */
+@Composable
+private fun SubtitleLine(h: SearchHit) {
+    val parts = remember(h) { com.onpath.app.search.SearchLines.subtitleParts(h).toList() }
+    Layout({
+        parts.forEach {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        }
+    }) { texts, c ->
+        val (head, far, tail) = texts
+        val f = far.measure(c.copy(minWidth = 0))
+        val a = head.measure(c.copy(minWidth = 0, maxWidth = (c.maxWidth - f.width).coerceAtLeast(0)))
+        val e = tail.measure(c.copy(minWidth = 0, maxWidth = (c.maxWidth - f.width - a.width).coerceAtLeast(0)))
+        layout((a.width + f.width + e.width).coerceAtLeast(c.minWidth), maxOf(a.height, f.height, e.height)) {
+            a.placeRelative(0, 0); f.placeRelative(a.width, 0); e.placeRelative(a.width + f.width, 0)
+        }
+    }
+}
 
 @Composable
 private fun ResultRow(h: SearchHit, onPick: (Place) -> Unit) {
@@ -444,8 +484,7 @@ private fun ResultRow(h: SearchHit, onPick: (Place) -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(h.place.title(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(resultSubtitle(h), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            SubtitleLine(h)
             h.place.address?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)

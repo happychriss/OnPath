@@ -11,11 +11,11 @@
     <string name="search_nothing_on_map">Nothing found on the map.</string>
     <string name="search_online_down">The online search is not answering right now – towns and places from your maps are shown.</string>
     <string name="search_online_attribution">Results © OpenStreetMap · Overture</string>
+    <string name="search_sources">Sources</string>
     <string name="search_searching_online">Searching online…</string>
     <string name="search_google_maps">Google Maps</string>
     <string name="search_preparing">Preparing offline search…</string>
     <string name="search_near_route">near your route</string>
-    <string name="search_online">online</string>
     <string name="search_height">at %1$s m</string>
     <string name="search_at_place">near %1$s</string>
 
@@ -47,6 +47,7 @@
     <string name="search_place_quarter">District</string>
     <string name="search_place_isolated_dwelling">Farm / house</string>
     <string name="search_place_locality">Locality</string>
+    <string name="search_place_island">Island</string>
     <string name="search_card_remove">Remove from plan</string>
     <string name="search_card_set_start">Set as start</string>
     <string name="search_card_on_the_way">Add as a stop on the way</string>

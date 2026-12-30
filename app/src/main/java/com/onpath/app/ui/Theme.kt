@@ -243,7 +243,6 @@ object ActionButtons {
     @Composable fun edit() = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OnPathColors.ActionEdit, contentColor = Color.White)
     /** The way out and the smaller choices beside a main button: grey (owner 2026-12-26). */
     @Composable fun wayOut() = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OnPathColors.PaperDeep, contentColor = OnPathColors.Ink)
-    @Composable fun goText() = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.ActionGo)
     @Composable fun editText() = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.ActionEdit)
     @Composable fun editOutlined() = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.ActionEdit)
 }
@@ -459,8 +458,8 @@ object OnPathShapes {
 
 /**
  * Two shadow heights in a warm walnut tone instead of Material's grey-black (owner, polish 6): [LOW] for what
- * sits on a page or the map's edge (settings cards, map buttons, the search pill, small pills), [HIGH] for what floats
- * over the map and asks for attention (message boxes, sheets, the pin and place cards, a lifted row). Use [warmShadow]
+ * sits on a page or a card (settings cards, list rows, the held buttons), [HIGH] for what floats over the map (menus, message boxes, sheets, the pin
+ * and place cards; the map's pills and buttons through [floatShadow]) and for a lifted row. Use [warmShadow]
  * on the Surface's modifier instead of its shadowElevation.
  */
 object OnPathShadow {
@@ -484,14 +483,13 @@ fun androidx.compose.ui.Modifier.warmShadow(elevation: androidx.compose.ui.unit.
         ambientColor = OnPathShadow.Tone, spotColor = OnPathShadow.Tone))
 
 /**
- * The light shadow of everything that floats over the map (owner: „leicht" – „ein leichter Schatten im Plan,
- * oben und unten, so wie im Menü"; the same family as the ☰ menu's 3 dp): the top band casting down, the sheet casting
- * up, the map columns, the activity chip, the search pill and ☰, Navigate's status card and its bottom bar buttons.
- * One level for all of them – change it here, nowhere else.
+ * The shadow of every pill, button and note that floats over the map, as strong as the menus' ([OnPathShadow.HIGH]): the
+ * map columns, undo / redo, the search pill and ☰, the short notes and signs, Navigate's status card.
+ * One level for all of them – change it here, nowhere else (planner: --float-shadow).
  */
 object FloatShadow {
-    /** The warm elevation shadow ([warmShadow]) of the floating pieces – the ☰ menu's Material 3 dp. */
-    val ELEVATION = 3.dp
+    /** The warm elevation shadow ([warmShadow]) of the floating pieces – the menus' and cards' level. */
+    val ELEVATION = OnPathShadow.HIGH
     /** How far the band's / sheet's edge shadow ([edgeShadow]) reaches (its "blur"). */
     val EDGE = 10.dp
     /** The edge shadow's walnut alpha right at the edge, fading to 0 over [EDGE] (quadratic, a soft tail). */

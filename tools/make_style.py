@@ -53,6 +53,12 @@ ONE_NAME = ["format", SIGN, {}, LATIN_LINE, SECOND_LOOK]    # villages, waters, 
 TWO_NAMES = ["format", SIGN, {}, SECOND_LINE, SECOND_LOOK]  # towns, cities (and peaks)
 # along a line there is no second line
 LINE_NAME = ["case", OTHER_SCRIPT, ["concat", SIGN, " · ", ["get", "name:latin"]], SIGN]
+# The names of our own layers (POIs, trails: tools/local_names.py), the same rule: name_de / name_en stand there only when they are
+# another text, name:latin only at another script, so no name of one's own = the local name.
+OUR_SIGN = ["case", ON_SIGN, OWN, LOCAL]
+# along a line there is room for one name: the app language's where there is one, else the local one (captain 2026-12-29)
+OUR_LINE_NAME = ["case", ["all", OTHER_SCRIPT, ["==", OWN, LOCAL]], ["concat", LOCAL, " · ", ["get", "name:latin"]], OWN]
+OUR_SECOND_LINE = ["case", OTHER_SCRIPT, LATIN_LINE, ON_SIGN, "", ["concat", "\n", OWN]]
 # country labels left out when zoomed out (their names would cover their neighbours): ISO 3166 codes
 MICRO_STATES = ["AD", "LI", "MC", "SM", "VA", "MT", "JE", "GG", "IM", "FO", "AX", "GI"]
 
@@ -135,13 +141,14 @@ def landcover():
         L.insert(at, {"id": "land-tint", "type": "background", "maxzoom": T("land.tint.maxzoom", 13),
                       "paint": {"background-color": Z("land.tint.color"), "background-opacity": Z("land.tint.opacity")}})
     # Ground symbols (sprite "pattern-*", tools/make_sprite.py) only close in (GROUND_SYMBOLS_ZOOM, the last two zoom
-    # steps before the app's max zoom 18 – owner: below that plain landcover colour), light. Rock / scree from
+    # steps before the app's max zoom 18 – owner: below that plain landcover colour), light. Marsh tufts from
+    # WETLAND_SYMBOLS_ZOOM, paler at first (Chriss 2026-12-29: on foot one wants to know the ground is wet). Rock / scree from
     # ROCK_SYMBOLS_ZOOM (owner 2026-10-30: mountain terrain, no towns – the stones help reading the slope from z14).
     # None for forest and meadow, none for settlements (owner: too busy when cycling through a town).
     # OpenMapTiles classes / subclasses (Planetiler): grass = meadow, grassland, grass, scrub, heath, park … → plain colour;
     # wetland = natural=wetland (subclasses wetland, marsh, wet_meadow, swamp, bog, reedbed, …) → marsh tufts;
     # farmland: only subclasses orchard / vineyard get a symbol, plain farmland / farm none (see make_sprite.py).
-    for pid, cls, sub, minz in (("wetland", "wetland", None, GROUND_SYMBOLS_ZOOM),
+    for pid, cls, sub, minz in (("wetland", "wetland", None, WETLAND_SYMBOLS_ZOOM),
                                 ("orchard", "farmland", "orchard", GROUND_SYMBOLS_ZOOM),
                                 ("vineyard", "farmland", "vineyard", GROUND_SYMBOLS_ZOOM),
                                 ("rock", "rock", None, ROCK_SYMBOLS_ZOOM), ("sand", "sand", None, GROUND_SYMBOLS_ZOOM)):
@@ -149,7 +156,8 @@ def landcover():
         if sub:
             flt = ["all", flt, ["==", ["get", "subclass"], sub]]
         layer(id_=f"landcover-{pid}-pattern", type="fill", source="base", **{"source-layer": "landcover"},
-              minzoom=minz, filter=flt, paint={"fill-pattern": f"pattern-{pid}"})
+              minzoom=minz, filter=flt, paint={"fill-pattern": f"pattern-{pid}"} | (
+                  {"fill-opacity": Z("wetland.symbols.opacity")} if pid == "wetland" else {}))
     layer(id_="landcover-ice-outline", type="line", source="base", **{"source-layer": "landcover"}, minzoom=10,
           filter=["==", ["get", "class"], "ice"],
           paint={"line-color": T("ice.outline.color"), "line-width": Z("ice.outline.width"),
@@ -254,6 +262,21 @@ def low_to():
     return T("lowzoom.to", 14.5)
 
 
+# The signed routes' bands and the bikes' green good-way lines come earlier than the close-up look of paths, tracks and
+# forbidden ways (Chriss 2026-12-28): from route.band.from to route.band.to, not lowzoom.
+def band_from():
+    return T("route.band.from", 12.5)
+
+
+def band_to():
+    return T("route.band.to", 13.5)
+
+
+def band_mid():
+    """Bikes: the mint band is there at half way, only then the thin line on the street goes – never both pale."""
+    return (band_from() + band_to()) / 2
+
+
 def _at(expr, z):
     """Value of a zoom expression at zoom z: numbers, "interpolate" on ["zoom"] (linear / exponential) whose stop outputs
     are numbers or ["case", cond, a, b] with numbers (branch-wise) – what this file writes for opacities."""
@@ -283,32 +306,34 @@ def _at(expr, z):
     return stops[-1][1]
 
 
-def low_fade(expr, low):
-    """Opacity: `low` up to LOW_FROM, the layer's own opacity `expr` (number or zoom expression) from LOW_TO on."""
+def low_fade(expr, low, lo_z=None, hi_z=None):
+    """Opacity: `low` up to LOW_FROM, the layer's own opacity `expr` (number or zoom expression) from LOW_TO on
+    (`lo_z` / `hi_z`: another range, band_from() / band_to())."""
     expr = 1 if expr is None else expr
-    out = ["interpolate", ["linear"], ["zoom"], low_from(), low, low_to(), _at(expr, low_to())]
+    lo_z, hi_z = lo_z or low_from(), hi_z or low_to()
+    out = ["interpolate", ["linear"], ["zoom"], lo_z, low, hi_z, _at(expr, hi_z)]
     if isinstance(expr, list) and expr and expr[0] == "interpolate" and expr[2] == ["zoom"]:
         for z, v in zip(expr[3::2], expr[4::2]):
-            if z > low_to():
+            if z > hi_z:
                 out += [z, v]
     return out
 
 
 def low_to_close(low_key, close):
-    """Numbers / colours that change from a thin overview value (theme `low_key`, zoom stops up to LOW_FROM) into the close-up
-    expression `close` (zoom stops, used from LOW_TO on). Linear interpolation, so colours blend too."""
-    lo = style_theme.stops(low_key) or [(low_from(), T(low_key))]
+    """Numbers / colours that change from a thin overview value (theme `low_key`, zoom stops up to band_from()) into the close-up
+    expression `close` (zoom stops, used from band_to() on). Linear interpolation, so colours blend too."""
+    lo = style_theme.stops(low_key) or [(band_from(), T(low_key))]
     out = ["interpolate", ["linear"], ["zoom"]]
     for z, v in lo:
-        if z <= low_from():
+        if z < band_from():
             out += [z, v]
-    if lo[-1][0] < low_from():
-        out += [low_from(), lo[-1][1]]
+    # colours (one stop) stay as they are, a width is read off its own curve
+    out += [band_from(), _at(Z(low_key), band_from()) if len(lo) > 1 else lo[-1][1]]
     if isinstance(close, list) and close and close[0] == "interpolate":
-        out += [low_to(), _at(close, low_to())]
-        out += [x for z, v in zip(close[3::2], close[4::2]) if z > low_to() for x in (z, v)]
+        out += [band_to(), _at(close, band_to())]
+        out += [x for z, v in zip(close[3::2], close[4::2]) if z > band_to() for x in (z, v)]
     else:
-        out += [low_to(), close]
+        out += [band_to(), close]
     return out
 
 
@@ -452,6 +477,13 @@ def street_layer(id_, minzoom, low_paint=None, own_paint=None, **kw):
     layer(id_=id_, **OWN_STREETS, minzoom=max(minzoom, STREETS_ZOOM), **(kw | ({"paint": own_paint} if own_paint else {})))
 
 
+def joining_service(id_, low_paint, **kw):
+    """Format 2, z12: the service roads that join two roads (extract_overlays.py connecting_services), drawn like the other small
+    streets there, so a road does not end in the middle of a slope (Chriss 2026-12-29, Vellau). Older cells have none."""
+    if FMT == 2:
+        layer(id_=f"{id_}-low", **OWN_STREETS, minzoom=12, maxzoom=STREETS_ZOOM, **(kw | {"paint": low_paint}))
+
+
 # Private driveways / parking aisles (overlay "streets", access no / private): not drawn below PRIVATE_SERVICE_ZOOM –
 # nobody may use them, and close to a town they outnumbered the streets (owner)
 PRIVATE_SERVICE_ZOOM = 17
@@ -477,11 +509,60 @@ def town_street_paint(gid, lane):
             "line-width": town_or("street.town.edge.width", "street.edge.width"), "line-opacity": street_opacity(1)}
 
 
-def roads():
+def by_class(gids, key, zooms):
+    """The width "<key % gid>" of several ROAD_GROUPS in one expression: a stop at each of `zooms`, matched by class
+    (one layer instead of one per class)."""
+    classes = {gid: c for gid, c, _, _ in ROAD_GROUPS}
+
+    def at(gid, z):
+        st = style_theme.stops(key % gid)
+        if z <= st[0][0]:
+            return st[0][1]
+        (z0, v0), (z1, v1) = next(p for p in zip(st, st[1:]) if p[0][0] <= z <= p[1][0])
+        return round(v0 + (v1 - v0) * (1.2 ** (z - z0) - 1) / (1.2 ** (z1 - z0) - 1), 2)   # zoom()'s curve
+    out = []
+    for z in zooms:
+        out += [z, ["match", ["get", "class"], *[x for g in gids[1:] for x in (classes[g], at(g, z))], at(gids[0], z)]]
+    return interp(*out)
+
+
+def tunnels():
+    """Road and railway tunnels from z12, below every casing, lane, route and name: what is above the ground crosses
+    over them. A road: a pale see-through lane in its class colour between two dashed edges; a railway: a dashed line in
+    the rail colour (Chriss 2026-12-29: a road or railway must not seem to end at the portal). One layer for the big
+    roads, one for the small streets (each: lane, edges), not one per class. The ids start with "tunnel-", never "road-":
+    the route bands go below the first "road-" layer (BAND_SLOT_BEFORE)."""
     cls = ["get", "class"]
     tunnel = ["==", ["get", "brunnel"], "tunnel"]
+    layer(id_="tunnel-rail", type="line", source="base", **{"source-layer": "transportation"}, minzoom=12,
+          filter=["all", ["==", cls, "rail"], tunnel], layout={"line-join": "round"},
+          paint={"line-color": T("rail.color"), "line-width": Z("tunnel.rail.width"),
+                 "line-opacity": T("tunnel.rail.opacity"), "line-dasharray": T("tunnel.rail.dash")})
+    big = [g for g in ROAD_GROUPS if g[0] not in STREETS]
+
+    def colour(token):
+        return ["match", cls, *[x for _, c, _, col in big[1:] for x in (c, T(f"{col}.{token}"))], T(f"{big[0][3]}.{token}")]
+    edge = {"line-width": Z("tunnel.edge.width"), "line-dasharray": T("tunnel.edge.dash")}
+    fill = {"line-opacity": T("tunnel.fill.opacity")}
+    kw = dict(type="line", filter=["all", ["in", cls, ["literal", [c for g in big for c in g[1]]]], tunnel],
+              layout={"line-join": "round"})
+    width = by_class([g[0] for g in big], "road.%s.width", (12, 14, 16, 18))
+    for id_, paint in (("tunnel-road-fill", {"line-color": colour("tunnel"), "line-width": width, **fill}),
+                       ("tunnel-road", {"line-color": colour("casing"), "line-gap-width": width, **edge})):
+        layer(id_=id_, source="base", **{"source-layer": "transportation"}, minzoom=12, **kw, paint=paint)
+    kw["filter"] = ["all", ["in", cls, ["literal", list(STREETS)]], tunnel]
+    gap, low = by_class(STREETS, "street.%s.gap", (13, 14, 16, 18)), Z("street.low.minor.gap")
+    for id_, paint, wide in (("tunnel-street-fill", {"line-color": T("street.lane.color"), **fill}, "line-width"),
+                             ("tunnel-street", {"line-color": T("street.edge.color"), **edge}, "line-gap-width")):
+        # from z13 a private driveway shows as late as above the ground (street_opacity)
+        street_layer(id_, 12, low_paint={**paint, wide: low},
+                     own_paint={**paint, wide: gap, "line-opacity": street_opacity(paint.get("line-opacity", 1))},
+                     **kw, paint={**paint, wide: gap})
+
+
+def roads():
+    cls = ["get", "class"]
     not_tunnel = ["!=", ["get", "brunnel"], "tunnel"]
-    # casings (non-tunnel), then fills; tunnels faint
     for gid, classes, minz, col in ROAD_GROUPS:
         f = ["all", ["in", cls, ["literal", classes]], not_tunnel]
         paint = ({"line-color": T("street.edge.color"), "line-gap-width": Z(f"street.{gid}.gap"),
@@ -492,8 +573,10 @@ def roads():
                   paint=paint)
         if gid in STREETS:
             low = {"line-color": T("street.low.edge.color"), "line-gap-width": Z("street.low.minor.gap"),
-                   "line-width": Z("street.low.edge.width")} if gid == "minor" else None
+                   "line-width": Z("street.low.edge.width")}
             street_layer(f"road-{gid}-casing", max(minz, 10), low_paint=low, own_paint=town_street_paint(gid, False), **kw)
+            if gid == "service":
+                joining_service(f"road-{gid}-casing", low, **kw)
         else:
             layer(id_=f"road-{gid}-casing", source="base", **{"source-layer": "transportation"}, minzoom=max(minz, 10), **kw)
             # a thin edge of the same colour, moved above the bike route band (road_edges_on_top()): a main road on a
@@ -507,15 +590,6 @@ def roads():
               layout={"line-join": "round", "line-cap": "round"},
               paint={"line-color": Z("pedestrian.town.edge.color"), "line-gap-width": Z("pedestrian.town.width"),
                      "line-width": Z("pedestrian.town.edge.width")})
-    for gid, classes, minz, col in ROAD_GROUPS:
-        kw = dict(type="line", filter=["all", ["in", cls, ["literal", classes]], tunnel], layout={"line-join": "round"},
-                  paint={"line-color": T("tunnel.color"), "line-width": Z(f"road.{gid}.width"),
-                         "line-opacity": T("tunnel.opacity"), "line-dasharray": [2, 1]})
-        if gid in STREETS:
-            street_layer(f"road-{gid}-tunnel", 12, **kw)
-        else:
-            layer(id_=f"road-{gid}-tunnel", source="base", **{"source-layer": "transportation"}, minzoom=12, **kw)
-
 
 def track_edges():
     """Edges of two-edge tracks (and the single dashed track below TRACK_DOTS_ZOOM). Drawn with the road casings,
@@ -594,10 +668,12 @@ def lanes():
         if gid in STREETS:
             # small streets: light lane exactly the gap between the two grey edges (edges unchanged)
             low = {"line-color": T("street.low.lane.color"), "line-opacity": T("street.lane.opacity"),
-                   "line-width": Z("street.low.minor.gap")} if gid == "minor" else None
+                   "line-width": Z("street.low.minor.gap")}
             street_layer(f"road-{gid}-lane", max(minz, 10), type="line", filter=f, layout=lay,
                          paint={**slane, "line-width": Z(f"street.{gid}.gap")}, low_paint=low,
                          own_paint=town_street_paint(gid, True))
+            if gid == "service":
+                joining_service(f"road-{gid}-lane", low, type="line", filter=f, layout=lay)
             continue
         fill = T(f"{col}.fill")
         layer(id_=f"road-{gid}", type="line", source="base", **{"source-layer": "transportation"},
@@ -664,7 +740,7 @@ def route_bands():
                   filter=hike_band_filter(DEFAULT_SAC_LIMIT, over=True),
                   layout={"line-join": "round", "line-cap": "round", "visibility": vis},
                   paint={"line-color": T("route.over.color", "#6f6f6f"),
-                         "line-opacity": low_fade(T("route.over.opacity", 0.55), T("route.low.opacity", 1)),
+                         "line-opacity": low_fade(T("route.over.opacity", 0.55), T("route.low.opacity", 1), band_from(), band_to()),
                          "line-width": low_to_close("route.low.width", band_w)})
             # the grey band names its level (owner 2026-11-07, "T3 im grauen Band"): a first-time user does not know
             # what grey means – the piece's "sac" as "T3" along the line, dark red with a white halo (reads on the grey
@@ -722,7 +798,7 @@ def bike_route_lines(minz, band):
     first = len(L)
     # the band appears only from the overview zoom on (low_fade 0 -> its opacity), growing out of the thin line
     layer(id_="routes-bike", type="line", source="routes", minzoom=minz, filter=band, layout=lay,
-          paint={"line-color": T("route.bike.color"), "line-opacity": low_fade(Z("route.bike.opacity"), 0),
+          paint={"line-color": T("route.bike.color"), "line-opacity": low_fade(Z("route.bike.opacity"), 0, band_from(), band_mid()),
                  "line-width": low_to_close("route.low.width", Z("route.bike.width"))})
     # above the casings / track edges, below the lanes
     bands, L[first:] = L[first:], []
@@ -731,9 +807,9 @@ def bike_route_lines(minz, band):
     # Overview (zoomed out): the route as a thin dark-green line ON the streets (above the lanes – the band below them
     # would be hidden by a street lane at these widths), fading out while the band fades in. "-low": MapController
     # switches it with routes-bike.
-    layer(id_="routes-bike-low", type="line", source="routes", minzoom=minz, maxzoom=low_to(), filter=band, layout=lay,
+    layer(id_="routes-bike-low", type="line", source="routes", minzoom=minz, maxzoom=band_to(), filter=band, layout=lay,
           paint={"line-color": T("route.bike.low.color"), "line-width": Z("route.low.width"),
-                 "line-opacity": low_fade(0, T("route.low.opacity", 1))})
+                 "line-opacity": low_fade(0, T("route.low.opacity", 1), band_mid(), band_to())})
     # long distance: the hiking major-route band (route_bands()); only the "majoronly" pieces carry net
     long = ["all", ["==", ["get", "kind"], "bike"], [">=", ["coalesce", ["get", "net"], 0], 3]]
     layer(id_="routes-bike-over", type="line", source="routes", minzoom=minz, filter=long, layout=lay,
@@ -763,7 +839,7 @@ def route_band_paint():
     LOW_TO widening and lightening into the soft transparent band."""
     band_w = Z("route.band.width", interp(9, 1.2, 12, 2.0, 13, 2.6, 14, 7, 15, 12, 18, 18, base=1))
     return {"line-color": T("route.band.color"),
-            "line-opacity": low_fade(T("route.opacity"), T("route.low.opacity", 1)),
+            "line-opacity": low_fade(T("route.opacity"), T("route.low.opacity", 1), band_from(), band_to()),
             "line-width": low_to_close("route.low.width", band_w)}
 
 
@@ -1062,7 +1138,7 @@ def green_ways():
             else:
                 paint["line-opacity"] = town_fade(14)
         GREENWAY_FILTERS[mode] = flt
-        layer(id_=f"greenway-{mode}", type="line", **src, minzoom=13,
+        layer(id_=f"greenway-{mode}", type="line", **src, minzoom=13 if mode == "foot" else band_from(),
               filter=flt, layout={"line-join": "round", "line-cap": "round", "visibility": "visible" if visible else "none"},
               paint=paint)
 
@@ -1089,7 +1165,7 @@ def route_tiers():
     Layer roles (keep them, other work builds on them): "routes-<kind>-major-low" = the long-distance tier (net >= 3,
     every zoom from its minzoom – region / overview data below z10 may extend it); "routes-<kind>-regional" = net 2 from
     route.tier.regional; the merged band layers = the local tier. Nothing here touches zooms below 10."""
-    regional, local = T("route.tier.regional", 11), T("route.tier.local", 12.5)
+    regional, local = T("route.tier.regional", 10), T("route.tier.local", 12.5)
     net = ["coalesce", ["get", "net"], 0]
     for lyr in list(L):
         i = lyr["id"]
@@ -1103,7 +1179,8 @@ def route_tiers():
             reg = copy.deepcopy(lyr) | {"id": f"routes-{kind}-regional", "minzoom": regional, "maxzoom": local,
                                         "filter": ["all", ["==", ["get", "kind"], kind], ["==", net, 2]]}
             if kind == "hike":
-                reg["paint"] = {"line-color": T("route.band.color"), "line-width": Z("route.low.width")}
+                reg["paint"] = {"line-color": T("route.low.color", T("route.band.color"))}
+            reg["paint"]["line-width"] = Z("route.regional.width")
             L.insert(L.index(lyr), reg)
 
 
@@ -1148,7 +1225,7 @@ def opaque_bands():
       a little more – greener, never a dark dot. The exact former tint everywhere needs map data (streets knowing
       their route).
     Runs after route_tiers() (the regional line copies the band's paint and stays in the old place)."""
-    lo_z, hi_z = low_from(), low_to()
+    lo_z, hi_z = band_from(), band_to()
     tint_op = T("route.tint.opacity", 0.5)
     moved = []
     for lid in OPAQUE_BANDS:
@@ -1157,6 +1234,8 @@ def opaque_bands():
             continue
         p = lyr["paint"]
         color, opacity = p["line-color"], p.pop("line-opacity", 1)
+        # the overview line may have its own colour (the grey band keeps its grey)
+        low_color = color if lid == "routes-hike-over" else T("route.low.color", color)
         # opacity: low_fade(close, low) = interpolate zoom LOW_FROM low, LOW_TO close (no later stops for these bands)
         if isinstance(opacity, list):
             if not (opacity[:3] == ["interpolate", ["linear"], ["zoom"]] and opacity[3::2] == [lo_z, hi_z]):
@@ -1164,7 +1243,7 @@ def opaque_bands():
             low_op, close_op = opacity[4], opacity[6]
         else:
             low_op = close_op = opacity
-        p["line-color"] = ["interpolate", ["linear"], ["zoom"], lo_z, over_land(color, low_op), hi_z,
+        p["line-color"] = ["interpolate", ["linear"], ["zoom"], lo_z, over_land(low_color, low_op), hi_z,
                            over_land(color, close_op)]
         # same colour, width, filter and layout as the band (MapLibre shares the tile bucket): only the opacity differs
         tint = copy.deepcopy(lyr) | {"id": BAND_TINT[lid]}
@@ -1189,6 +1268,29 @@ def _plus(expr, d):
 
 
 ROUTE_HALOS = ("routes-hike-major-low", "routes-bike-major-low")
+
+
+# The thin green overview lines (regional and local routes) with a light edge of their own, when the theme has one.
+LINE_HALOS = ("routes-hike-regional", "routes-hike-tint", "routes-bike-regional", "routes-bike-low")
+
+
+def line_halos():
+    """A thin light edge under the green overview lines (theme route.line.halo.color), gone where the band is full. Ids
+    as in route_halos(). The hiking band's follows no T level: its filter takes every signed piece."""
+    if not T("route.line.halo.color", None):
+        return
+    for lid in LINE_HALOS:
+        lyr = next(x for x in L if x["id"] == lid)
+        halo = copy.deepcopy(lyr) | {"id": lid + "-halo" + (HIKEVIEW if "-hike-" in lid else BIKEVIEW)}
+        if lid == "routes-hike-tint":
+            halo["filter"] = ["all", ["==", ["get", "kind"], "hike"], ["!", ["has", "majoronly"]]]
+        halo["maxzoom"] = min(halo.get("maxzoom", 24), band_to())
+        op = T("route.line.halo.opacity", 1)
+        halo["paint"] = {"line-color": T("route.line.halo.color"),
+                         "line-opacity": ["interpolate", ["linear"], ["zoom"], band_from(), op, band_to(), 0],
+                         "line-width": _plus(Z("route.regional.width" if "regional" in lid else "route.low.width"),
+                                             2 * T("route.line.halo.width"))}
+        L.insert(L.index(lyr), halo)
 
 
 def route_halos():
@@ -1246,7 +1348,9 @@ LOW_SHARED = ("paths-own", "paths-link", "cycleway", "cycleway-unpaved", "path-s
 LOW_HIKE = ("access-no-dash-foot", "too-hard-foot", "track-own-single-hikeview")
 LOW_BIKE = ("access-no-dash-bike", "access-no-dash-touring", "access-no-dash-mtb", "too-hard-bike", "too-hard-touring",
             "too-hard-mtb", "track-bike-edges-bikeview", "track-bike-lane-bikeview")
-LOW_GOOD = ("greenway-foot", "greenway-bike", "greenway-touring", "greenway-mtb", "bike-street-bikeview")
+LOW_GOOD = ("greenway-foot",)
+# bikes: a real cycleway without a sign is as welcome as a route – earlier and clearer (band_from() – band_to())
+BIKE_GOOD = ("greenway-bike", "greenway-touring", "greenway-mtb", "bike-street-bikeview")
 
 
 REGION_ZOOM = 7  # region packages bring the detailed map for z7-9 (docs/design/map-cells.md)
@@ -1274,9 +1378,9 @@ def low_zoom_view():
     hike, bike = T("lowzoom.path.opacity.hike", 0), T("lowzoom.path.opacity.bike", 0)
     good = T("lowzoom.goodway.opacity", 0)
 
-    def fade(lyr, low):
+    def fade(lyr, low, lo_z=None, hi_z=None):
         p = lyr.setdefault("paint", {})
-        p["line-opacity"] = low_fade(p.get("line-opacity"), low)
+        p["line-opacity"] = low_fade(p.get("line-opacity"), low, lo_z, hi_z)
 
     def base_id(i):
         return i[:-len("-town")] if i.endswith("-town") else i
@@ -1290,6 +1394,8 @@ def low_zoom_view():
             fade(lyr, bike)
         elif i in LOW_GOOD:
             fade(lyr, good)
+        elif i in BIKE_GOOD:
+            fade(lyr, T("greenway.bike.low.opacity", good), band_from(), band_to())
         elif i in LOW_SHARED:
             if hike != bike:
                 twin = copy.deepcopy(lyr) | {"id": lyr["id"] + BIKEVIEW}
@@ -1541,6 +1647,14 @@ def boundaries():
                  "line-dasharray": [3, 2]})
 
 
+def road_names(id_, which):
+    layer(id_=id_, type="symbol", source="base", **{"source-layer": "transportation_name"}, minzoom=14,
+          filter=which,
+          layout={"symbol-placement": "line", "text-field": LINE_NAME, "text-font": T("font.minor-label"),
+                  "text-size": interp(14, 10, 17, 12.5), "symbol-spacing": 300, "text-padding": 4},
+          paint={"text-color": T("label.road.color"), **halo()})
+
+
 def labels():
     REG, MED, ITA, MINOR = T("font.regular"), T("font.medium"), T("font.italic"), T("font.minor-label")
     h = halo()
@@ -1555,11 +1669,7 @@ def labels():
                   "text-max-width": 7},
           paint={"text-color": T("label.water.color"), **h})
     # road names
-    layer(id_="road-label", type="symbol", source="base", **{"source-layer": "transportation_name"}, minzoom=14,
-          filter=["!", ["in", ["get", "class"], ["literal", ["path", "track", "rail", "transit"]]]],
-          layout={"symbol-placement": "line", "text-field": LINE_NAME, "text-font": MINOR,
-                  "text-size": interp(14, 10, 17, 12.5), "symbol-spacing": 300, "text-padding": 4},
-          paint={"text-color": T("label.road.color"), **h})
+    road_names("road-label", ["!", ["in", ["get", "class"], ["literal", ["path", "track", "rail", "transit", "ferry"]]]])
     layer(id_="road-shield", type="symbol", source="base", **{"source-layer": "transportation_name"},
           minzoom=10, maxzoom=14,
           filter=["all", ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary"]]],
@@ -1639,7 +1749,7 @@ def labels():
 # Tiers ("more at closer zoom"); within a tier the order is the placement priority (first = most important).
 # Collision is on, so dense areas thin out; place/peak labels (above) win over POIs.
 # Format 2: the app puts a POI into vector tiles only from the zoom its kind is drawn (cells/PoiTiles.kt minZoom: train
-# z10, every other kind z13 – Chriss 2026-11-29, app and planner alike) – drawing a kind earlier needs that table changed too (PoiTilesStyleTest fails otherwise).
+# z10, big lifts z12, every other kind z13 – Chriss 2026-11-29 / 2026-12-29, app and planner alike) – drawing a kind earlier needs that table changed too (PoiTilesStyleTest fails otherwise).
 POI_TIERS = [
     # tier, icon minzoom, label minzoom (unused since 2026-11-17: every POI name from POI_NAME_ZOOM, see pois()), kinds
     # every kind from z13 (Chriss 2026-11-29 „Beide ab 13“; before: huts, restaurants … z12, others z14 / z15)
@@ -1657,6 +1767,13 @@ POI_TIERS = [
 # sides of the road merged by extract_pois.py), from BUS_DETAIL_ZOOM every stop on its own.
 BUS_ZOOM = 13
 BUS_DETAIL_ZOOM = 16
+# Lifts by what runs there ("lift_kind", extract_pois.py; PoiTiles.kt the same, Chriss 2026-12-29): the big ones one zoom
+# before the other places (layer "poi-lift", then poi-tier1), those nobody on foot or by bike rides without a sign.
+# No "lift_kind" (older maps) = as every other place.
+# "lift_summer" (1 / 0 where OSM says it): a chair lift that runs in summer comes with the big ones, a big one that does not later.
+LIFT_ZOOM = 12
+BIG_LIFTS = ["gondola", "cable_car", "funicular"]
+LIFTS_WITHOUT_SIGN = ["drag", "carpet", "goods"]
 # Density limit for city POIs (owner 2026-11-13, central London; app cells/PoiDensity.kt): where more than 24
 # restaurants / cafés / bars / snack bars / shops share one map tile of the zoom shown, the POI tiles give the less
 # notable ones "dz" = the first zoom they are drawn at (all from z17). Data without "dz" (GeoJSON) draws as before.
@@ -1677,6 +1794,7 @@ POI_SMALL_UNTIL = 13  # tier 1 uses the small dot variant below this zoom
 POI_NAME_ZOOM = 17    # POI names from here, beside their icon (owner 2026-11-17); below it icons only
 LOW_ZOOM_SOLID = 13   # below this zoom dashed paths / tracks / trails are drawn solid and darker
 GROUND_SYMBOLS_ZOOM = 16  # ground symbol patterns only from here (app max zoom 18: the last two zoom steps)
+WETLAND_SYMBOLS_ZOOM = 14  # marsh tufts from here (Chriss 2026-12-29: as Komoot does)
 ROCK_SYMBOLS_ZOOM = 14    # rock / scree symbols from here (owner 2026-10-30: back to z14, mountains only)
 # Layer id suffixes MapController.setOverlay switches by activity: "-bikeview" only for bike activities, "-hikeview" only
 # for hiking (owner: a quieter track / path look for bikes; hiking keeps its look)
@@ -1769,7 +1887,8 @@ def pois():
             layer(id_=f"{id_}-named", type="symbol", source="pois", minzoom=max(minz, label_z), filter=flt,
                   **({"maxzoom": maxz} if maxz else {}),
                   layout={**icon_layout,
-                          "text-field": ["coalesce", ["get", "name"], KEY_TEXT_LAYOUT["text-field"]],
+                          "text-field": ["format", ["case", has_name, OUR_SIGN, KEY_TEXT_LAYOUT["text-field"]], {},
+                                         ["case", has_name, OUR_SECOND_LINE, ""], SECOND_LOOK],
                           "text-size": named(text_size),
                           # the icon stays when its name has no room (owner 2026-10-23); no name without its icon
                           "text-optional": True, "text-allow-overlap": False, "text-ignore-placement": False,
@@ -1778,12 +1897,14 @@ def pois():
 
     # Bottom-most layer = least important tier; MapLibre places symbols of upper layers first.
     # Bus and tram stops: the merged pair symbol (plus unpaired stops) until BUS_DETAIL_ZOOM, then every stop.
+    lift_kind = ["to-string", ["get", "lift_kind"]]
     is_bus = ["in", kind, ["literal", ["tram", "bus"]]]
     specs = [
         ("poi-rescue", 3, BUS_ZOOM, None, POI_NAME_ZOOM, ["==", kind, "rescue"]),
         (f"poi-bus-detail", 3, BUS_DETAIL_ZOOM, None, POI_NAME_ZOOM, ["all", is_bus, ["!", ["has", "merged"]]]),
         (f"poi-bus", 3, BUS_ZOOM, BUS_DETAIL_ZOOM, POI_NAME_ZOOM, ["all", is_bus, ["!", ["has", "detail"]]]),
-    ] + [(f"poi-tier{tier}", tier, minz, None, POI_NAME_ZOOM, ["all", ["in", kind, ["literal", kinds]], POI_DENSITY_FILTER])
+    ] + [(f"poi-tier{tier}", tier, minz, None, POI_NAME_ZOOM, ["all", ["in", kind, ["literal", kinds]], POI_DENSITY_FILTER]
+          + ([["!", ["in", lift_kind, ["literal", LIFTS_WITHOUT_SIGN]]]] if "lift" in kinds else []))
          for tier, minz, _label_z, kinds in reversed(POI_TIERS)]
     for id_, tier, minz, maxz, label_z, flt in specs:
         icon = badge
@@ -1802,6 +1923,14 @@ def pois():
              text_color=T("poi.label.color") if tier > 1 else T("poi.label.tier1.color"),
              # signs close together in quiet surroundings stand side by side (never a train station, never from z17)
              icon_only={"icon-offset": _spread_offset()})
+    # The big lifts from LIFT_ZOOM: the badge a little smaller, below place and peak names; not moved apart (no other sign is there)
+    pair("poi-lift", LIFT_ZOOM, POI_TIERS[0][1], POI_NAME_ZOOM,
+         ["all", ["==", kind, "lift"],
+          ["any", ["all", ["in", lift_kind, ["literal", BIG_LIFTS]], ["!=", ["get", "lift_summer"], 0]],
+           ["all", ["==", lift_kind, "chair"], ["==", ["get", "lift_summer"], 1]]]],
+         icon_layout={"icon-image": badge, "icon-size": 0.65, "icon-allow-overlap": False, "icon-padding": 1,
+                      "symbol-sort-key": sort_key, "symbol-z-order": "auto"},
+         text_layout={}, text_size=[], text_color=None)
     # Train stations: always prominent (owner request) – their own top POI layers, icon from z10, name from POI_NAME_ZOOM.
     pair("poi-station", 10, None, POI_NAME_ZOOM,
          # U-Bahn stations ("detail") only from z13, after the railway stations
@@ -1826,7 +1955,7 @@ def build(theme=DEFAULT_THEME, fmt=1, out=None):
     # pale edges showed, routes on small streets looked missing – Komoot tints the street) and below paths / trails /
     # labels, so the path line inside the band stays sharp. Since 2026-11-13 opaque_bands() draws the wide bands
     # opaque below the streets + a same-coloured see-through copy here (a see-through band darkened where it overlapped).
-    bg(); landcover(); hillshade(); contours(); water(); buildings(); street_space(); roads(); track_edges(); lanes(); route_bands(); railways(); paths()
+    bg(); landcover(); hillshade(); contours(); water(); buildings(); street_space(); tunnels(); roads(); track_edges(); lanes(); route_bands(); railways(); paths()
     green_ways()
     # no soft bike glow (owner: green line = good way, band = signed route, as hiking)
     trails(); surface_loose(); access_restrictions()
@@ -1834,9 +1963,11 @@ def build(theme=DEFAULT_THEME, fmt=1, out=None):
         via_ferrata(); too_hard(); bike_map(); barriers()
     bridges(); boundaries()
     # Trail / route name labels live in their own module (owned separately from colours).
-    L.extend(style_trail_names.layers())
+    L.extend(style_trail_names.layers(OUR_LINE_NAME))
     # POIs above the trail names: MapLibre places the upper layer's symbols first, so a route number ("40") that repeats
     # along its line must give way to a POI, or the inn vanishes at some zooms (owner field test).
+    # a ferry line's name starts at its pier: below the signs, so the landing's sign keeps its place (Santander 2026-12-28)
+    road_names("ferry-label", ["==", ["get", "class"], "ferry"])
     pois()
     labels()
     # bike route names on top of the label order (placed first): below the street and POI labels they lost nearly every
@@ -1850,6 +1981,7 @@ def build(theme=DEFAULT_THEME, fmt=1, out=None):
     low_zoom_view()
     if FMT == 2:
         region_view()
+    line_halos()
     route_halos()
     if FMT == 2:
         # GeoJSON overlay sources -> source-layers of the one vector source "overlays"

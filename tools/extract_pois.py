@@ -2,8 +2,9 @@
 """Extract outdoor POIs from an OSM .pbf into a compact GeoJSON point file (F-MAP-09).
 
 Output: OUT_DIR/pois.geojson, one Point per POI (nodes as is; ways and multipolygons as centroid).
-Properties (only when present): id ("n123"/"w123"/"r123"), kind, name, ele, opening_hours, phone,
-website, wikipedia, cuisine, alt (other names for the search, see alt_names()); always "pr" (placement priority on the map, see priority()).
+Properties (only when present): id ("n123"/"w123"/"r123"), kind, name (local), name_de / name_en … (local_names.py), ele,
+opening_hours, phone, website, wikipedia, cuisine, alt (other names for the search, see alt_names()), of a lift lift_kind and lift_summer (see
+kind_lifts()); always "pr" (placement priority on the map, see priority()).
 
 Usage: python3 extract_pois.py input.osm.pbf OUT_DIR minlon minlat maxlon maxlat
 Tests: cd tools && python3 -m unittest -v test_extract_pois
@@ -18,6 +19,8 @@ from collections import Counter, defaultdict
 
 import osmium
 from shapely.geometry import LineString, Polygon
+
+from local_names import local_names
 
 pbf = out_dir = None
 minlon = minlat = maxlon = maxlat = 0.0  # set by main() from the command line
@@ -118,7 +121,7 @@ PASTURE = re.compile(r"(alm|alpe?|malga|alpage)( |$|-|/)|malga|\balpe ", re.I)
 
 
 def clean(v, maxlen=200):
-    v = (v or "").strip()
+    v = " ".join((v or "").split())  # one space between words: "Vellau  -  Velloi" is a sign in two languages too
     return v[:maxlen] if v else None
 
 
@@ -172,16 +175,16 @@ def add_priorities(feats):
     return feats
 
 
-ALT_NAMES = ("name", "name:de", "name:it", "name:fr", "name:lld", "name:rm", "alt_name", "loc_name", "short_name", "official_name")
+ALT_NAMES = ("name", "name:de", "name:it", "name:fr", "name:lld", "name:rm", "alt_name", "loc_name", "short_name", "official_name", "name:en")
 
 
 def words(s):
     return re.findall(r"\w+", "".join(c for c in unicodedata.normalize("NFD", s.casefold()) if not unicodedata.combining(c)))
 
 
-def alt_names(shown, names):
+def alt_names(shown, names, least=3):
     """The other names the search finds a place by, joined by "|", or None: the second language on the signs („Seggiovia Velloi“
-    beside „Sessellift Vellau“), a lift's line. Only what says a word that [shown] and the names before do not have."""
+    beside „Sessellift Vellau“), a lift's line. Only what says a word of [least] letters that [shown] and the names before do not have."""
     known, out = set(words(shown or "")), []
     for n in names:
         for one in (n or "").split(";"):
@@ -189,21 +192,25 @@ def alt_names(shown, names):
             for part in re.split(r"\s+[-–/|]\s+", one.replace("|", " / ")):
                 part = clean(part, 80)
                 new = set(words(part or "")) - known
-                if part and any(len(w) > 2 for w in new):
+                if part and any(len(w) >= least for w in new):
                     out.append(part)
                     known |= new
     return "|".join(out[:4]) or None
 
 
+def lift_alt(p, names):
+    """alt_names() of the lift station [p] with these [names]: „Wildkogelbahn I“ says more than „Talstation Wildkogelbahn“."""
+    return alt_names(p.get("name"), names, least=1)
+
+
 def props(prefix, oid, kind, t):
     p = {"id": f"{prefix}{oid}", "kind": kind}
-    name = clean(t.get("name:de")) or clean(t.get("name"))
+    names = local_names(t, clean)
     ref = clean(t.get("ref"), 40) if t.get("highway") == "emergency_access_point" else None
-    if ref and ref not in (name or ""):  # the number is what the rescue service asks for
-        name = f"{name} ({ref})" if name else ref
-    if name:
-        p["name"] = name
-    alt = alt_names(name, [t.get(k) for k in ALT_NAMES])
+    if ref:  # the number is what the rescue service asks for
+        names = {k: v if v == 1 or ref in v else f"{v} ({ref})" for k, v in names.items()} or {"name": ref}
+    p.update(names)
+    alt = alt_names(names.get("name"), [t.get(k) for k in ALT_NAMES], least=1 if kind == "lift" else 3)
     if alt:
         p["alt"] = alt
     e = ele(t.get("ele")) if t.get("ele") else None
@@ -217,6 +224,12 @@ def props(prefix, oid, kind, t):
             if v:
                 p[key] = v
                 break
+    if kind == "lift":  # what the station itself says; kind_lifts() adds what its line says
+        summer = runs_in_summer(t)
+        if t.get("station") == "funicular":
+            p["lift_kind"] = "funicular"
+        if summer is not None:
+            p["lift_summer"] = summer
     if kind == "train" and t.get("station") == "subway":
         p["detail"] = 1  # a city has a hundred: drawn from z13, the railway stations from z10
     p["pr"] = importance(t)  # level only; add_priorities() makes it the final "pr"
@@ -233,7 +246,9 @@ class Handler(osmium.SimpleHandler):
         self.feats = []
         self.seen = set()
         self.motorways = []  # [(lon, lat)…]
-        self.lines = []  # (name, [(lon, lat)…]) of the cable cars, chairlifts and funiculars with a name
+        self.lines = []  # (local_names, [(lon, lat)…]) of the cable cars, chairlifts and funiculars with a name
+        self.outlines = {}  # id -> [(lon, lat)…] of the lift stations mapped as a building or a platform
+        self.lifts = []  # (lift kind, runs in summer, [(lon, lat)…]) of every lift's line
 
     def add(self, prefix, oid, kind, t, lon, lat):
         if not inside(lon, lat):
@@ -252,11 +267,15 @@ class Handler(osmium.SimpleHandler):
             self.add("n", n.id, kind, n.tags, n.location.lon, n.location.lat)
 
     def way(self, w):
-        name = lift_line(w.tags)
-        if name:
+        if lift_line(w.tags):
             pts = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
             if pts:
-                self.lines.append((name, pts))
+                self.lines.append((local_names(w.tags, clean), pts))
+        lift = lift_kind(w.tags)
+        if lift:
+            pts = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
+            if pts:
+                self.lifts.append((lift, runs_in_summer(w.tags), pts))
         if w.tags.get("highway") in ("motorway", "motorway_link") or w.tags.get("motorroad") == "yes":
             self.motorways.append([(n.lon, n.lat) for n in w.nodes if n.location.valid()])
         kind = classify(w.tags)
@@ -268,6 +287,8 @@ class Handler(osmium.SimpleHandler):
             return
         if not coords:
             return
+        if kind == "lift":
+            self.outlines[f"w{w.id}"] = coords
         if len(coords) >= 4 and coords[0] == coords[-1]:
             pt = Polygon(coords).representative_point()
         elif len(coords) >= 2:
@@ -301,7 +322,7 @@ STATION_REACH = 60.0  # metres from a lift's station to the line that ends or st
 def lift_line(t):
     """The name of a lift's line people ride on foot or by bike, else None."""
     if t.get("aerialway") in LIFT_LINES or t.get("railway") == "funicular":
-        return clean(t.get("name:de")) or clean(t.get("name"))
+        return local_names(t, clean).get("name")
     return None
 
 
@@ -315,15 +336,162 @@ def name_lifts(feats, lines):
             continue
         lon, lat = f["geometry"]["coordinates"]
         k = 111320 * math.cos(math.radians(lat))
-        near = sorted((min(math.hypot((x - lon) * k, (y - lat) * 110540) for x, y in pts), name) for name, pts in lines)
-        near = [name for d, name in near if d <= STATION_REACH]
+        near = sorted(((min(math.hypot((x - lon) * k, (y - lat) * 110540) for x, y in pts), names) for names, pts in lines),
+                      key=lambda dn: (dn[0], dn[1]["name"]))
+        near = [names for d, names in near if d <= STATION_REACH]
         if near and not p.get("name"):
-            p["name"] = near[0]
+            p.update(near[0])
             named += 1
-        alt = alt_names(p.get("name"), p.get("alt", "").split("|") + near)
+        alt = lift_alt(p, p.get("alt", "").split("|") + [v for names in near for k, v in names.items() if v != 1])
         if alt:
             p["alt"] = alt
     return named
+
+
+# aerialway=* -> lift_kind; the station itself only says that it is one
+LIFT_KINDS = {"cable_car": "cable_car", "gondola": "gondola", "mixed_lift": "gondola", "chair_lift": "chair",
+              "drag_lift": "drag", "t-bar": "drag", "j-bar": "drag", "platter": "drag", "rope_tow": "drag",
+              "magic_carpet": "carpet", "goods": "goods"}
+# a station of several lifts is one of the first of these
+LIFT_RANK = ("cable_car", "funicular", "gondola", "chair", "drag", "carpet", "goods")
+ON_LINE = 5.0  # metres: the station is a point of the line itself
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+MONTH_RANGE = re.compile(r"\b({0})\b(?:\s+\d+)?(?:\s*-\s*({0})\b)?".format("|".join(MONTHS)))
+
+
+def lift_kind(t):
+    """The kind of lift a line is, else None."""
+    return "funicular" if t.get("railway") == "funicular" else LIFT_KINDS.get(t.get("aerialway"))
+
+
+def runs_in_summer(t):
+    """1 / 0 when OSM says that a lift runs in summer or not, None when it says nothing (most of them)."""
+    access = t.get("aerialway:summer:access") or t.get("aerialway:access:summer")
+    if access:
+        return 0 if access == "no" else 1
+    if t.get("seasonal") in ("winter", "summer", "no"):
+        return 0 if t.get("seasonal") == "winter" else 1
+    said = False
+    for rule in (t.get("opening_hours") or "").split(";"):
+        if re.search(r"\b(off|closed)\b", rule):
+            continue
+        for a, b in MONTH_RANGE.findall(rule):
+            said = True
+            a = MONTHS.index(a)
+            b = MONTHS.index(b) if b else a
+            if any((m - a) % 12 <= (b - a) % 12 for m in (6, 7)):  # July or August
+                return 1
+    return 0 if said else None
+
+
+def kind_lifts(feats, lines):
+    """Gives each lift station "lift_kind" (LIFT_RANK) and, where OSM says it, "lift_summer" 1 / 0 from the lines that end or
+    stop there: the lines it is a point of, else those within STATION_REACH. No line of a known kind there: neither
+    is written (apps draw such a station as a lift like any). Returns how many got a kind."""
+    n = 0
+    for f in feats:
+        p = f["properties"]
+        if p["kind"] != "lift":
+            continue
+        lon, lat = f["geometry"]["coordinates"]
+        k = 111320 * math.cos(math.radians(lat))
+        near = [(min(math.hypot((x - lon) * k, (y - lat) * 110540) for x, y in pts), kind, summer) for kind, summer, pts in lines]
+        near = [l for l in near if l[0] <= ON_LINE] or [l for l in near if l[0] <= STATION_REACH]
+        if near and "lift_kind" not in p:
+            p["lift_kind"] = min((kind for _, kind, _ in near), key=LIFT_RANK.index)
+        said = [summer for _, kind, summer in near if kind == p.get("lift_kind") and summer is not None]
+        if said and "lift_summer" not in p:
+            p["lift_summer"] = max(said)
+        n += "lift_kind" in p
+    return n
+
+
+OUTLINE_REACH = 30.0  # metres from a station's building to the point of the same station
+SAME_STATION = 60.0  # metres between two stations of one name
+# words that say no more than which end of a lift it is, as words() gives them (de, it, fr, en, sl)
+END_WORDS = set("""station bergstation talstation mittelstation zwischenstation umlenkstation berg tal mitte
+    stazione monte valle intermedia intermedio arrivo partenza a di
+    gare amont aval intermediaire superieure inferieure depart arrivee sommet de d en du
+    top bottom upper lower middle mid valley mountain summit base intermediate
+    postaja zgornja spodnja vmesna""".split())
+
+
+def metres_to(lon, lat, line):
+    """Metres from a point to a line of (lon, lat); 0 inside a closed one."""
+    k = 111320 * math.cos(math.radians(lat))
+    pts = [((x - lon) * k, (y - lat) * 110540) for x, y in line]
+    best, within = min(math.hypot(x, y) for x, y in pts), False
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, -(ax * dx + ay * dy) / ((dx * dx + dy * dy) or 1.0)))
+        best = min(best, math.hypot(ax + t * dx, ay + t * dy))
+        if (ay > 0) != (by > 0) and ax - ay * dx / dy > 0:
+            within = not within
+    return 0.0 if within and line[0] == line[-1] else best
+
+
+def ropes_at(f, lines):
+    """Which of [lines] (Handler.lifts) a station is a point of, else the nearest one within STATION_REACH: their numbers."""
+    near = sorted((metres_to(*f["geometry"]["coordinates"], pts), i) for i, (_, _, pts) in enumerate(lines))
+    return {i for d, i in near if d <= ON_LINE} or {i for d, i in near[:1] if d <= STATION_REACH}
+
+
+def without_outlines(feats, outlines, lines):
+    """A station mapped twice, as its building and as a point on the lift's line (Talstation Wildkogelbahn, Chriss
+    2026-12-30), is one: the point stays and takes what only the building says. A building without a point in it
+    or within OUTLINE_REACH stays, and one that another lift ends in (its rope, not the point's)."""
+    points = [f for f in feats if f["properties"]["kind"] == "lift" and f["properties"]["id"] not in outlines]
+    ropes = {id(f): ropes_at(f, lines) for f in points}
+    gone = set()
+    for f in feats:
+        p = f["properties"]
+        outline = outlines.get(p["id"])
+        if not outline:
+            continue
+        own = {i for i, (_, _, pts) in enumerate(lines) if any(metres_to(*end, outline) <= ON_LINE for end in (pts[0], pts[-1]))}
+        near = sorted(((metres_to(*q["geometry"]["coordinates"], outline), q["properties"]["id"], q) for q in points
+                       if not own or not ropes[id(q)] or own & ropes[id(q)]), key=lambda n: n[:2])
+        if not near or near[0][0] > OUTLINE_REACH:
+            continue
+        gone.add(id(f))
+        take_over(near[0][2]["properties"], p)
+    return [f for f in feats if id(f) not in gone]
+
+
+def take_over(p, other):
+    """[p] of a station gets what only [other], the same station, says; another name is found by the search."""
+    names = lambda q: {k: v for k, v in q.items() if k.startswith("name")}
+    if not p.get("name"):
+        p.update(names(other))
+    alt = lift_alt(p, [v for v in names(other).values() if v != 1] + p.get("alt", "").split("|") + other.get("alt", "").split("|"))
+    if alt:
+        p["alt"] = alt
+    for k, v in other.items():
+        if k not in ("alt", "pr", "lift_kind", "lift_summer") and not k.startswith("name"):
+            p.setdefault(k, v)
+    if "lift_summer" in other and p.get("lift_kind") == other.get("lift_kind"):
+        p["lift_summer"] = max(p.get("lift_summer", 0), other["lift_summer"])
+    p["pr"] = max(p["pr"], other["pr"])
+
+
+def one_station(feats, lines):
+    """Stations of one name within SAME_STATION are one: the biggest lift's (LIFT_RANK), a point before a building. A name
+    that says only which end it is („Bergstation“) counts for stations of the same rope alone: three lifts meet on many a summit."""
+    rank = lambda p: LIFT_RANK.index(p["lift_kind"]) if p.get("lift_kind") in LIFT_RANK else len(LIFT_RANK)
+    kept, gone = defaultdict(list), set()
+    lifts = [f for f in feats if f["properties"]["kind"] == "lift" and f["properties"].get("name")]
+    for f in sorted(lifts, key=lambda f: (rank(f["properties"]), f["properties"]["id"][0] != "n", -len(f["properties"]), f["properties"]["id"])):
+        name = f["properties"]["name"]
+        says = tuple(words(name)) or (name,)
+        ropes = ropes_at(f, lines) if set(says) <= END_WORDS else None
+        for g, others in kept[says]:
+            if metres_to(*f["geometry"]["coordinates"], [g["geometry"]["coordinates"]]) <= SAME_STATION and (ropes is None or ropes & others):
+                gone.add(id(f))
+                take_over(g["properties"], f["properties"])
+                break
+        else:
+            kept[says].append((f, ropes))
+    return [f for f in feats if id(f) not in gone]
 
 
 MOTORWAY_REACH = 40.0  # metres from the middle of a carriageway to its emergency phones
@@ -416,7 +584,14 @@ def main():
     minlon, minlat, maxlon, maxlat = map(float, sys.argv[3:7])
     h = Handler()
     h.apply_file(pbf, locations=True)
+    stations = len(h.feats)
+    h.feats = without_outlines(h.feats, h.outlines, h.lifts)
+    print("lift stations mapped twice", stations - len(h.feats))
     print("lifts named by their line", name_lifts(h.feats, h.lines))
+    print("lifts of a known kind", kind_lifts(h.feats, h.lifts))
+    stations = len(h.feats)
+    h.feats = one_station(h.feats, h.lifts)
+    print("lift stations of one name", stations - len(h.feats))
     h.feats = one_each(off_motorway(h.feats, h.motorways))
     h.feats, merged = merge_duplicates(h.feats)
     add_priorities(h.feats)

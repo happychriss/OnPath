@@ -8,6 +8,7 @@
 # style since format 2), the map's trail names come from overlays "trailnames". Additive – old apps ignore them.
 # Small streets (class minor / service) go too at z13-14, from "transportation" only: overlays layer "streets" draws
 # them (smoothed); their names stay in "transportation_name" (road-label).
+# An area that is water and wetland at once keeps only its wetland (cells.py drop_wetland_water; needs python3 + pmtiles).
 #
 #   tools/trim_base.sh IN.pmtiles OUT.pmtiles
 #
@@ -27,4 +28,5 @@ rm -f "$2.tmp.pmtiles"
 "$TILE_JOIN" --force --quiet --no-tile-size-limit \
   -j "{\"transportation\":[\"none\",$DROP_LINES],\"transportation_name\":[\"none\",$DROP],\"park\":[\"none\",$PARK_POINTS]}" \
   -o "$2.tmp.pmtiles" "$1"
+python3 "$(dirname "${BASH_SOURCE[0]}")/cells/cells.py" wetland-water "$2.tmp.pmtiles"
 mv -f "$2.tmp.pmtiles" "$2"

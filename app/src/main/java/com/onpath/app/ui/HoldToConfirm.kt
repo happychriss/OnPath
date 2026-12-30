@@ -137,7 +137,7 @@ fun HoldButton(
     val learnt by rememberUpdatedState(LocalOnHoldFired.current)
     var centerX by remember { mutableFloatStateOf(0f) }
     Box(
-        modifier.onGloballyPositioned { centerX = it.boundsInWindow().center.x }.floatShadow(shape)
+        modifier.onGloballyPositioned { centerX = it.boundsInWindow().center.x }.warmShadow(OnPathShadow.LOW, shape) // on the bar's card, not on the map
             .clip(shape).background(light)
             .then(if (outline == null) Modifier else if (dashed) Modifier.dashedBorder(1.5.dp, outline, shape)
                 else Modifier.border(BorderStroke(1.5.dp, outline), shape))

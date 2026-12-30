@@ -2,6 +2,7 @@ package com.onpath.app.ui
 
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.onpath.app.debug.Problems
+import com.onpath.app.ui.common.FloatBar
 import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.ui.common.FloatCardContent
 import com.onpath.app.ui.common.FloatCardUi
@@ -10,12 +11,6 @@ import com.onpath.app.ui.common.FloatTone
 import com.onpath.app.domain.SaveAsk
 import com.onpath.strings.*
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
@@ -89,15 +84,16 @@ fun SaveNameCard(kind: SaveAsk.Kind, name: String, onSave: (String) -> Unit, onC
 
 /**
  * "Planning a route from the track…" (owner): a modal box while TrackToPlan runs – nothing else at the same
- * time, one way out: Cancel (nothing changes). Not closed by a tap outside or Back.
+ * time, one way out: Cancel (nothing changes). Not closed by a tap outside or Back. The bar of the wait windows shows
+ * [percent] (coordinator 2026-12-28: minutes without a sign of progress on a long tour).
  */
 @Composable
-fun PlanFromTrackDialog(onCancel: () -> Unit) {
-    FloatOver(blocks = true) { FloatCardContent(FloatCardUi(str(Res.string.plan_from_track_busy_title)),
-        listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel)), field = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp); Spacer(Modifier.width(12.dp))
-                Text(str(Res.string.plan_from_track_busy_text))
-            }
-        }) }
-}
+fun PlanFromTrackDialog(percent: Int, onCancel: () -> Unit) =
+    FloatOver(blocks = true) { FloatCardContent(planFromTrackCard(percent), planFromTrackButtons(onCancel)) }
+
+@Composable
+internal fun planFromTrackCard(percent: Int) =
+    FloatCardUi(str(Res.string.plan_from_track_busy_title), bar = FloatBar(percent), texts = listOf(str(Res.string.plan_from_track_busy_text)))
+
+@Composable
+internal fun planFromTrackButtons(onCancel: () -> Unit) = listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel))

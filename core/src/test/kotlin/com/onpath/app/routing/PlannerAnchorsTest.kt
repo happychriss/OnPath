@@ -55,7 +55,7 @@ class PlannerAnchorsTest {
         assertEquals(listOf(pair(v0, a), pair(a, v1), pair(v1, b), pair(b, v2)), e.calls)
         assertEquals(4, r.legs.size)
         assertNull(r.error)
-        assertEquals(4000.0, r.distanceM, 0.0)
+        assertEquals(240.0, r.durationS, 0.0)
     }
 
     /** Literal values of the parent commit (before ExpandedPlan): the requests, legs, snapped and progress of a plain plan. */
@@ -69,7 +69,7 @@ class PlannerAnchorsTest {
         assertEquals(listOf(false, false), r.legs.map { it.straight })
         assertEquals(listOf<GeoPoint?>(v0, v1, v2), r.snapped)
         assertEquals(emptySet<Int>(), r.skipped)
-        assertEquals(2000.0, r.distanceM, 0.0)
+        assertEquals(120.0, r.durationS, 0.0)
         assertEquals(10.0, r.ascentM, 0.0)
         assertNull(r.error)
         // a failing leg: the old text and a straight leg
@@ -128,14 +128,14 @@ class PlannerAnchorsTest {
         val e1 = Engine()
         val plain = Planner(e1, legs = cache).plan(listOf(a, v1), act, 2)
         assertEquals(listOf(pair(a, v1)), e1.calls)
-        assertEquals(1000.0, plain.distanceM, 0.0)
+        assertEquals(60.0, plain.durationS, 0.0)
         // an anchored plan takes the cut leg
         val cache2 = LegCache()
         cache2.put(a, v1, act, 2, cutLeg, cut = true)
         val e2 = Engine()
         val r = Planner(e2, legs = cache2).plan(expanded(), act, 2)
         assertEquals(listOf(pair(v0, a), pair(v1, b), pair(b, v2)), e2.calls)
-        assertEquals(3007.0, r.distanceM, 0.0)
+        assertEquals(181.0, r.durationS, 0.0)
     }
 
     @Test fun aLegBetweenTwoVisiblePointsDoesNotReadACutLeg() {
@@ -356,7 +356,7 @@ class PlannerAnchorsTest {
         val e = Engine(fail = { it == pair(b, v2) && failOnce() })
         val r = Planner(e, legs = cache, progress = { d, t -> steps += d to t }).plan(expanded(), act, 2)
         assertEquals(listOf(pair(v0, a), pair(v1, b), pair(b, v2), pair(v1, v2)), e.calls)
-        assertEquals("the cut leg stays in the route", 7.0 + 1000.0 + 1000.0, r.distanceM, 0.0)
+        assertEquals("the cut leg stays in the route", 1.0 + 60.0 + 60.0, r.durationS, 0.0)
         assertNull(r.error)
         assertTrue(steps.all { it.first <= it.second })
         assertEquals(steps.map { it.first }, steps.map { it.first }.sorted())

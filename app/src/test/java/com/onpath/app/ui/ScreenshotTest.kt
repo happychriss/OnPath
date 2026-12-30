@@ -2,12 +2,9 @@ package com.onpath.app.ui
 
 import com.onpath.app.domain.LocateDistance
 import com.onpath.app.domain.NewPlanNote
-import com.onpath.app.domain.NotRouted
 import com.onpath.app.domain.OfflineReady
-import com.onpath.app.domain.PlaceAddMenu
 import com.onpath.app.domain.PlanGap
 import com.onpath.app.domain.PlanGaps
-import com.onpath.app.domain.RouteRules
 import com.onpath.app.domain.RouteSpot
 import com.onpath.app.domain.RouteWarnings
 import com.onpath.app.domain.RoutesTab
@@ -46,8 +43,6 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedLeg
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Share
-import com.onpath.app.data.AppSettings
-import com.onpath.app.poi.PoiGroup
 import com.onpath.app.poi.PoiKinds
 import org.junit.Rule
 import org.junit.Test
@@ -328,9 +323,6 @@ class ScreenshotTest {
                                r: PlannedRoute? = route, routing: Boolean = false, roundTrip: Boolean = false) =
         planUi(n = rows.size, r = r, routing = routing, size = size).copy(points = rows, roundTrip = roundTrip)
 
-    /** The summary step – where the plan's first route leaves the sheet (owner 2026-11-08 evening, SheetRise). */
-    fun planPointsSmallShot() = paparazzi.snapshot { Frame { PlanPanel(planWithPoints(PlanSize.MINI), PlanCallbacks()) } }
-
 
     /** Step 2 = the point editor: summary, profile, then Points (≡ marker name +distance ✕); no way types. */
     fun planPointsFull() = paparazzi.snapshot { Frame { PlanPanel(planWithPoints(PlanSize.FULL), PlanCallbacks()) } }
@@ -409,11 +401,6 @@ class ScreenshotTest {
 
     /** Route details (tap the profile or the difficulty badge): summary, large profile, way types / surfaces. */
     @Test fun routeDetails() = paparazzi.snapshot { OnPathTheme { RouteDetailsScreen(route, Activity.HIKE, onBack = {}, points = pointRows()) } }
-
-    /** A short hike with a T3 section: "Moderate · T3" and why, though 4.2 km / 280 m is Easy. */
-    private val t3Route = PlannedRoute(listOf(PlannedLeg(routePts.mapIndexed { i, p ->
-        p.copy(way = com.onpath.app.routing.WayAttrs("path", "natural_trail", if (i in 60..64) 3 else 2))
-    }, false)), 4_200.0, 280.0, 280.0, 1.6 * 3600, null)
 
 
 
@@ -606,9 +593,7 @@ class ScreenshotTest {
      * pale held buttons "▶ Weiter" (pale green too, owner 2026-11-08) over "■ Tour beenden | ✎ Planen" (EN in one row).
      */
     fun navigatePausedLocked() = paparazzi.snapshot { NavFrame(pausedUi) }
-    /** Stopped as on a phone – with the arrival clock ([StatusCardPhoneScreenshotTest]). */
-    fun navigatePausedLockedArrive() = paparazzi.snapshot { NavFrame(pausedUi.copy(arriveAt = "16:40")) }
-    /** Moving, with the arrival clock ([StatusCardPhoneScreenshotTest]). */
+    /** Moving, with the arrival clock ([StatusCardPhoneShots]). */
     fun navigateArrive() = paparazzi.snapshot { NavFrame(navUi.copy(arriveAt = "16:40")) }
 
     /**
@@ -899,8 +884,6 @@ class ScreenshotTest {
     @Composable
     private fun OverlayFrame(dotColor: androidx.compose.ui.graphics.Color?, anchorDp: androidx.compose.ui.unit.DpOffset, empty: Boolean = false,
                              ring: Boolean = false,
-                             /** The hold menu of a spot (owner 2026-11-15): its ring and the menu beside it ([HoldAddOverlay]). */
-                             beside: Boolean = false,
                              /** The found place's menu (MapOverlayHost → PinMenuOverlay: above the pin, else a card); null = its name chip. */
                              pinMenu: (@Composable (card: Boolean) -> Unit)? = null,
                              content: @Composable () -> Unit = {}) {
@@ -928,40 +911,8 @@ class ScreenshotTest {
             if (pinMenu == null) PinChipAt(a, topPx = top, bottomPx = bottom) { PinChip(shared.title(), onClick = {}) }
             else PinMenuOverlay("menu", a, with(d) { com.onpath.app.map.CandidateMarker.PIN_HEIGHT_DP.dp.toPx() }, top, bottom,
                 onGone = {}, onPan = { a = a.copy(y = a.y + it) }, content = pinMenu)
-        } else if (beside) {
-            HoldAddOverlay(a, topPx = top, bottomPx = bottom, content = content)
         } else {
             AnchoredOverlay(a, topPx = top, bottomPx = bottom, content = content)
-        }
-    }
-
-    /**
-     * Hold on a POI in Plan (owner 2026-11-15, variant A; 2026-11-17): in doubt „Insert“ and „New destination“, one line
-     * each, the cheaper first and tinted; in a clear case only the matching row ([PlaceAddMenu.planningRows]).
-     * Not a test of its own any more (the rows are cells of [PlaceMenusGalleryTest]); drawn by
-     * [PlaceAddMenuLargeFontGermanTest] for the placement at the largest font.
-     */
-    fun placeAddMenu(vararg items: PlaceAddMenu.Item) = paparazzi.snapshot {
-        OnPathTheme {
-            OverlayFrame(OnPathColors.Rec, androidx.compose.ui.unit.DpOffset(110.dp, 400.dp)) {
-                PoiMenu(com.onpath.app.poi.Poi("n1", "cafe", "Waldcafé", 46.68, 11.25), onAdd = {}, onGoogle = {},
-                    menu = PlaceAddMenu.Menu(items.toList()))
-            }
-        }
-    }
-
-    /** In doubt (both about equal), inserting the cheaper: „Insert“ first and tinted, „New destination“ plain under it. */
-    fun poiMenu() = placeAddMenu(PlaceAddMenu.Item.ADD_STOP, PlaceAddMenu.Item.NEW_DESTINATION)
-
-    /** A hold on the empty map in doubt (owner 2026-11-15): only the two rows, the likelier first and tinted, no title. */
-    fun holdAddMenuShot(stopFirst: Boolean = true) = paparazzi.snapshot {
-        OnPathTheme {
-            val items = if (stopFirst) listOf(PlaceAddMenu.Item.ADD_STOP, PlaceAddMenu.Item.NEW_DESTINATION)
-                else listOf(PlaceAddMenu.Item.NEW_DESTINATION, PlaceAddMenu.Item.ADD_STOP)
-            // the spot left of the middle: the menu right of it; the second case right of the middle: left of it
-            OverlayFrame(null, androidx.compose.ui.unit.DpOffset(if (stopFirst) 60.dp else 290.dp, 420.dp), beside = true) {
-                HoldAddMenu(PlaceAddMenu.Menu(items), onAddStop = {}, onNewDestination = {})
-            }
         }
     }
 
@@ -1528,7 +1479,7 @@ class ScreenshotTest {
     fun planSaveDialog() = paparazzi.snapshot {
         OnPathTheme {
             Frame { PlanPanel(planUi().copy(unsaved = true), PlanCallbacks()) }
-            OnFloat { SaveNameCard(SaveAsk.Kind.NEW, "Vellau → Leiteralm", {}, {}) }
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalInspectionMode provides true) { OnFloat { SaveNameCard(SaveAsk.Kind.NEW, "Vellau → Leiteralm", {}, {}) } }
         }
     }
 

@@ -460,7 +460,7 @@ class Planner(
                     else PlannedLeg(l.points, false)
                 val gone = l.cut.sumOf { it.dist }
                 dist += (l.r.distanceM - gone).coerceAtLeast(0.0)
-                up += l.r.ascentM; down += l.r.descentM // only without elevations on the line ([lineClimb])
+                up += l.r.ascentM; down += l.r.descentM // only without elevations on the line ([lineNumbers])
                 time += l.r.durationS * if (l.r.distanceM > 0.0) ((l.r.distanceM - gone) / l.r.distanceM).coerceIn(0.0, 1.0) else 1.0
                 ways += l.cut.fold(l.r.wayTypes) { s, p -> p.minus(s, p.ways) }
                 surf += l.cut.fold(l.r.surfaces) { s, p -> p.minus(s, p.surf) }
@@ -474,7 +474,7 @@ class Planner(
         }
         // one entry per VISIBLE point (without anchors that is every point)
         val visible = if (anchored) plan.visible.map { PlanAnchors.exact(it) } else plan.visible
-        val route = lineClimb(PlannedRoute(planned, dist, up, down, time, error, RouteSummary.mergeShares(ways),
+        val route = lineNumbers(PlannedRoute(planned, dist, up, down, time, error, RouteSummary.mergeShares(ways),
             RouteSummary.mergeShares(surf), visible.indices.map { snapped[plan.expandedIndex(it)] },
             legVisible = if (plan.hasAnchors) { var v = 0; List(n) { i -> plan.visibleOf(i).let { if (it >= 0) v = it }; v } } else emptyList()))
         if (!all) return route
@@ -491,11 +491,13 @@ class Planner(
      * BRouter's own ascent uses a 5 m filter on fine elevation data (descent was counted with 10 m), so a ring on the
      * Meraner Höhenweg read ↑ 5891 m ↓ 5420 m while its days added up to ↑ 5422 m. The legs' sum only when the line
      * carries no elevations at all (an engine without them).
+     * The length is the line's too ([Geo.length], as the profile's axis, the points' rows and the days count it): the router's
+     * own metres per leg are a little longer, so the head said 4.6 km over a profile of 4.5 km (2026-12-28).
      */
     /**
      * A mini leg taken as the direct line ([PlannedLeg.direct]): its two ends get the heights of the routed legs beside it where
      * those are known (the router's line carries elevations; the plan points themselves have none) – so the height difference
-     * counts in ↑ / ↓ ([lineClimb]) and the red sentence can name it ([com.onpath.app.domain.DirectLegs]); never an invented one.
+     * counts in ↑ / ↓ ([lineNumbers]) and the red sentence can name it ([com.onpath.app.domain.DirectLegs]); never an invented one.
      */
     private fun directLeg(points: List<GeoPoint>, before: GeoPoint?, after: GeoPoint?): PlannedLeg {
         val a = points.first().let { p -> p.takeIf { it.ele != null } ?: before?.ele?.let { p.copy(ele = it) } ?: p }
@@ -503,11 +505,12 @@ class Planner(
         return PlannedLeg(listOf(a) + points.drop(1).dropLast(1) + b, false, direct = true)
     }
 
-    private fun lineClimb(r: PlannedRoute): PlannedRoute {
+    private fun lineNumbers(r: PlannedRoute): PlannedRoute {
         val line = r.points
-        if (line.none { it.ele != null }) return r
+        val long = r.copy(distanceM = Geo.length(line))
+        if (line.none { it.ele != null }) return long
         val (up, down) = climb(line)
-        return r.copy(ascentM = up, descentM = down)
+        return long.copy(ascentM = up, descentM = down)
     }
 
     /**
@@ -694,7 +697,7 @@ class Planner(
 
         /**
          * The plan's hysteresis for ascent / descent (10 m, as [BRouterEngine] counts descent; BRouter's own ascent filter
-         * is 5 m on fine elevation data, so a plan's totals come from its line – [lineClimb]).
+         * is 5 m on fine elevation data, so a plan's totals come from its line – [lineNumbers]).
          */
         const val ELE_FILTER_M = 10.0
 

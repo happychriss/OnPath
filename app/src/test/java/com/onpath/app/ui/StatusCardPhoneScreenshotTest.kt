@@ -10,9 +10,8 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * Navigate's status card at a real phone's size (1080 × 2400, 420 dpi) with the arrival clock "Ankunft 16:40", moving and
- * stopped, in DE, EN and DE at the largest font (owner 2026-11-08, v6 + v7): the stopped head over the full width (its
- * calm line "Aufzeichnung und Navigation ruhen" dropped, owner 2026-11-18), and at a large font the arrival under the numbers –
+ * Navigate's status card at a real phone's size (1080 × 2400, 420 dpi) with the arrival clock "Ankunft 16:40", moving, in DE
+ * and DE at the largest font (owner 2026-11-08, v6 + v7): at a large font the arrival under the numbers –
  * never "↓…" or "km…" ([CardFit]).
  */
 abstract class StatusCardPhoneShots(private val locale: Locale) {
@@ -26,7 +25,6 @@ abstract class StatusCardPhoneShots(private val locale: Locale) {
     }
 
     @Test fun moving() = shots.navigateArrive()
-    fun stopped() = shots.navigatePausedLockedArrive()
 }
 
 private val phone = DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 2400, xdpi = 420, ydpi = 420, density = Density.create(420))

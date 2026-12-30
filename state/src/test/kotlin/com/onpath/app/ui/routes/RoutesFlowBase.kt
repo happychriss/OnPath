@@ -12,26 +12,23 @@ import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
-import com.onpath.app.routing.PlannedLeg
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Rd5Parts
-import com.onpath.app.routing.RouteResult
 import com.onpath.app.routing.RoutingEngine
 import com.onpath.app.routing.StoredLine
 import com.onpath.app.testkit.FakeRoutingEngine
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.VirtualDelayDispatcher
+import com.onpath.app.testkit.dispatcher
 import kotlinx.coroutines.CoroutineDispatcher
-import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.time.TourTimes
 import com.onpath.app.ui.Camera
 import com.onpath.app.ui.NoticeBoard
 import com.onpath.app.ui.NoticeKind
 import com.onpath.app.ui.NoticePlace
-import com.onpath.app.ui.ShownTrack
-import com.onpath.app.ui.TrackThen
 import com.onpath.app.ui.plan.PlanDocument
 import com.onpath.app.ui.plan.PlanRouteHost
 import com.onpath.app.ui.plan.PlanRoutePrefs
@@ -46,20 +43,11 @@ import com.onpath.strings.*
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule as JRule
-import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.util.concurrent.AbstractExecutorService
 
 /**
  * Routes I and II (rebuild phase 2 pieces 13 and 14: the second half at the end of the file) as flows of the REAL [RoutesSlice] / [RoutesGoSlice]: My routes' list read again, a tapped route or tour
@@ -83,14 +71,6 @@ abstract class RoutesFlowBase {
     protected val a = GeoPoint(46.680, 11.140)
     protected val b = GeoPoint(46.700, 11.120)
     protected val c = GeoPoint(46.710, 11.100)
-
-    protected class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
-    }
 
     protected class MemoryPrefs(private val plan: PlanStore, override var activity: Activity = Activity.HIKE, override var sac: Int = 2) : PlanRoutePrefs {
         override var planSac: Int? = null
@@ -141,14 +121,7 @@ abstract class RoutesFlowBase {
         val mainEx = ManualExecutor("main"); val ioEx = ManualExecutor("io"); val bgEx = ManualExecutor("bg")
         /** The thread the running task belongs to ("test" = none of the three). */
         var where = "test"
-        private fun disp(name: String, ex: ManualExecutor): ExecutorCoroutineDispatcher = object : AbstractExecutorService() {
-            override fun execute(r: Runnable) { ex.execute { val before = where; where = name; try { r.run() } finally { where = before } } }
-            override fun shutdown() {}
-            override fun shutdownNow(): MutableList<Runnable> = ArrayList()
-            override fun isShutdown() = false
-            override fun isTerminated() = false
-            override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
-        }.asCoroutineDispatcher()
+        private fun disp(name: String, ex: ManualExecutor): ExecutorCoroutineDispatcher = dispatcher { r -> ex.execute { val before = where; where = name; try { r.run() } finally { where = before } } }
         val main: CoroutineDispatcher = if (virtualTime) VirtualDelayDispatcher { r -> mainEx.execute { val before = where; where = "main"; try { r.run() } finally { where = before } } } else disp("main", mainEx)
         val io = disp("io", ioEx); val bg = disp("bg", bgEx)
         val scope = CoroutineScope(SupervisorJob() + main)

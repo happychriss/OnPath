@@ -28,7 +28,17 @@ class PlaceNamesSearchTest {
             point(mapOf("class" to "town", "name" to "Merano - Meran", "name:latin" to "Merano - Meran", "name_int" to "Merano", "name:de" to "Meran", "name_de" to "Meran", "name_en" to "Merano"), 50.60, 15.55)
             point(mapOf("class" to "city", "name" to "Москва", "name:latin" to "Moskva", "name:nonlatin" to "Москва", "name_int" to "Moscow", "name:de" to "Moskau", "name_de" to "Moskau", "name_en" to "Moscow"), 50.58, 15.50)
         }
-        return tmp.newFolder().also { PmTiles.write(mapOf(t.id to PmTiles.gzip(t.bytes())), File(it, OfflineIndex.BASE)) }
+        val trail = MapTile.at(14, 50.61, 15.605, "trailnames").apply {
+            val (lat, lon) = 50.61 to 15.605
+            line(mapOf("t" to "n", "name" to "Sentiero delle grotte", "name_de" to "Höhlenweg", "len" to 900), lat to lon, lat to lon + 0.001, lat to lon + 0.002)
+        }
+        return tmp.newFolder().also {
+            PmTiles.write(mapOf(t.id to PmTiles.gzip(t.bytes())), File(it, OfflineIndex.BASE))
+            PmTiles.write(mapOf(trail.id to PmTiles.gzip(trail.bytes())), File(it, OfflineIndex.OVERLAYS))
+            File(it, OfflineIndex.POIS).writeText("""{"type":"FeatureCollection","features":[
+                {"type":"Feature","geometry":{"type":"Point","coordinates":[15.61,50.62]},"properties":{"id":"n1","kind":"lift","name":"Sessellift Vellau - Seggiovia Velloi","name_de":"Sessellift Vellau"}},
+                {"type":"Feature","geometry":{"type":"Point","coordinates":[15.62,50.62]},"properties":{"id":"n2","kind":"hut","name":"Rifugio Bolzano","name_de":"Schlernhaus","alt":"Schlernhaus"}}]}""")
+        }
     }
 
     @Test fun aPlaceIsFoundByBothNamesAndAKeptOneStaysTheSamePlace() {
@@ -45,6 +55,15 @@ class PlaceNamesSearchTest {
         for (text in listOf("vrchlabi", "hohenelbe")) assertEquals(text, "Vrchlabí" to null, names(text))
         for (text in listOf("meran", "merano")) assertEquals(text, "Merano" to null, names(text))
         assertEquals("Москва" to "Moscow", names("moskau"))
+        // trails, huts and lifts the same
+        for ((lang, second) in listOf(Locale.GERMANY to listOf("Höhlenweg", "Schlernhaus"), Locale.US to listOf(null, null))) {
+            Locale.setDefault(lang)
+            for (text in listOf("sentiero delle grotte", "höhlenweg")) assertEquals(text, "Sentiero delle grotte" to second[0], names(text))
+            for (text in listOf("rifugio bolzano", "schlernhaus")) assertEquals(text, "Rifugio Bolzano" to second[1], names(text))
+            for (text in listOf("sessellift vellau", "seggiovia velloi")) assertEquals(text, "n1", first(text)?.id)
+        }
+        Locale.setDefault(Locale.GERMANY)
+        first("seggiovia velloi")!!.let { assertEquals("Sessellift Vellau" to listOf("Seggiovia Velloi"), it.name to it.alt) }
 
         // places kept or picked before the local names came first: they stay as they are, and are known as the same place
         Locale.setDefault(Locale.GERMANY)

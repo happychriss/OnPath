@@ -185,6 +185,12 @@ def label(name, ref):
     return name or ref
 
 
+def one_name(tags):
+    """The one name of a trail or POI in the suggestions, whatever the app's language: German where there is one, so that a
+    tour's name does not change with the map's labels (local_names.py)."""
+    return tags.get("name_de") or tags.get("name")
+
+
 def named(overlays_path, base_path, pois_path, x, y):
     """One cell -> {routes: [{kind, label, net, lines, trail}], lakes: [{name, lines}], sights: [{kind, name, p}],
     routelines: the overlays have the layer with every signed route whole (cell schema 8)}."""
@@ -209,9 +215,9 @@ def named(overlays_path, base_path, pois_path, x, y):
         raw = ov.tile(z, tx, ty)
         for f in pmt.layers(raw, {"trailnames"}, z, tx, ty).get("trailnames", []) if raw else []:
             t = f["tags"]
-            if t.get("t") != "n" or not t.get("name") or (t.get("tier") or 9) > 2 or ("bike", label(t["name"], None)) in groups:
+            if t.get("t") != "n" or not t.get("name") or (t.get("tier") or 9) > 2 or ("bike", label(one_name(t), None)) in groups:
                 continue
-            g = groups.setdefault(("hike", label(t["name"], None)), {"net": 1, "lines": [], "trail": True})
+            g = groups.setdefault(("hike", label(one_name(t), None)), {"net": 1, "lines": [], "trail": True})
             if g.get("trail"):
                 g["lines"] += [rnd(part) for part in f["parts"] if len(part) > 1]
     out = {"routes": [{"kind": k, "label": lb, "net": g["net"], "lines": g["lines"], "trail": bool(g.get("trail"))}
@@ -240,7 +246,7 @@ def named(overlays_path, base_path, pois_path, x, y):
             out["lakes"].append({"name": nm, "lines": lines})
     if pois_path and os.path.isfile(pois_path):
         with open(pois_path, encoding="utf-8") as f:
-            out["sights"] = [{"kind": k, "name": ft["properties"].get("name") or "", "p": ft["geometry"]["coordinates"][:2]}
+            out["sights"] = [{"kind": k, "name": one_name(ft["properties"]) or "", "p": ft["geometry"]["coordinates"][:2]}
                              for ft in json.load(f).get("features", []) for k in [ft["properties"].get("kind")] if k in SIGHT_KINDS]
     return out
 
@@ -274,7 +280,7 @@ def aims(base_path, pois_path, x, y):
                 pr = ft["properties"]
                 if pr.get("kind") in AIM_POIS and pr.get("name"):
                     q = ft["geometry"]["coordinates"]
-                    out.append({"kind": AIM_POIS[pr["kind"]], "name": pr["name"], "p": [round(q[0], 6), round(q[1], 6)],
+                    out.append({"kind": AIM_POIS[pr["kind"]], "name": one_name(pr), "p": [round(q[0], 6), round(q[1], 6)],
                                 "ele": int(pr.get("ele") or 0)})
     return out
 

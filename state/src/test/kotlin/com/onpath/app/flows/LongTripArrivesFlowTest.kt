@@ -19,10 +19,10 @@ import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Planner
 import com.onpath.app.routing.Rd5Parts
 import com.onpath.app.routing.RouteCancel
-import com.onpath.app.routing.RouteLimits
 import com.onpath.app.routing.RouterGate
 import com.onpath.app.routing.RoutingEngine
 import com.onpath.app.testkit.JdbcTours
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.testkit.RealLife
@@ -33,7 +33,6 @@ import com.onpath.app.ui.plan.PlanDocument
 import com.onpath.app.ui.plan.PlanRouteHost
 import com.onpath.app.ui.plan.PlanRoutePrefs
 import com.onpath.app.ui.plan.PlanRouteSlice
-import com.onpath.app.ui.plan.PlanStore
 import com.onpath.app.ui.plan.RouterPort
 import com.onpath.app.ui.plan.RoutingThreads
 import com.onpath.app.ui.plan.TimesStore
@@ -100,10 +99,7 @@ class LongTripArrivesFlowTest {
         val main = thread("main"); val io = thread("io")
         val threads = RoutingThreads(routing = thread("routing"), background = thread("bg"), check = thread("check"), hold = thread("hold"))
         val scope = CoroutineScope(SupervisorJob() + main)
-        val plan = PlanDocument(object : PlanStore {
-            override var points: List<GeoPoint> = emptyList(); override var pinned: Set<GeoPoint> = emptySet()
-            override var savedName: String? = null; override var savedId: Long = -1L; override var savedPoints: List<GeoPoint>? = null
-        })
+        val plan = PlanDocument(MemoryPlanStore())
         val router = object : RouterPort {
             override fun create(): RoutingEngine = life.router
             override val isRealRouter: Boolean get() = false

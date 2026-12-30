@@ -95,11 +95,12 @@ class TrackCorridorTest {
     @Test fun theImportKeepsADayToursCornerAndAParallelWayOnlyOnALongTour() {
         val day = TrackCorridor.thinned(line(0.0 to 0.0, 3000.0 to 0.0, 3000.0 to 3000.0), Straight(), Activity.HIKE)
         assertEquals(3, day.points.size)
-        // 100 m beside the track: a day tour (≤ 100 km, 40 m) keeps its points, a long one (150 m) does without
+        // 100 m beside the track: a day tour (≤ 100 km, 40 m) keeps its points, a long one (150 m) does without – but where the
+        // track itself can be taken it is (TrackMendTest, Chriss 2026-12-27); here no way is nearer, so hardly a point more
         assertEquals(TrackToPlan.DEVIATION_M, TrackCorridor.thinCorridor(90_000.0), 0.0)
         assertEquals(TrackCorridor.THIN_LONG_M, TrackCorridor.thinCorridor(200_000.0), 0.0)
         val long = TrackCorridor.thinned(line(0.0 to 0.0, 200_000.0 to 0.0, stepM = 25.0), Straight(offsetM = 100.0), Activity.BIKE_TOURING)
-        assertEquals(2, long.points.size)
+        assertTrue("${long.points.size} points", long.points.size <= 3)
     }
 
     @Test fun theImportsProgressRunsOnceAndNeverPastItsEnd() {
@@ -108,6 +109,23 @@ class TrackCorridorTest {
         assertTrue(seen.isNotEmpty())
         assertTrue("$seen", seen.all { (c, b) -> c <= b })
         assertTrue("$seen", seen.zipWithNext().all { (a, b) -> b.first.toDouble() / b.second >= a.first.toDouble() / a.second - 1e-9 })
+        // by the place on the track: a straight easy tour is told in small steps too, and to the end (a bar that stands still is no sign of life)
+        assertEquals("$seen", 1.0, seen.last().let { (c, b) -> c.toDouble() / b }, 0.0)
+        assertTrue("$seen", seen.count { (c, b) -> c < b } >= 5)
+        // no gaps to go round: no share kept for them that is jumped over at the end (it was 45 %)
+        val steps = seen.map { (c, b) -> c.toDouble() / b }.zipWithNext { a, b -> b - a }
+        assertTrue("$seen", steps.max() < 0.3)
+        // a long gap is a long part of the bar: what is left for it once the rest is done
+        fun leftForGaps(gapM: Double): Double {
+            var at = 0.0
+            ImportBar(80_000.0) { assertTrue("$at → $it", it >= at); at = it }.apply {
+                work(ImportBar.Pass.MEND, gapM)
+                for (pass in listOf(ImportBar.Pass.FIRST, ImportBar.Pass.CLOSE, ImportBar.Pass.CLEAN, ImportBar.Pass.AGAIN)) for (s in 1..10) at(pass, s / 10.0)
+            }
+            return 1 - at
+        }
+        assertEquals(0.0, leftForGaps(0.0), 1e-9)
+        assertTrue("${leftForGaps(1_000.0)} ${leftForGaps(20_000.0)}", leftForGaps(1_000.0) < 0.15 && leftForGaps(20_000.0) > 0.5)
     }
 
     @Test fun aPlanIsNeverOverTheCapEvenWhenNothingRoutes() {

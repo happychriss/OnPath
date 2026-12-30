@@ -48,7 +48,6 @@ abstract class NavOfflineSignShots(private val locale: Locale, fontScale: Float)
         }
     }
 
-    fun ready() = shot(OfflineReady.State.READY)
     @Test fun loading() = shot(OfflineReady.State.LOADING)
 }
 

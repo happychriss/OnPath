@@ -75,6 +75,7 @@ interface WasmEngine {
   runRoutedBefore(points: string): void;
   gpxRead(data: Int8Array, fileName: string, activity: string, sac: number): string;
   planFromTrack(track: string, activity: string, sac: number): string;
+  trackReasons(stretches: string, activity: string, sac: number): string;
   trackToPlan(plan: string, segments: string, waypoints: string, activity: string, sac: number): string;
   paceSet(hike: string, bike: string): string;
   paceChoices(activity: string): string;
@@ -99,7 +100,7 @@ interface WasmEngine {
 /** Small synchronous calls the page may make by name (the app's pure UI rules – see client.ts). */
 const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'historyRecord', 'historySnap', 'historyStep', 'historyState', 'historyImport', 'gesture', 'pointMenu', 'planMovesWith', 'placeMenu', 'placeEdit', 'holdOnMap', 'placeBeside', 'locateLabel', 'fromMeBlocked', 'googleMaps', 'poiMenu', 'gpx', 'activities',
   // web UI rules (WebUi.kt): route name proposal (Save), POI kind filters (Map content)
-  'routeName', 'poiKinds', 'poiFilter',
+  'routeName', 'poiKinds', 'poiFilter', 'poiHidden',
   // the most points a plan code holds (PlanCode.MAX_POINTS): over it the page saves, shares and keeps nothing
   'planMaxPoints',
   // the online search's request (the app's OwnSearchProvider.query – the page sends exactly this)
@@ -142,7 +143,7 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   // the phone unpaired itself (its hello deleted – the app's guard)
   'syncPhoneGone',
   // the app's shared rules wired since main 2e50efbc: mailbox restart (M4), save as copy (H3), route names, route fit
-  'syncRestart', 'saveKeepsOtherEdit', 'planNewRouteName', 'planCopyName', 'routeFirst', 'routeFitAfterPlace', 'markedTrailsSet',
+  'syncRestart', 'saveKeepsOtherEdit', 'planNewRouteName', 'planCopyName', 'routeFirst', 'routeFitAfterPlace', 'markedTrailsSet', 'trackReasons',
   // multi-day tours (WebDays.kt, stages 2 + 3): days, rules R1–R7, a pasted hotel, the trim and the append of a GPX track
   'daysView', 'daysRule', 'hotelText', 'trackCut', 'trackAppend']);
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -52,6 +53,8 @@ val LocalFloatLayer = staticCompositionLocalOf { false }
 fun FloatFrame(onDismiss: () -> Unit, away: FloatAway = FloatAway(), middle: Boolean = false, onBack: () -> Unit = onDismiss, content: @Composable () -> Unit) {
     // no [FloatLayer] on this screen (a picture test): the same card at its place in a window of its own
     if (!LocalFloatLayer.current) return Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
+        // a new window gives its text field the focus, and that opens the keyboard: not in a picture
+        LocalView.current.isFocusable = false
         Box(Modifier.fillMaxSize().padding(OnPathShapes.THUMB_EDGE_DP.dp), contentAlignment = if (middle) Alignment.Center else Alignment.BottomCenter) {
             Surface(shape = OnPathShapes.Thumb, color = OnPathColors.Paper, modifier = Modifier.widthIn(max = FLOAT_MAX_WIDTH_DP.dp).fillMaxWidth()) { content() }
         }

@@ -64,7 +64,7 @@ object DayTable {
     fun km(m: Double): String = Format.number(m / 1000, 1) + " km"
 
     /** „646 km“ – whole km with the language's grouping, the running total. */
-    fun kmWhole(m: Double): String = String.format(Format.locale(), "%,d km", Math.round(m / 1000))
+    fun kmWhole(m: Double): String = Format.whole(m / 1000) + " km"
 
     /** „↑ 1.783 m“. */
     fun up(m: Double): String = "↑ " + meters(m)
@@ -72,7 +72,7 @@ object DayTable {
     /** „↓ 1.321 m“ (the whole trip's line). */
     fun down(m: Double): String = "↓ " + meters(m)
 
-    private fun meters(m: Double): String = String.format(Format.locale(), "%,d m", Math.round(m.coerceAtLeast(0.0)))
+    private fun meters(m: Double): String = Format.meters(m.coerceAtLeast(0.0))
 
     /** „4 h 10“ (the table's short time, rounded like every planned time), under an hour „45 min“. */
     fun time(s: Double): String = timeShown(TimeEstimate.round(s.coerceAtLeast(0.0)))

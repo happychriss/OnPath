@@ -27,6 +27,8 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
      * engine reads at each route (routing/EngineProvider). A value of the wrong type never crashes: Standard, reported.
      */
     val markedTrails: Int get() = StoredSettings.markedTrails(store)
+    /** Settings → Offline maps → „Karten im WLAN aktuell halten“ alone (cells/AppCells). */
+    val mapsKeepFresh: Boolean get() = StoredSettings.mapsKeepFresh(store)
 
     /** When the automatic update check last ran (epoch ms; 0 = never). */
     var updateCheckMs: Long

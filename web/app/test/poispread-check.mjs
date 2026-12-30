@@ -35,9 +35,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 }
 {
   const f = (id, kind, lon, more = {}) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, 46.62] }, properties: { id, kind, name: id, ...more } });
-  const feats = [f('l', 'lift', 11.1, { x15: 9, y15: 9 }), f('r', 'restaurant', 11.1002), f('odd', 'cafe', 'x'), { type: 'Feature', geometry: null, properties: null }];
+  const feats = [f('l', 'lift', 11.1, { x15: 9, y15: 9 }), f('r', 'restaurant', 11.1002), f('odd', 'cafe', 'x'),
+    f('d', 'lift', 11.2, { lift_kind: 'drag' }), f('i', 'restaurant', 11.2002), { type: 'Feature', geometry: null, properties: null }];
   const n = S.applySpread(feats);
-  ok(n === 1 && !('x15' in feats[0].properties) && feats[1].properties.x13 > 0 && feats[1].properties.y13 === 0, 'features: the shift on the inn, a stale one gone, odd ones left');
+  ok(n === 1 && !('x15' in feats[0].properties) && feats[1].properties.x13 > 0 && feats[1].properties.y13 === 0 && !('x13' in feats[4].properties),
+    'features: the shift on the inn, none beside a drag lift (no sign), a stale one gone, odd ones left');
 }
 for (const file of process.argv.slice(2)) {
   const fc = JSON.parse(fs.readFileSync(file, 'utf8'));

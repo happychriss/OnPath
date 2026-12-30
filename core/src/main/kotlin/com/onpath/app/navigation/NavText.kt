@@ -184,8 +184,8 @@ object NavText {
      */
     fun position(lat: Double, lon: Double, accuracyM: Float?, altitudeM: Double?, ageS: Long): String = buildString {
         append("%.5f %s %.5f %s".format(Locale.ROOT, abs(lat), if (lat >= 0) "N" else "S", abs(lon), if (lon >= 0) "E" else "W"))
-        accuracyM?.let { append(" · ±").append(it.roundToInt()).append(" m") }
-        altitudeM?.let { append(" · ").append(it.roundToInt()).append(" m") }
+        accuracyM?.let { append(" · ±").append(Format.meters(it.toDouble())) }
+        altitudeM?.let { append(" · ").append(Format.meters(it)) }
         if (ageS >= 60) append(" · ").append(Txt.s(Res.string.nav_position_age, (ageS / 60).toInt()))
     }
 

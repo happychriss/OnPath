@@ -106,7 +106,7 @@ class PlanDocument(
         private set
 
     /**
-     * Counts the plan's own changes – an edit, Undo / Redo, a replace, emptied, „Ganz neu berechnen“; never the router's snap
+     * Counts the plan's own changes – an edit, Undo / Redo, a replace, emptied; never the router's snap
      * ([moveSnapped]) or the support points it adds ([addSupports]). A round trip's way back to its cards compares it
      * (SuggestSlice.canGoBack: Back after „Übernehmen“ only while the plan is the one taken).
      */
@@ -157,6 +157,7 @@ class PlanDocument(
     fun moveSnapped(routed: List<GeoPoint>, snapped: List<GeoPoint>, runProfile: AnchorProfile? = null) {
         val clean = savedAnchors?.let { it == session.anchorSet } ?: false
         for (i in snapped.indices) if (snapped[i] != routed[i]) points[i] = snapped[i]
+        lastSnap = routed.toList() to snapped.toList()
         if (runProfile != null) session.snapDropsAnchors(routed, snapped, runProfile)
         stored()
         // the saved detour points follow a snap only while they matched: a plan that differs from its save keeps differing
@@ -254,15 +255,6 @@ class PlanDocument(
     fun expanded(activity: Activity, sac: Int): ExpandedPlan =
         PlanAnchors.expand(points.toList(), anchorsFor(activity, sac), session.pinnedIndices())
 
-    /** Anchors that count for [activity] / [sac] exist: what the "Ganz neu berechnen" row reads (detours and cut points alike). */
-    fun hasDetours(activity: Activity, sac: Int): Boolean = anchorsFor(activity, sac).isNotEmpty()
-
-    /**
-     * Drops every anchor in one undoable step ([PlanSession.clearAnchors]), stored at once; false = none, no step. Whoever calls
-     * it routes the plan again ([PlanEditState.recalcFromScratch]).
-     */
-    fun clearDetours(): Boolean = session.clearAnchors().also { if (it) { edits++; history(); stored() } }
-
     /** The next change that makes the plan exactly [list] (a plan being loaded) brings [set] with it. */
     fun arriving(list: List<GeoPoint>, set: AnchorSet) = session.arriving(list, set)
 
@@ -304,7 +296,7 @@ class PlanDocument(
     val savedId: Long get() = if (linked) linkId else -1L
     /**
      * The detour points the plan had when it was saved / loaded ([setSaved]; after a restart: those loaded with it): a plan whose
-     * points are the saved ones but whose detour points differ ("Ganz neu berechnen") is not saved – no detour points on either
+     * points are the saved ones but whose detour points differ is not saved – no detour points on either
      * side changes nothing.
      */
     private var savedAnchors: AnchorSet? = when {
@@ -342,8 +334,15 @@ class PlanDocument(
     /** Runs [block] (the snap's / a rename's [setSaved]): that is no save – the saved detour points stay what they were. */
     fun relinking(block: () -> Unit) { relink = true; try { block() } finally { relink = false } }
 
-    /** The plan was saved / loaded as the route [id] called [name] with [points] – or belongs to none (null, -1, null). */
-    fun setSaved(name: String?, id: Long, points: List<GeoPoint>?) {
+    /** The points of the last [moveSnapped], before and after. */
+    private var lastSnap: Pair<List<GeoPoint>, List<GeoPoint>>? = null
+
+    /**
+     * The plan was saved / loaded as the route [id] called [name] with [saved] – or belongs to none (null, -1, null). The line may
+     * come while the save is being written: [saved] are then the points before they moved onto the way, and the plan is still saved.
+     */
+    fun setSaved(name: String?, id: Long, saved: List<GeoPoint>?) {
+        val points = lastSnap?.takeIf { (before, after) -> saved == before && this.points.toList() == after }?.second ?: saved
         if (!relink) { cutBefore = null; cut = false; store.linkCut = false } // saved or loaded: a link of its own
         linkName = name; linkId = id; savedPoints = points
         if (!relink || points == null) savedAnchors = if (points != null) session.anchorSet else null

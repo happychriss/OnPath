@@ -1,7 +1,7 @@
 // The search of the trial (README.md): the pieces of the index for the query's words, then the names of the areas it may mean, all at once.
 import { Names, nearPieces, oneMistake, plain, queryWords, tokens, unpack, Where } from "./names.js";
 import { landIn, landNamed } from "./lands.js";
-import { alsoTown, KIND_WORDS, kindsOf, landscapeOf, onlyKind, says } from "./kinds.js";
+import { alsoTown, KIND_WORDS, kindsOf, landscapeOf, onlyKind, says, sortOf } from "./kinds.js";
 
 const PIECES = "pieces", CELLS = "cells"; // towns, peaks, huts, stations and well-known sights by the letters of their words; the names of each area
 const LISTS = [PIECES, CELLS], MEMORY = 60e6; // bytes of names kept, of the 128 MB a worker has
@@ -271,11 +271,11 @@ async function nextOnes({ main, named, narrow }, words, near, reader, within = I
   const look = async (cells) => (await Promise.all(cells.filter((c) => !seen.has(c) && seen.add(c)).flatMap((c) => [[c, false], [`${c}+`, true]]).map(async ([c, goals]) => [await reader.area(c), goals]))).flatMap(([names, goals]) => {
     const some = [];
     for (let i = 0; names && i < names.head.items; i++) {
-      const kind = names.kindOf(i), right = main.has(kind);
+      const kind = main.has("airport") ? sortOf(names.kindOf(i), () => names.name(i)) : names.kindOf(i), right = main.has(kind);
       if (!right && !named.has(kind) && !(goals && narrow)) continue;
       const lat = names.lat[i] / 1e5, lon = names.lon[i] / 1e5, said = (narrow || !right) && words.some((w) => says(names.name(i), w));
       // what may be another sort ("Pizzeria" for a restaurant that does not say so) stands as if it were further away
-      if (right || said) some.push({ names, i, lat, lon, km: km(near.lat, near.lon, lat, lon) * (narrow && !said ? 1 + 15 * narrow : 1) + (narrow && !said ? 10 * narrow : 0) });
+      if (right || said) some.push({ kind, names, i, lat, lon, km: km(near.lat, near.lon, lat, lon) * (narrow && !said ? 1 + 15 * narrow : 1) + (narrow && !said ? 10 * narrow : 0) });
     }
     return some;
   });
@@ -285,9 +285,9 @@ async function nextOnes({ main, named, narrow }, words, near, reader, within = I
   if (within < Infinity) found = found.filter((f) => km(near.lat, near.lon, f.lat, f.lon) <= within);
   found.sort((a, b) => a.km - b.km);
   const out = [];
-  for (const { names, i, lat, lon } of found) {
+  for (const { kind, names, i, lat, lon } of found) {
     if (out.length === ROWS) break;
-    const row = { sub: names.kindOf(i), street: undefined, name: names.name(i), kind: names.kindOf(i), area: names.areaOf(i), lat, lon, exact: true };
+    const row = { sub: kind, street: undefined, name: names.name(i), kind, area: names.areaOf(i), lat, lon, exact: true };
     if (!out.some((o) => o.kind === row.kind && (o.name === row.name || !row.name) && km(o.lat, o.lon, lat, lon) < 0.15)) out.push(row);
   }
   return out;

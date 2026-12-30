@@ -18,9 +18,9 @@ Output (in OUT_DIR):
       Props: k "t" track / "p" path, footway, bridleway / "c" cycleway; tt 1-5 (tracktype gradeN);
       surf 1 paved, 2 compact, 3 gravel/stony, 4 natural soft (only if tagged); smooth 0-7 (only if tagged)
   trailnames.geojson - OPTIONAL label lines (style_trail_names.py):
-      t="n": trail names ("Algunder Waalweg"), from the way's name:de / German part of name, or
+      t="n": trail names ("Algunder Waalweg"), the way's local name and its own part per app language (trail_names), or
              the name of a hiking route relation for unnamed member ways; consecutive ways with the
-             same name are merged so labels place well. Props: name, tier (1 = Waalweg/Höhenweg/long,
+             same name are merged so labels place well. Props: name (name_de, name_en …: local_names.py), tier (1 = Waalweg/Höhenweg/long,
              2 = normal, 3 = short), len (m).
       t="r": hiking route numbers (AVS "25", "24A"; several on one way joined as "24 · 25").
 
@@ -63,6 +63,8 @@ import sys
 import osmium
 from shapely.geometry import LineString, MultiLineString, box, mapping, shape
 from shapely.ops import linemerge, unary_union
+
+from local_names import local_names
 
 _ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 _ap.add_argument("pbf"); _ap.add_argument("out_dir")
@@ -235,6 +237,12 @@ JUNCTIONS = set()      # node ids used by more than one highway way (filled by R
 STREETS = {"residential": "minor", "living_street": "minor", "unclassified": "minor", "road": "minor",
            "service": "service"}
 MINOR_SERVICE = {"driveway", "parking_aisle", "drive-through"}
+# Service roads that lead from one road to another show from z12 (Chriss 2026-12-29, Vellau: the road ended in the middle of
+# the slope): connecting_services() writes them a second time, coarse, for z12 only. A road they may join:
+JOINED_ROADS = {"residential", "unclassified", "living_street", "road", "tertiary", "secondary", "primary", "trunk", "motorway",
+                "tertiary_link", "secondary_link", "primary_link", "trunk_link", "motorway_link"}
+SERVICE_LOW_ZOOMS = (12, 12)
+SERVICE_APART_M = 250.0  # the two ends of a connection are at least this far apart (straight)
 SMOOTH_STREETS = DO_SMOOTH and TILES is not None
 
 
@@ -429,7 +437,7 @@ class RelationPass(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
         self.way_routes = {}  # way id -> list of (kind, ref, name)
-        self.way_hikes = {}   # way id -> list of (ref, label, network) of hiking relations
+        self.way_hikes = {}   # way id -> list of (ref, label, trail_names) of hiking relations
         self.way_rtags = {}   # --wayclass: way id -> {route pseudo-tag: yes | proposed}
         self.way_rels = {}    # --all-routes: way id -> relation ids of the signed routes over it
         self.rels = {}        # --all-routes: relation id -> routelines properties
@@ -469,8 +477,8 @@ class RelationPass(osmium.SimpleHandler):
         hike = None
         if kind == "hike":
             net = r.tags.get("network", "")
-            label = route_label(r.tags) if net not in ("iwn", "nwn") else ""
-            hike = (clean_ref(ref), label, net)
+            label = clean_name(r.tags) if net not in ("iwn", "nwn") else ""
+            hike = (clean_ref(ref), label, trail_names(r.tags) if label else None)
         if ALL_ROUTES:
             self.rels[r.id] = {"kind": kind, "name": name, "ref": ref, "net": rank, "rid": r.id}
         for m in r.members:
@@ -617,6 +625,61 @@ def sidewalk_fragments(drawn, ends, candidates):
     return [e for e in ends if e[1] not in hidden], len(hidden)
 
 
+def connecting_services(services, road_nodes, in_town):
+    """The service roads that join two roads, as tile features for z12. services: [[(node, lon, lat)…]] of the ways that may
+    (no driveway, not private); road_nodes: the nodes of the roads they may join (JOINED_ROADS); in_town(line): built-up
+    land. The ways are cut at every road and junction; dead ends go again and again; what hangs together between roads stays
+    when it reaches two that are SERVICE_APART_M apart – and not when most of it lies in a town (short cuts through blocks)."""
+    uses = {}
+    for pts in services:
+        for n, _, _ in pts:
+            uses[n] = uses.get(n, 0) + 1
+    pieces, at = [], {}  # node -> pieces that end there
+    for pts in services:
+        cuts = [0] + [i for i in range(1, len(pts) - 1) if uses[pts[i][0]] > 1 or pts[i][0] in road_nodes] + [len(pts) - 1]
+        for a, b in zip(cuts, cuts[1:]):
+            for end in (pts[a][0], pts[b][0]):
+                at.setdefault(end, []).append(len(pieces))
+            pieces.append(pts[a:b + 1])
+    ends = lambda i: (pieces[i][0][0], pieces[i][-1][0])
+    gone = {i for i in range(len(pieces)) if ends(i)[0] == ends(i)[1]}  # back to the same place
+    loose = [n for n in at if n not in road_nodes]
+    while loose:
+        n = loose.pop()
+        left = [i for i in at[n] if i not in gone]
+        if len(left) == 1:
+            gone.add(left[0])
+            loose += [e for e in ends(left[0]) if e != n and e not in road_nodes]
+    feats, seen = [], set(gone)
+    for first in range(len(pieces)):
+        if first in seen:
+            continue
+        seen.add(first)
+        group, todo, joined = [], [first], {}
+        while todo:
+            i = todo.pop()
+            group.append(i)
+            for n, lon, lat in (pieces[i][0], pieces[i][-1]):
+                if n in road_nodes:  # the connection ends here: what goes on behind the road is another one
+                    joined[n] = (lon, lat)
+                    continue
+                more = [j for j in at[n] if j not in seen]
+                seen.update(more)
+                todo += more
+        far = [(x, y) for x, y in joined.values()]
+        if not any(length_m(LineString((p, q))) > SERVICE_APART_M for k, p in enumerate(far) for q in far[:k]):
+            continue
+        lines = [LineString([(lon, lat) for _, lon, lat in pieces[i]]) for i in sorted(group)]
+        if sum(length_m(l) * (1 if in_town(l) else -1) for l in lines) > 0:
+            continue
+        m = linemerge(MultiLineString(lines)) if len(lines) > 1 else lines[0]
+        for g in getattr(m, "geoms", [m]):
+            if g.intersects(BBOX):
+                feats.append({"type": "Feature", "geometry": rounded(mapping(g.simplify(LOW_SIMPLIFY))),
+                              "properties": {"class": "service"}, "zooms": SERVICE_LOW_ZOOMS})
+    return feats
+
+
 def link_pieces(graph, coords, drawn, first_way, ends):
     """Gap fix: for every drawn path end that touches no other drawn way but a hidden sidewalk / crossing, the shortest
     chain of hidden pieces (Dijkstra, at most LINK_MAX_M) to a node of another drawn way. graph: node -> [(node, m)]
@@ -679,11 +742,15 @@ def clean_ref(ref):
     return ref if REF_RE.match(ref) else ""
 
 
+def name_parts(n):
+    """The languages of a trail's sign ("Algunder Waalweg - Sentiero della roggia di Lagundo"), without its number."""
+    parts = [p.strip() for p in (n or "").split(" - ")]
+    return [p[:1].upper() + p[1:] for p in parts if p and not REF_RE.match(p.replace(" ", "").upper())]
+
+
 def clean_name(tags):
-    """German display name: name:de, else the German part of a bilingual "DE - IT" name."""
-    n = (tags.get("name:de") or tags.get("name") or "").strip()
-    parts = [p.strip() for p in n.split(" - ")]
-    parts = [p for p in parts if p and not REF_RE.match(p.replace(" ", "").upper())]
+    """The label a trail's pieces are joined by, "" = none to show: name:de, else the first part of a bilingual name."""
+    parts = name_parts(tags.get("name:de") or tags.get("name"))
     n = parts[0] if parts else ""
     if "=>" in n or "->" in n:  # "from => to" route descriptions, not names
         return ""
@@ -691,11 +758,14 @@ def clean_name(tags):
         return ""
     if n.lower().startswith(("lwn ", "wanderweg ", "percorso ", "weg ")) or STREETY.search(n):
         return ""
-    return n[:1].upper() + n[1:]
+    return n
 
 
-def route_label(tags):
-    return clean_name(tags)
+def trail_names(tags):
+    """The names of a trail with a label (local_names.py): the whole sign, and for each app language its own part of it, else the
+    first part – along a line there is room for one."""
+    sign = name_parts(tags.get("name"))
+    return local_names(tags, lambda n: " - ".join(name_parts(n)), own=sign[0] if sign else None)
 
 
 def chaikin(coords, rounds=2):
@@ -733,6 +803,8 @@ class WayPass(osmium.SimpleHandler):
         self.paths = []
         self.tile_paths = []  # format 2: "paths" tile features z13-14 (format-1 props + tile_attrs, plus extra ways)
         self.streets = []     # format 2: "streets" tile features z13-14 (small streets, street_attrs)
+        self.services = []    # format 2: [(node, lon, lat)…] of the service roads that may join two roads
+        self.road_nodes = set()  # … and the nodes of the roads they may join (connecting_services)
         # format 2, gap fix (link_pieces): hidden sidewalk / crossing graph and the drawn ways' nodes
         self.link_graph = {}  # node -> [(node, metres)] along hidden ways
         self.link_coords = {}  # node -> (lon, lat) of hidden-way nodes
@@ -741,6 +813,7 @@ class WayPass(osmium.SimpleHandler):
         self.path_ends = []   # (node, way id, tile props, length m) of drawn path ends (k "p")
         self.fragments = {}   # way id -> node ids of short unnamed town footways / paths (sidewalk_fragments)
         self.by_name = {}  # label -> list of raw coordinate lists
+        self.names = {}    # label -> {trail_names of its ways as sorted items: metres}
         self.by_ref = {}   # "24 · 25" -> list of raw coordinate lists
 
     def collect_names(self, w):
@@ -748,9 +821,10 @@ class WayPass(osmium.SimpleHandler):
         hw = w.tags.get("highway", "")
         trail = hw in TRAIL_HW and w.tags.get("footway") not in HIDDEN_FOOTWAY
         label = clean_name(w.tags) if trail else ""
+        names = trail_names(w.tags) if label else None
         if trail and not label:
             # unnamed member way of a named hiking route: show the route's name
-            label = next((lab for _, lab, _ in hikes if lab), "")
+            label, names = next(((lab, nm) for _, lab, nm in hikes if lab), ("", None))
         refs = sorted({r for r, _, _ in hikes if r}, key=lambda r: (int(re.match(r"\d+", r).group()), r))
         if not label and not refs:
             return
@@ -763,8 +837,22 @@ class WayPass(osmium.SimpleHandler):
             return
         if label:
             self.by_name.setdefault(label, []).append(coords)
+            seen = self.names.setdefault(label, {})
+            key = tuple(sorted(names.items()))
+            seen[key] = seen.get(key, 0) + length_m(LineString(coords))
         if refs:
             self.by_ref.setdefault(" · ".join(refs[:3]), []).append(coords)
+
+    def names_of(self, label):
+        """The names of the trail [label]: those most of its length has, and what only its other ways say."""
+        out = {}
+        for names, _ in sorted(self.names[label].items(), key=lambda kv: (-kv[1], kv[0])):
+            names = dict(names)
+            if not out or names["name"] == out["name"]:
+                out = {**names, **out}
+        if label != out["name"]:
+            out["name_de"] = label
+        return out
 
     def label_features(self):
         feats = []
@@ -773,6 +861,7 @@ class WayPass(osmium.SimpleHandler):
                 merged = linemerge(MultiLineString(lines)).intersection(BBOX)
                 parts = [g for g in getattr(merged, "geoms", [merged]) if g.geom_type == "LineString" and not g.is_empty]
                 total = sum(length_m(g) for g in parts)
+                names = self.names_of(key) if t == "n" else {}
                 for g in parts:
                     g = g.simplify(LABEL_SIMPLIFY if t == "n" else REF_SIMPLIFY)
                     if t == "n" and len(g.coords) > 2:
@@ -788,7 +877,7 @@ class WayPass(osmium.SimpleHandler):
                             tier = 1
                         else:
                             tier = 2 if ln >= 250 else 3
-                        props.update(name=key, tier=tier, len=int(ln))
+                        props.update(**names, tier=tier, len=int(ln))
                     else:
                         props.update(ref=key)
                     feats.append({"type": "Feature", "geometry": rounded(mapping(g)), "properties": props})
@@ -858,6 +947,8 @@ class WayPass(osmium.SimpleHandler):
         extra = TILES is not None and not (low or sac) and tile_extra(w.tags, hw)
         if TILES is not None and hw:
             self.note_links(w, hw)
+        if TILES is not None and hw in JOINED_ROADS:
+            self.road_nodes.update(n.ref for n in w.nodes)
         if TILES is not None and hw in STREETS and w.tags.get("area") != "yes":
             self.add_street(w, hw)
         if not routes and not sac and not mtb and not faint and not quality and not low and not extra:
@@ -965,6 +1056,11 @@ class WayPass(osmium.SimpleHandler):
                 self.first_way.setdefault(ref, w.id)
 
     def add_street(self, w, hw):
+        if hw == "service" and "service" not in w.tags and w.tags.get("access") not in ("no", "private"):
+            try:
+                self.services.append([(n.ref, n.lon, n.lat) for n in w.nodes])
+            except osmium.InvalidLocationError:  # expected: a way cut off at the extract's edge
+                pass
         line = self.fine_geom(w, hw)
         if line is None:
             return
@@ -1182,6 +1278,9 @@ def main():
         print("gap fix:", len(links), "link pieces,", n_frag, "sidewalk fragments hidden")
         wp.tile_paths.extend(links)
         barriers = classify(wp, TILES) if WAYCLASS else None
+        joins = connecting_services(wp.services, wp.road_nodes, lambda line: TOWNS.kind_of(line) == 1)
+        print("service roads that join two roads:", len(joins), "lines at z12")
+        wp.streets.extend(joins)  # after classify: no router classes at z12
     for f in wp.routes:
         f.pop("cid", None)
     layers = [("routes", merged_routes(wp.routes)), ("trails", wp.trails), ("ways", wp.ways),

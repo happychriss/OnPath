@@ -2,6 +2,7 @@ package com.onpath.app.map
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -107,6 +108,13 @@ class StyleFormatTest {
             }
             assertTrue(s.getJSONObject("sources").has(NameLineLayer.SOURCE))
         }
+        // the lines are read again while the map follows, not while a finger moves it, and at the first full frame after that
+        val turn = NameLineLayer.Turn().apply { looked(10_000) }
+        assertEquals("following", listOf(false, true), listOf(11_000L, 12_000L).map(turn::wants))
+        turn.fingerMoves()
+        assertFalse("a long drag", turn.wants(20_000))
+        turn.looked(20_000); turn.cameraRests()
+        assertTrue("the map rests", turn.wants(20_010))
     }
 
     /** An inn must not vanish at some zooms because a route number ("40") above it wins the collision. */
@@ -174,8 +182,15 @@ class StyleFormatTest {
                     assertEquals("$id: names collide", false, lo.optBoolean("text-allow-overlap", false))
                     assertEquals("$id: names block others", false, lo.optBoolean("text-ignore-placement", false))
                     // an unnamed POI's text is its key: never seen, 1 px (inside its own icon)
-                    val field = lo.get("text-field").toString().replace(" ", "")
-                    assertTrue("$id: name, else the key", field.startsWith("""["coalesce",["get","name"],""") && field.contains("""["get","id"]"""))
+                    // (which name, and the small one below it: PlaceLabelStyleTest)
+                    val field = lo.getJSONArray("text-field")
+                    fun branches(i: Int) = field.getJSONArray(i).let { c -> (0 until c.length()).map { c.get(it).toString().replace(" ", "") } }
+                    assertEquals("$id: name and second line", "format", field.getString(0))
+                    val (case, named1, name, key) = branches(1)
+                    assertEquals("$id: name, else the key", listOf("case", """["has","name"]""", """["to-string",["coalesce",["get","id"],["get","pr"],"·"]]"""), listOf(case, named1, key))
+                    assertTrue("$id: the name is the feature's", name.contains("""["get","name"]""") && !name.contains("""["get","id"]"""))
+                    val (case2, named2, _, none) = branches(3)
+                    assertEquals("$id: no second line without a name", listOf("case", """["has","name"]""", ""), listOf(case2, named2, none))
                     assertEquals("$id: key never seen", """["case",["has","name"],1,0]""",
                         l.getJSONObject("paint").get("text-opacity").toString().replace(" ", ""))
                     val twin = byId[id.removeSuffix("-named")] ?: continue
@@ -215,7 +230,8 @@ class StyleFormatTest {
         val own = (0 until layers.length()).map { layers.getJSONObject(it) }
             .filter { it.optString("source-layer") == "streets" }.map { it.getString("id") }.toSet()
         for (id in listOf("road-minor-casing", "road-minor-lane", "road-service-casing", "road-service-lane",
-                "road-minor-tunnel", "bridge-casing-streets", "bike-oneway-streets", "access-no-dash-foot-service"))
+                "road-service-casing-low", "road-service-lane-low", // z12: the service roads that join two roads
+                "tunnel-street", "bridge-casing-streets", "bike-oneway-streets", "access-no-dash-foot-service"))
             assertTrue(id, id in own)
         for (i in 0 until layers.length()) {
             val l = layers.getJSONObject(i)
@@ -341,7 +357,7 @@ class StyleFormatTest {
     }
 
     /**
-     * Overview (owner, every activity): zoomed out (≤ z13.5) a signed route is a thin solid line and paths are
+     * Overview (owner, every activity): zoomed out (≤ z12.5) a signed route is a thin solid line, its band full from z13.5; ≤ z13.5 paths are
      * hidden (bikes) or faint (hiking); from z14.5 the close-up look (route band, paths). Bikes get "-bikeview" twins of the
      * shared path layers (MapController shows the twin instead of the base layer) and a thin "routes-bike-low" line.
      */
@@ -351,10 +367,13 @@ class StyleFormatTest {
         fun w(id: String, z: Double) = range(byId.getValue(id).getJSONObject("paint").get("line-width"), z)
         // routes: thin and solid zoomed out (the tint copy opaque on the streets), the soft band close in
         // (routeBandsNeverDarken)
-        assertTrue(w("routes-hike-tint", 13.0).second <= 2.5 && op("routes-hike-tint", 13.0).first == 1.0)
+        assertTrue(w("routes-hike-tint", 12.5).second <= 2.5 && op("routes-hike-tint", 12.5).first == 1.0)
+        assertTrue("band full from z13.5", w("routes-hike", 13.5).first >= 5.0 && w("routes-bike", 13.5).first >= 10.0 && op("routes-bike", 13.5).first >= 0.8)
         assertTrue(w("routes-hike", 15.0).first >= 8.0 && op("routes-hike-tint", 15.0).second <= 0.6)
-        assertTrue("bike band hidden zoomed out", op("routes-bike", 13.0).second == 0.0)
-        assertTrue("bike overview line", op("routes-bike-low", 13.0).first >= 0.9 && op("routes-bike-low", 14.5).second == 0.0)
+        assertTrue("bike band hidden zoomed out", op("routes-bike", 12.5).second == 0.0)
+        assertTrue("bike overview line", op("routes-bike-low", 13.0).first >= 0.9 && op("routes-bike-low", 13.5).second == 0.0)
+        assertTrue("cycleways early and clear", byId.getValue("greenway-bike").getDouble("minzoom") == 12.5 && op("greenway-bike", 12.5).first >= 0.5)
+        assertTrue("hiking good ways stay back", op("greenway-foot", 13.35).second <= 0.4)
         // paths: no black lines for bikes zoomed out, faint for hikers, full close in
         for (id in listOf("paths-own", "trails-low", "trails-mountain", "cycleway")) {
             assertTrue("$id-bikeview", op("$id-bikeview", 13.0).second == 0.0)
@@ -385,9 +404,9 @@ class StyleFormatTest {
                     assertEquals("$name $band-tint $k", l.getJSONObject("paint").get(k).toString(), tint.getJSONObject("paint").get(k).toString())
                 for (k in listOf("filter", "minzoom", "layout")) assertEquals("$name $band-tint $k", l.opt(k)?.toString(), tint.opt(k)?.toString())
                 assertTrue("$name $band-tint no maxzoom", !tint.has("maxzoom") && !l.has("maxzoom"))
-                // close in: the former see-through colour over open land (#168403 at 0.4, #6f6f6f at 0.55 over #f6f4ec)
+                // close in: the mint of the cycle band; the grey one see-through over open land (#6f6f6f at 0.55 over #f6f4ec)
                 val color = l.getJSONObject("paint").getJSONArray("line-color")
-                assertEquals("$name $band", if (band == "routes-hike-over") "#acaba7" else "#9cc78f", color.getString(color.length() - 1))
+                assertEquals("$name $band", if (band == "routes-hike-over") "#acaba7" else "#8fe8bd", color.getString(color.length() - 1))
             }
             // the hiking band lies below every street casing, so a street shows inside it with its edges
             assertTrue("$name below the casings", ids.indexOf("routes-hike") < ids.indexOf("road-minor-casing"))
@@ -396,12 +415,13 @@ class StyleFormatTest {
         }
     }
 
-    /** Region view (owner): long-distance routes always, regional from z11, every route from z12.5 – bike and hike. */
+    /** Region view (owner): long-distance routes always, regional from z10, every route from z12 – bike and hike. */
     @Test fun routeTiersByZoom() {
         val byId = byId(f2)
-        for (id in listOf("routes-hike", "routes-bike", "routes-bike-low")) assertTrue(id, byId.getValue(id).getDouble("minzoom") >= 12.5)
+        for (id in listOf("routes-hike", "routes-bike", "routes-bike-low")) assertTrue(id, byId.getValue(id).getDouble("minzoom") == 12.0)
         for (id in listOf("routes-hike-regional", "routes-bike-regional")) {
-            assertEquals(id, 11.0, byId.getValue(id).getDouble("minzoom"), 0.0)
+            assertEquals(id, 10.0, byId.getValue(id).getDouble("minzoom"), 0.0)
+            assertTrue("$id: clear at z10.3", range(byId.getValue(id).getJSONObject("paint").get("line-width"), 10.3).first >= 2.1)
             assertTrue(id, byId.getValue(id).get("filter").toString().contains("\"net\""))
         }
         assertTrue(byId.getValue("routes-bike-major-low").getDouble("minzoom") < 11)
@@ -443,6 +463,13 @@ class StyleFormatTest {
             val op = tint.getJSONObject("paint").get("background-opacity")
             assertTrue(range(op, 9.0).first >= 0.3)
             assertEquals(0.0, range(op, 13.0).second, 0.0)
+            // wetland (Chriss 2026-12-29): a plain area further out, its tufts from z14, paler than close in; the others from z16
+            val tufts = byId.getValue("landcover-wetland-pattern")
+            assertEquals(14.0, tufts.getDouble("minzoom"), 0.0)
+            assertEquals(16.0, byId.getValue("landcover-orchard-pattern").getDouble("minzoom"), 0.0)
+            val tuftOpacity = tufts.getJSONObject("paint").get("fill-opacity")
+            assertTrue(range(tuftOpacity, 14.0).second < range(tuftOpacity, 16.0).first)
+            assertTrue(byId.getValue("landcover-wetland").getDouble("minzoom") <= 12.0)
         }
         // the app's overview merge (packages + cells): the veil stays above the cover, the cover keeps the land colour
         val box = doubleArrayOf(6.0, 50.0, 8.0, 52.0)
@@ -487,10 +514,12 @@ class StyleFormatTest {
             for (id in listOf("routes-hike-regional", "routes-bike-regional")) {
                 val r = byId.getValue(id)
                 assertTrue(id, r.get("filter").toString().contains("0],2]"))
-                assertEquals(id, 12.5, r.getDouble("maxzoom"), 0.0)
+                assertEquals(id, 12.0, r.getDouble("maxzoom"), 0.0)
                 assertTrue(id, r.getJSONObject("paint").getString("line-color") != pink)
             }
-            assertTrue(order.none { it.startsWith("routes-") && it.contains("regional-halo") })
+            // their own thin light edge, right below them (Chriss 2026-12-28)
+            for ((id, view) in listOf("routes-hike-regional" to "hike", "routes-bike-regional" to "bike"))
+                assertEquals(order.indexOf(id) - 1, order.indexOf("$id-halo-${view}view"))
         }
     }
 
@@ -520,7 +549,8 @@ class StyleFormatTest {
      * Town street endings + contrast (owner: lines must not run into the other street, roads need contrast): in towns the path-like layers and the bike green lines have a
      * "-town" copy below every lane, above the casings and the bike route band (paths end at the street edge), switched
      * with their layer by MapController.setOverlay; country paths keep their place above the lanes; passages are dashed;
-     * pedestrian streets have an edge below the lanes.
+     * pedestrian streets have an edge below the lanes. Road and railway tunnels (Chriss 2026-12-29): dashed and clear to see
+     * from z12, below everything on the ground – every other way, the routes and the names.
      */
     @Test fun format2TownWaysEndAtTheStreet() {
         val byId = byId(f2)
@@ -550,6 +580,20 @@ class StyleFormatTest {
         val ped = order.indexOf("pedestrian-town-casing")
         assertTrue(ped in (firstRoad + 1) until order.indexOf("pedestrian-town"))
         assertEquals(byId.getValue("pedestrian-town").get("filter").toString(), byId.getValue("pedestrian-town-casing").get("filter").toString())
+        for ((s, streets) in listOf(f1 to listOf("tunnel-street"), f2 to listOf("tunnel-street-low", "tunnel-street"))) {
+            val layers = byId(s); val at = ids(s)
+            val ground = at.indexOfFirst { id -> listOf("road-", "track-", "routes-", "paths-", "rail").any(id::startsWith) }
+            for (id in listOf("tunnel-rail", "tunnel-road") + streets) {
+                val l = layers.getValue(id); val paint = l.getJSONObject("paint")
+                assertTrue("$id: dashed", paint.has("line-dasharray"))
+                assertTrue("$id: clear to see", paint.optDouble("line-opacity", 1.0) >= 0.7)
+                assertEquals("$id: from z12", if (id == "tunnel-street" && s === f2) 13 else 12, l.getInt("minzoom"))
+                assertTrue("$id: below everything on the ground", at.indexOf(id) in 0 until ground)
+                assertTrue("$id: only tunnels", l.getJSONArray("filter").toString().contains("[\"==\",[\"get\",\"brunnel\"],\"tunnel\"]"))
+            }
+            assertEquals("a railway tunnel in the railway's colour", layers.getValue("rail").getJSONObject("paint").getString("line-color"),
+                layers.getValue("tunnel-rail").getJSONObject("paint").getString("line-color"))
+        }
     }
 
     /**

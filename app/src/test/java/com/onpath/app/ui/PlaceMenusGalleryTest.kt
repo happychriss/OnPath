@@ -19,20 +19,11 @@ import java.util.Locale
 /**
  * The menus of a held spot / place / route point on the plan map – their rows, texts, tint and fit – as component
  * pictures, two per picture. Each cell is the real menu composable alone, at the width the map's overlays give it
- * ([AnchoredOverlay] / [HoldAddOverlay] allow 320 dp); where the menu sits at the spot, near an edge or beside the ring is
- * NOT checked here: that stays with the whole-screen scenes [ScreenshotTest.pointMenuMiddlePoi],
- * [ScreenshotTest.pointMenuDestination] ([AnchoredOverlay]: right edge, top edge), [ScreenshotTest.holdAddMenu] and
- * [ScreenshotTest.holdAddMenuGoalFirst] ([HoldAddOverlay]: ring on the left / on the right of the middle), and, at the
- * largest font, [PlaceAddMenuLargeFontGermanTest.holdAddMenu]; the found place's menu above the pin or as a card:
- * [ScreenshotTest.sharedPlaceMenu] (German) and [FoundPlaceMenuLargeFontGermanTest].
- *
- * Replaces whole-screen pictures (spot, dot and map placeholder were the test's frame) of: firstPointMenu,
- * firstPointMenuNoGps, poiMenu, poiMenuClearGoal, poiMenuClearStop, poiMenuEmptyPlan, pointMenuStart (English),
- * poiMenu, poiMenuClearGoal, poiMenuClearStop, holdAddMenu, holdAddMenuGoalFirst (German) and poiMenu, poiMenuClearGoal,
- * poiMenuClearStop, holdAddMenu at the font 1.3 (German; [PlaceAddMenuMidFontGermanTest] is gone) and poiMenuClearGoal,
- * poiMenuClearStop at 2.0 (German). [PlaceAddMenuLargeFontGermanTest] keeps poiMenu and holdAddMenu at 2.0 as whole
- * screens (the placement: clamp to the top bound, beside the ring); their cells here check the rows' text fit. The font sizes 1.3 / 2.0 are device configs of their own
- * ([ShotGallery.paparazzi]), the cells of the other classes are drawn at 1.0.
+ * ([AnchoredOverlay] / [HoldAddOverlay] allow 320 dp). Where a menu sits at its spot is not checked here: at a point, near
+ * the right and the top edge [ScreenshotTest.pointMenuMiddlePoi] and [ScreenshotTest.pointMenuDestination], beside the ring
+ * MapGestures.placeBeside's tests; the found place's menu above the pin or as a card [ScreenshotTest.sharedPlaceMenu]
+ * (German) and [FoundPlaceMenuLargeFontGermanTest]. The font size 2.0 is a device config of its own
+ * ([ShotGallery.paparazzi]).
  */
 abstract class PlaceMenusGalleryTest(fontScale: Float = 1f) {
     @get:Rule

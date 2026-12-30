@@ -72,7 +72,11 @@ How the server builds and serves the areas: `map-hosting.md`. File formats and h
 
 **Newer maps**
 24. After every route computed in Plan, the loaded areas along it are checked for a newer version (each at most hourly).
-    Nothing is updated while the app is idle.
+    Besides that, „Keep maps up to date on Wi-Fi“ (Settings, on by default; Chriss 2026-12-29) looks once a day at every
+    area on the phone and loads what lies finished on the server and is newer (`NewerMaps`). It reads the area's
+    `current.json` and never asks the doorman, so it never starts a build: an old area is built again only when somebody
+    plans there. Only on Wi-Fi, not during a tour, not with the battery saver on or below 30 %; every other request goes
+    first. It runs only while the app's process lives: no service and no alarm of its own.
 25. A newer version already built loads in the background; the map is veiled for those seconds, then switches. A
     version that must be built first shows a small hint with the time; planning goes on with the current map.
 26. During a tour an area that was missing appears by itself, softly, as soon as it is loaded; following, voice and recording go

@@ -13,7 +13,8 @@ import { problem } from './diag';
 import { prefJson, prefSet } from './prefs';
 
 interface Kind { key: string; group: string; en: string; glyph: string; sign?: string; color: string }
-export interface MapContent { hidden: string[]; contours: boolean; hillshade: boolean }
+/** [known] = the kinds there were when [hidden] was chosen (none = stored before it was kept): new ones of a hidden group stay hidden. */
+export interface MapContent { hidden: string[]; known?: string[]; contours: boolean; hillshade: boolean }
 
 const KEY = 'onpath.mapContent';
 
@@ -28,11 +29,17 @@ export class MapContentPanel {
   private ready: Promise<void>;
 
   constructor(private map: maplibregl.Map, private engine: EngineClient, private onProblem: (t: string) => void) {
-    this.ready = engine.call('poiKinds').then((t) => {
+    this.ready = engine.call('poiKinds').then(async (t) => {
       const j = JSON.parse(t) as { kinds: Kind[]; groups: { key: string; label: string }[]; defaultHidden: string[] };
       this.kinds = j.kinds; this.defaults = j.defaultHidden;
       this.groups = j.groups.map((g) => [g.key, g.label]);
-      this.state = load() ?? { hidden: [...this.defaults], contours: true, hillshade: true };
+      const s = load(), keys = this.kinds.map((k) => k.key);
+      if (s && !keys.every((k) => s.known?.includes(k))) { // once after an update, the app's rule (PoiKinds.hiddenNow)
+        s.hidden = (await engine.call('poiHidden', s.hidden.join(','), (s.known ?? []).join(','))).split(',').filter(Boolean);
+        s.known = keys;
+        save(s);
+      }
+      this.state = s ?? { hidden: [...this.defaults], contours: true, hillshade: true };
     }).catch((e) => { problem('map', 'map content settings not loaded', e); onProblem(t('web_mc_not_loaded')); });
   }
 
@@ -102,7 +109,7 @@ export class MapContentPanel {
   private set(hidden: string[]) { this.change({ hidden }); }
 
   private change(p: Partial<MapContent>) {
-    this.state = { ...this.state!, ...p };
+    this.state = { ...this.state!, ...p, known: this.kinds.map((k) => k.key) };
     save(this.state);
     this.draw();
     this.apply();
@@ -131,6 +138,6 @@ export class MapContentPanel {
 
 function load(): MapContent | null {
   const j = prefJson(KEY); // storage blocked or an old value: null – the app's defaults apply
-  return j && Array.isArray(j.hidden) ? { hidden: j.hidden, contours: j.contours !== false, hillshade: j.hillshade !== false } : null;
+  return j && Array.isArray(j.hidden) ? { hidden: j.hidden, known: Array.isArray(j.known) ? j.known : undefined, contours: j.contours !== false, hillshade: j.hillshade !== false } : null;
 }
 function save(s: MapContent) { prefSet(KEY, JSON.stringify(s)); }

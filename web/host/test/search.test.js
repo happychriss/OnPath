@@ -15,6 +15,9 @@ test("one request to our own search: text, language, rough position – no addre
   assert.deepEqual(await r.json(), { type: "FeatureCollection", features: [] });
   assert.equal(r.headers.get("cache-control"), "no-store");
   assert.deepEqual(seen, [{ url: "https://search.example.org/api/?q=Rose+Meran&limit=20&lang=de&lat=46.68&lon=11.13", headers: ["accept"] }]);
+  // „Quellen“ under the results: the page of the very service that was asked
+  const to = await handle(new Request("https://plan.example.org/search/v1/sources"), env, up);
+  assert.deepEqual([to.status, to.headers.get("location"), seen.length], [302, "https://search.example.org/sources", 1]);
 });
 
 test("no address, a bad question, the search down: a plain error, nothing hangs, nothing on the console", async (t) => {

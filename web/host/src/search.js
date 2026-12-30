@@ -1,6 +1,7 @@
 // The planner's online place search: OnPath's own search (tools/search-trial), asked from here so that the browser talks to
 // no other host than the planner's (owner 2026-12-27: no search goes to a foreign server) and needs no CORS.
 //   GET /search/v1/places?q=…&limit=…&lang=…&lat=…&lon=…   → https://<SEARCH_HOST>/api/?…
+//   GET /search/v1/sources   → redirected to https://<SEARCH_HOST>/sources, the page that names every source („Quellen“ under the results)
 // Only these parameters pass, rebuilt; the position is the page's rough one (OwnSearchProvider.query). The visitor's browser is
 // not passed on; the address only through the service binding SEARCH, for the service's own limit per device (as the doorman).
 // Neither the text nor the position is logged or kept: nothing here writes a log line, and nothing is thrown (Cloudflare
@@ -32,6 +33,8 @@ export async function handleSearch(request, env, fetchImpl = fetch, now = Date.n
 
 async function answer(request, env, fetchImpl, now) {
   const url = new URL(request.url);
+  if (url.pathname === "/search/v1/sources" && env.SEARCH_HOST)
+    return new Response(null, { status: 302, headers: { location: `https://${env.SEARCH_HOST}/sources`, "cache-control": "no-store" } });
   if (url.pathname !== "/search/v1/places") return json({ error: "not found" }, 404);
   if (request.method !== "GET") return json({ error: "method not allowed" }, 405, { allow: "GET" });
   if (!env.SEARCH_HOST && !env.SEARCH) return json({ error: "not available" }, 503);

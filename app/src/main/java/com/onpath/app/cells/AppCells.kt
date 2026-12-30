@@ -31,7 +31,8 @@ object AppCells {
         val api = MapServer.appKey.takeIf { it.isNotBlank() }?.let { CellApi(MapServer.apiUrl, it, BuildConfig.VERSION_NAME) }
         val cells = MapCells(CellStore(DataFiles(app).dir), api, net, CoroutineScope(SupervisorJob() + Dispatchers.IO +
             com.onpath.app.debug.problemsHandler("cells", "Unexpected error in map loading")), BuildConfig.VERSION_NAME,
-            routerClassHash = { profileHash(app) }, storage = DataStorage.get(app))
+            routerClassHash = { profileHash(app) }, storage = DataStorage.get(app),
+            newerWanted = newerWanted(app))
         net.listen { cells.networkChanged() }
         cells.start()
         if (api != null) refetchAddresses(cells, api)
@@ -49,6 +50,24 @@ object AppCells {
             if (cells.wifiOnly && !cells.unmetered()) { Problems.info("cells", "Address files missing – not fetched (maps only on Wi-Fi)"); return@launch }
             AddressFetch(cells.store, api).fetchMissing()
         }
+    }
+
+    /** „Karten im WLAN aktuell halten“ is on and the battery allows it ([NewerMaps.phoneAllows]); asked again while it loads. */
+    private fun newerWanted(app: Context): () -> Boolean {
+        val prefs = com.onpath.app.data.Prefs(app)
+        return {
+            try {
+                val power = app.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                NewerMaps.phoneAllows(prefs.mapsKeepFresh, power.isPowerSaveMode, batteryLevel(app))
+            } catch (e: Exception) { Problems.warn("cells", "Battery state unreadable; no newer maps by themselves now", e); false }
+        }
+    }
+
+    /** Percent from Android's sticky battery broadcast, null = not known. */
+    private fun batteryLevel(app: Context): Int? {
+        val i = app.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)) ?: return null
+        val level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1); val scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
+        return if (level < 0 || scale <= 0) null else level * 100 / scale
     }
 
     /** Hash of the routing profiles this app ships (assets/brouter, the files BRouterEngine installs); null when unreadable. */

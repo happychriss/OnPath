@@ -104,6 +104,8 @@ export class LoadOverlay {
   /** The part of the bar drawn so far, 0..1 – over the maps and into the route it never goes back (Chriss 2026-12-27). */
   private filled = 0;
   private since = 0;
+  /** When the run's wait began, if before the run ([plan]). */
+  private waitFrom: number | undefined;
   /** The engine's WebWait got this wait's learned shares (the engine may load while a first wait runs). */
   private started = false;
   /** A new wait takes the window over that is up (a map area joined a wait that had none). */
@@ -194,9 +196,10 @@ export class LoadOverlay {
   /**
    * The route run of this wait (null = none / over); [onCancel] = Cancel stops it (the app's cancelRouting). A run that
    * is over without a route ([routed] false: failed, too slow, stopped, superseded) ends the wait unfinished – never a
-   * full bar, nothing learned.
+   * full bar, nothing learned. [since]: the wait began before the run (a held spot measured on the paths): the faces count from there.
    */
-  plan(p: PlanIn | null, onCancel?: () => void, routed = false) {
+  plan(p: PlanIn | null, onCancel?: () => void, routed = false, since?: number) {
+    this.waitFrom = since;
     if (p) this.linkWait = false;
     if (p && !this.cancelAhead) this.linkCancelledAt = 0; // the user's own next run: its maps wait as ever
     // the link's run after Cancel in its early window: it stops at once, its window does not come back
@@ -254,7 +257,7 @@ export class LoadOverlay {
         boxShown: () => this.visible,
         paused: () => !!this.ui?.paused,
         map: () => this.mapAsked(),
-      });
+      }, this.waitFrom);
       this.onDue?.();
     }
     if (this.boxWanted && this.boxable()) this.show();
@@ -293,6 +296,15 @@ export class LoadOverlay {
     this.questionUp = up;
     if (declined) this.declined = true;
     if (up && this.visible && !this.askingNow) this.hide();
+    if (!up && this.active) this.update();
+  }
+  /** The search list is open (true): no window over it, everything loads on; closed, the window comes if there is still
+   *  something to wait for (Chriss 2026-12-28; the app's PlanWait blocked). */
+  private searchUp = false;
+  searching(up: boolean) {
+    if (up === this.searchUp) return;
+    this.searchUp = up;
+    if (up && this.visible) { clearTimeout(this.hideTimer); this.hide(); }
     if (!up && this.active) this.update();
   }
   /** areas.ts looks up whether an area the user asked for is built (true): its answer decides the window – it holds back. */
@@ -460,7 +472,7 @@ export class LoadOverlay {
   }
 
   private show() {
-    if (this.visible || !this.active || this.dismissed) return;
+    if (this.visible || !this.active || this.dismissed || this.searchUp) return;
     if (this.declined && !this.areasOpen() && this.mapsOnly()) return;
     if (this.answerUp && this.mapsOnly()) return; // the line says why the asked map does not come: tiles loading beside it never cover it
     // the window's engine is still loading (a first visit): a moment more – its rows and words, not a bare bar first

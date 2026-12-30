@@ -55,7 +55,13 @@ object WebUi {
     /** Filter JSON for one poi- layer with [hidden] ("k1,k2,…") kinds off; "" = no filter (PoiFilter.layerFilter). */
     fun poiFilter(original: String, hidden: String): String =
         PoiFilter.layerFilter(original.ifBlank { null }, PoiKinds.all.map { it.key },
-            hidden.split(',').filter { it.isNotBlank() }.toSet()) ?: ""
+            keySet(hidden)) ?: ""
+
+    /** The hidden kinds after an update (PoiKinds.hiddenNow), all "k1,k2,…"; [known] "" = stored without the known kinds. */
+    fun poiHidden(stored: String, known: String): String =
+        PoiKinds.hiddenNow(keySet(stored), keySet(known).ifEmpty { null }).joinToString(",")
+
+    private fun keySet(keys: String): Set<String> = keys.split(',').filter { it.isNotBlank() }.toSet()
 
     private fun q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 }
@@ -74,6 +80,7 @@ object WebUi {
 @JSExport fun routeName(line: String, names: String): String = WebUi.routeName(line, names)
 @JSExport fun poiKinds(): String = WebUi.poiKinds()
 @JSExport fun poiFilter(original: String, hidden: String): String = WebUi.poiFilter(original, hidden)
+@JSExport fun poiHidden(stored: String, known: String): String = WebUi.poiHidden(stored, known)
 /**
  * The map look for the activity (the app's map/ActivityLayers, as MapController.setOverlay / setSacLimit apply it):
  * `{"visibility":{"<layer id>":true|false,…},"filters":{"routes-hike":[…],"routes-hike-over":[…]}}` for the style's

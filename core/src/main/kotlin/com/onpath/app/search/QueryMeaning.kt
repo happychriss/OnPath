@@ -8,6 +8,8 @@ import com.onpath.app.search.SearchText.Match
  *  - A word for a kind („Bahnhof“, „Pizzeria“, „Seilbahn“) says what is looked for, not what it is called. A place of that
  *    kind has it, whatever its name („Meran“ is a station). A bus stop „Bahnhof Töll“ only says so in its name.
  *  - Only such words: the nearest places of the kind.
+ *  - „Insel“, „See“, „Tal“, „Gletscher“ are such words only beside a name („Insel Helgoland“, [KindWords.beside]) and without another
+ *    word for a kind („Hütte Bergsee“ is a hut); alone they are a name: Island is a country too, Isola a village.
  *  - The other words are the name, in any order, or a place it is at („Bahnhof Marling“, „Hütte bei Cortina“: [anchored]).
  */
 class QueryMeaning(val tokens: List<String>) {
@@ -18,6 +20,8 @@ class QueryMeaning(val tokens: List<String>) {
     private val word: Array<KindWord?> = arrayOfNulls(n)
     /** The word is one for a kind with a typing mistake („Banhof“): a name that has it as typed goes first. */
     private val slip = BooleanArray(n)
+    /** The word is one only beside a name ([KindWords.beside]). */
+    private val landmark = BooleanArray(n)
     /** Per word: the kinds of the words it only begins (the word being typed). */
     private val begun: List<Set<String>>
     /** Joins the others („in“, „bei“, „della“): it may be missing. */
@@ -32,7 +36,13 @@ class QueryMeaning(val tokens: List<String>) {
             if (word[i] == null && (tokens[i].length > 1 || n > 1 && i == n - 1)) word[i] = KindWords.of(tokens[i])
         }
         begun = tokens.indices.map { if (word[it] == null && it == n - 1) KindWords.begunBy(tokens[it]) else emptySet() }
-        for (i in 0 until n) if (word[i] == null && begun[i].isEmpty()) KindWords.near(tokens[i], n == 1)?.let { word[i] = it; slip[i] = true }
+        for (i in 0 until n) if (word[i] == null && begun[i].isEmpty() && KindWords.beside(tokens[i]) == null) KindWords.near(tokens[i], n == 1)?.let { word[i] = it; slip[i] = true }
+        if (word.all { it == null }) for (find in listOf(KindWords::beside, KindWords::nearBeside)) {
+            val found = tokens.map(find)
+            // beside a word that is the name
+            if (word.any { it != null } || tokens.indices.none { found[it] == null && tokens[it] !in JOINS }) break
+            for (i in 0 until n) found[i]?.let { word[i] = it; landmark[i] = true; slip[i] = KindWords.beside(tokens[i]) == null }
+        }
         val some = tokens.indices.any { tokens[it] !in JOINS && word[it] == null } || tokens.indices.any { word[it] != null }
         joins = BooleanArray(n) { some && tokens[it] in JOINS }
     }
@@ -41,7 +51,7 @@ class QueryMeaning(val tokens: List<String>) {
     val rest: Set<String> = tokens.filterIndexed { i, _ -> word[i] == null && !joins[i] }.toSet()
 
     /** [name] (words of a place's name) without its own words for kinds is [rest]: „Bahnhof Marling“, „Marling“. */
-    fun isCalled(name: List<String>): Boolean = rest.isNotEmpty() && rest.size < tokens.size && name.filter { !isExtra(it) }.toSet() == rest
+    fun isCalled(name: List<String>): Boolean = rest.isNotEmpty() && rest.size < tokens.size && name.containsAll(rest) && name.all { it in rest || isExtra(it) }
 
     /** Nothing but words for a kind („Bahnhof“, „cable car“, „Hütte in der“): the nearest of them are meant. */
     val onlyKind: Boolean = n > 0 && (0 until n).all { word[it] != null || joins[it] } && word.any { it != null }
@@ -49,18 +59,24 @@ class QueryMeaning(val tokens: List<String>) {
     /** [onlyKind], and spelled right: no town is meant. */
     val surelyKind: Boolean = onlyKind && slip.none { it }
 
+    /** A word for one sort of a kind („Alm“, „Pizzeria“): the name says it, not the kind. */
+    val narrow: Boolean = word.any { it != null && it.narrow > 0.0 }
+
     /** Such a word is also a usual part of names („Berg“, „Joch“, „Weg“): names with it stay beside the kind. */
     private val landscape = onlyKind && word.all { it == null || it.landscape }
 
     /** All kinds the words may mean: an unnamed place of them is a result too. */
     val kinds: Set<String> = (word.flatMap { it?.all.orEmpty() } + begun.flatten()).toSet()
 
+    /** A word asks for a stop, an inn, a peak …: not only one of [KindWords.beside], which are parts of many names too („Val Gardena“). */
+    val asksKind: Boolean = word.indices.any { word[it] != null && !landmark[it] } || begun.any { it.isNotEmpty() }
+
     /** The result of [judge]: [text] 0..~1.4 and the [tier] as in [SearchHit], 0 = only when nothing else fits
      *  („Seilbahn Kornmarkt“, a stop, where no lift has the name); [anchored]: some words name the place it is at. */
     class Fit(val text: Double, val tier: Int, val anchored: Boolean)
 
     /**
-     * How a place of [kind] fits, or null. [match]: the [Match] of each word with the best word of its names; [named]: 2 = one
+     * How a place of [kind] ([sortOf]) fits, or null. [match]: the [Match] of each word with the best word of its names; [named]: 2 = one
      * of its names is the text, 1 = one begins with it; [soCalled]: without words for kinds one of its names is the text's
      * ([rest]); [cuisine]: [cuisineOf] what it serves; [near]: words (bits) that name the town it is at; [country]: the match
      * with its country's name – it fits a word, but never finds the place alone.
@@ -84,7 +100,7 @@ class QueryMeaning(val tokens: List<String>) {
             if (w != null && slip[i]) sure = false
             var s = m.score
             // its name says the word; „Burg“ inside a word is a town's („RothenburgMuseum“), not a castle
-            val says = m >= (if (slip[i]) Match.FAR else if (tokens[i] in INNER_NOT) Match.PREFIX else Match.INFIX)
+            val says = m >= (if (slip[i]) Match.FAR else if (tokens[i] in WHOLE) Match.EXACT else if (tokens[i] in INNER_NOT) Match.PREFIX else Match.INFIX)
             if (m != Match.EXACT) exact = false
             if (w != null) {
                 when {
@@ -94,10 +110,11 @@ class QueryMeaning(val tokens: List<String>) {
                     }
                     // only a kind: a name never finds it by a mistake or a piece inside a word („Fähre“ is no „Fahrradladen“,
                     // „Burg“ no „RothenburgMuseum“)
-                    onlyKind && m != Match.NONE && m < Match.PREFIX -> return null
+                    onlyKind && m != Match.NONE && (m < Match.PREFIX || tokens[i] in WHOLE && !says) -> return null
                     kind in w.named -> { s = maxOf(s, KIND_SCORE); if (m < Match.PREFIX) sure = false }
-                    // not of the kind, and its name does not say it: a word that only looks like it says nothing („Fähre“ is no „Favre“)
-                    !says && m < Match.INFIX -> { if (onlyKind) return null; s = UNSAID_KIND; other = true }
+                    // not of the kind, and its name does not say it: a word that only looks like it says nothing („Fähre“ is no „Favre“);
+                    // for an island only a goal called so without the word: the village „Helgoland“, no „Mainaustraße“, no „Bella Pizza“
+                    !says && (m < Match.INFIX || tokens[i] in WHOLE) -> { if (onlyKind || landmark[i] && !(kind in SearchRanking.EXACT_NAME_LEADS && soCalled())) return null; s = UNSAID_KIND; other = true }
                 }
             } else if (s < BEGUN_KIND && kind in begun[i]) { s = BEGUN_KIND; own = true }
             if (s > 0.0 && (w == null || right)) own = true
@@ -130,7 +147,8 @@ class QueryMeaning(val tokens: List<String>) {
         return when {
             // goals called as typed lead; a shop of that name does not jump ahead of nearer ones (owner's „Olive“, 2026-11-28)
             // a word for a kind says what is looked for: a waterfall called „Meraner Hütte“ does not lead „Meraner Hütte“
-            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS && (right || word.indices.all { word[it] == null || slip[it] }) -> Fit(text + NAMED_SO, 3, false)
+            // – beside „Insel“ or „See“ every goal called so does: the landing „Isola Bella“
+            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS && (right || word.indices.all { word[it] == null || slip[it] || landmark[it] }) -> Fit(text + NAMED_SO, 3, false)
             named > 0 || exact && n > 1 -> Fit(text + NAME_BEGINS, 2, missing > 0)
             else -> Fit(text, if (sure) 2 else 1, missing > 0)
         }
@@ -144,7 +162,37 @@ class QueryMeaning(val tokens: List<String>) {
         else run.fold(0) { bits, i -> bits or (1 shl i) } to tokens.subList(from, to + 1).joinToString(" ")
     } }
 
+    /**
+     * Most of what was typed (its letters, without words for a kind) is in the names of [p]: „STF Såmmarlappa Fjällstuga“ is the
+     * hut Såmmarlappa, „Hintere Krottnealpe“ the Hintere Krottenalm – „Huntloser Moor“ is not the town Moor, nor
+     * „Burg Kinshasa Hilden“ the city: a town of which only the name fits is where it would be, not what was typed.
+     */
+    fun mostly(p: Place): Boolean {
+        if (SearchMerge.isTown(p)) return false
+        val asked = tokens.filterIndexed { i, t -> t.length > 2 && !joins[i] && (word[i] == null || landmark[i]) }.distinct()
+        val names = (listOfNotNull(p.name, p.town) + p.alt).flatMap { SearchText.tokens(it) }.filter { it.length > 2 }
+        if (p.exact == true && names.isNotEmpty() && names.none { n -> n.any { it in 'a'..'z' } }) return true // another script: only the service can read it
+        val found = asked.sumOf { q ->
+            if (names.any { SearchText.nearly(q, it) }) q.length
+            else names.filter { t -> t.length > 5 && (-1..1).any { SearchText.nearly(q.take(t.length + it), t) } }.maxOfOrNull { minOf(it.length, q.length) } ?: 0
+        }
+        return 2 * found > asked.sumOf { it.length }
+    }
+
+    /**
+     * The whole name of [p] was typed, typing mistakes allowed, whatever stands around it: „Naturschutzgebiet Hutnloser Moor“ is
+     * the Huntloser Moor. Not a town (see [mostly]) and not a short name („Alm“).
+     */
+    fun wholeNameTyped(p: Place): Boolean {
+        if (SearchMerge.isTown(p)) return false
+        return (listOfNotNull(p.name) + p.alt).any { n ->
+            val words = SearchText.tokens(n)
+            words.sumOf { it.length } >= WHOLE_NAME && words.all { w -> tokens.any { SearchText.nearly(it, w) } }
+        }
+    }
+
     companion object {
+        private const val WHOLE_NAME = 8
         /** A place of a wider kind than typed, or whose name alone has the word. */
         const val KIND_SCORE = 0.7
         /** A place of a wider kind whose name says the typed one („Sauerlandhütte“, a shelter). */
@@ -162,10 +210,19 @@ class QueryMeaning(val tokens: List<String>) {
         private val NAMED_KINDS = setOf("hut", "restaurant", "cafe", "bar", "hotel", "guest_house", "hostel", "castle", "peak", "camping", "museum", "lift")
 
         /** A word of a name that says its kind or only joins the others: the name is said without it. */
-        fun isExtra(word: String) = word in JOINS || KindWords.of(word) != null
+        fun isExtra(word: String) = word in JOINS || KindWords.of(word) != null || KindWords.beside(word) != null
+
+        /** The kind that words name: an island is a place, a glacier, a valley and a hill one of „other“ ([SearchAnswerParser.kindOf]). */
+        fun sortOf(kind: String, sub: String?): String = when {
+            kind == "place" && sub == "island" || kind == "other" && (sub == "glacier" || sub == "valley") -> sub
+            kind == "other" && (sub == "hill" || sub == "ridge") -> "peak"
+            else -> kind
+        }
 
         /** Words for a kind that inside another word are part of a name, not the kind. */
         private val INNER_NOT = setOf("burg", "burgen")
+        /** Such a word also begins others that say nothing of the kind („Fahrenholzstraße“ is no „Fähre“). */
+        private val WHOLE = setOf("fahre")
         private val AND = setOf("und", "and", "e", "et")
 
         private val JOINS = ("in im am an der die das den dem von vom bei beim zu zum zur nahe near at the of to la le lo il les de du des et e di del della delle dei al alla " +
@@ -258,6 +315,7 @@ object KindWords {
         add("shop", "bäckerei, bäcker, bakery, panificio, boulangerie", named = "cafe store", narrow = 0.15)
         add("bike_shop", "fahrrad, fahrradladen, fahrradwerkstatt, radwerkstatt, radladen, bike, bike shop, bici, noleggio bici")
         add("charging", "ladestation, charging, charging station")
+        add("airfield", "flughafen, airport, aéroport, aeroporto, aeropuerto, lufthavn, flygplats, lotnisko, letiste, letisko") // the search service's list (kinds.js)
         add("info", "info, tourismusbüro, touristinfo, tourist information, information, tourismusverein")
         add("picnic", "rastplatz, picknick, picknickplatz, picnic, area picnic")
     }
@@ -270,6 +328,21 @@ object KindWords {
 
     fun of(word: String): KindWord? = words[word]
 
+    /** Words for a kind only beside a name („Insel Helgoland“); the same list as the search service's (tools/search-trial/src/kinds.js). */
+    private val besideWords: Map<String, KindWord> = mapOf(
+        "island" to "insel, inseln, eiland, island, isle, islet, isola, isole, île, îles, isla, islas, ilha, ilhas",
+        "lake" to "see, bergsee, stausee, weiher, lake, lago, laghetto, lac, jezero",
+        "valley" to "tal, valley, val, valle, vallée",
+        "glacier" to "gletscher, ferner, glacier, ghiacciaio, vedretta, glaciar",
+        "peak" to "mount, montagna, montagne, pico",
+    ).flatMap { (kind, list) -> list.split(',').map { SearchText.normalize(it) to KindWord(setOf(kind), emptySet(), 0.0, landscape = true, cuisine = 0) } }.toMap()
+
+    fun beside(word: String): KindWord? = besideWords[word]
+
+    /** As [near] for the words of [beside], from 5 letters. */
+    fun nearBeside(q: String): KindWord? = if (q.length < 5 || q in REAL_WORDS) null
+        else besideWords.keys.filter { it.length >= 5 && SearchText.osaAtMostOne(q, it) }.minOrNull()?.let { besideWords[it] }
+
     /** The kinds of the words that [q] (4+ letters) only begins. */
     fun begunBy(q: String): Set<String> = if (q.length < 4) emptySet() else words.filterKeys { ' ' !in it && it.startsWith(q) }.values.flatMap { it.main }.toSet()
 
@@ -279,7 +352,7 @@ object KindWords {
      */
     private val REAL_WORDS = ("ponte ponti conte baden faden alpen sasso butte steil malta basta plage moste mente monde " +
         "hotte halle stelle porte forte fonts rouge " +
-        "hohe hohl hole ohle steg rain rail aqua baia life lite sack tran muse mala paso reno font lade fahr rune runs tail ruin mone alme").split(' ').map { SearchText.normalize(it) }.toSet()
+        "hohe hohl hole ohle steg rain rail aqua baia life lite sack tran muse mala paso reno font lade fahr rune runs tail ruin mone alme irland ville walle").split(' ').map { SearchText.normalize(it) }.toSet()
 
     /** The word (5+ letters) that [q] is but for one typing mistake. Not two: a „Kidergarten“ is no „Biergarten“. With 4 letters
      * only beside other words („Hüte Europahütte“), [alone] „Hotl“ is still being typed. */

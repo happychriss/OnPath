@@ -42,6 +42,7 @@ import com.onpath.app.testkit.JdbcTourRows
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
 import com.onpath.app.testkit.MemoryMultiDayPrefs
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.testkit.VirtualDelayDispatcher
 import com.onpath.app.testkit.held
@@ -70,7 +71,6 @@ import com.onpath.app.ui.plan.PlanRoutePrefs
 import com.onpath.app.ui.plan.PlanRouteSlice
 import com.onpath.app.ui.plan.PlanRunHost
 import com.onpath.app.ui.plan.PlanRunSlice
-import com.onpath.app.ui.plan.PlanStore
 import com.onpath.app.ui.plan.PointNames
 import com.onpath.app.ui.plan.RouteSearchProgress
 import com.onpath.app.ui.plan.RoutedFor
@@ -104,7 +104,6 @@ import com.onpath.app.ui.tour.TourRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -373,12 +372,7 @@ class MultiDayRandomStepsFlowTest {
     private val extra = listOf(GeoPoint(50.36, 8.74), GeoPoint(50.48, 8.86), GeoPoint(50.60, 8.95), GeoPoint(50.37, 9.19),
         GeoPoint(50.52, 9.24), GeoPoint(50.58, 9.33), GeoPoint(50.44, 9.02))
 
-    private val planStore = object : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
+    private val planStore = object : MemoryPlanStore() {
         override var linkCut: Boolean = false // kept across a restart, as the app's prefs keep it (planLinkCut)
     }
     private val routePrefs = object : PlanRoutePrefs { override var activity: Activity = Activity.BIKE_TOURING; override var sac: Int = 2 }
@@ -423,15 +417,6 @@ class MultiDayRandomStepsFlowTest {
         var saveProblem: String? = null
         val net = object : NetworkStatus { override fun connected() = true; override fun unmetered() = true }
         val cells = MapCells(CellStore(File(dir, "cells").also { it.mkdirs() }), null, net, CoroutineScope(SupervisorJob()), "0.8.0", regionPackages = false)
-
-        private fun exec(ex: ManualExecutor): kotlinx.coroutines.ExecutorCoroutineDispatcher = object : java.util.concurrent.AbstractExecutorService() {
-            override fun execute(command: Runnable) = ex.execute(command)
-            override fun shutdown() = Unit
-            override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
-            override fun isShutdown() = false
-            override fun isTerminated() = false
-            override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
-        }.asCoroutineDispatcher()
 
         lateinit var planRoute: PlanRouteSlice
         lateinit var planRun: PlanRunSlice
@@ -580,7 +565,7 @@ class MultiDayRandomStepsFlowTest {
                     override fun clearShownNote() = Unit
                     override fun showWhole(points: List<GeoPoint>) = Unit
                 },
-                threads = RoutingThreads(routing = exec(routingEx), background = exec(bgEx), check = exec(ManualExecutor("check")), hold = exec(ManualExecutor("hold"))),
+                threads = RoutingThreads(routing = held(routingEx), background = held(bgEx), check = held(ManualExecutor("check")), hold = held(ManualExecutor("hold"))),
             )
             planRun = PlanRunSlice(planRoute.runCauses, object : PlanRunHost {
                 override fun points() = plan.points.toList()

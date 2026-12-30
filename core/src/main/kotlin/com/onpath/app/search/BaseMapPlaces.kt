@@ -39,8 +39,8 @@ object BaseMapPlaces {
         return out.mapValues { dedupe(it.value) }
     }
 
-    /** One trail-name piece from overlays.pmtiles (layer "trailnames", t = "n"): name, a point on it, whole length. */
-    data class TrailName(val name: String, val lat: Double, val lon: Double, val len: Double)
+    /** One trail-name piece from overlays.pmtiles (layer "trailnames", t = "n"): name, a point on it, whole length, its names as in [Item]. */
+    data class TrailName(val name: String, val lat: Double, val lon: Double, val len: Double, val alt: List<String> = emptyList(), val second: String? = null)
 
     /**
      * Trail names from a format-2 overlays.pmtiles (map package without trailnames.geojson): every t = "n" line piece
@@ -105,11 +105,12 @@ object BaseMapPlaces {
     fun decodeTrailNames(b: ByteArray, z: Int, x: Int, y: Int, out: MutableList<TrailName>) =
         Mvt.features(b, setOf("trailnames"), Mvt.LINE) { f ->
             if (f.props["t"] != "n") return@features
-            val label = (f.props["name"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return@features
+            val names = PlaceNames.of(f.props) ?: return@features
             val pts = f.parts().firstOrNull() ?: return@features // one part is enough for a search point
             val (px, py) = pts[pts.size / 2]
             if (f.inBuffer(px, py)) return@features // middle in the buffer: neighbour's piece
-            out += TrailName(label, f.lat(py, y, z), f.lon(px, x, z), (f.props["len"] as? Number)?.toDouble() ?: 0.0)
+            out += TrailName(names.shown, f.lat(py, y, z), f.lon(px, x, z), (f.props["len"] as? Number)?.toDouble() ?: 0.0,
+                PlaceNames.others(f.props, names), names.second)
         }
 
     /** Same name within 300 m (tile buffers, bilingual duplicates): keep one. */

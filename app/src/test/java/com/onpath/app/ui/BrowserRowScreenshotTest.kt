@@ -4,20 +4,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.onpath.app.data.Tour
-import com.onpath.app.domain.RoutesTab
-import com.onpath.app.plansync.SyncProblem
 import com.onpath.app.plansync.SyncState
 import com.onpath.app.routing.GeoPoint
 import com.onpath.strings.*
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.semantics.getOrNull
 import org.junit.Test
 import java.util.Locale
 
-/** Meine Touren with the browser row (Chriss 2026-11-30, V1): offered, connected, a problem, empty, Gemacht without it. */
+/** Meine Touren with the browser row, connected. */
 abstract class BrowserRowShots(private val locale: Locale, fontScale: Float) {
     @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_8.copy(fontScale = fontScale), showSystemUi = false)
     private val before = Locale.getDefault()
@@ -29,29 +25,15 @@ abstract class BrowserRowShots(private val locale: Locale, fontScale: Float) {
     private val on = SyncState(paired = true, peer = "Chrome on Linux", lastOkMs = now - 3 * 60_000, sinceMs = now - 86_400_000, checkedMs = now - 3 * 60_000)
     private val tours: List<Tour> = (0..2).flatMap { k -> routesFixtureTours.map { it.copy(id = it.id + 100 * k, uuid = "u-$k-${it.id}", favourite = k == 1) } }
 
-    private fun shot(s: SyncState, list: List<Tour> = tours, tab: RoutesTab = RoutesTab.PLANNED, fav: Boolean = false, pulling: Boolean = false) = paparazzi.snapshot {
-        list.forEach { t -> RouteLineCache.put(t, listOf((0..80).map { i -> val a = i / 80.0 * 1.7 * Math.PI; val r = 1 + 0.25 * Math.sin(3 * a + t.id)
+    @Test fun connected() = paparazzi.snapshot {
+        tours.forEach { t -> RouteLineCache.put(t, listOf((0..80).map { i -> val a = i / 80.0 * 1.7 * Math.PI; val r = 1 + 0.25 * Math.sin(3 * a + t.id)
             GeoPoint(46.67 + 0.012 * r * Math.sin(a), 11.16 + 0.016 * r * Math.cos(a)) })) }
         OnPathTheme {
-            CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(s, now) {}, LocalRestoreRow provides RestoreRow.of(true, {}, {})) {
-                RoutesScreen(list, {}, {}, {}, {}, {}, liveNowMs = now, initialTab = tab, recentId = list.firstOrNull()?.id ?: -1L, initialFavouritesOnly = fav,
-                    initialActivity = if (fav) com.onpath.app.routing.Activity.HIKE else null, pulling = pulling)
+            CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(on, now) {}, LocalRestoreRow provides RestoreRow.of(true, {}, {})) {
+                RoutesScreen(tours, {}, {}, {}, {}, {}, liveNowMs = now, recentId = tours.first().id)
             }
         }
     }
-    /** The seconds between „Verbunden“ and the first tour (Chriss 2026-11-30 21:15): one ring in the browser row in place of › (captain 2026-12-02, A) – it covers nothing; never „Noch keine Pläne“. */
-    private fun justPaired(s: SyncState, list: List<Tour>) = paparazzi.snapshot {
-        OnPathTheme {
-            CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(s, now) {}) {
-                RoutesScreen(list, {}, {}, {}, {}, {}, liveNowMs = now, note = Notice(Txt.s(Res.string.sync_paired_plan), NoticeKind.INFO), onPull = {}, pulling = true)
-            }
-        }
-    }
-    fun offer() = shot(SyncState())
-    @Test fun connected() = shot(on)
-    private fun texts(n: androidx.compose.ui.semantics.SemanticsNode): List<String> =
-        n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } + n.children.flatMap { texts(it) }
-    fun done() = shot(on, tab = RoutesTab.DONE)
 }
 
 class BrowserRowGermanTest : BrowserRowShots(Locale.GERMANY, 1f)

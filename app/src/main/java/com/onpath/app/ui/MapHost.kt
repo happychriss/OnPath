@@ -4,6 +4,7 @@ import com.onpath.app.debug.FrameJankMeter
 import com.onpath.app.debug.FrameStats
 import com.onpath.app.debug.Health
 import com.onpath.app.debug.MapFpsTrial
+import com.onpath.app.debug.MapFramePace
 import com.onpath.app.debug.MapJank
 import com.onpath.app.domain.HoldHint
 import com.onpath.app.domain.MapGestures
@@ -38,6 +39,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.onpath.app.map.CandidateMarker
 import com.onpath.app.map.MapController
+import com.onpath.app.map.MapGlide
 import com.onpath.app.map.MapMemory
 import com.onpath.app.map.ReliefAuto
 import com.onpath.app.map.StillPicture
@@ -160,7 +162,10 @@ fun MapHost(
         var overReload: StillPicture? = null
         mapView.getMapAsync { map ->
             idleListener = MapView.OnDidBecomeIdleListener { vm.mapData.onMapIdle(); shownPois.onMapIdle(map, mapView); nameLines?.update(map) }.also { mapView.addOnDidBecomeIdleListener(it) }
-            frameListener = MapView.OnDidFinishRenderingFrameListener { fully, _, _ -> shownPois.onMapFrame(map, mapView, fully); if (fully) nameLines?.frame(map) }
+            frameListener = MapView.OnDidFinishRenderingFrameListener { fully, encodeS, drawS ->
+                gestureFrames?.frame(encodeS + drawS)
+                shownPois.onMapFrame(map, mapView, fully); if (fully) nameLines?.frame(map)
+            }
                 .also { mapView.addOnDidFinishRenderingFrameListener(it) }
             lostFrames = com.onpath.app.map.LostFrames(mapView, map)
             val (lat, lon, zoom) = vm.initialCamera()
@@ -174,6 +179,7 @@ fun MapHost(
                 isRotateGesturesEnabled = true
                 isTiltGesturesEnabled = false
             }
+            MapGlide.setUp(map)
             var fallbackUsed = false
             val picture = StillPicture(map, mapView).also { overReload = it }
             fun setStyle(json: String) {
@@ -240,6 +246,7 @@ fun MapHost(
                 }
             }
             map.addOnCameraIdleListener {
+                nameLines?.cameraRests()
                 shownPois.cameraIdle(map)
                 val c = map.cameraPosition
                 c.target?.let { vm.saveCamera(it.latitude, it.longitude, c.zoom) }
@@ -255,14 +262,15 @@ fun MapHost(
             map.addOnCameraMoveStartedListener { reason ->
                 shownPois.cameraMoveStarted(byFinger = reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE)
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
-                    vm.map.userMovedMap = true; vm.mapGesture(true); gestureFrames?.started()
+                    vm.map.userMovedMap = true; vm.mapGesture(true); gestureFrames?.started(); nameLines?.fingerMoves()
                 }
             }
             // a pinch makes the gesture a zoom (else a pan – moving / turning the map)
+            val pinch = MapGlide.Pinch(map)
             map.addOnScaleListener(object : MapLibreMap.OnScaleListener {
-                override fun onScaleBegin(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { gestureFrames?.zoomed() }
-                override fun onScale(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) {}
-                override fun onScaleEnd(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) {}
+                override fun onScaleBegin(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) { gestureFrames?.zoomed(); pinch.begin(detector) }
+                override fun onScale(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) = pinch.moved(detector)
+                override fun onScaleEnd(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) = pinch.end(detector)
             })
             // One rule table for every press (MapGestures, hold only): marker > my position > POI > route line / empty map.
             // The route point under the finger, decided at finger-down (what the user aimed at, before anything can
@@ -357,12 +365,15 @@ fun MapHost(
                 if (plain == decide(true)) return runNoted(plain, null, "poiChangesNothing")
                 val plan = PoiHit.PressPlan(edit, ::decideOn)
                 val wait = shownPois.askMapAtNextFrame(map, ll, press == MapGestures.Press.HOLD, note) { found ->
+                    vm.placeAdd.holdWaitsForMap = false
                     val a = plan.action(found != null, vm.canEditMap, vm.plan.points.isEmpty())
                     if (a == null || vm.routePeek || vm.suggest.searching) {
                         note.action = "dropped"
                         Problems.trace("map", "Press dropped: the map's mode changed while it waited")
                     } else { note.action = word(a); count(a); run(a, found) }
                 } ?: return runNoted(plain, null, "noStyleYet")
+                // the user waits for the route from the hold on, not from the map's answer (up to 2.5 s on a map that draws nothing)
+                vm.placeAdd.holdWaitsForMap = plain == MapGestures.Action.AddPoint && vm.plan.points.isNotEmpty()
                 fun timedOut(waited: Long) {
                     shownPois.pressTimedOut(wait, waited)?.let { more -> mapView.postDelayed({ timedOut(waited + more) }, more) }
                 }
@@ -401,6 +412,14 @@ fun MapHost(
             var downLatLng: LatLng? = null
             @Suppress("ClickableViewAccessibility")
             mapView.setOnTouchListener { _, ev ->
+                when (ev.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> gestureFrames?.finger(true)
+                    MotionEvent.ACTION_UP -> {
+                        gestureFrames?.finger(false); MapGlide.fingerLifts(map)
+                        val upAt = ev.eventTime // MapLibre handles the lift first
+                        mapView.post { if (!host.isGone && pinch.lifted(upAt)) nameLines?.fingerMoves() }
+                    }
+                }
                 if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
                     vm.map.onMapTouch(); holdPill.hide(); picture.end()
                     if (myCtrl[0]?.flights?.stop() == true) vm.searchFlow.mapMovedByHand() // the place's menu does not open on the way
@@ -475,6 +494,7 @@ fun MapHost(
             frameListener?.let { mapView.removeOnDidFinishRenderingFrameListener(it) }
             lostFrames?.end()
             shownPois.dispose()
+            vm.placeAdd.holdWaitsForMap = false // a waiting press is dropped with the map
             host.disposed()
             overReload?.end()
             ctrlRef.clear(host)
@@ -583,6 +603,8 @@ private fun HoldRing(at: Offset?, onArmed: () -> Unit) {
 private class MapGestureFrames(window: android.view.Window,
                                private val done: (ReliefAuto.Kind, FrameStats) -> Unit) {
     private val meter = FrameJankMeter(window)
+    /** The map's own frames, for the diagnosis: never in a release. */
+    private val pace = if (com.onpath.app.BuildConfig.DEBUG) MapFramePace { window.decorView.display?.refreshRate ?: 60f } else null
     private var running = false
     private var kind = ReliefAuto.Kind.PAN
 
@@ -592,16 +614,21 @@ private class MapGestureFrames(window: android.view.Window,
         meter.start()
     }
 
+    fun finger(down: Boolean) { pace?.finger(down) }
+
+    fun frame(workS: Double) { if (running) pace?.frame(System.nanoTime(), workS * 1000) }
+
     fun zoomed() { if (running) kind = ReliefAuto.Kind.ZOOM }
 
     fun idle() {
         if (!running) return
         running = false
         meter.stop()?.let { done(kind, it) }
+        pace?.end("Map ${kind.label}")?.let { Problems.trace("map", it) }
     }
 
     /** The map goes away mid-gesture: stop listening, report nothing. */
-    fun cancel() { running = false; meter.stop() }
+    fun cancel() { running = false; meter.stop(); pace?.end("") }
 }
 
 private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {

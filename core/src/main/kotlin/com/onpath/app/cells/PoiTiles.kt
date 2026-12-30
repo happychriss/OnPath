@@ -41,15 +41,36 @@ object PoiTiles {
     /**
      * What the tiles hold; a store with tiles of an older version writes them again once ([CellStore.needsPoiTiles]).
      * 1 = every POI from its kind's zoom; 2 = the density limit for city POIs ([PoiDensity]); 3 = every kind
-     * from z13 (owner); 4 = signs close together in quiet surroundings moved apart ([PoiSpread]).
+     * from z13 (owner); 4 = signs close together in quiet surroundings moved apart ([PoiSpread]); 5 = the same as 4;
+     * 6 = lifts by their kind ([LIFT_KIND]).
      */
-    const val VERSION = 4
+    const val VERSION = 6
 
-    /** Every kind but the train stations is drawn from this zoom (tools/make_style.py POI_TIERS). */
+    /** Every kind but the train stations and the big lifts is drawn from this zoom (tools/make_style.py POI_TIERS). */
     const val ALL_KINDS_ZOOM = 13
 
-    /** Lowest tile zoom a POI of [kind] is in: train stations from z10, everything else from [ALL_KINDS_ZOOM]. */
-    fun minZoom(kind: String?): Int = if (kind == "train") 10 else ALL_KINDS_ZOOM
+    /** Property of a "lift": what runs there (tools/extract_pois.py). Missing on older maps: drawn from [ALL_KINDS_ZOOM]. */
+    const val LIFT_KIND = "lift_kind"
+    /** Property of a "lift": 1 = OSM says it runs in summer, 0 = it does not. Missing = OSM says nothing, never read as 0. */
+    const val LIFT_SUMMER = "lift_summer"
+    /** The big lifts, many of them run in summer too: from [BIG_LIFTS_ZOOM] (Chriss 2026-12-29), unless OSM says not in summer;
+     *  a [CHAIR] lift as well where OSM says it runs in summer. */
+    val BIG_LIFTS = setOf("gondola", "cable_car", "funicular")
+    const val CHAIR = "chair"
+    const val BIG_LIFTS_ZOOM = 12
+    /** Nobody on foot or by bike rides them: no sign at any zoom, the search still finds them (Chriss 2026-12-29). */
+    val LIFTS_WITHOUT_SIGN = setOf("drag", "carpet", "goods")
+    /** [minZoom] of a POI without a sign: in no tile. */
+    const val NO_SIGN = MAX_ZOOM + 1
+
+    /** Lowest tile zoom a POI of [kind] is in: train stations from z10, a lift by its [liftKind] and [summer], everything else from [ALL_KINDS_ZOOM]. */
+    fun minZoom(kind: String?, liftKind: String? = null, summer: Int? = null): Int = when {
+        kind == "train" -> 10
+        kind != "lift" -> ALL_KINDS_ZOOM
+        liftKind in BIG_LIFTS && summer != 0 || liftKind == CHAIR && summer == 1 -> BIG_LIFTS_ZOOM
+        liftKind in LIFTS_WITHOUT_SIGN -> NO_SIGN
+        else -> ALL_KINDS_ZOOM
+    }
 
     /** Point input: a GeoJSON file and which points of it to keep (by owner cell, as for [GeoJsonMerge]). */
     class Input(val file: File, val keep: (lat: Double, lon: Double) -> Boolean)
@@ -140,13 +161,15 @@ object PoiTiles {
                 val (lat, lon) = GeoJsonMerge.firstPosition(f) ?: continue
                 var props = properties(f)
                 val kind = props.firstOrNull { it.first == "kind" }?.second as? String
+                val from = minZoom(kind, props.firstOrNull { it.first == LIFT_KIND }?.second as? String,
+                    (props.firstOrNull { it.first == LIFT_SUMMER }?.second as? Number)?.toInt())
                 val mx = mercX(lon); val my = mercY(lat)
                 // the density limit (PoiDensity): drawn only from its first zoom – left out of the tiles below it
                 val dz = placed.firstZoom[lineNo] ?: 0
                 if (dz > 0) props = props.filter { it.first != PoiDensity.PROP } + (PoiDensity.PROP to dz.toLong())
                 // moved off a sign beside it in quiet surroundings (PoiSpread)
                 placed.shifts[lineNo]?.let { props = props + it }
-                for (z in maxOf(MIN_ZOOM, minZoom(kind), minOf(dz, MAX_ZOOM))..MAX_ZOOM) {
+                for (z in maxOf(MIN_ZOOM, from, minOf(dz, MAX_ZOOM))..MAX_ZOOM) {
                     val s = 1 shl (z - CellId.Z)
                     val n = (1 shl z).toDouble()
                     // the tile inside the owner cell (a point on the cell's edge stays in its cell's tiles)
@@ -183,6 +206,8 @@ object PoiTiles {
                 val p = f.asJsonObject.get("properties")?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
                 val kind = p.get("kind")?.takeIf { it.isJsonPrimitive }?.asString ?: continue
                 if (kind !in PoiDensity.KINDS && kind in PoiKinds.defaultHidden) continue
+                // a lift without a sign moves no other sign aside
+                if (minZoom(kind, p.get(LIFT_KIND)?.takeIf { it.isJsonPrimitive }?.asString) == NO_SIGN) continue
                 val (lat, lon) = GeoJsonMerge.firstPosition(f) ?: continue
                 val named = p.get("name")?.takeIf { it.isJsonPrimitive }?.asString?.isNotBlank() == true
                 val pr = p.get("pr")?.takeIf { it.isJsonPrimitive }?.asString?.toDoubleOrNull()?.toLong() ?: 0L

@@ -19,7 +19,8 @@ Android 8 or newer · No OnPath account · No ads · No analytics · German and 
 ## Plan, check, go
 
 1. **Choose your destination.** Search for a place or hold it on the map to plan from your location.
-   Add stops or choose a different starting point.
+   The search understands typos and words such as "hut", "cable car" or "station"; online,
+   a country beside the name helps too ("Santo Antão Cape Verde"). Add stops or choose a different starting point.
 2. **Check the way ahead.** Review time, distance, climbing, the elevation profile and route notices.
    The route follows your activity: Hike, Bike, Gravelbike, E-bike, MTB or E-MTB.
 3. **Start your outing.** OnPath guides you and records your tour. Choose spoken directions or vibration at junctions,
@@ -29,12 +30,12 @@ The [browser planner](https://plan.onpath.earth/) offers a larger map, elevation
 flyover. Transfer a plan by QR code, or pair your browser and phone to sync saved plans without an account.
 
 **Tours over several days.** In the browser planner, turn a long route into a multi-day tour: set the nights along
-the way and see distance, climbing and time for each day. The tour syncs to your paired phone: in My routes it unfolds
+the way and see distance, climbing and time for each day. The tour syncs to your paired phone: in My tours it unfolds
 into its days, you open one day, adjust it if you like and follow it; the phone ticks off the days you have ridden.
 The maps for the tour are loaded to the phone before you set off.
 
-**Round trips from where you are.** Hold the map and choose "Round trip from here". Say how long you want to be out
-and how much climbing you want, and if you like an aim – a summit, water, a view, a hut or café, a castle or chapel.
+**Round trips from where you are.** Hold the map and choose "Suggest round trips". Set a time or a length and, if you
+like, the climbing – down to "as flat as possible". Add preferences: a summit, water, a view, a hut or café, a castle or chapel.
 Nature and quiet paths are always part of it. OnPath suggests up to five loops from your starting point, signposted
 trails among them; swipe through the cards, see each loop on the map and take the one you like as your plan.
 In the browser planner and in the app.
@@ -46,8 +47,11 @@ In the browser planner and in the app.
 - **Search and re-plan offline.** Maps and place data download automatically while you plan.
   In fully downloaded areas, search, navigation and route calculation work on the phone without a connection.
   Wait for downloads to finish before leaving reception; new areas still need internet.
-- **Keep your attention on the path.** Spoken directions or vibration draw attention to junctions.
-  The arrival estimate adapts to your pace. If you leave the route, OnPath asks before adopting a new one.
+  With a connection you can also set off while maps are loading; they appear on the way.
+- **Keep your attention on the path.** Spoken directions or vibration draw attention to junctions, and an arrow on the
+  map shows the next turn.
+  The arrival estimate adapts to your pace. If you leave the route, OnPath asks before adopting a new one
+  and shows on the map where it differs.
   Editing controls are protected against accidental touches.
 - **Keep your own tours.** Recorded tours stay on your phone. Import GPX tracks to follow them, or turn them into
   an editable plan and check the calculated route. Export individual tours as GPX or everything as a ZIP.
@@ -74,6 +78,8 @@ the [website](https://onpath.earth/).
 - **Routes for your activity.** Planning considers paths, surfaces and access tags. Hiking has a SAC difficulty
   setting (T1–T5). Route notices highlight relevant entries such as steep sections, steps, pushing sections or ferries.
   They depend on OpenStreetMap data; missing tags and changing conditions still require your judgement.
+- **Places on the map.** Signs show huts, drinking water, lifts, funiculars, ferry landings, tram stops, observation towers,
+  via ferratas and rescue points. The newer kinds appear area by area as the maps are rebuilt.
 - **Places from other apps.** Share a supported place link from Google Maps or a message into OnPath and use it as
   a start, stop or destination. From a place in OnPath, open Google Maps for information such as opening hours.
   Resolving short links and viewing online information may need a connection.
@@ -112,9 +118,19 @@ a suitable text-to-speech voice installed on the phone. The [project status](doc
 |---|---|
 | Android app | Kotlin, Jetpack Compose; navigation, route calculation and recording on the phone |
 | Maps | MapLibre Native with OpenStreetMap-based vector maps in PMTiles; areas downloaded as needed |
+| Place search | On the phone in downloaded areas; online through OnPath's own search service, built from OpenStreetMap and Overture Maps data ([how it works](tools/search-trial/README.md)) |
 | Routing | Embedded [BRouter](https://github.com/abrensch/brouter), with profiles for hiking and different bikes |
 | Browser planner | TypeScript interface with shared Kotlin planning logic compiled for the web |
 | Files and optional sync | GPX import/export and backups; optional end-to-end encrypted browser sync |
+
+**Our own place search.** Online search runs on OnPath's own service instead of the public Photon server run by komoot.
+It stores neither the search text nor the position. With our own index we can fix weak spots ourselves, and we hope this
+will improve the search over the long term.
+
+**Serverless by design.** Map delivery, place search, the planner host and sync run as small programs started by a request
+or a timer; a map area is built by a job that ends when the map is done. There is no server of our own to patch or restart,
+the parts work independently, and a tour with its maps on the phone needs none of them.
+[More under the hood](https://onpath.earth/under-the-hood/).
 
 The Android app does not depend on Google Play Services. Recording a tour and planning with downloaded maps do not
 require a server connection. Downloads, online search and optional browser sync do use network services.
@@ -158,7 +174,8 @@ development work and a donation; details are not decided.
 
 ## Credits
 
-Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL) · © OpenMapTiles ·
+Map and search data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL) · Search also: Overture Maps
+Foundation · Town list: GeoNames · © OpenMapTiles ·
 Terrain: Terrarium tiles (Mapzen / AWS Terrain Tiles; SRTM, Copernicus and others) · World overview: Natural Earth
 (public domain) · Routing: [BRouter](https://github.com/abrensch/brouter) (MIT) · Map rendering: MapLibre Native (BSD).
 

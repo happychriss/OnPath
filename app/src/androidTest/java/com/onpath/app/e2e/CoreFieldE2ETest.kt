@@ -1,9 +1,11 @@
 package com.onpath.app.e2e
 
+import androidx.compose.ui.semantics.getOrNull
 import com.onpath.strings.common_delete
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.common_cancel
+import com.onpath.strings.wait_title_route
 import com.onpath.strings.routes_overview_follow
 import com.onpath.strings.routes_act_chip_desc
 import com.onpath.strings.routes_act_all
@@ -824,6 +826,42 @@ class CoreFieldE2ETest : E2EBase() {
         if (realRouting) assertTrue("with real routing data: measured on the paths, or the time limit ran out (straight " +
             "lines) – never a routing failure: $line",
             line!!.contains("paths: insert") || line.contains("paths failed: timeout after"))
+
+        // one wait sign from the hold to the route (Chriss 2026-12-29): the pill never goes and comes back between the measure and the run
+        if (menuOpen) scenario.onActivity { vm(it).placeMenus.closeMapOverlays("test") }
+        routeSettled()
+        scenario.onActivity { plan = vm(it).plan.points.toList() }
+        val points = plan.size
+        val (from, goal) = plan.takeLast(2)
+        val beyond = GeoPoint(goal.lat + (goal.lat - from.lat) * 25, goal.lon + (goal.lon - from.lon) * 25) // appending clearly shorter: a point at once; far enough that measure and run both take a while
+        // read in the app itself: UiAutomator waits for a quiet screen, and the pill's spinner never is
+        val words = Txt.s(Res.string.wait_title_route)
+        fun signShown(root: android.view.View): Boolean {
+            if (com.onpath.app.ui.progress.PlanWait.shown.sign == com.onpath.app.ui.progress.OneWait.Sign.BOX) return true
+            fun says(n: androidx.compose.ui.semantics.SemanticsNode): Boolean =
+                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text == words } == true || n.children.any(::says)
+            if (root is androidx.compose.ui.node.RootForTest) return says(root.semanticsOwner.rootSemanticsNode)
+            return root is android.view.ViewGroup && (0 until root.childCount).any { signShown(root.getChildAt(it)) }
+        }
+        val signs = ArrayList<Pair<Long, Boolean>>()
+        val h0 = android.os.SystemClock.elapsedRealtime()
+        // as MapHost on a map still drawing: the press waits for the map's next frame first, the sign has begun already
+        scenario.onActivity { val add = vm(it).placeAdd; add.holdWaitsForMap = true
+            it.window.decorView.postDelayed({ add.holdWaitsForMap = false; add.holdOnMap(beyond, 30.0) }, 1_000) }
+        var settledAt = -1L
+        while (true) {
+            val now = android.os.SystemClock.elapsedRealtime() - h0
+            var busy = false; var seen = false
+            scenario.onActivity { val v = vm(it); busy = v.placeAdd.holdWaitsForMap || v.placeAdd.holdMeasuring != null || v.planRun.routing; seen = signShown(it.window.decorView) }
+            if (signs.lastOrNull()?.second != seen) signs += now to seen
+            if (busy) settledAt = -1 else if (settledAt < 0) settledAt = now
+            if (settledAt >= 0 && now - settledAt > 2_000 || now > 40_000) break
+            pause(40, "poll interval of the wait sign")
+        }
+        val said = signs.joinToString { (ms, on) -> "$ms ms ${if (on) "sign" else "nothing"}" }
+        android.util.Log.i("OnPathE2E", "wait sign from the hold to the route: $said; points $points → ${waypointCount()}; ${traced().filter { it.contains("by a hold") }}")
+        assertEquals("the point is set – ${traced()}", points + 1, waypointCount())
+        assertTrue("one sign, never gone and back: $said", signs.count { it.second } <= 1)
     }
 
     /**

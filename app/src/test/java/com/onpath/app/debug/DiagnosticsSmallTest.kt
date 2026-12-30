@@ -7,12 +7,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Diagnostics rules of the app, small (converted from DiagnosticsTest, FrameStatsTest, HealthLineTest, MapFpsTrialTest –
- * test audit G17, in git history): pmtiles header reader, fps-trial parse, frame stats, health line. They guard diagnostics, not features.
+ * Diagnostics rules of the app, small: pmtiles header reader, fps-trial parse, frame stats, health line. They guard diagnostics, not features.
  * The :core rules (stall classification, jank tally, MapLibre log level, screen lifecycle) are in core's DiagnosticsRulesTest.
  */
 class DiagnosticsSmallTest {
-    // ---- from DiagnosticsTest.kt ----
+    // ---- Diagnostics ----
     @Test fun readsPmtilesHeader() {
         val h = Diagnostics.pmtilesHeader(File("src/test/resources/search/mini.pmtiles"))
         assertEquals(3, h.getInt("version"))
@@ -26,7 +25,7 @@ class DiagnosticsSmallTest {
         assertTrue(Diagnostics.pmtilesHeader(f).has("error"))
     }
 
-    // ---- from MapFpsTrialTest.kt ----
+    // ---- MapFpsTrial ----
     @Test fun aNumberInRangeIsTheLimit() {
         assertEquals(60, MapFpsTrial.parse("60\n"))
         assertEquals(120, MapFpsTrial.parse(" 120 "))
@@ -40,7 +39,7 @@ class DiagnosticsSmallTest {
         assertNull(MapFpsTrial.parse("1000"))
     }
 
-    // ---- from FrameStatsTest.kt ----
+    // ---- FrameStats ----
     // The "Sheet drag: …" numbers the owner's swipe writes into the events trace (FrameJankMeter).
     @Test fun noFramesNoLine() = assertNull(FrameStats.of(emptyList()))
 
@@ -62,9 +61,18 @@ class DiagnosticsSmallTest {
         val s = FrameStats.of(listOf(10.0, 12.0), refreshHz = 60f)!!
         assertEquals(0, s.overBudget)
         assertEquals(60, s.hz)
+        // the map's own frames: the finger rests 1 s in the drag (no gap), one glide frame comes two display frames late
+        val pace = MapFramePace { 100f }
+        var t = 0L
+        fun frames(vararg gapsMs: Int) { pace.frame(t, 4.0); gapsMs.forEach { t += it * 1_000_000L; pace.frame(t, 4.0) } }
+        pace.finger(true); frames(10, 1000, 10)
+        pace.finger(false); frames(10, 10, 30)
+        assertEquals("Map pan drawn at 100 Hz – drag: 2 frames, 100 per s, 0 late, gap p95 10.0 ms, longest 10.0 ms, work p95 4.0 ms; " +
+            "glide: 3 frames, 60 per s, 1 late, gap p95 30.0 ms, longest 30.0 ms, work p95 4.0 ms", pace.end("Map pan"))
+        assertNull("the next gesture starts empty", pace.end("Map pan"))
     }
 
-    // ---- from HealthLineTest.kt ----
+    // ---- HealthLine ----
     // The 10-minute health line in the event log (Health.line).
     @Test fun fullLine() {
         val l = Health.line(Health.Sample(

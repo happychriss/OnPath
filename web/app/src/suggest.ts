@@ -15,7 +15,7 @@ import type { EngineClient } from './engine/client';
 import type { Activity } from './engine/types';
 import type { ActivityRow } from './activity';
 import type { MenuItem } from './menus';
-import { t, tp, number } from './i18n';
+import { t, tp, number, meters, whole } from './i18n';
 import { problem } from './diag';
 import { expander } from './sgexpand';
 import { SuggestWaitBox, type WaitFaces } from './waitfaces';
@@ -224,7 +224,7 @@ export function setupSuggest(host: SuggestHost) {
   };
   const hoursText = (h: number) => h <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_hours', hText(h));
   const kmText = (km: number) => km <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_km', String(Math.round(km)));
-  const upText = (up: number) => up < 0 ? t('suggest_ui_ascent_flat') : up === 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_ascent', up);
+  const upText = (up: number) => up < 0 ? t('suggest_ui_ascent_flat') : up === 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_ascent', whole(up));
 
   /** One value with − / + (owner 2026-12-13, variant A, 48 px buttons): a tap steps once, holding steps on. */
   const stepper = (id: string, less: string, more: string) =>
@@ -428,7 +428,7 @@ export function setupSuggest(host: SuggestHost) {
       d.innerHTML = `<div class="sgtop"><span class="sgbadge ${c.badge ? 'signed' : 'own'}">${esc(c.badge ? t('suggest_ui_badge_signed', c.badge) : t('suggest_ui_badge_own'))}</span>
           <button type="button" class="sgtake">${esc(t('suggest_ui_take'))}</button></div>
         <div class="sgbody"><div class="sgname">${esc(c.name)}</div>
-        <div class="sgstats">${esc(`${number(c.km, 1)} km · ${hm(c.hours)} h · ↑ ${c.ascent} m`)}${c.loopKm != null
+        <div class="sgstats">${esc(`${number(c.km, 1)} km · ${hm(c.hours)} h · ↑ ${meters(c.ascent)}`)}${c.loopKm != null
           ? ` <span class="sgfrom">· ${esc(t('suggest_ui_on_loop', number(c.loopKm, 1)))}</span>` : ''}</div>
         <div class="sgline"><span class="sglt">${esc(c.line ?? '')}</span><button type="button" class="sgmore" hidden></button></div></div>
         ${c.pills.length ? `<div class="sgpills">${c.pills.map((x) => `<span class="sgpill ${x.c}">${esc(x.t)}</span>`).join('')}</div>` : ''}`;

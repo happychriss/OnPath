@@ -61,6 +61,7 @@ class MapBackgroundE2ETest : E2EBase() {
         override fun getOutputStream() = out
         override fun getResponseCode() = 200
         override fun getInputStream(): java.io.InputStream {
+            asked.incrementAndGet()
             val ids = url.query?.substringAfter("ids=", "")?.substringBefore('&')?.split(',')?.filter { it.isNotEmpty() }
                 ?: Regex("\\d+-\\d+-\\d+").findAll(out.toString("UTF-8")).map { it.value }.toList()
             val cells = JSONArray(ids.map { JSONObject().put("id", it).put("state", "building").put("step", "base").put("progress", 0.1).put("eta_s", 840) })
@@ -110,6 +111,16 @@ class MapBackgroundE2ETest : E2EBase() {
         }
         shot("window")
         assertNotNull("the wait window with its button – ${areaState()} ${state()}", button)
+        // the search opened meanwhile (Chriss 2026-12-28, field): the window never lies over it, the area loads on, and after the search it is back
+        scenario.onActivity { vm(it).searchFlow.openSearch() }
+        assertTrue("no wait window over the open search", device.wait(Until.gone(By.text(Txt.s(Res.string.maps_to_background))), 5_000))
+        assertNotNull("the search with its last row", device.wait(Until.findObject(By.textStartsWith("Google Maps")), 5_000))
+        shot("search-open")
+        val askedThen = asked.get()
+        waitUntil("the map loads on behind the search", 15_000, { "server asked $askedThen → ${asked.get()}, ${areaState()}" }) { asked.get() > askedThen && areaState() is CellState.Building }
+        assertTrue("still none", !device.hasObject(By.text(Txt.s(Res.string.maps_to_background))))
+        scenario.onActivity { vm(it).searchFlow.closeSearch() }
+        assertNotNull("after the search: the window again", device.wait(Until.findObject(By.text(Txt.s(Res.string.maps_to_background))), 5_000))
         // a large route's question (Chriss: „Doppelt?“) waits behind the window, comes after its „OK“ and asks once
         val ask = By.text(Txt.s(Res.string.plan_maps_ask_title))
         val far = (0..60).map { GeoPoint(50.5 - it * 0.045, 8.8 - it * 0.01) }
@@ -117,7 +128,7 @@ class MapBackgroundE2ETest : E2EBase() {
         scenario.onActivity { assertNotNull("the question is open", vm(it).mapData.routeAsk) }
         assertTrue("never beside the window", !device.wait(Until.hasObject(ask), 3_000))
         shot("question-waits")
-        button.click()
+        device.findObject(By.text(Txt.s(Res.string.maps_to_background))).click()
         assertTrue("the window goes", device.wait(Until.gone(By.text(Txt.s(Res.string.maps_to_background))), 5_000))
         assertTrue("now it asks", device.wait(Until.hasObject(ask), 5_000))
         shot("question")
@@ -172,5 +183,5 @@ class MapBackgroundE2ETest : E2EBase() {
         pause(1_000, "the picture"); shot("back-again")
     }
 
-    private companion object { var factorySet = false }
+    private companion object { var factorySet = false; val asked = java.util.concurrent.atomic.AtomicInteger() }
 }

@@ -6,20 +6,20 @@ import com.onpath.app.data.TourKind
 import com.onpath.app.debug.Problems
 import com.onpath.app.domain.SaveAsk
 import com.onpath.app.gpx.PlanGpx
-import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedLeg
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
+import com.onpath.app.testkit.held
 import com.onpath.app.ui.NoticeBoard
 import com.onpath.app.ui.NoticeKind
 import com.onpath.app.ui.NoticePlace
 import com.onpath.app.ui.plan.PlanDocument
-import com.onpath.app.ui.plan.PlanStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -87,14 +87,6 @@ class SaveFlowTest {
     }
 
     /** What survives the process: the plan's preferences. */
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
-    }
-
     private val planStore = MemoryPlanStore()
 
     private fun route(vararg pts: GeoPoint, km: Double = 5.0, up: Double = 300.0) =
@@ -240,6 +232,17 @@ class SaveFlowTest {
         assertEquals(listOf(a, b), lineOf(stored.id))
         assertEquals(0.0, stored.distanceM, 0.0)
         assertNull("no line, no difficulty", stored.difficulty)
+        // the line comes while the save is being written, and moves the points onto the way (run 52213075273): still the saved plan
+        val io = ManualExecutor("io")
+        val late = App(held(io)); val onTheWay = GeoPoint(b.lat, b.lon + 1e-4)
+        late.plan.replace(listOf(a, b)); late.plan.setSaved(null, -1L, null)
+        late.save.saveRoute("Leiteralm")
+        late.plan.moveSnapped(listOf(a, b), listOf(a, onTheWay))
+        io.runAll()
+        assertEquals("Leiteralm", late.plan.savedName)
+        assertFalse("saved, not changed since", late.plan.unsaved)
+        late.plan.edit { this[1] = c }
+        assertTrue("a point moved by hand is a change", late.plan.unsaved)
     }
 
     @Test fun theProposalThatComesLaterReplacesTheDateNameUnlessTheDialogIsGone() {

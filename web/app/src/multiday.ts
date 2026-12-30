@@ -6,12 +6,13 @@
 import { floatDialog } from './floatcard';
 import { metres } from './geo';
 import { esc } from './html';
+import { onlineCredit } from './onlinecredit';
 import * as maplibregl from 'maplibre-gl';
 import { encPoints as enc, type EngineClient } from './engine/client';
 import type { Activity, Hit, PlanResult } from './engine/types';
 import type { MenuItem } from './menus';
 import { icon } from './icons';
-import { t, tp, locale } from './i18n';
+import { t, tp, locale, whole } from './i18n';
 import { tourText, type Tour } from './tourtext';
 import { lineOf, wayLength } from './profile';
 import './multiday.css';
@@ -48,6 +49,8 @@ interface DaysView {
 }
 
 export interface DaysHost {
+  /** The trip's days are worked out for the shown route (main.ts keeps the saved row's sums of them). */
+  daysShown?(): void;
   map: maplibregl.Map;
   engine: EngineClient;
   points(): LatLon[];
@@ -317,6 +320,7 @@ export class MultiDay {
       if (my !== this.viewAsk) return;
       this.view = v; this.viewFor = v ? key : ''; this.viewPlan = plan;
       this.overview(); this.symbols(); this.borders(); this.nightTitles();
+      if (v) this.h.daysShown?.();
     }, (e) => console.warn('[Problems] WARN days: the days were not worked out', e));
   }
 
@@ -335,7 +339,7 @@ export class MultiDay {
     const chip = (id: string, text: string, cls = '') => `<button class="tochip${cls}" id="${id}">${text}</button>`;
     this.box.innerHTML = `<div class="tochips"><span class="tolabel">${esc(t('days_planning'))}</span>${chip('toDays', `${esc(v.countText)} ${icon('edit', 14)}`)}${
         lim.timeMin ? chip('toHours', esc(t('days_chip_hours', num(lim.timeMin / 60)))) : ''}${
-        lim.ascentM ? chip('toAscent', esc(t('days_chip_ascent', num(lim.ascentM)))) : ''}${
+        lim.ascentM ? chip('toAscent', esc(t('days_chip_ascent', whole(lim.ascentM)))) : ''}${
         !lim.timeMin && !lim.ascentM ? chip('toLimit', esc(t('web_days_chip_add_limit')), ' add') : ''}</div>
       ${this.gap(v) ?? (this.opened && this.selected != null && v.rows[this.selected - 1] ? this.dayHtml(v, v.rows[this.selected - 1]) : this.tableHtml(v))}`;
     const ga = this.box.querySelector<HTMLButtonElement>('#toGapAct');
@@ -754,7 +758,7 @@ export class MultiDay {
     type Row = { title: string; sub: string; lat: number; lon: number; name: string | null; address: string | null; link: string | null };
     const show = (rows: Row[], msg: string) => {
       list.innerHTML = rows.map((r, k) => `<li><button data-k="${k}"><b>${esc(r.title)}</b><span class="muted small">${esc(r.sub)}</span></button></li>`).join('');
-      note.textContent = msg;
+      note.innerHTML = msg;
       list.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
         b.onclick = async () => { const r = rows[Number(b.dataset.k)]; d.close(); await this.setHotel(index, end, r.lat, r.lon, r.name, r.address, r.link); };
       });
@@ -777,7 +781,7 @@ export class MultiDay {
       if (my !== gen) return;
       const offline = await this.h.engine.search(s, end[0], end[1], [], '');
       if (my !== gen) return;
-      show(offline.slice(0, 8).map(rowOf), s.length >= 3 ? t('search_searching_online') : offline.length ? '' : t('days_hotel_none'));
+      show(offline.slice(0, 8).map(rowOf), s.length >= 3 ? esc(t('search_searching_online')) : offline.length ? '' : esc(t('days_hotel_none')));
       if (s.length < 3) return;
       let mixed: Hit[] | null = null;
       try {
@@ -786,7 +790,7 @@ export class MultiDay {
       } catch { /* expected: offline or the online search unreachable – the offline rows stay */ }
       if (my !== gen) return;
       const all = mixed ?? offline;
-      show(all.slice(0, 8).map(rowOf), all.length ? (all.some((h) => h.online) ? t('web_search_online_credit') : '') : t('days_hotel_none'));
+      show(all.slice(0, 8).map(rowOf), all.length ? (all.some((h) => h.online) ? onlineCredit() : '') : esc(t('days_hotel_none')));
     };
     q.oninput = () => { clearTimeout(timer); timer = window.setTimeout(() => { void run(); }, 300); };
     d.addEventListener('close', () => { gen++; clearTimeout(timer); });

@@ -37,10 +37,10 @@ object PlanWait {
 
 /**
  * The ONE wait sign while the user waits for a plan or a day (item route-not-ready, rule 3; owner's variant A): the map
- * wait and the route's run feed [OneWait], which alone decides nothing / pill / box; the box is drawn here, once. Its buttons:
+ * wait, the measure of a held spot and the route's run feed [OneWait], which alone decides nothing / pill / box; the box is drawn here, once. Its buttons:
  * the flow and the map „OK“ (the box goes, maps and route go on, the chip takes over; Wi-Fi: once over mobile
  * data; failed: Close · Try again), the route alone „Abbrechen“ (it stops the run). The phone's first map
- * a new map and a place's have „Abbrechen“ too, it stops the load ([com.onpath.app.ui.MapLoadWait.stoppable]). Never over the phone setup or Settings.
+ * a new map and a place's have „Abbrechen“ too, it stops the load ([com.onpath.app.ui.MapLoadWait.stoppable]). Never over the phone setup, Settings or the open search (Chriss 2026-12-28): the load goes on, the box comes after it.
  */
 @Composable
 fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
@@ -59,19 +59,20 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
     val progress by rememberUpdatedState(vm.planRun.routeProgress)
     val share by rememberUpdatedState(vm.planRun.routeShare)
     val legs by rememberUpdatedState(labels)
+    val measuring by rememberUpdatedState(vm.placeAdd.holdWaitsForMap || vm.placeAdd.holdMeasuring != null)
     val gen by rememberUpdatedState(vm.planRun.routeRun.gen)
     // the box before the start says itself what loads: no wait window over it, and none after it for the same maps – as after „OK“
     val starts by rememberUpdatedState(vm.tourSession.startBox != null)
     val question by rememberUpdatedState(starts || vm.planRun.slowPlanAsk != null || vm.planRun.longRouteAsk != null || vm.mapData.loadAsk != null)
-    val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings)
+    val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings || vm.searchFlow.searchOpen)
     val day by rememberUpdatedState(vm.multiDay.followedDay()?.second)
     var shown by remember { mutableStateOf(OneWait.Shown.NONE) }
-    val on = routing || map != null
+    val on = routing || map != null || measuring
     LaunchedEffect(on) {
         while (true) {
             val now = android.os.SystemClock.uptimeMillis()
             val r = route.update(routing, progress, share, legs, now, gen)
-            shown = owner.next(OneWait.In(map, r, question, day, blocked), now)
+            shown = owner.next(OneWait.In(map, r, measuring, question, day, blocked), now)
             PlanWait.set(shown, owner.busy)
             if (starts && map != null) { owner.toBackground(); vm.mapData.cancelLoadModal() }
             if (!on && !owner.busy) break
@@ -94,7 +95,7 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
         else -> {
             val m = shown.map
             val cb = MapLoadCallbacks(onCancel = toBackground, onRetry = vm.mapData::cellCardRetry, onClose = { stop(); vm.mapData.hideLoadModal() },
-                onLoadOnMobile = vm.mapData::loadModalOnMobile, onSetting = onSetting, onStop = { stop(); vm.mapData.stopMap(first = m?.firstMap == true) })
+                onLoadOnMobile = vm.mapData::loadModalOnMobile, onStop = { stop(); vm.mapData.stopMap(first = m?.firstMap == true) })
             if (m != null && (shown.content == OneWait.Content.MAP || m.kind == MapLoadUi.Kind.WIFI)) mapLoadButtons(m, cb) else flowButtons(m, cb)
         }
     }

@@ -12,10 +12,10 @@ import com.onpath.app.poi.Poi
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanEdits
-import com.onpath.app.routing.RouteCancel
 import com.onpath.app.routing.RoutingException
 import com.onpath.app.search.Place
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import kotlinx.coroutines.CancellableContinuation
@@ -46,9 +46,7 @@ import kotlin.coroutines.CoroutineContext
  * read from the log. The tour's own code (tourPassed, wayThereFrom, myPosition, the followed line) is a scripted answer here;
  * values read on one branch only count their reads ([App.reads]).
  *
- * Replaces the source pins on the view model's add functions (WholeRouteTest.placeAddedFromTheCardOrTheCandidateIsFitted,
- * PlanEditsTest.asStartIsStartHere, FarDestinationTest.cancelOfARunShowsThePinOfTheAddItTookBack, FoundPlacePinTest's
- * "adding the place takes the pin"). What has no behaviour test here: the view model's own adapters (PlaceAddAdaptersTest reads
+ * What has no behaviour test here: the view model's own adapters (PlaceAddAdaptersTest reads
  * them), the POI / point / pin menus and the place card (PlaceMenusFlowTest, piece 12), `tourPassed` itself (tour code).
  */
 class PlaceAddFlowTest {
@@ -98,14 +96,6 @@ class PlaceAddFlowTest {
             }
             now = to
         }
-    }
-
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
     }
 
     private inner class App(initial: List<GeoPoint> = emptyList()) {

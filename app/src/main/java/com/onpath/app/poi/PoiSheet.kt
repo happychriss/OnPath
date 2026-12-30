@@ -77,7 +77,7 @@ fun PoiDetails(poi: Poi, onClose: () -> Unit, modifier: Modifier = Modifier,
                 Text(
                     buildString {
                         append(kind.label)
-                        poi.ele?.let { append(" · $it m") }
+                        poi.ele?.let { append(" · ${com.onpath.app.data.Format.meters(it.toDouble())}") }
                     },
                     style = MaterialTheme.typography.bodyMedium, color = color,
                 )

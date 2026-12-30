@@ -7,7 +7,7 @@ import { NONE, pillState, refusedText, shownTitle, type BinnedRoute, type PlanSy
 import { icon } from './icons';
 import { t, tp, locale, distance } from './i18n';
 import { problem } from './diag';
-import { planKey, trackKey, statsOf, statsText, type PlanStats } from './planstats';
+import { oldLength, planKey, trackKey, statsOf, statsText, type PlanStats } from './planstats';
 import { fitShape, shapeOf, lineOnly, shapeSvg, type Seg } from './routeshape';
 import { recentPlans, binnedPlans, afterSaved, toBin, restoreRecent, savedRestored, renameRecent, recentRow, daysLeft, zuletztReady, BIN_DAYS, type RecentPlan } from './recent';
 import { sortRoutes, sortChipsHtml, sortChoice, searchNames, type SortText } from './routesort';
@@ -569,7 +569,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
   const renderBin = async () => {
     let saved: BinnedRoute[] = [];
     try { saved = await sync.binnedRoutes(); } catch (e) { problem('routes', 'the recycle bin\'s saved routes could not be read', e); }
-    if (!binMode) return; // Back meanwhile
+    if (!binMode || !d.open) return; // Back or closed meanwhile (see render)
     const ul = $('planList'), now = Date.now();
     const list: BinRow[] = [
       ...binnedPlans().map((r): BinRow => ({ id: r.id, title: r.title, kind: 'plan', at: r.at, deletedAt: r.deletedAt!, statsKey: planKey(r.code),
@@ -607,10 +607,10 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
   };
   const showBin = (on: boolean) => {
     binMode = on;
-    if (on) { void renderBin().then(() => $<HTMLButtonElement>('binBack').focus()); return; }
+    if (on) { void renderBin().then(() => d.querySelector<HTMLButtonElement>('#binBack')?.focus()); return; }
     $('plansTitle').textContent = t('routes_title');
     $('plansImportGpx').hidden = false; $('binBack').hidden = true;
-    void render().then(() => $<HTMLButtonElement>('closePlans').focus());
+    void render().then(() => d.querySelector<HTMLButtonElement>('#closePlans')?.focus());
   };
   $('plansBin').onclick = () => showBin(true);
   $('binBack').onclick = () => showBin(false);
@@ -650,10 +650,11 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
     const jobs = rows.flatMap((p): Quiet[] => {
       const key = p.kind === 'track' ? trackKey(p.id) : planKey(p.plan);
       if (p.kind === 'track') return quietTrack && p.track ? [{ key, open: () => !shapeOf(key) || lineOnly(key), work: () => quietTrack(p) }] : [];
-      return quietLine && p.plan ? [{ key, open: () => !shapeOf(key), work: () => quietLine(p.plan) }] : [];
+      return quietLine && p.plan ? [{ key, open: () => !shapeOf(key) || oldLength(key), work: () => quietLine(p.plan) }] : [];
     }).filter((j) => !quietTried.has(j.key) && !quietNever.has(j.key) && j.open());
-    // the rows with nothing yet first, then the tracks that wait only for their map picture
-    quietQueue = [...jobs.filter((j) => !lineOnly(j.key)), ...jobs.filter((j) => lineOnly(j.key))];
+    // the rows with nothing yet first, then the tracks that wait only for their map picture and the plans with an old length
+    const last = (j: Quiet) => lineOnly(j.key) || (!!shapeOf(j.key) && oldLength(j.key));
+    quietQueue = [...jobs.filter((j) => !last(j)), ...jobs.filter(last)];
     if (quietRunning || !quietQueue.length) return;
     quietRunning = true;
     $('planList').dataset.quiet = 'running';
@@ -678,7 +679,8 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
   const render = async () => {
     if (binMode) { await renderBin(); return; }
     const data = await load();
-    if (binMode) return; // the bin opened meanwhile
+    // the bin opened meanwhile, or the window closed: a closed one has no ids any more (floatDialog), nothing is drawn into it
+    if (binMode || !d.open) return;
     shown = data;
     paint(data);
   };

@@ -16,6 +16,7 @@ import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Planner
 import com.onpath.app.routing.RouteCancel
 import com.onpath.app.search.Place
+import com.onpath.app.testkit.MemoryPlanStore
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.testkit.RealLife
@@ -28,7 +29,6 @@ import com.onpath.app.ui.plan.PlanEditHost
 import com.onpath.app.ui.plan.PlanEditSlice
 import com.onpath.app.ui.plan.PlanRunHost
 import com.onpath.app.ui.plan.PlanRunSlice
-import com.onpath.app.ui.plan.PlanStore
 import com.onpath.app.ui.plan.PointNames
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
@@ -121,10 +121,7 @@ class NoGpsFixFlowTest {
 
         // ---------------- the plan ----------------
 
-        val plan = PlanDocument(object : PlanStore {
-            override var points: List<GeoPoint> = emptyList(); override var pinned: Set<GeoPoint> = emptySet()
-            override var savedName: String? = null; override var savedId: Long = -1L; override var savedPoints: List<GeoPoint>? = null
-        })
+        val plan = PlanDocument(MemoryPlanStore())
         val causes = RunCause()
         /** How often the plan asked for a route run (the view model's recalc). */
         var recalcs = 0

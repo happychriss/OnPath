@@ -64,7 +64,7 @@ object RouteRowActions {
         // none, never a straight line's km (rule 2, [com.onpath.app.data.Tour.numbersUnknown])
         // a long route from the browser not routed yet: „Wird beim Öffnen berechnet“ (captain variant A)
         if (SyncedRouting.waitsForOpen(t)) RowFacts(Txt.s(Res.string.routes_calculated_on_open), null)
-        else if (t.numbersUnknown) RowFacts("", null) else if (t.kind == TourKind.PLANNED) plannedFacts(t.distanceM, PlannedNumbers.ofTour(t))
+        else if (t.numbersUnknown) RowFacts("", null) else if (t.kind == TourKind.PLANNED) plannedFacts(t.shownDistanceM, PlannedNumbers.ofTour(t))
         else rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
 
     /** A planned tour's facts: the shown ↑ and time ([com.onpath.app.routing.PlannedNumbers], a trip = the sum of its days); no average – it was not driven. */

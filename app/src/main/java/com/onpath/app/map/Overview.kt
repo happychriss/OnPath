@@ -64,6 +64,8 @@ object Overview {
     private const val DEFAULT_BACKGROUND = "#f6f4ec"
     /** Zoom levels over which the detailed map comes in from where it starts ([comesIn]). */
     const val FADE_IN = 0.5
+    /** The regional route lines and their light edge: half seen they are too faint to plan by, so whole from their start (Chriss 2026-12-28). */
+    private val WHOLE_AT_ONCE = Regex("routes-(bike|hike)-regional(-halo-.*)?")
 
     /** Detailed source → overview source and its URL. */
     val SOURCES = mapOf(
@@ -139,7 +141,7 @@ object Overview {
                 val max = l.optDouble("maxzoom", 24.0)
                 val isRelief = raster && source == "terrain" && l.optString("type") == "hillshade"
                 val start = maxOf(min, detailFrom)
-                val soft = if (source in FlightLook.DETAIL_SOURCES && (start == detailFrom || start == SPLIT_ZOOM)) start else null
+                val soft = if (source in FlightLook.DETAIL_SOURCES && !WHOLE_AT_ONCE.matches(l.optString("id")) && (start == detailFrom || start == SPLIT_ZOOM)) start else null
                 val ov = active[source]
                 if ((ov == null && !isRelief) || min >= SPLIT_ZOOM) { soft?.let { comesIn(l, it) }; out.put(l); continue }
                 val copy: JSONObject? = when {

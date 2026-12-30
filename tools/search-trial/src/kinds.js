@@ -64,7 +64,8 @@ add("fahrradladen, fahrradwerkstatt, radwerkstatt, radladen, bike shop", "bike_s
 add("ladestation, charging station", "charging");
 add("tourismusbüro, touristinfo, tourist information, tourismusverein", "info");
 add("rastplatz, picknickplatz, picnic, area picnic", "picnic");
-add("flughafen, airport, aéroport, aeroporto, aeropuerto, lufthavn, flygplats, lotnisko, letiste, letisko", "airport");
+const AIRPORT = "flughafen, airport, aéroport, aeroporto, aeropuerto, lufthavn, flygplats, lotnisko, letiste, letisko"; // the app's list too (KindWords)
+add(AIRPORT, "airport");
 
 const ALONE = new Map(Object.entries({ peaks: "peak", berg: "peak", mountain: "peak", pass: "saddle", passo: "saddle", joch: "saddle", sattel: "saddle", saddle: "saddle", forcella: "saddle", scharte: "saddle", wasser: "water", water: "water",
   information: "info", info: "info", supermarkets: "shop" }).map(([w, k]) => [w, { main: new Set([k]), named: new Set(), narrow: 0 }]));
@@ -106,3 +107,7 @@ export function onlyKind(asked) {
 
 /** Does [name] say [w], by itself or at the end of a word ("Sauerlandhütte")? */
 export const says = (name, w) => tokens(name).some((t) => t === w || w.length > 2 && w !== "burg" && t.endsWith(w) || w === "hauptbahnhof" && t === "hbf");
+
+const AIRPORTS = AIRPORT.split(",").map(plain);
+/** The files of the areas have an airport among the attractions: its name tells, in whatever language. */
+export const sortOf = (kind, name) => (kind === "attraction" && AIRPORTS.some((w) => says(name(), w)) ? "airport" : kind);

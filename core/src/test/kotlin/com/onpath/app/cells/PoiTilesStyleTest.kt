@@ -33,23 +33,33 @@ class PoiTilesStyleTest {
             val minZoom = l.optDouble("minzoom", 0.0)
             val drawn = strings(l.opt("filter")).filter { it in kinds }
             assertTrue("${l.getString("id")}: filter names no kind – it would draw every kind", drawn.isNotEmpty())
+            if (l.getString("id") == "poi-lift") continue // the big lifts only: checked below
             for (k in drawn) assertTrue("${l.getString("id")} draws $k from z$minZoom, tiles have it from z${PoiTiles.minZoom(k)}",
                 PoiTiles.minZoom(k) <= minZoom)
         }
     }
 
-    /** Chriss 2026-11-29 („Beide ab 13“): every kind appears at the same zoom, 13; train stations stay at 10. */
+    /** Chriss 2026-11-29 („Beide ab 13“): every kind appears at the same zoom, 13; train stations stay at 10, the big lifts come at 12, drag lifts, carpets and goods lifts have no sign (Chriss 2026-12-29). */
     @Test fun everyKindAppearsAtZoom13AndTrainStationsAt10() {
         for (style in listOf("onpath.json", "f2/onpath.json")) {
             val layers = JSONObject(File("../app/src/main/assets/style/$style").readText()).getJSONArray("layers").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
                 .filter { it.optString("id").startsWith(POI_LAYER_PREFIX) }
+            val lift = layers.single { it.getString("id") == "poi-lift" }
+            assertEquals(PoiTiles.BIG_LIFTS_ZOOM.toDouble(), lift.getDouble("minzoom"), 0.0)
+            assertEquals("poi-tier1 goes on", 13.0, lift.getDouble("maxzoom"), 0.0)
+            val big = PoiTiles.BIG_LIFTS.joinToString(",") { "\"$it\"" }
+            assertEquals("""["all",["==",["get","kind"],"lift"],["any",["all",["in",["to-string",["get","lift_kind"]],["literal",[$big]]],["!=",["get","lift_summer"],0]],""" +
+                """["all",["==",["to-string",["get","lift_kind"]],"chair"],["==",["get","lift_summer"],1]]]]""", lift.get("filter").toString().replace(" ", ""))
+            for (l in layers.filter { it !== lift && "lift" in strings(it.opt("filter")) })
+                assertTrue("$style: ${l.getString("id")}", l.get("filter").toString().replace(" ", "").contains(
+                    """["!",["in",["to-string",["get","${PoiTiles.LIFT_KIND}"]],["literal",[${PoiTiles.LIFTS_WITHOUT_SIGN.joinToString(",") { "\"$it\"" }}]]]]"""))
             for (k in kinds) {
-                val from = layers.filter { k in strings(it.opt("filter")) }.minOfOrNull { it.optDouble("minzoom", 0.0) } ?: continue
+                val from = layers.filter { it !== lift && k in strings(it.opt("filter")) }.minOfOrNull { it.optDouble("minzoom", 0.0) } ?: continue
                 assertEquals("$style: $k", if (k == "train") 10.0 else 13.0, from, 0.0)
             }
         }
         for (k in kinds) assertEquals(k, if (k == "train") 10 else 13, PoiTiles.minZoom(k))
-        assertEquals("tiles of an older version are written again once", 4, PoiTiles.VERSION)
+        assertEquals("tiles of an older version are written again once", 6, PoiTiles.VERSION)
     }
 
     /**
@@ -90,7 +100,7 @@ class PoiTilesStyleTest {
             assertEquals("icon size at $z", drawn, s, 1e-9)
             assertEquals(drawn, PoiSpread.onScreen(z) { 1 }.first, 1e-9)
         }
-        for (l in layers.filter { !it.getString("id").endsWith("-named") && it.getString("id") != "poi-station" }) {
+        for (l in layers.filter { !it.getString("id").endsWith("-named") && it.getString("id") !in setOf("poi-station", "poi-lift") }) {
             val offset = l.getJSONObject("layout").get("icon-offset").toString().replace(" ", "")
             for (z in PoiSpread.MIN_ZOOM..PoiSpread.MAX_ZOOM) for (p in listOf(PoiSpread.xProp(z), PoiSpread.yProp(z)))
                 assertTrue("${l.getString("id")} $p", offset.contains("""["get","$p"]"""))

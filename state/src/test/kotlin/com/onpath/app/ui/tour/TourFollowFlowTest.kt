@@ -27,21 +27,20 @@ import com.onpath.app.testkit.FakeRecordingClient
 import com.onpath.app.testkit.JdbcTourRows
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPlanStore
+import com.onpath.app.testkit.MemoryPrefs
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.testkit.VirtualDelayDispatcher
+import com.onpath.app.testkit.dispatcher
 import com.onpath.app.testkit.held
 import com.onpath.app.time.TourTimes
-import com.onpath.app.ui.NoticeKind
-import com.onpath.app.ui.NoticePlace
 import com.onpath.app.ui.PlanSize
 import com.onpath.app.ui.Say
 import com.onpath.app.ui.ShownTrack
 import com.onpath.app.ui.plan.PlanDocument
 import com.onpath.app.ui.plan.PlanRouteHost
-import com.onpath.app.ui.plan.PlanRoutePrefs
 import com.onpath.app.ui.plan.PlanRouteSlice
-import com.onpath.app.ui.plan.PlanStore
 import com.onpath.app.ui.plan.RouterPort
 import com.onpath.app.ui.plan.RoutingThreads
 import com.onpath.app.ui.plan.TimesStore
@@ -52,7 +51,6 @@ import com.onpath.app.ui.routes.ToursStore
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -130,29 +128,14 @@ class TourFollowFlowTest {
 
     // ---------------- the real neighbours ----------------
 
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
-    }
     private val planStore = MemoryPlanStore().also { it.points = listOf(a, b, c); it.pinned = setOf(b) }
     private val plan = PlanDocument(planStore)
 
-    private class MemoryPrefs(override var activity: Activity = Activity.HIKE, override var sac: Int = 3) : PlanRoutePrefs
     private val routePrefs = MemoryPrefs()
     private var routeNow: PlannedRoute? = route(routeLine)
 
     /** A routing thread that never runs (nothing here routes). */
-    private fun idle(name: String) = object : java.util.concurrent.AbstractExecutorService() {
-        override fun execute(command: Runnable) = ManualExecutor(name).execute(command)
-        override fun shutdown() = Unit
-        override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
-        override fun isShutdown() = false
-        override fun isTerminated() = false
-        override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
-    }.asCoroutineDispatcher()
+    private fun idle(name: String) = dispatcher { ManualExecutor(name).execute(it) }
 
     private lateinit var planRoute: PlanRouteSlice
     private fun newPlanRoute() = PlanRouteSlice(

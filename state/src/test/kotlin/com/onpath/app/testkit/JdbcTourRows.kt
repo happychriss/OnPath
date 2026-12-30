@@ -7,7 +7,7 @@ import com.onpath.app.rides.RideRecord
 import com.onpath.app.rides.RideStore
 import com.onpath.app.rides.TourStats
 import com.onpath.app.ui.tour.TourRows
-import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
 
 /**
@@ -53,9 +53,12 @@ class JdbcTourRows(val db: JdbcTours, private val onCall: (String) -> Unit = {})
     }
 }
 
-/** A [ManualExecutor] as the coroutine dispatcher a slice's `io` wants: what is dispatched to it waits until the test steps the executor. */
-fun held(ex: ManualExecutor): CoroutineDispatcher = object : java.util.concurrent.AbstractExecutorService() {
-    override fun execute(command: Runnable) = ex.execute(command)
+/** A [ManualExecutor] as the coroutine dispatcher a slice's `io` or thread wants: what is dispatched to it waits until the test steps the executor. */
+fun held(ex: ManualExecutor): ExecutorCoroutineDispatcher = dispatcher { ex.execute(it) }
+
+/** A coroutine dispatcher (also for [com.onpath.app.ui.plan.RoutingThreads]) that hands what it gets to [run]. */
+fun dispatcher(run: (Runnable) -> Unit): ExecutorCoroutineDispatcher = object : java.util.concurrent.AbstractExecutorService() {
+    override fun execute(command: Runnable) = run(command)
     override fun shutdown() = Unit
     override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
     override fun isShutdown() = false

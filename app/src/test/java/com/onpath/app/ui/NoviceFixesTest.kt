@@ -1,20 +1,17 @@
 package com.onpath.app.ui
 
-import com.onpath.app.testkit.sourceFile
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.onpath.app.domain.MapGestures
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Owner 2026-11-03, novice fixes from the UX look: (1) a tap on the open map in Plan says "hold to set a point here",
  * (2) every map control names itself on a long press, (3) secondary lines read on the way are readable.
  */
 class NoviceFixesTest {
-    private fun src(f: String) = sourceFile(f).readText()
     private fun contrast(a: Color, b: Color): Double {
         val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
         return (hi + 0.05) / (lo + 0.05)

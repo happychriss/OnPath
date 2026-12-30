@@ -2,12 +2,13 @@
 // (tests-onboarding-szenarien.md): 1 the browser paired with the phone, München → Venedig planned through the whole way
 // (a stretch without a way would be red and named); 2 „Mehrtagestour“: the days, one night at a hotel, saved – every day
 // with distance, time and ascent; 4 in the evening the plan in the browser is unchanged and no recording came.
+// 5 a long GPX tour with a free end made into a trip (the phone then opens every day of it).
 // Step 3 is the phone's (Tag 1 walked); the sides meet in <out>/handoff/ablauf4-*.json.
 // Usage: node tools/test/suite/ablauf4-browser.mjs [--steps 1-2 | --steps 4] [--only Ablauf4:Schritt2] [--out dir]
 import fs from 'node:fs';
 import path from 'node:path';
 import { args, config, strings, steps, waitState, expect, handoff } from './lib/steps.mjs';
-import { browser, openPlanner, code, calm, planned, redLine, answerReplace, pairPhone, min } from './lib/planner.mjs';
+import { browser, openPlanner, code, calm, planned, redLine, answerReplace, pairPhone, planLine, importGpx, metres, min } from './lib/planner.mjs';
 
 const a = args();
 const C = config.ablauf4, t = strings(config.lang);
@@ -38,6 +39,28 @@ const wholeWay = async (say) => {
     if (s.slow) { say('  „Weiter warten“'); await page.click('dialog.slowplan[open] #slowWait'); }
     await page.waitForTimeout(1000); // a poll: the long plan's state asked again
   }
+};
+
+/** „Mehrtagestour“ on the open plan: the days from a limit per day, as a hiker sets it; how many days. */
+const makeDays = async () => {
+  // the days box needs the route of these points (main.ts routedPlan): a long way may still settle a moment – asked again
+  let box = false;
+  for (let k = 0; k < 6 && !box; k++) {
+    await page.click('#menuMultiDay');
+    box = await page.waitForSelector('dialog.daysbox[open], #tourGuide:not([hidden])', { timeout: 10_000 }).then(() => true, () => false);
+  }
+  if (!(await page.isVisible('dialog.daysbox[open]'))) {
+    await page.waitForSelector('#tourGuide:not([hidden])');
+    await waitState(page, () => !document.getElementById('tgNext')?.disabled, null, min(2), () => Promise.resolve('„Weiter“ bleibt grau'));
+    await page.click('#tgNext');
+    await page.waitForSelector('dialog.daysbox[open]');
+  }
+  // the days from a limit per day, as a hiker sets it
+  await page.fill('#dbHours', String(C.maxHoursPerDay));
+  await waitState(page, () => /\d/.test(document.getElementById('dbSuggest')?.textContent ?? ''), null, 60_000, () => page.evaluate(() => document.getElementById('dbSuggest')?.textContent ?? ''));
+  await page.click('#dbDone');
+  await waitState(page, () => (window.__days?.lastView?.days ?? 0) > 1, null, min(3), () => page.evaluate(() => `days ${window.__days?.lastView?.days}`));
+  return page.evaluate(() => window.__days.lastView.days);
 };
 
 const list = [
@@ -81,24 +104,7 @@ const list = [
       await planned(page, 3, 60_000);
     }
     await calm(page);
-    // the days box needs the route of these points (main.ts routedPlan): a long way may still settle a moment – asked again
-    let box = false;
-    for (let k = 0; k < 6 && !box; k++) {
-      await page.click('#menuMultiDay');
-      box = await page.waitForSelector('dialog.daysbox[open], #tourGuide:not([hidden])', { timeout: 10_000 }).then(() => true, () => false);
-    }
-    if (!(await page.isVisible('dialog.daysbox[open]'))) {
-      await page.waitForSelector('#tourGuide:not([hidden])');
-      await waitState(page, () => !document.getElementById('tgNext')?.disabled, null, min(2), () => Promise.resolve('„Weiter“ bleibt grau'));
-      await page.click('#tgNext');
-      await page.waitForSelector('dialog.daysbox[open]');
-    }
-    // the days from a limit per day, as a hiker sets it
-    await page.fill('#dbHours', String(C.maxHoursPerDay));
-    await waitState(page, () => /\d/.test(document.getElementById('dbSuggest')?.textContent ?? ''), null, 60_000, () => page.evaluate(() => document.getElementById('dbSuggest')?.textContent ?? ''));
-    await page.click('#dbDone');
-    await waitState(page, () => (window.__days?.lastView?.days ?? 0) > 1, null, min(3), () => page.evaluate(() => `days ${window.__days?.lastView?.days}`));
-    const days = await page.evaluate(() => window.__days.lastView.days);
+    const days = await makeDays();
     say(`  ${days} Tage`);
     // one night at a hotel: the grey moon nearest the place → „Hotel hinterlegen“, a Google Maps link of the hotel
     // as a person does: the place in the middle of the map first, then the moon that is really there to click – one under
@@ -164,6 +170,48 @@ const list = [
     expect(!kept.savedCode || tour.plan === kept.savedCode, 'der Plan ist unverändert (derselbe Plan-Code wie beim Speichern)', 'ein anderer Plan-Code');
     const recs = done.recordings ?? [];
     expect(!items.some((p) => recs.includes(p.title) || (p.kind === 'track' && !p.mine)), 'keine Aufnahme im Browser', items.filter((p) => recs.includes(p.title) || (p.kind === 'track' && !p.mine)).map((p) => p.title));
+  } },
+  { n: 5, name: 'Eine lange GPX-Tour mit einem freien Stück am Ende in eine Mehrtagestour umgewandelt und gespeichert', run: async ({ say }) => {
+    // Chriss 2026-12-27: such a trip crashed the app when a day was opened (heights missing at the day's end, the profile
+    // read past its last point). An invented track: a route over the towns of C.gpx.points, then straight over a lake –
+    // no way there, so no heights either; the last night is G.lastWayM before the shore: the last day ends on a third without
+    // heights, and its ways have a difficulty (its badge is what the profile keeps clear of).
+    const G = C.gpx;
+    await open();
+    await page.goto(config.planner + '#p=' + await code(page, { points: G.points, activity: C.activity, sac: C.sac, title: null }));
+    await answerReplace(page);
+    await wholeWay(say);
+    await planned(page, G.points.length, 60_000);
+    const { line } = await planLine(page);
+    const from = line.at(-1), N = 40;
+    const free = Array.from({ length: N }, (_, i) => [0, 1].map((k) => from[k] + (G.freeEnd[k] - from[k]) * (i + 1) / N));
+    const file = path.join(a.out, 'ablauf4-tour.gpx');
+    fs.writeFileSync(file, `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="OnPath suite" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${G.tourName}</name><type>hiking</type><trkseg>`
+      + [...line, ...free].map(([la, lo]) => `<trkpt lat="${la.toFixed(6)}" lon="${lo.toFixed(6)}"></trkpt>`).join('') + '</trkseg></trk></gpx>');
+    await importGpx(page, file);
+    await wholeWay(say);
+    await calm(page);
+    const plan = await page.evaluate(() => ({ n: window.__state.points.length, km: window.__state.plan.distanceM / 1000,
+      legs: window.__state.plan.legs.map((l) => ({ free: !!(l.straight || l.direct || l.noWay), m: Math.round(l.distanceM ?? 0), pts: l.points.length, noEle: l.points.filter((q) => q[2] == null).length })) }));
+    say(`  GPX: ${line.length + N} Punkte, Plan ${plan.km.toFixed(0)} km mit ${plan.n} Punkten, freie Stücke ${JSON.stringify(plan.legs.filter((l) => l.free || l.noEle))}`);
+    expect(plan.legs.at(-1).noEle > 0, 'am Ende des Plans ein freies Stück ohne Höhen', JSON.stringify(plan.legs.at(-1)));
+    await makeDays();
+    // the last night on the way, G.lastWayM before the shore
+    let k = line.length - 1;
+    for (let m = 0; k > 0 && m < G.lastWayM; k--) m += metres(line[k], line[k - 1]);
+    await waitState(page, async ([la, lo]) => { const d = window.__days, r = d.lastView?.rows; if (!r) return false; const p = await d.rule('addNight', r.length - 1, la, lo); if (p) await d.take(p); return !!p; },
+      line[k], min(2), () => page.evaluate(() => `die letzte Übernachtung geht nicht – ${JSON.stringify(window.__days?.lastView?.rows?.at(-1) ?? null)}`));
+    await calm(page);
+    await waitState(page, () => (window.__days.lastView?.rows?.length ?? 0) > 1 && document.body.dataset.planning !== '1', null, min(2), () => Promise.resolve('keine Tage nach der letzten Übernachtung'));
+    const rows = await page.evaluate(() => window.__days.lastView.rows.map((r) => Math.round(r.toM - r.fromM)));
+    say(`  ${rows.length} Tage: ${rows.map((m) => (m / 1000).toFixed(1)).join(', ')} km`);
+    await page.click('#menuSavePlan');
+    if (await page.waitForSelector('dialog.savename[open] #saveOk', { timeout: 5_000 }).then(() => true, () => false)) {
+      await page.fill('#saveTitle', G.tourName); await page.click('dialog.savename #saveOk');
+    }
+    await waitState(page, () => document.getElementById('menuSavePlan')?.dataset.state === 'done', null, 60_000,
+      () => page.evaluate(() => `Speichern ${document.getElementById('menuSavePlan')?.dataset.state}`));
+    handoff.put(a, 'ablauf4-gpx', { title: G.tourName, days: rows.length });
   } },
 ];
 

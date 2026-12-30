@@ -12,7 +12,6 @@ import com.onpath.app.navigation.FollowStore
 import com.onpath.app.navigation.NavKind
 import com.onpath.app.navigation.NavSession
 import com.onpath.app.navigation.NavState
-import com.onpath.app.navigation.NavStop
 import com.onpath.app.recording.RecState
 import com.onpath.app.recording.RecordingWire
 import com.onpath.app.routing.Activity
@@ -27,13 +26,13 @@ import com.onpath.app.testkit.FakeRoutingEngine
 import com.onpath.app.testkit.JdbcTourRows
 import com.onpath.app.testkit.JdbcTours
 import com.onpath.app.testkit.ManualExecutor
+import com.onpath.app.testkit.MemoryPlanStore
+import com.onpath.app.testkit.MemoryPrefs
 import com.onpath.app.testkit.OwnComposeSnapshot
 import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.testkit.VirtualDelayDispatcher
 import com.onpath.app.testkit.held
 import com.onpath.app.time.TourTimes
-import com.onpath.app.ui.NoticeKind
-import com.onpath.app.ui.NoticePlace
 import com.onpath.app.ui.PlanGps
 import com.onpath.app.ui.Position
 import com.onpath.app.ui.Say
@@ -42,20 +41,16 @@ import com.onpath.app.ui.plan.PlanDocument
 import com.onpath.app.ui.plan.PlanEditHost
 import com.onpath.app.ui.plan.PlanEditSlice
 import com.onpath.app.ui.plan.PlanRouteHost
-import com.onpath.app.ui.plan.PlanRoutePrefs
 import com.onpath.app.ui.plan.PlanRouteSlice
 import com.onpath.app.ui.plan.PlanRunHost
 import com.onpath.app.ui.plan.PlanRunSlice
-import com.onpath.app.ui.plan.PlanStore
 import com.onpath.app.ui.plan.PointNames
 import com.onpath.app.ui.plan.RouterPort
 import com.onpath.app.ui.plan.RoutingThreads
 import com.onpath.app.ui.plan.TimesStore
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -110,15 +105,6 @@ class TourEditsFlowTest {
     private fun stepRouting() = routingEx.runAll()
     private fun stepPc() = pcEx.runAll()
 
-    private fun exec(ex: ManualExecutor): ExecutorCoroutineDispatcher = object : java.util.concurrent.AbstractExecutorService() {
-        override fun execute(command: Runnable) = ex.execute(command)
-        override fun shutdown() = Unit
-        override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
-        override fun isShutdown() = false
-        override fun isTerminated() = false
-        override fun awaitTermination(timeout: Long, unit: java.util.concurrent.TimeUnit) = true
-    }.asCoroutineDispatcher()
-
     // ---------------- the data ----------------
 
     private val a = GeoPoint(46.600, 11.100)
@@ -139,16 +125,8 @@ class TourEditsFlowTest {
 
     // ---------------- the real neighbours ----------------
 
-    private class MemoryPlanStore : PlanStore {
-        override var points: List<GeoPoint> = emptyList()
-        override var pinned: Set<GeoPoint> = emptySet()
-        override var savedName: String? = null
-        override var savedId: Long = -1L
-        override var savedPoints: List<GeoPoint>? = null
-    }
     private val planStore = MemoryPlanStore().also { it.points = listOf(a, b, c, d, e) }
     private val plan = PlanDocument(planStore)
-    private class MemoryPrefs(override var activity: Activity = Activity.HIKE, override var sac: Int = 3) : PlanRoutePrefs
     private val routePrefs = MemoryPrefs()
     private val engine = FakeRoutingEngine()
     private var routeNow: PlannedRoute? = null
@@ -240,8 +218,8 @@ class TourEditsFlowTest {
                 override fun clearShownNote() = Unit
                 override fun showWhole(points: List<GeoPoint>) = Unit
             },
-            threads = RoutingThreads(routing = exec(routingEx), background = exec(ManualExecutor("bg")), check = exec(ManualExecutor("check")),
-                hold = exec(ManualExecutor("hold"))),
+            threads = RoutingThreads(routing = held(routingEx), background = held(ManualExecutor("bg")), check = held(ManualExecutor("check")),
+                hold = held(ManualExecutor("hold"))),
         )
         planRun = PlanRunSlice(planRoute.runCauses, object : PlanRunHost {
             override fun points() = plan.points.toList()

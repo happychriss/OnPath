@@ -826,19 +826,34 @@ for (const [name, long, offline] of [['server, short', false, false], ['server, 
   const ok = async () => { await page.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === window.__t('maps_to_background'), null, { timeout: 60_000 }).catch(() => {});
     await page.click('#waitwin .wwcancel', { timeout: 5_000 }).catch(() => {}); await page.waitForTimeout(1000); };
   const go = async (lon, lat) => { await page.evaluate(([lo, la]) => window.__map.jumpTo({ center: [lo, la], zoom: 12 }), [lon, lat]); await page.waitForTimeout(1500); };
-  await page.waitForSelector('#waitwin', { timeout: 30_000 }).catch(() => {});
+  // the new map's own window, by its title: on a slow runner the page's first window („Map for your area“) was just closing
+  // here and was taken for it (run 52241127150, 2026-12-28)
+  const newMap = (ms) => page.waitForFunction((title) => document.querySelector('#waitwin .wwtitle')?.textContent === title, word('maps_build_new_title'), { timeout: ms }).then(() => true, () => false);
+  await newMap(30_000);
   const first = await win();
   await ok();
   const afterOk = await win();
   await go(7.5, 51.0); // far away
   const away = await win();
   await go(11.16, 46.67); // back at the route's first area, still being built
-  const back = await page.waitForSelector('#waitwin', { timeout: 10_000 }).then(() => true, () => false);
+  const back = await newMap(10_000);
   await ok();
   await go(11.17, 46.675); // a step inside the same area
   const stays = await win();
   check(first && !afterOk && !away && back && !stays,
     `back at a map still being built: its window again, once – not after „OK“ while there (${JSON.stringify({ first, afterOk, away, back, stays })})`);
+  // the search open (Chriss 2026-12-28, field, as the app): no wait window over it, the areas load on; closed, the window is there
+  const polled = () => page.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('/maps/v1/cells/')).length);
+  await go(7.5, 51.0);
+  await page.focus('#q');
+  await page.waitForFunction(() => !document.getElementById('results').hidden, null, { timeout: 10_000 }).catch(() => {});
+  const polledThen = await polled();
+  await go(11.16, 46.67);
+  const over = await newMap(6_000);
+  const list = await page.evaluate(() => !document.getElementById('results').hidden), on = await polled() - polledThen;
+  await page.evaluate(() => { document.getElementById('results').hidden = true; });
+  const later = await newMap(10_000);
+  check(list && !over && on > 0 && later, `the search open: no wait window over it, the map loads on, the window after it (${JSON.stringify({ list, over, on, later })})`);
   await ctx.close(); server.close();
   fs.rmSync(backStore, { recursive: true, force: true });
 }

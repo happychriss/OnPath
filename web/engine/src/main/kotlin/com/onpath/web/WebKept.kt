@@ -116,7 +116,7 @@ object WebKept {
             val p = h.place
             val line = buildList {
                 add(if (withTitle) p.title() else p.kindInfo.label)
-                if (!withTitle) p.ele?.let { add("$it m") }
+                if (!withTitle) p.ele?.let { add(Format.meters(it.toDouble())) }
                 add(Format.distance(h.distanceM))
             }.joinToString(" · ")
             return WebSearch.hitJson(p, line).dropLast(1) + ",\"shared\":" + p.shared + "}"

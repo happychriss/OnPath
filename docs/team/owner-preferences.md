@@ -111,16 +111,11 @@ Shared by every session. Product rules (UX, texts, what the app does) are in
   - **Taste questions:** decide by `VISION.md`; when it is close, build both variants behind a debug switch and say so in
     the morning report.
   - **Tokens:** at most one helper per session, targeted tests, `--full` only before the merge, no screenshot loops.
-  - **Morning:** the report reaches the owner through the captain.
-
-  **Never under the night rule:** force-push or history rewrite, deleting user data (tours, tracks, settings on the
-  owner's phone or the server), anything with money or accounts (stores, payments, sign-ups, keys, secrets).
-- **Tokens:** at most one helper per session, targeted tests, `--full` only before the merge, no screenshot loops.
   - **Versions:** plain – the next number, no historical in-between versions.
   - **Search:** never from `/`; `/mnt/DATEN` is off limits.
   - **Morning:** the report reaches the owner through the captain.
 
-  **Never under the night rule:** force-push or history rewrite, deleting user data (tours, tracks, settings on the
+  **Never under the night rule:** force-push or history rewrite, deleting user data (tours, tracks, settings on a
   phone or the server), anything with money or accounts (stores, payments, sign-ups, keys, secrets).
 - **Tokens:** a long-running thread hands over before its context runs full (guide §5) – every step re-reads the whole
   context. Model per task: the stronger model for wide reviews and inventories, the standard model for building.
