@@ -121,7 +121,7 @@ PASTURE = re.compile(r"(alm|alpe?|malga|alpage)( |$|-|/)|malga|\balpe ", re.I)
 
 
 def clean(v, maxlen=200):
-    v = (v or "").strip()
+    v = " ".join((v or "").split())  # one space between words: "Vellau  -  Velloi" is a sign in two languages too
     return v[:maxlen] if v else None
 
 
