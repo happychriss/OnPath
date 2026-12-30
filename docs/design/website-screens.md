@@ -7,7 +7,7 @@ each flow is easy to reproduce and easy to understand, and the same picture serv
 stay in the list on purpose: they are important moments of the app.
 
 Each step knows which screen it shows, so after an app change only the pictures of the changed screens are taken
-again, never the whole set.
+again. Only a new look of the map itself asks for every picture with a map.
 
 ## Requirements
 **The list**
@@ -20,17 +20,20 @@ again, never the whole set.
 4. Texts the planner shows come from the app's shared strings, so a change there also means new planner pictures.
 
 **Taking pictures**
-5. Only the steps whose screens changed since the pictures on the site are taken again.
+5. Only the steps whose screens changed since the pictures on the site are taken again. A change of the map style asks
+   for every step with a map; without a map are: A01 A02 A03 A05 A06 C04 C08 E07 F02 K02 L01 L03 L04 O02 O06.
 6. All pictures use the same Meran scenario: the same hike, the same inn on the way, the same bike route and
    multi-day tour, plausible numbers, German then English, flight mode for everything on the way.
 7. No test or demo marks, no simulator chip, never the owner's real position; secrets (pairing codes, share links)
    are blurred and never in git or a picture.
-8. Each picture is checked by the words on its screen before it is taken, not by looking.
+8. Each picture is checked by the words on its screen before it is taken, and looked at before it goes on the site.
 9. A picture shows only what the app really shows; what a picture cannot show (spoken street names) the website says
    in words.
 10. The website never presents the phone as the place to plan a multi-day tour; that is the browser planner's job
     (see `multi-day-tours.md`).
-11. New pictures go to the private picture folder with one line each (file, version, date); videos never go into a
+11. A change that adds, renames or removes a screen or its snapshot updates this list in the same branch;
+    `tools/dev/pictures_affected.sh --check` finds no stale snapshot name.
+12. New pictures go to the private picture folder with one line each (file, version, date); videos never go into a
     repository.
 
 ## Picture list
@@ -42,6 +45,8 @@ again, never the whole set.
 | A02 | `A02-handy-einrichten` | Einstellungen → Handy einrichten: Standort, Vibration, Akku with what is missing | handy-einrichten · help akku-sicherung | `settingsPage` `settingsPageLower` | `ui/setup/SetupGuideScreen.kt` |
 | A03 | `A03-sprachansagen-testen` | setup step voice: "Stimme testen" | – (voice help later) | `testStayedSilent` `onlineVoiceOnly` | `ui/setup/SetupGuideScreen.kt` |
 | A04 | `A04-offline-karten` | Einstellungen → Offline-Karten: Meran area ready | – (help offline) | `settingsOfflineMaps` | `ui/SettingsScreen.kt` (Offline-Karten) |
+| A05 | `A05-handy-erster-start-erster-schritt` | the first step after the welcome: „Dein Standort“, what it is for, Weiter · Später | erster-start · erste-schritte | – | `ui/setup/SetupGuideScreen.kt` |
+| A06 | `A06-handy-startseite` | the welcome page of the very first start, „Los geht's“ | – | `welcomePage` | `ui/setup/SetupGuideScreen.kt` |
 
 ### B – At home: plan in the browser (planner)
 
@@ -60,6 +65,7 @@ again, never the whole set.
 | B11 | `B11-web-mehrtagestour-planen` | „Mehrtagestour planen“ (header): the guide – 1 · Route ✓ Meraner Höhenweg, „Noch etwas anhängen:“ GPX-Track laden / Gespeicherte Route öffnen, 2 · „Weiter: Tage festlegen“ | web-mehrtage · route-planen (mehrtägig) | – | `multiday.ts`, `main.ts` |
 | B13 | `B13-web-tage-festlegen` | the days box: name, „Höchstens 8 h pro Tag“, 5 Tage with − / +, „≈ 18,8 km · ↑ 1084 m · 7 h 00 min pro Tag“ | web-mehrtage-tage · route-planen (mehrtägig) | – | `multiday.ts` (`daysBox`) |
 | B14 | `B14-web-mehrtagestour-uebersicht` | the overview: Meraner Höhenweg · 5 Tage, one row per day; on the map blue moons (Unterstell, Pfelders), the green bed (Hotel: Eishof), a grey moon (night not decided); day borders in the profile | web-mehrtage-uebersicht · home, route-planen (mehrtägig) | – | `multiday.ts`, `main.ts`, `profile.ts` |
+| B16 | `B16-web-aktivitaet-wanderrouten-folgen` | the activity menu, lower end: pace and „Wanderrouten folgen“ Weniger · Standard · Mehr | web-routen-folgen · route-planen | – | `main.ts`, `style.css` |
 | B17 | `B17-web-gpx-abweichungen` | „GPX“: a walked track under the plan – the bar „Der geplante Weg folgt dem Track auf N %“, the deviation list (km · m abseits · bis m entfernt), the track's parts away from the plan red (the header button „Als Mehrtagestour planen“ leads to multi-day planning) | web-gpx-abweichungen · route-planen (GPX) | – | `gpximport.ts`, `trackcolours.ts` |
 
 ### C – Pair browser and phone (planner + app)
@@ -74,6 +80,7 @@ again, never the whole set.
 | C06 | `C06-web-aufs-handy-sichern` | browser paired: phone name + dot, "Aufs Handy sichern" → "✓ Auf dem Handy" | – | – | `main.ts` (header), `plans.ts` |
 | C07 | `C07-handy-plan-aus-browser` | Meine Touren with the plan from the browser, "Neu" (top part) | app-routen · route-planen (koppeln) | `toursFromBrowser` | `ui/Screens.kt`, `ui/RouteTag.kt` |
 | C08 | `C08-handy-trennen` | Einstellungen → Browser-Abgleich paired, "Trennen" (top part) | app-trennen · route-planen (koppeln) | `settingsSyncPaired` | `ui/SyncSettings.kt` |
+| C09 | `C09-handy-meine-touren-browser-verbinden` | Meine Touren, on top „Am Computer planen · Browser verbinden“ | app-koppeln · route-planen (koppeln) | `tours` | `ui/Screens.kt` |
 
 ### D – Plan the hike on the phone (app)
 
@@ -142,6 +149,7 @@ again, never the whole set.
 | I03 | `I03-handy-touren-menue` | ⋮ on a row: Planen, Los geht's, Umbenennen, Als Kopie speichern, GPX exportieren, Plan teilen, Löschen | – | `routesActivityMenuAndItemMenuPlanned` (menu) `routesItemMenuPlanned` `tours` (list behind it) | `ui/Screens.kt` |
 | I04 | `I04-handy-gpx-als-plan` | an imported GPX track opened: "Als Plan übernehmen" | gpx-plan · gpx | `track` | `ui/Panels.kt` |
 | I05 | `I05-handy-papierkorb` | Papierkorb with a deleted tour (30 days) | – (help akku-sicherung) | `recycleBin` | `ui/Screens.kt` |
+| I06 | `P18-meine-touren-entwurf` | Geplant: the draft on top (Planen · Speichern · Löschen), the saved tours, the credit of the map pictures | meine-routen · gpx | `toursRecent` | `ui/Screens.kt`, `ui/RoutePreview.kt` |
 
 ### J – A place from Google Maps (app)
 
@@ -172,15 +180,17 @@ again, never the whole set.
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
-| M01 | `M01-handy-mehrtagestour-tagesuebersicht` | plan sheet fully up, day 2 picked: profile with the day borders, one row per day (bed / moon / goal), "Tag 2 starten" | mehrtage-tage · – (new) | `MultiDayGermanTest_overview` | `ui/MultiDaySheet.kt`, `ui/PlanPanel.kt`, `ui/ElevationProfile.kt` |
+| M01 | `M01-handy-mehrtagestour-tagesuebersicht` | plan sheet fully up, day 2 picked: profile with the day borders, one row per day (bed / moon / goal), "Tag 2 starten" | mehrtage-tage · – (new) | `MultiDayGermanTest_dayFollowed` | `ui/MultiDaySheet.kt`, `ui/PlanPanel.kt`, `ui/ElevationProfile.kt` |
 | M02 | `M02-handy-tag-2-von-3-unterwegs` | Navigate on day 2 (flight mode): status card "Tag 2 von 3", next turn, arrival at the day's end | mehrtage-unterwegs · – (new) | `MultiDayGermanTest_dayFollowed` | `ui/NavigateScreen.kt`, `ui/MultiDayFlow.kt` |
 | M03 | `M03-handy-mehrtagestour-naechte-karte` | the plan on the map, day 2 picked: green bed at the hotel, blue moon at the Übernachtung | mehrtage-karte · – (new) | `MultiDayGermanTest_signs` | `ui/MapScreen.kt` (day ends on the map), `ui/plan/MultiDaySlice.kt` |
+| M04 | `M04-handy-reise-in-meine-touren` | Meine Touren: the trip as one tour with „5 Tage“ on its picture | mehrtage-karte · route-planen (mehrtägig) | `DayPickGermanTest_cardWithBadge` | `ui/Screens.kt` |
+| M05 | `M05-handy-reise-tage` | the trip opened: its map picture, „Welchen Tag möchtest du öffnen?“, one row per day | mehrtage-handy · route-planen (mehrtägig) | `DayPickGermanTest_daySheet` | `ui/routes/` |
 
 ### N – Round trip from here (planner + app)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
-| N01 | `N01-web-rundtour-wunsch` | planner: „Rundtour von hier“ – activity, two range sliders (time, ascent), Vorlieben chips, Abbrechen · OK | web-rundtour-wunsch · – (new) | – | `suggest.ts`, `suggest.css` |
+| N01 | `N01-web-rundtour-wunsch` | planner: „Rundtouren vorschlagen“ – activity, time, length and ascent with − / +, Vorlieben chips, Abbrechen · OK | web-rundtour-wunsch · – (new) | – | `suggest.ts`, `suggest.css` |
 | N02 | `N02-web-rundtour-kartenreihe` | planner: the card row along the map's bottom, the chosen card's loop alone on the map | web-rundtour · – (new) | – | `suggest.ts`, `suggest.css` |
 | N03 | `N03-handy-rundtour-von-hier` | phone: a place's menu, „Rundtouren vorschlagen“ under „Als Ziel“ · „Als Start“ (empty plan only) | rundtour-menue · – (new) | – | `domain/PinMenuPlace.kt`, `ui/MapOverlays.kt` |
 | N04 | `N04-handy-rundtour-kartenreihe` | phone: „5 Rundtouren“, one card in front, the next looking in, the chosen loop on the map | rundtour-karten · – (new) | `cards` | `ui/suggest/SuggestSheet.kt`, `ui/suggest/SuggestSlice.kt` |
@@ -189,9 +199,9 @@ again, never the whole set.
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
-| O01 | `O01-handy-tour-bubble-teilen` | Navigate during the tour: the tour bubble (share button + ⚙) above the map bubble, not sharing | – (new) | `LiveSign*ScreenshotTest_freeTourOff` `_plannedLive` (button states) | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
+| O01 | `O01-handy-tour-bubble-teilen` | Navigate during the tour: the tour bubble (share button + ⚙) above the map bubble, not sharing | – (new) | `plannedLive` | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
 | O02 | `O02-handy-standort-teilen-link` | Android share sheet after "Standort teilen": "Verfolge meine Tour: …", the link text blurred, no contacts | – (new) | – | `ui/LiveShareUi.kt`, `ui/LiveShareWiring.kt` |
-| O03 | `O03-handy-teilen-aktiv` | Navigate while sharing: the share button inverted (green filled) | – (new) | `LiveSign*ScreenshotTest_plannedLive` | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
+| O03 | `O03-handy-teilen-aktiv` | Navigate while sharing: the share button inverted (green filled) | – (new) | `plannedLive` | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
 | O04 | `O04-web-geteilter-standort` | the viewer page from the link, phone size (412 × 915 css px, ×2.625): "Unterwegs · gerade eben", the dot moved along the route, distance, time, battery, last place | – (new) | – | `web/app/src/live/` |
-| O05 | `O05-handy-wartet-auf-netz` | flight mode: the grey share button + the pill "Standort · wartet auf Netz" under the status card (the sign turns grey 12 min after the last good upload) | – (new) | `LiveSign*ScreenshotTest_plannedWaiting` | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
-| O06 | `O06-handy-teilen-beendet` | ⚙ Navigate settings right after "Teilen beenden": the sharing card back to "Standort teilen" + "Name auf der Seite". The grey line "Das Teilen wurde beendet. Der Link gilt nicht mehr." shows only when the SERVER ended the sharing (`LiveShareScreenshotTest_endedByServer`), not after the user's own stop – so it is not in this picture | – (new) | `LiveShare*ScreenshotTest_entryWithName` (`_endedByServer` for the line) | `ui/LiveShareUi.kt` |
+| O05 | `O05-handy-wartet-auf-netz` | flight mode: the grey share button + the pill "Standort · wartet auf Netz" under the status card (the sign turns grey 12 min after the last good upload) | – (new) | `plannedLive` | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
+| O06 | `O06-handy-teilen-beendet` | ⚙ Navigate settings right after "Teilen beenden": the sharing card back to "Standort teilen" + "Name auf der Seite". The grey line "Das Teilen wurde beendet. Der Link gilt nicht mehr." shows only when the SERVER ended the sharing, not after the user's own stop – so it is not in this picture | – (new) | `LiveShareGermanScreenshotTest_entry` | `ui/LiveShareUi.kt` |

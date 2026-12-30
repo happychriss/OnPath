@@ -6,6 +6,7 @@
 # app/src/test/snapshots/images/, or – for a step without a snapshot ("–") – when a file of its last column
 # ("Change here" / "Planner file") changed. A snapshot name without "_" matches that test in every class (German,
 # English, large font: `navigatePausedLocked`); `Class_method` matches only that class.
+# A changed map style (app/src/main/assets/style/) affects every step with a map: all but those the list names as "without a map are".
 # Output: one line per affected step – the step and its two picture files, DE + EN – and nothing else.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -15,6 +16,8 @@ CHANGED="$changed" python3 - "$ROOT" "$1" <<'EOF'
 import os, re, sys
 root, mode = sys.argv[1], sys.argv[2]
 shots_dir = 'app/src/test/snapshots/images/'
+text = open(os.path.join(root, 'docs/design/website-screens.md'), encoding='utf-8').read()
+no_map = set(re.findall(r'[A-Z]\d\d', re.search(r'without a map are:([^.]*)\.', text).group(1)))
 steps = []  # (step, file stem, snapshot tokens, source tokens)
 for line in open(os.path.join(root, 'docs/design/website-screens.md'), encoding='utf-8'):
     if not re.match(r'^\| [A-Z]\d\d \|', line):
@@ -54,7 +57,8 @@ def source_changed(token):
             return True
     return False
 
+new_map = any(p.startswith('app/src/main/assets/style/') for p in changed)
 for step, stem, snaps, sources in steps:
-    if (snaps and any(hits(t, shots) for t in snaps)) or (not snaps and any(source_changed(t) for t in sources)):
+    if (new_map and step not in no_map) or (snaps and any(hits(t, shots) for t in snaps)) or (not snaps and any(source_changed(t) for t in sources)):
         print(f'{step}  {stem}-de.png  {stem}-en.png')
 EOF
