@@ -592,9 +592,11 @@ object SearchRanking {
      * arrive after the other rows (the one exception to [keepShown]; owner, „Paris“ and „Meran“ from Hilden). Among them
      * (captain): one within [NEAR_PLACE_M] of the search's position first, farther away the larger one („Rom“:
      * Italy before the German hamlet; an island counts as a town), the nearest never below the third row. A far hamlet goes up only behind a town of its
-     * name: alone it does not push a hut or peak down. Then [parksBeforeAreas]. All other rows keep their order.
+     * name: alone it does not push a hut or peak down. Then [parksBeforeAreas], then [FarOffPlaces.behindNear]. All other rows keep their order.
      */
-    fun goalsFirst(shownList: List<SearchHit>, query: String?): List<SearchHit> {
+    fun goalsFirst(shownList: List<SearchHit>, query: String?): List<SearchHit> = FarOffPlaces.behindNear(goals(shownList, query), query)
+
+    private fun goals(shownList: List<SearchHit>, query: String?): List<SearchHit> {
         val q = SearchText.normalize(query)
         // a chip alone says a kind too: the next ones are meant
         if (q.isEmpty()) return shownList.filterNot { it.place.source != Place.Source.ONLINE && it.distanceM > FAR_ONLINE_M }

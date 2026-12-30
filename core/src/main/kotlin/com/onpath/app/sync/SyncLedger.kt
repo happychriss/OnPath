@@ -1,5 +1,6 @@
 package com.onpath.app.sync
 
+import com.onpath.app.debug.Problems
 import com.onpath.app.wire.Base64Url
 import com.onpath.app.routing.PlanCode
 
@@ -90,8 +91,16 @@ class SyncLedger private constructor(
         .filter { it.kind == SyncItem.DEVICE && !it.deleted && it.device != myDevice }
         .sortedByDescending { it.updatedAt }
 
-    /** Items still to upload. */
-    fun outbox(): List<SyncEntry> = entries.values.filter { it.dirty }
+    /** Items still to upload – without one whose plan code is longer than an item holds: it stays here as it is, the others go. */
+    fun outbox(): List<SyncEntry> = entries.values.filter { it.dirty && !tooLong(it.item) }
+
+    /** Says in the problem log which changed items [outbox] leaves here; once per item and app run. */
+    fun reportTooLong() {
+        for (e in entries.values) if (e.dirty && tooLong(e.item) && saidTooLong.add(e.item.id))
+            Problems.warn("sync", "A route's plan code has ${e.item.plan?.length} characters – over ${SyncFormat.MAX_PLAN}, not sent, kept here")
+    }
+
+    private fun tooLong(i: SyncItem) = (i.plan?.length ?: 0) > SyncFormat.MAX_PLAN
 
     fun get(id: String): SyncItem? = entries[id]?.item
 
@@ -103,7 +112,8 @@ class SyncLedger private constructor(
      * of its own. The derived parts pass on by themselves, day by day (captain „the day is the unit“: the phone
      * never writes them, it passes them on): a [plan] without day numbers takes the stored version's for each day whose key is
      * the same ([PlanCode.carryDerived]), and with no [overview] the stored version's pieces of those days stay
-     * ([PlanOverview.pass]) – a changed day loses only its own. Returns the stored item, or null when [id] is not an item id.
+     * ([PlanOverview.pass]) – a changed day loses only its own. Returns the stored item, or null when [id] is not an item id
+     * or [plan] is longer than an item holds ([SyncFormat.MAX_PLAN]): the stored version stays, nothing is cut.
      */
     fun save(id: String, plan: String, title: String?, now: Long, device: String,
              routing: String? = null, routingData: String? = null, favourite: Boolean? = null, overview: String? = null): SyncItem? {
@@ -111,6 +121,10 @@ class SyncLedger private constructor(
         val old = entries[id]
         val before = old?.item?.takeIf { it.kind == SyncItem.PLAN && !it.deleted }
         val code = PlanCode.carryDerived(plan, before?.plan)
+        if (code.length > SyncFormat.MAX_PLAN) {
+            Problems.warn("sync", "Plan code of ${code.length} characters – over ${SyncFormat.MAX_PLAN}, not saved for the sync")
+            return null
+        }
         val line = overview ?: PlanOverview.pass(code, before?.overview)
         return put(SyncItem(id, stamp(old, now), device, kind = SyncItem.PLAN, title = title, plan = code,
             routing = routing, routingData = routingData, favourite = favourite ?: starOf(old), overview = line), old)
@@ -258,6 +272,7 @@ class SyncLedger private constructor(
     }
 
     companion object {
+        private val saidTooLong = HashSet<String>()
         const val HEADER = "onpath-sync"
         const val VERSION = 1
 
@@ -275,7 +290,7 @@ class SyncLedger private constructor(
             for (l in lines.drop(1)) {
                 val p = l.split(' ')
                 val rev = p.getOrNull(0)?.toLongOrNull()
-                val item = p.getOrNull(2)?.let(Base64Url::decode)?.let(SyncFormat::decode)
+                val item = p.getOrNull(2)?.let(Base64Url::decode)?.let { SyncFormat.decode(it, maxPlan = Int.MAX_VALUE) }
                 if (p.size != 3 || rev == null || rev < 0 || item == null || !SyncFormat.isId(item.id)) { unread += l; continue }
                 entries[item.id] = SyncEntry(item, rev, dirty = p[1] == "d")
             }

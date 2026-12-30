@@ -160,7 +160,11 @@ object WebSync {
         val pts = com.onpath.app.routing.PlanCode.parse(plan)?.points.orEmpty()
         // the overview line (field 13, captain 2026-12-05): this page's routed line day by day when it is this plan's
         val line = try { WebDays.overview(plan) } catch (e: Exception) { Problems.warn("sync", "Overview line not made – saved without it", e); null }
-        return SyncLedger.read(ledger).also { it.save(id, plan, title.ifBlank { null }, now.toLong(), device, fp, Engine.routingData(pts), overview = line) }.write()
+        return SyncLedger.read(ledger).also {
+            // refused (too long for an item): the page's Save fails and says so – never "saved" with nothing written
+            it.save(id, plan, title.ifBlank { null }, now.toLong(), device, fp, Engine.routingData(pts), overview = line)
+                ?: throw IllegalArgumentException("plan code of ${plan.length} characters not saved")
+        }.write()
     }
 
     fun rename(ledger: String, id: String, title: String, now: Double, device: String): String =
@@ -340,6 +344,7 @@ object WebSync {
         val rnd = b64(random)
         val l = SyncLedger.read(ledger)
         val ids = only.split(',').filter { it.isNotEmpty() }.toSet()
+        l.reportTooLong()
         // the hello first, as in SyncRound: the browser sends a batch per round (pacing, §8) and the phone waits for it
         return l.outbox().filter { ids.isEmpty() || it.item.id in ids }.sortedBy { it.item.kind != SyncItem.DEVICE }
             .take(rnd.size / 12).mapIndexed { i, e ->

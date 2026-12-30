@@ -33,7 +33,7 @@ private fun card(window: WaitWindowUi): FloatCardUi {
         time = ui.barLabel,
         bar = if (ui.bar) FloatBar(ui.percent, ui.paused, ui.shownPieces, ui.filledPieces, ui.runningPiece) else null,
         status = ui.status, network = ui.mobileLine, texts = listOfNotNull(ui.note, ui.hint, ui.line),
-        question = ui.question, answer = ui.answer, hint = ui.goesOn)
+        question = ui.question, answer = ui.answer, hint = ui.goesOn, busy = ui.busy)
 }
 
 private fun List<WaitButton>.float() = map { FloatButton(it.label, if (it.main) FloatTone.GO else FloatTone.WAY_OUT, onClick = it.onClick) }

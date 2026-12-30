@@ -265,6 +265,13 @@ class OneWaitTest {
         // done: the route's box goes soon (≥ 1 s shown), it does not stand 1.5 s
         w.next(OneWait.In(), 2_000)
         assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(), 1_500 + OneWait.ROUTE_HOLD_MS + 100).sign)
+        // a map alone, held until it was drawn: nothing is left to say, its box goes as soon
+        val m = OneWait()
+        m.next(OneWait.In(map = place), 0)
+        m.next(OneWait.In(map = place), 1_000)
+        assertTrue("the ring turns", m.next(OneWait.In(map = place.copy(percent = 100, drawing = true)), 2_000).window!!.busy)
+        assertEquals(OneWait.Sign.BOX, m.next(OneWait.In(), 2_000 + OneWait.ROUTE_HOLD_MS - 100).sign)
+        assertEquals(OneWait.Sign.NONE, m.next(OneWait.In(), 2_000 + OneWait.ROUTE_HOLD_MS + 100).sign)
     }
 
     /**

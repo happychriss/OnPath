@@ -161,8 +161,9 @@ class QueryMeaning(val tokens: List<String>) {
         }
     }
 
-    /** Runs of words that may name a town, a peak or a pass the place is at: their bits and their text; never the whole question. */
-    val towns: List<Pair<Int, String>> = if (n < 2) emptyList() else (0 until n).flatMap { from -> (from until n).mapNotNull { to ->
+    /** Runs of words that may name a town, a peak or a pass the place is at: their bits and their text; never the whole question. No name
+     * has more than [NAME_WORDS] words: every run of a pasted mail was hundreds of MB. */
+    val towns: List<Pair<Int, String>> = if (n < 2) emptyList() else (0 until n).flatMap { from -> (from until minOf(n, from + NAME_WORDS)).mapNotNull { to ->
         val run = from..to
         // a town's name may begin with a joining word („Café Les Houches“), never end with one
         if (to - from + 1 == n || joins[from] && (from == 0 || to == from) || joins[to] || run.all { word[it] != null } || (tokens[from].length < 3 && from == to)) null
@@ -200,6 +201,7 @@ class QueryMeaning(val tokens: List<String>) {
 
     companion object {
         private const val WHOLE_NAME = 8
+        private const val NAME_WORDS = 12
         /** A place of a wider kind than typed, or whose name alone has the word. */
         const val KIND_SCORE = 0.7
         /** A place of a wider kind whose name says the typed one („Sauerlandhütte“, a shelter). */

@@ -222,6 +222,17 @@ class SaveFlowTest {
         assertNull("no name dialog", app.save.ask)
         assertTrue("nothing stored", planned().isEmpty())
         assertTrue("the plan stays unsaved", app.plan.unsaved)
+        // 25 hotels with their full links: longer than a plan's code can be – refused in the same way, never cut
+        val stops = many.take(51)
+        val nights = (1..49 step 2).associateWith { com.onpath.app.routing.NightMark(com.onpath.app.routing.Hotel("Gasthof $it", null,
+            "https://www.booking.com/hotel/at/gasthof-$it.de.html?label=".padEnd(com.onpath.app.routing.PlanCode.MAX_LINK, 'x'))) }
+        val trip = App()
+        trip.daysNow = MultiDay.of(com.onpath.app.routing.SharedPlan(stops, Activity.HIKE, 2, days = 26, nights = nights))
+        trip.plan.edit { clear(); addAll(stops) }
+        trip.save.request()
+        assertNull("no name dialog", trip.save.ask)
+        assertTrue("nothing stored", planned().isEmpty())
+        assertTrue("the plan stays unsaved", trip.plan.unsaved)
     }
 
     @Test fun withoutALineYetThePointsAreStoredAsTheLine() {

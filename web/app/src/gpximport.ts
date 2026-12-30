@@ -225,6 +225,9 @@ export function setupGpxImport(h: GpxHost) {
   };
   ensureLayers();
 
+  /** Why an import made no plan: its panel says so beside „Plan a route from it“ until the next try – the status line is covered there. */
+  let failed: string | null = null;
+
   async function importFile(f: File, keep = true) {
     h.status(t('web_gpx_importing', f.name));
     let track: Track;
@@ -662,9 +665,10 @@ export function setupGpxImport(h: GpxHost) {
       ${t.skippedNote ? `<div class="infoline">${esc(t.skippedNote)}</div>` : ''}
       <div class="trackprofile">${!line ? `<div class="infoline">${esc(text('plan_no_track_recorded'))}</div>` : t.profile ? profileSvg(t.profile, undefined, undefined, '', '', GPX, false) : `<div class="muted small noele">${esc(text('plan_no_elevation'))}</div>`}</div>
       ${trim ? `<div class="muted small" id="trimLine"></div>` : ''}
-      <div class="trackerror" id="trackError" hidden></div>
+      <div class="trackerror" id="trackError" role="alert"${failed ? '' : ' hidden'}>${esc(failed ?? '')}</div>
       ${line && trim && h.tourMode?.() === 'append' ? `<button class="primary" id="appendTrack">${esc(text('days_append_to_route'))}</button>` : ''}
       ${(line || t.stops) ? `<button class="primary" id="planFromTrack"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>${esc(t.texts.plan)}</button>` : ''}`;
+    failed = null;
     sheet.prepend(p);
     sheet.classList.add('track');
     p.querySelector<HTMLButtonElement>('#closeTrack')!.onclick = close;
@@ -681,7 +685,7 @@ export function setupGpxImport(h: GpxHost) {
       const box = busyBox(() => { cancelled = true; h.engine.dropPlans(); });
       let r: { points?: LatLon[]; error?: string; cancelled?: boolean };
       try {
-        r = JSON.parse(await h.engine.planFromTrack(await trimmed(track), activity, sac, (pr) => { if (pr.phase === 'legs') box.progress(pr.text); }));
+        r = JSON.parse(await h.engine.planFromTrack(await trimmed(track), activity, sac, (pr) => { if ('text' in pr && pr.text) box.progress(pr.text); }));
       } catch (e) { r = { error: text('plan_from_track_failed') }; console.warn(e); }
       box.close();
       btn.disabled = false; btn.classList.remove('busy');
@@ -705,7 +709,7 @@ export function setupGpxImport(h: GpxHost) {
    * OnPath) comes back exactly with its names and pins, any other track is re-traced; the replaced plan goes under
    * Zuletzt when the state says so (keepAsDraft). A fit shows the app's PlanFromTrackDialog: a modal box with Cancel
    * over everything – Cancel stops the engine's run (client.ts dropPlans starts a fresh worker). [ui] = the panel's
-   * button and error line; without it an error goes to the status line. The track (a fresh file or a synced one from My
+   * button and error line; without it an error waits for the panel the import opens then ([failed]). The track (a fresh file or a synced one from My
    * routes; not a multi-day trim, not a plan GPX) stays under the plan until „Hide track“ or another plan (Chriss
    * 2026-12-09). False = cancelled / failed.
    */
@@ -723,14 +727,14 @@ export function setupGpxImport(h: GpxHost) {
     try {
       // the whole file for a plan GPX (its <wpt> sit on the whole line), else the trimmed track (multi-day trim handles)
       const segments = isPlan ? t.segments.map((s) => s.map(([la, lo]) => [la, lo] as LatLon)) : [await trimmed(track)];
-      r = JSON.parse(await h.engine.planFromTrack(segments[0], activity, sac, (pr) => { if (pr.phase === 'legs') box?.progress(pr.text); },
+      r = JSON.parse(await h.engine.planFromTrack(segments[0], activity, sac, (pr) => { if ('text' in pr && pr.text) box?.progress(pr.text); },
         { plan: h.points?.() ?? [], segments, waypoints: t.waypoints, isPlan }));
     } catch (e) { r = { error: text('plan_from_track_failed') }; console.warn(e); }
     box?.close();
     if (ui) { ui.btn.disabled = false; ui.btn.classList.remove('busy'); }
     if (cancelled || r.cancelled || shown !== t) return false;
     if (!r.points || r.points.length < 2) {
-      if (ui) { ui.err.textContent = r.error ?? ''; ui.err.hidden = false; } else h.status(r.error ?? text('plan_from_track_failed'), 'error');
+      if (ui) { ui.err.textContent = r.error ?? ''; ui.err.hidden = false; } else failed = r.error ?? text('plan_from_track_failed');
       return false;
     }
     if (r.keepDraft) await h.keepAsDraft?.();
@@ -750,6 +754,9 @@ export function setupGpxImport(h: GpxHost) {
   const showGpx = (text: string, name: string) => importFile(new File([text], name + '.gpx'), false);
   return { importFile, pick, close, showGpx, planShown, saved, reopen, trackOn: () => !hidden, setTrack: setVisible, get shown() { return shown; }, get under() { return under; }, get kept() { return under ? keptAs : null; } };
 }
+
+/** The import bar between two reports: at most so many percent on, and how fast it gets there (ms). */
+const AHEAD = 3, AHEAD_MS = 6000;
 
 /**
  * The modal "Planning a route from the tour…" box (the app's PlanFromTrackDialog): the wait windows' bar with the share done –
@@ -772,13 +779,21 @@ function busyBox(onCancel: () => void): HTMLDialogElement & { progress(text: str
   const tick = () => { const c = d.querySelector('.busyclock'); if (c) c.textContent = elapsed(performance.now() - t0); };
   const clock = setInterval(tick, 1000);
   tick();
-  d.addEventListener('close', () => { clearInterval(clock); });
-  let done = 0;
-  return Object.assign(d, { progress: (s: string) => { // "37 %" (WebTrackToPlan)
-    const now = parseInt(s, 10);
-    if (!(now > done)) return;
-    done = Math.min(100, now);
+  let done = 0, shown = 0, at = t0;
+  const draw = (w: number) => {
+    if (!(w > shown)) return; // never back
+    shown = Math.min(100, w);
     const bar = d.querySelector<HTMLElement>('.wwbar');
-    if (bar) { bar.setAttribute('aria-valuenow', String(done)); bar.querySelector<HTMLElement>('i')!.style.width = `${done}%`; }
+    if (bar) { bar.setAttribute('aria-valuenow', String(Math.floor(shown))); bar.querySelector<HTMLElement>('i')!.style.width = `${shown.toFixed(1)}%`; }
+  };
+  // one long leg (the first, a gap's) reports nothing until it is routed: the bar goes on a little, slower and slower,
+  // at most [AHEAD] beyond what is done and never to the end – a worker that hangs does not fill it
+  const ahead = setInterval(() => draw(done + Math.min(AHEAD, (100 - done) / 10) * (1 - Math.exp((at - performance.now()) / AHEAD_MS))), 250);
+  d.addEventListener('close', () => { clearInterval(clock); clearInterval(ahead); });
+  return Object.assign(d, { progress: (s: string) => { // "37.2 %" (WebTrackToPlan): a tenth, so a slow line moves it too
+    const now = parseFloat(s);
+    if (!(now > done)) return;
+    done = Math.min(100, now); at = performance.now();
+    draw(done);
   } });
 }

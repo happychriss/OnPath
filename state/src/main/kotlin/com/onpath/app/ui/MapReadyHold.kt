@@ -3,7 +3,7 @@ package com.onpath.app.ui
 /**
  * The last moment of a map wait (owner: „auf 100, dann wird der Bildschirm weiß, dann erscheint die
  * Karte“; VISION: nothing blinks). When everything is there the map loads its style again for the new map store, and
- * until it has drawn it the map is white. The wait window stays at 100 until then – [behind]: the map has not drawn
+ * until it has drawn it the map is white. The wait window stays at 100 until then, says that the map is being drawn ([MapLoadUi.drawing]) – [behind]: the map has not drawn
  * the newest map store yet – at most [MAX_MS] (a map that never says it drew is not a window that stays). A wait that
  * failed or was not shown is never held.
  */
@@ -17,8 +17,8 @@ class MapReadyHold {
 
     /** The map loaded the style of map store generation [gen] (a style not from the store: the newest generation). */
     fun styled(gen: Int) { styled = gen }
-    /** The map is idle: what it loaded last is drawn. */
-    fun idle() { if (styled > drawn) drawn = styled }
+    /** The map rests (the app's MapRest): what it loaded last is drawn. */
+    fun rests() { if (styled > drawn) drawn = styled }
     /**
      * [next] with the map store's newest generation [newest]: held while the map has not drawn the one the wait ended with. What is
      * joined after it (the neighbours of the own area) does not hold the window again.
@@ -34,7 +34,7 @@ class MapReadyHold {
         if (!behind || shown.kind == MapLoadUi.Kind.FAILED) return forget()
         if (doneAt < 0) doneAt = now
         if (now - doneAt >= MAX_MS) return forget()
-        return shown.copy(kind = MapLoadUi.Kind.FINISHING, percent = 100, secondsLeft = null, late = false)
+        return shown.copy(kind = MapLoadUi.Kind.FINISHING, percent = 100, secondsLeft = null, late = false, drawing = true)
     }
 
     /** The window was closed by the user (Abbrechen / in the background): nothing to hold. */

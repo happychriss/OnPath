@@ -37,9 +37,11 @@ object TrackToPlan {
     /** Route points never closer than this along the track (no point clusters on a messy GPS bit). */
     const val MIN_GAP_M = 75.0
 
-    /** [fit]'s share before anything is known of the track: so many calls on so many metres. */
-    private const val USUAL_CALLS = 30.0
+    /** [fit]'s share before anything is known of the track: so many metres routed for so many metres of track. */
+    private const val USUAL_ROUTED_M = 120_000.0
     private const val USUAL_M = 60_000.0
+    /** What a routing call costs besides its length, as metres. */
+    private const val CALL_M = 500.0
 
     data class Result(
         val points: List<GeoPoint>,
@@ -61,7 +63,7 @@ object TrackToPlan {
             progress: (Int, Int) -> Unit = { _, _ -> },
             /** Routing calls at most; null = [maxCalls] by the track's length. */
             callLimit: Int? = null,
-            /** 0..1 after each leg: the call made, of those the track still open is likely to need (by its length). */
+            /** 0..1 after each leg: the metres routed, of those the track still open is likely to need. */
             share: (Double) -> Unit = {}): Result {
         val t = resample(track, STEP_M)
         if (t.size < 2) return Result(t, 1.0, 0, 0)
@@ -91,11 +93,14 @@ object TrackToPlan {
         // legs to check, in track order; a split adds its two halves
         val todo = ArrayDeque<Pair<Int, Int>>()
         idx.zipWithNext().forEach { todo += it }
-        // [share]: the calls a metre took so far (at first [USUAL_CALLS] on [USUAL_M]) tell what the open metres still need
-        var closedM = 0.0; var told = 0.0
-        fun tell() {
-            val perM = (USUAL_CALLS + calls) / (USUAL_M + closedM)
-            told += (1 - told) / (1 + todo.size + perM * (along.last() - closedM).coerceAtLeast(0.0))
+        // [share]: the metres routed for a metre of track so far (at first [USUAL_ROUTED_M] for [USUAL_M]) tell what the open
+        // ones still need; a long leg takes the router longer, so it moves the bar further
+        var closedM = 0.0; var routedM = 0.0; var told = 0.0
+        fun tell(legM: Double) {
+            val now = legM + CALL_M
+            routedM += now
+            val left = (USUAL_ROUTED_M + routedM) / (USUAL_M + closedM) * (along.last() - closedM).coerceAtLeast(0.0)
+            told += (1 - told) * now / (now + left)
             share(told)
         }
         // the halves of a leg without a route: tried once, never halved again (field: with the routing data
@@ -113,13 +118,13 @@ object TrackToPlan {
                 (l == null && (along[split] - along[i] < MIN_GAP_M || along[j] - along[split] < MIN_GAP_M))) {
                 if (l == null) failed++
                 closedM += along[j] - along[i]
-                tell()
+                tell(along[j] - along[i])
                 continue
             }
             idx += split
             if (l == null) { halves += i to split; halves += split to j }
             todo.addFirst(split to j); todo.addFirst(i to split)
-            tell()
+            tell(along[j] - along[i])
         }
         share(1.0)
         val pts = idx.map { t[it] }

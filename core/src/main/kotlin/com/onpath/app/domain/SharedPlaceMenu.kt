@@ -41,15 +41,15 @@ class SharedPlaceMenu {
      * @param arrivedPx at most this far off counts as "the camera is there"
      * @param canEdit the map can be edited ([AppViewModel.canEditMap]); hold menus work only then
      * @param elsewhere another menu, the search, My routes or Settings is open – the user went on
-     * @param loading the map-download modal for the place is open: wait until it is gone
-     * @param flying the map is still on its way there
+     * @param loading the map of the place loads, is drawn, or its window still stands: wait until it is gone
+     * @param flying the map is still on its way, there or nearer to it: an open menu would move with the pin
      */
     fun check(markKey: String?, offPx: Double?, arrivedPx: Double, canEdit: Boolean, elsewhere: Boolean, loading: Boolean,
               flying: Boolean = false): Step {
         val w = waiting ?: return Step.NONE
         val step = when {
             markKey != w || !canEdit || elsewhere -> Step.DROP
-            loading || offPx == null || offPx > arrivedPx -> Step.WAIT
+            loading || flying || offPx == null || offPx > arrivedPx -> Step.WAIT
             else -> Step.OPEN
         }
         if (step != Step.WAIT) waiting = null
