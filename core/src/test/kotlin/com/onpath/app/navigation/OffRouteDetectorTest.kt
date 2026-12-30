@@ -4,6 +4,7 @@ import com.onpath.app.navigation.OffRouteDetector.State
 import com.onpath.app.navigation.Trace.fix
 import com.onpath.app.navigation.Trace.line
 import com.onpath.app.navigation.Trace.walk
+import com.onpath.app.routing.JunctionCue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,6 +47,20 @@ class OffRouteDetectorTest {
         // on the parallel street all along: no left there is named any more
         val p = OffRouteDetector(25.0).apply { setLine(NavLine(jog)) }
         run(p, walk(-29.0 to 0.0, -29.0 to 165.0)); assertEquals(195.0, p.progressM, 3.0)
+        // turns in a chain (sharp left, right, left, left within 25 m), 10 m beside: at the third corner the progress has kept
+        // up, "left" is still said in time – held back on the way in, it would be a corner behind
+        val chain = listOf(-60.0 to 4.0, 48.0 to -3.0, 44.0 to 5.0, 50.0 to 6.0, 55.0 to 11.0, 57.0 to 23.0, 54.0 to 100.0)
+        val cues = listOf(null, JunctionCue.LEFT, JunctionCue.RIGHT, JunctionCue.LEFT, JunctionCue.LEFT, null, null)
+        val chainLine = chain.mapIndexed { i, (x, y) -> Trace.pt(x, y).copy(turn = cues[i]) }
+        val k = OffRouteDetector(25.0).apply { setLine(NavLine(chainLine)) }
+        run(k, walk(*chain.take(4).map { (x, y) -> x - 10.0 to y }.toTypedArray()))
+        assertEquals("chain of turns", 117.0, k.progressM, 4.0)
+        // out to a stop beside the way and back, 10 m beside: the progress goes on to the end, it does not run back along the
+        // way out (the line has the stop twice, where the legs meet)
+        val stop = listOf(0.0 to 60.0, 0.0 to 0.0, -20.0 to 0.0, -40.0 to -20.0, -20.0 to 0.0, 0.0 to 0.0, 0.0 to 60.0)
+        val b = OffRouteDetector(25.0).apply { setLine(NavLine((stop.take(4) + stop.drop(3)).map { (x, y) -> Trace.pt(x, y) })) }
+        run(b, walk(*stop.map { (x, y) -> x + 10.0 to y + 2.0 }.toTypedArray()))
+        assertEquals("back from a stop", 217.0, b.progressM, 4.0)
     }
 
     @Test fun missedTurnConfirmedAfterTimeAndDistance() {
