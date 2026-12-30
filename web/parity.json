@@ -468,7 +468,7 @@
       "web": [
         "web/app/src/msgcard.ts"
       ],
-      "blob": "90fc0722faef6ca66e2bb15f2cb749dd971197c0"
+      "blob": "0b04f913d9670c5bea958c0ba0a812e2b6119ad8"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/map/RouteReveal.kt",
