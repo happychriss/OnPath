@@ -72,8 +72,9 @@ import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 
 /**
- * The website's phone pictures (docs/design/website-screens.md), taken on an emulator with the real TEST maps – no check, a tool:
- * one method per flow group, each picture a step of its own; a step that fails leaves `fail-<step>` and the next one goes on.
+ * The website's phone pictures (docs/design/website-screens.md), taken on an emulator with the real TEST maps. A tool, not a test:
+ * it checks nothing, runs in no suite (@OwnJob) and does not count as a test.
+ * One method per flow group, each picture a step of its own; a step that fails leaves `fail-<step>` and the next one goes on.
  * Arguments: `pics_lang` = de | en, `pics` = steps to take, comma list (all when empty). Files: /sdcard/pics/<file>-<lang>.png.
  */
 @OwnJob
