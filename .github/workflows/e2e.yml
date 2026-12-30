@@ -8,6 +8,8 @@
 # emulator. Without the Release-Rundgang (that runs locally on donald before a release made there:
 # tools/ci/release_rundgang.sh, docs/release-rundgang.md). The screenshots (/sdcard/e2e) are always in the report
 # "e2e-report-<shard>". A requested test class that produced no test case fails the run.
+# Renderer: `-gpu lavapipe`. With `swiftshader_indirect` the map had no names, signs and dashed lines in the pictures.
+# The emulator boots cold (-no-snapshot, about 35 s): loading a cached snapshot of 4 GB took as long.
 # The first map on a fresh install (FirstMapDownloadE2ETest) and the newcomer path (NewcomerE2ETest) run in their own
 # job "first-map": the only build with the TEST map key, so no other test downloads real map areas.
 name: E2E
@@ -116,29 +118,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # The started emulator is kept as a snapshot in the cache: later runs skip the cold boot.
-      - name: Emulator snapshot cache
-        id: avdcache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-34-x86_64-google_apis-pixel_6-v1
-
-      - name: Create the emulator + boot snapshot (only when not cached)
-        if: steps.avdcache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: false
-          script: echo "Emulator snapshot made for the cache."
-
       - name: Core feature tests on the emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -147,7 +126,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
             adb logcat -c || true
@@ -258,28 +237,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Emulator snapshot cache
-        id: avdcache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-34-x86_64-google_apis-pixel_6-v1
-
-      - name: Create the emulator + boot snapshot (only when not cached)
-        if: steps.avdcache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: false
-          script: echo "Emulator snapshot made for the cache."
-
       - name: First map download + newcomer path on the emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -288,7 +245,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
             adb logcat -c || true
