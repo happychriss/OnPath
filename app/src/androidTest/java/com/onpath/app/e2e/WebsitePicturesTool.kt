@@ -101,7 +101,7 @@ class WebsitePicturesTool : E2EBase() {
     /** A05, A06, D, I04, J, K01, N: at home in Plan, status bar 9:30. */
     @Test fun plan() {
         firstStart()
-        step("D01") { camera(GeoPoint(46.6990, 11.1090), 13.3); pic("D01-handy-leerer-plan") }
+        step("D01") { camera(GeoPoint(46.6950, 11.1090), 13.8); pic("D01-handy-leerer-plan") }
         step("D03") {
             camera(GeoPoint(46.6975, 11.1090), 14.0)
             val (w, h) = mapSize()
@@ -123,12 +123,6 @@ class WebsitePicturesTool : E2EBase() {
             clickText(read { it.planRoute.warningLineText() } ?: error("no hint line"))
             pic("D07-handy-hinweise-steil"); device.pressBack()
         }
-        step("D12") {
-            openPlan(HIKE); size(PlanSize.MINI)
-            (findFresh(By.textContains(Txt.s(Res.string.plan_offline_pill)), 60_000) ?: findFresh(By.descContains(Txt.s(Res.string.plan_offline_pill)), 5_000)
-                ?: error("no „${Txt.s(Res.string.plan_offline_pill)}“")).click()
-            pic("D12-handy-ohne-netz-erklaert")
-        }
         step("D08") { openPlan(HIKE); size(PlanSize.MINI); camera(GeoPoint(46.6985, 11.1105), 14.6); pic("D08-handy-t-band-t3") }
         step("D09") {
             openPlan(HIKE); size(PlanSize.MINI)
@@ -137,8 +131,15 @@ class WebsitePicturesTool : E2EBase() {
             waitUntil("the place's menu") { read { it.placeMenus.mapOverlayOpen } }
             pic("D09-handy-ort-halten-als-zwischenstopp"); act { it.placeMenus.closeMapOverlays("picture taken") }
         }
+        step("D12") {
+            openPlan(HIKE); size(PlanSize.MINI)
+            (findFresh(By.textContains(Txt.s(Res.string.plan_offline_pill)), 60_000) ?: findFresh(By.descContains(Txt.s(Res.string.plan_offline_pill)), 5_000)
+                ?: error("no „${Txt.s(Res.string.plan_offline_pill)}“")).click()
+            pic("D12-handy-ohne-netz-erklaert")
+        }
         step("D10") { openPlan(HIKE.copy(sac = 1)); size(PlanSize.MINI); pic("D10-handy-erreichbar-ab-t2") }
         step("D11") { openPlan(WATERFALL); size(PlanSize.FULL); pic("D11-handy-punkteliste") }
+        step("K01") { openPlan(RIDE); mapsHere(); size(PlanSize.COMPACT); fit(); pic("K01-handy-plan-ebike") }
         step("I04") {
             openPlan(HIKE)
             val line = read { it.route!!.points }
@@ -174,7 +175,6 @@ class WebsitePicturesTool : E2EBase() {
             pause(3_000, "the loop is drawn"); pic("N04-handy-rundtour-kartenreihe")
             device.pressBack()
         }
-        step("K01") { openPlan(RIDE); size(PlanSize.COMPACT); pic("K01-handy-plan-ebike") }
     }
 
     /** A02, C05–C09, E07, L02, L03, M04, M05, P18: settings, the browser, My tours; status bar 9:30. */
@@ -340,6 +340,8 @@ class WebsitePicturesTool : E2EBase() {
     /** The screen as it is once the map is drawn; [sheet] = false: only the open map matters (a crop later). */
     @Suppress("UNUSED_PARAMETER")
     private fun pic(file: String, sheet: Boolean = true) {
+        val end = System.currentTimeMillis() + 120_000 // the pill „Umgebung lädt“ is gone
+        while (System.currentTimeMillis() < end && device.hasObject(By.text(LOADING))) pause(2_000, "maps still load")
         pause(3_500, "the map and its signs are drawn, the sheet stands")
         raw(file)
         Log.i(TAG, "PIC $file-$lang")
@@ -509,6 +511,7 @@ class WebsitePicturesTool : E2EBase() {
 
     private companion object {
         const val TAG = "WebsitePictures"
+        val LOADING: Pattern = Pattern.compile(".*(lädt|[Ll]oading).*(MB|…|\\.\\.).*")
         val SETUP = setOf("save", "trip", "back")
         fun plan(code: String): SharedPlan = PlanCode.decode(code) ?: error("plan code")
         /** Vellau Korblift → Leiteralm, Hike T2. */
