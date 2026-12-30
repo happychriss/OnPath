@@ -1,6 +1,7 @@
 package com.onpath.app.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -25,14 +26,14 @@ class HintsAlongRoutePrefsTest {
             "offRouteOn" to false, "offRouteVibrate" to true, "autoReplan" to true, "junctionVibration" to "LOCKED",
             "offRouteM" to 40, "planVibrate" to false, "keepScreenOn" to false, "bikeScreen" to "ALWAYS",
             "junctionGuide" to "VIBRATION", "positionOnRoute" to false, "navHoldMs" to 1500, "navHoldVer" to 2, "mapTheme" to "dark",
-            "navHeadingUp" to false, "hikePaceLevel" to "EASY", "bikePaceLevel" to "FIT", "mapsWifiOnly" to true,
+            "navHeadingUp" to false, "hikePaceLevel" to "EASY", "bikePaceLevel" to "FIT", "mapsWifiOnly" to true, "mapsKeepFresh" to false,
             "markedTrails" to 2)
         val seed = current.toMap()
         val p = Prefs(MapPrefs(current), dir)
         val cs = p.settings
         assertEquals(JunctionVibration.LOCKED, cs.junctionVibration)
         assertEquals(JunctionGuide.VIBRATION, cs.junctionGuide)
-        assertEquals(1500, cs.navHoldMs); assertTrue(cs.mapsWifiOnly); assertEquals(2, cs.markedTrails)
+        assertEquals(1500, cs.navHoldMs); assertTrue(cs.mapsWifiOnly); assertFalse(cs.mapsKeepFresh); assertTrue("on for everyone after the update", s.mapsKeepFresh); assertEquals(2, cs.markedTrails)
         assertEquals(com.onpath.app.time.Pace.FIT, cs.bikePace)
         p.settings = cs
         assertEquals("written back: the same keys, the same values", seed, current)

@@ -64,6 +64,8 @@ data class OfflineMapsUi(
     val action: Int? = null,
     /** Its map areas (done, all) – the notification's and the window's count ([BackgroundAction.areas]). */
     val actionAreas: Pair<Int, Int> = 0 to 0,
+    /** Settings: newer maps come by themselves on Wi-Fi (`AppSettings.mapsKeepFresh`). */
+    val keepFresh: Boolean = true,
 )
 
 /** The result line of Clean up / Clear all: on the page, not a message box on the map. */
@@ -108,6 +110,7 @@ data class WaitingDownloads(val regions: Int, val routingParts: Int, val bytes: 
 class OfflineMapsCallbacks(
     val onDelete: (String) -> Unit = {},
     val onWifiOnly: (Boolean) -> Unit = {},
+    val onKeepFresh: (Boolean) -> Unit = {},
     val onUpdateNow: () -> Unit = {},
     /** Drops every waiting download (installed maps stay). */
     val onCancelAll: () -> Unit = {},
@@ -191,6 +194,12 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
             verticalAlignment = Alignment.CenterVertically) {
             Text(str(Res.string.maps_on_mobile), style = body, modifier = Modifier.weight(1f))
             SettingsSwitch(MobileDataSwitch.shown(ui.wifiOnly))
+        }
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .toggleable(value = ui.keepFresh, role = Role.Switch, onValueChange = cb.onKeepFresh).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(str(Res.string.maps_keep_fresh), style = body, modifier = Modifier.weight(1f))
+            SettingsSwitch(ui.keepFresh)
         }
         if (ui.available && ui.areas.isNotEmpty()) Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             OutlinedButton(onClick = cb.onUpdateNow, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.maps_update_now)) }
