@@ -4704,7 +4704,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/QueryMeaning.kt": {
-      "blob": "6ca8ab3b898c83412e1d972d6e0f132a19ed0486",
+      "blob": "e4ad5751845eb69fdf4b46713916ec8996c69749",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/map/NameLines.kt": {
