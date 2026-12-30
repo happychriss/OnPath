@@ -5,6 +5,7 @@
     <string name="maps_not_available">Karten-Downloads sind in dieser Version nicht verfügbar.</string>
     <string name="maps_no_areas">Noch keine Kartengebiete heruntergeladen.</string>
     <string name="maps_delete_question">Dieses Gebiet löschen? Es wird wieder geladen, wenn du dort planst.</string>
+    <string name="maps_downloaded">Heruntergeladene Karten</string>
     <plurals name="maps_total">
         <item quantity="one">%1$d Gebiet · %2$s insgesamt</item>
         <item quantity="other">%1$d Gebiete · %2$s insgesamt</item>
