@@ -530,6 +530,34 @@ test("old ready cell: answered ready (+ updating) and a low-priority refresh is 
   assert.deepEqual({ ...row }, { job: "queued", priority: 3 });
 });
 
+test("REBUILD_ONCE: a listed area is built anew once, served meanwhile, not a second time; others never; empty = off", async () => {
+  const day = "2026-10-20";
+  const t0 = Date.parse(`${day}T12:00:00Z`);
+  for (const [once, first] of [[`${day}T11:00:00Z|10-1-1, ${MERAN}`, "queued"], ["", null], [undefined, null], [`soon|${MERAN}`, null], [`${day}T11:00:00Z`, null]]) {
+    const env = { ...testEnv(), REBUILD_ONCE: once };
+    const cfg = config(env);
+    for (const id of [MERAN, BOZEN]) {
+      await env.DB.prepare(`INSERT INTO cells (id, format, version, osm_date, size, priority, requests, updated_at)
+          VALUES (?, 2, ?, '2026-10-19', 5, 3, 1, ?)`).bind(id, `2026-10-19-s${cfg.cellSchema}`, t0 - 2 * 3600e3).run();
+    }
+    const job = async (id) => (await env.DB.prepare("SELECT job FROM cells WHERE id = ?").bind(id).first()).job;
+    const j = await requestCells(env, cfg, { cells: [MERAN, BOZEN], reason: "point" }, t0);
+    assert.deepEqual(j.cells.map((c) => c.state), ["ready", "ready"]);
+    assert.equal(await job(MERAN), first, `REBUILD_ONCE ${once}`);
+    assert.equal(await job(BOZEN), null);
+    if (!first) continue;
+    // built for real: the pump starts the run and records what it published – asked again, the area stays
+    const g = fakeGoogle();
+    await pump(env, cfg, t0, g);
+    const ex = await env.DB.prepare("SELECT name FROM executions").first();
+    await putStatus(env, MERAN, { state: "ready", version: `2026-10-19.2-s${cfg.cellSchema}`, osm_date: "2026-10-19", execution: gcp.shortName(ex.name) });
+    await pump(env, cfg, t0 + 600e3, g);
+    assert.equal(await job(MERAN), null);
+    await requestCells(env, cfg, { cells: [MERAN], reason: "point" }, t0 + 700e3);
+    assert.equal(await job(MERAN), null);
+  }
+});
+
 test("cell of an older content schema: rebuilt with the asked priority, not served as ready meanwhile", async () => {
   const env = testEnv();
   const cfg = config(env);
