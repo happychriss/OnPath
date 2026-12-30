@@ -182,9 +182,9 @@ def words(s):
     return re.findall(r"\w+", "".join(c for c in unicodedata.normalize("NFD", s.casefold()) if not unicodedata.combining(c)))
 
 
-def alt_names(shown, names):
+def alt_names(shown, names, least=3):
     """The other names the search finds a place by, joined by "|", or None: the second language on the signs („Seggiovia Velloi“
-    beside „Sessellift Vellau“), a lift's line. Only what says a word that [shown] and the names before do not have."""
+    beside „Sessellift Vellau“), a lift's line. Only what says a word of [least] letters that [shown] and the names before do not have."""
     known, out = set(words(shown or "")), []
     for n in names:
         for one in (n or "").split(";"):
@@ -192,10 +192,15 @@ def alt_names(shown, names):
             for part in re.split(r"\s+[-–/|]\s+", one.replace("|", " / ")):
                 part = clean(part, 80)
                 new = set(words(part or "")) - known
-                if part and any(len(w) > 2 for w in new):
+                if part and any(len(w) >= least for w in new):
                     out.append(part)
                     known |= new
     return "|".join(out[:4]) or None
+
+
+def lift_alt(p, names):
+    """alt_names() of the lift station [p] with these [names]: „Wildkogelbahn I“ says more than „Talstation Wildkogelbahn“."""
+    return alt_names(p.get("name"), names, least=1)
 
 
 def props(prefix, oid, kind, t):
@@ -205,7 +210,7 @@ def props(prefix, oid, kind, t):
     if ref:  # the number is what the rescue service asks for
         names = {k: v if v == 1 or ref in v else f"{v} ({ref})" for k, v in names.items()} or {"name": ref}
     p.update(names)
-    alt = alt_names(names.get("name"), [t.get(k) for k in ALT_NAMES])
+    alt = alt_names(names.get("name"), [t.get(k) for k in ALT_NAMES], least=1 if kind == "lift" else 3)
     if alt:
         p["alt"] = alt
     e = ele(t.get("ele")) if t.get("ele") else None
@@ -337,7 +342,7 @@ def name_lifts(feats, lines):
         if near and not p.get("name"):
             p.update(near[0])
             named += 1
-        alt = alt_names(p.get("name"), p.get("alt", "").split("|") + [v for names in near for k, v in names.items() if v != 1])
+        alt = lift_alt(p, p.get("alt", "").split("|") + [v for names in near for k, v in names.items() if v != 1])
         if alt:
             p["alt"] = alt
     return named
@@ -458,7 +463,7 @@ def take_over(p, other):
     names = lambda q: {k: v for k, v in q.items() if k.startswith("name")}
     if not p.get("name"):
         p.update(names(other))
-    alt = alt_names(p.get("name"), p.get("alt", "").split("|") + [v for v in names(other).values() if v != 1] + other.get("alt", "").split("|"))
+    alt = lift_alt(p, [v for v in names(other).values() if v != 1] + p.get("alt", "").split("|") + other.get("alt", "").split("|"))
     if alt:
         p["alt"] = alt
     for k, v in other.items():

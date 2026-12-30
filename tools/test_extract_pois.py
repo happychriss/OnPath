@@ -81,6 +81,9 @@ class Names(unittest.TestCase):
                         at("n5", 12.28130, 47.25440, name="Sessellift")], {"w40293262": house}, ropes)
         self.assertEqual({"n469635998": "Talstation Wildkogelbahn", "n4581777680": "Mittelstation Wildkogelbahn", "n5": "Sessellift"},
                          {i: p["name"] for i, p in got.items()})
+        # the station's own name leads, the lift's is found too (Chriss 2026-12-30: the station's name is what one looks for)
+        self.assertEqual(["Wildkogelbahn I", "Wildkogelbahn I|Wildkogelbahn II"], [got[i]["alt"] for i in ("n469635998", "n4581777680")])
+        self.assertEqual("Neukirchen", stations([at("w1", 12.28079, 47.25438, name="Neukirchen"), at("n1", 12.28077, 47.25439, name="Talstation")], {"w1": house}, ropes)["n1"]["alt"].split("|")[0])
         self.assertEqual(("https://w.example", "gondola"), (got["n469635998"]["website"], got["n469635998"]["lift_kind"]))
         # another lift's building without a point of its own stays
         self.assertEqual({"n5", "w1"}, set(stations([at("w1", 12.28079, 47.25438), at("n5", 12.28130, 47.25440, name="Sessellift")], {"w1": house}, ropes)))
