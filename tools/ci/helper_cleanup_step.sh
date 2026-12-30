@@ -15,7 +15,7 @@ for try in 1 2 3; do
   python3 tools/test/update_check.py --serial emulator-5554 --old /tmp/old.apk --new app/build/outputs/apk/debug/app-debug.apk --out "$D/update" 2>&1 | tee "$D/update-check.txt"
   grep -qE "before: .*Flow3-old-2.*, [1-9][0-9]* map areas" "$D/update-check.txt" && break
 done
-adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+for _ in $(seq 40); do adb install -r -t app/build/outputs/apk/debug/app-debug.apk && break; sleep 5; done
 adb shell dumpsys package com.onpath.app.test | grep -m1 versionName
 adb logcat -c
 CFG=(); while IFS='=' read -r k v; do [[ "$k" == flow3.* && "$k" != flow3.old_* ]] && CFG+=(-e "cfg_$k" "$v"); done < tools/test/suite-config.properties
