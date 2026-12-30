@@ -45,6 +45,7 @@ class Names(unittest.TestCase):
         fs = [lift(46.70), lift(46.71, name="Bergstation"), lift(46.75)]
         self.assertEqual("Vellaubahn", ep.lift_line({"aerialway": "chair_lift", "name": "Vellaubahn"}))
         self.assertIsNone(ep.lift_line({"aerialway": "drag_lift", "name": "Übungslift"}))
+        self.assertEqual("Sessellift Vellau - Seggiovia Velloi", ep.clean(" Sessellift Vellau  -  Seggiovia Velloi"))
         self.assertEqual(1, ep.name_lifts(fs, [({"name": "Vellaubahn", "name_de": "Vellaulift"}, [(11.1, 46.70), (11.1, 46.7101)])]))
         self.assertEqual(["Vellaubahn", "Bergstation", None], [f["properties"].get("name") for f in fs])
         self.assertEqual(["Vellaulift", None, None], [f["properties"].get("name_de") for f in fs])
