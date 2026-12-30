@@ -731,7 +731,7 @@ class MapCells(
      */
     private fun applyOrDropNewer(add: List<CellStore.Download>): Pair<CellStore.Generation, List<CellStore.Download>>? = try {
         applyDownloads(add)
-    } catch (e: Exception) {
+    } catch (e: PoiTilesJoin.Stopped) { throw e } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (e: Exception) { // stopped is not failed: nothing goes
         val inst = store.current()
         val newer = add.map { it.manifest.cell }.filter { inst?.cell(it) != null && (askedAs[it] ?: CellReason.NEWER) == CellReason.NEWER }.toSet()
         if (newer.isEmpty()) throw e

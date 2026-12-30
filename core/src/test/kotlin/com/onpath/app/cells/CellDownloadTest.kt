@@ -299,6 +299,15 @@ class CellDownloadTest {
         // room again: the next day they come
         free = { Long.MAX_VALUE }; later += NewerMaps.DAY_MS; mc.networkChanged()
         waitFor("both newer") { mc.installed.value.size == 2 && mc.installed.value.all { it.version == new } }
+        // a join that is stopped, not failed: what was downloaded stays
+        val newest = "2027-02-04-s6"; val whole = File(store.downloadDir, "${b.id}/$newest")
+        var stopped = false
+        server.publish(b, newest)
+        free = { if (whole.exists()) { stopped = true; throw PoiTilesJoin.Stopped() } else Long.MAX_VALUE }
+        later += NewerMaps.DAY_MS; mc.networkChanged()
+        waitFor("the join was stopped") { stopped }
+        Thread.sleep(300)
+        assertTrue("the download is still there", File(whole, "base.pmtiles").isFile)
     }
 
     private fun newerComesByItselfOnWifiWithoutABuild() {
