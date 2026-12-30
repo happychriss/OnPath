@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -61,6 +62,8 @@ class MessageButton(val label: String, val onClick: () -> Unit) {
     var busy: Boolean = false
     /** A sign before the label (⚠ on a yellow „Los geht’s“). */
     var icon: ImageVector? = null
+    /** Fires only when held, as the locked bar's buttons ([HoldButton], ⚙ „Sperre beim Navigieren“); the lock off: a plain tap. Navigate's boxes only. */
+    var hold: Boolean = false
 }
 
 /**
@@ -189,7 +192,8 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier) {
                 }
                 if (!beside && message.buttons.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    MessageButtonRow(message.buttons, navigate = message.navigate, large = large, tone = message.tone)
+                    val row = @Composable { early: ((Float) -> Unit)? -> MessageButtonRow(message.buttons, navigate = message.navigate, large = large, tone = message.tone, early) }
+                    if (message.buttons.any { it.hold } && com.onpath.app.data.HoldSetting.locked(LocalHoldMs.current)) HoldBar(Modifier) { early -> row(early) } else row(null)
                 }
             }
         }
@@ -201,19 +205,19 @@ private const val LARGE_FONT = 1.3f
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MessageButtonRow(buttons: List<MessageButton>, navigate: Boolean, large: Boolean, tone: ButtonTone) {
+private fun MessageButtonRow(buttons: List<MessageButton>, navigate: Boolean, large: Boolean, tone: ButtonTone, early: ((Float) -> Unit)?) {
     val main = buttons.lastIndex
     when {
         // Navigate, two answers: each half the width, 56 dp – in thumb reach with gloves
         navigate && buttons.size == 2 && !large -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             buttons.forEachIndexed { i, b ->
-                MessageButtonView(b, main = i == main, heightDp = NAVIGATE_BUTTON_DP, tone = tone, modifier = Modifier.weight(1f))
+                MessageButtonView(b, main = i == main, heightDp = NAVIGATE_BUTTON_DP, tone = tone, modifier = Modifier.weight(1f), early = early)
             }
         }
         // Navigate, three answers or a large font: full width, the primary first, then the others from the nearest
         navigate -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             (listOf(main) + buttons.indices.filter { it != main }.reversed()).forEach { i ->
-                MessageButtonView(buttons[i], main = i == main, heightDp = NAVIGATE_BUTTON_DP, tone = tone, modifier = Modifier.fillMaxWidth())
+                MessageButtonView(buttons[i], main = i == main, heightDp = NAVIGATE_BUTTON_DP, tone = tone, modifier = Modifier.fillMaxWidth(), early = early)
             }
         }
         buttons.size == 2 -> com.onpath.app.ui.common.ButtonRow {
@@ -228,10 +232,11 @@ private fun MessageButtonRow(buttons: List<MessageButton>, navigate: Boolean, la
 
 /**
  * Primary = filled in the box's [tone] (green: on to the navigation or neither, blue: plan), white text; the others
- * = grey, the way out (one row of buttons for every window, ui-style.md rule 20). Label 16 sp.
+ * = grey, the way out (one row of buttons for every window, ui-style.md rule 20). Label 16 sp. [early] = the lock is on:
+ * a [MessageButton.hold] fires only when held; a short tap goes there (the hint).
  */
 @Composable
-private fun MessageButtonView(b: MessageButton, main: Boolean, heightDp: Int, tone: ButtonTone, modifier: Modifier = Modifier) {
+private fun MessageButtonView(b: MessageButton, main: Boolean, heightDp: Int, tone: ButtonTone, modifier: Modifier = Modifier, early: ((Float) -> Unit)? = null) {
     // colour rule 1 (owner): neutral is the app's green too; a plan box keeps its blue
     val fill = when (tone) { ButtonTone.GO -> OnPathColors.ActionGo; ButtonTone.EDIT -> OnPathColors.ActionEdit; ButtonTone.NEUTRAL -> OnPathColors.Green; ButtonTone.WARN -> OnPathColors.WarnGo }
     val size = modifier.heightIn(min = heightDp.dp).widthIn(min = 64.dp)
@@ -246,7 +251,13 @@ private fun MessageButtonView(b: MessageButton, main: Boolean, heightDp: Int, to
         StopText(b.label, style = MaterialTheme.typography.labelLarge, color = LocalContentColor.current,
             fontWeight = if (main) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2)
     }
-    if (main) Button(onClick = b.onClick, modifier = size, shape = shape, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+    if (b.hold && early != null) HoldButton(b.label, // pale = held, as in the bar
+        if (main) OnPathColors.NavPauseStrong else OnPathColors.InkMuted, if (main) OnPathColors.NavPauseTonal else OnPathColors.PaperDeep,
+        if (main) OnPathColors.OnNavPauseTonal else OnPathColors.Ink, b.onClick, early, modifier.height(heightDp.dp)) { c ->
+        Box(Modifier.fillMaxSize().padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides c) { content() }
+        }
+    } else if (main) Button(onClick = b.onClick, modifier = size, shape = shape, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         enabled = !b.busy,
         colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = if (tone == ButtonTone.WARN) OnPathColors.OnWarnContainer else OnPathColors.CardWhite)) { content() }
     else Button(onClick = b.onClick, modifier = size, shape = shape, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),

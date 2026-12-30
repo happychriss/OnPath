@@ -82,7 +82,7 @@ fun ChangePlanButton(onClick: () -> Unit, modifier: Modifier = Modifier, hold: B
  * over the buttons while it shows, so it never covers a button (the bottom column grows upwards).
  */
 @Composable
-private fun HoldBar(modifier: Modifier, bar: @Composable (onEarly: (Float) -> Unit) -> Unit) {
+internal fun HoldBar(modifier: Modifier, bar: @Composable (onEarly: (Float) -> Unit) -> Unit) {
     var hintAt by remember { mutableLongStateOf(0L) }
     var tappedX by remember { mutableFloatStateOf(0f) } // the tapped button's centre, window px
     var barLeft by remember { mutableFloatStateOf(0f) }

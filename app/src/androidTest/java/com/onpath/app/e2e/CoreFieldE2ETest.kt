@@ -1367,10 +1367,19 @@ class CoreFieldE2ETest : E2EBase() {
                 waitUntil("the battery warning, saving on", 10_000) { watch.question.value?.let { it.tourId == tourId && it.level == 8 && it.saving } == true && watch.saveMark.value == tourId }
                 val notes = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(android.app.NotificationManager::class.java)
                 waitUntil("its notification", 10_000) { notes.activeNotifications.any { it.id == com.onpath.app.recording.BatteryNote.ID } }
-                // „Sparen ausschalten“ on the notification itself, as on the lock screen, tapped twice: the same as in the box
-                val off = notes.activeNotifications.first { it.id == com.onpath.app.recording.BatteryNote.ID }.notification.actions.single()
-                assertEquals(Txt.s(Res.string.nav_battery_save_off), off.title.toString())
-                off.actionIntent.send(); off.actionIntent.send()
+                // no button on it: a press in the pocket does not end the saving (Chriss 2026-12-30); „Sparen ausschalten“ is in the box
+                assertEquals(0, notes.activeNotifications.first { it.id == com.onpath.app.recording.BatteryNote.ID }.notification.actions?.size ?: 0)
+                // held like the bar's buttons (Chriss 2026-12-30): a short tap on either changes nothing and says so, a hold on „Sparen ausschalten“ switches off
+                scenario.onActivity { vm(it).settingsSlice.updateSettings(vm(it).settingsSlice.settings.copy(navHoldMs = 1_000)) }
+                val offWord = Txt.s(Res.string.nav_battery_save_off)
+                for (word in listOf(offWord, Txt.s(Res.string.common_ok))) {
+                    val button = findFresh(By.desc(word), 10_000)
+                    assertNotNull("„$word“ in the box, to hold", button)
+                    quickTap(button)
+                    assertNotNull("the hint after a short tap on „$word“", findFresh(By.text(Txt.s(Res.string.nav_hold_hint)), 3_000))
+                    assertTrue("a short tap on „$word“ changes nothing", watch.saveMark.value == tourId && watch.question.value != null)
+                }
+                holdButton(offWord)
                 waitUntil("saving off, the warning answered", 10_000) { watch.saveMark.value == null && watch.question.value == null }
                 scenario.onActivity {
                     watch.answer(tourId, saveOff = true)
@@ -1382,6 +1391,7 @@ class CoreFieldE2ETest : E2EBase() {
                 assertTrue("the tour records on", recording() && com.onpath.app.recording.RecordingService.state.value?.let { it.tourId == tourId && !it.saveFailed } == true)
             } finally {
                 sh("dumpsys battery reset")
+                scenario.onActivity { vm(it).settingsSlice.updateSettings(vm(it).settingsSlice.settings.copy(navHoldMs = 0)) }
             }
             // „Akku sparen“ for this tour (Chriss 2026-11-28): the pill under the card, a tap on the pill opens ⚙
             val pill = Txt.s(Res.string.nav_battery_saving)

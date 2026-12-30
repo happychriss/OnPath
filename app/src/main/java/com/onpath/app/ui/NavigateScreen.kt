@@ -1087,7 +1087,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
             onTakeRoute = vm.tourSession::takeNewRoute, onKeepRoute = vm.tourSession::keepOriginalRoute, onTakeVia = vm.tourSession::takeViaRoute,
             onLeadThere = vm.tourSession::leadToStart, onJustRecord = vm.tourSession::justRecord, onCancelLead = vm.tourSession::cancelLead, onJoinHere = vm.tourSession::joinHere, onLeadFailedOk = vm.tourSession::leadFailedOk,
             onProfileScrub = vm.map::navScrub, onProfileRelease = vm.map::navScrubEnd,
-            onBattery = { off -> rec?.tourId?.let { com.onpath.app.recording.BatteryWatch.answer(it, saveOff = off) } }, onBatterySaving = vm.settingsSlice::openSettingsOnTheWay,
+            onBattery = { off -> rec?.tourId?.let { answerBattery(activity, it, off) } }, onBatterySaving = vm.settingsSlice::openSettingsOnTheWay,
             error = vm.notices.errorCard, onErrorOk = { vm.notices.errorCard = null }, onCover = onCover,
             sim = if (!vm.settingsSlice.devToolsShown) null else { {
                 val demo by com.onpath.app.recording.DemoLocation.state.collectAsState()

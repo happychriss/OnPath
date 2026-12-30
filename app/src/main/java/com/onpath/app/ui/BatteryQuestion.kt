@@ -27,15 +27,22 @@ fun batteryAsk(tourId: Long?): BatteryAskUi? {
     return q?.takeIf { it.tourId == tourId }?.let { BatteryAskUi(it.level, it.toGoS, it.saving) }
 }
 
+/** The box answered. „Sparen ausschalten“ asks to unlock a locked phone first: a press in the pocket must not end the saving (Chriss 2026-12-30); without the unlock the box stays. */
+internal fun answerBattery(activity: android.app.Activity?, tour: Long, saveOff: Boolean) {
+    if (saveOff && activity != null) activity.unlockFirst("Sparen ausschalten", evenOnError = false) { BatteryWatch.answer(tour, saveOff = true) }
+    else BatteryWatch.answer(tour, saveOff)
+}
+
 /**
  * „Akku könnte vor dem Ziel leer sein“ – a Navigate box, [Sparen ausschalten] [OK]; only [OK] when saving is off. It waits for its
- * answer; [onAnswer] true = saving off.
+ * answer; [onAnswer] true = saving off. Both are held like the bar's
+ * buttons: the phone stays on in the pocket while navigating, a press there must not end the saving or take the warning away unseen (Chriss 2026-12-30).
  */
 @Composable
 internal fun batteryMessage(b: BatteryAskUi, onAnswer: (Boolean) -> Unit): Message =
     Message(MessageKind.FRAGE, str(Res.string.nav_battery_title), BatteryNote.text(b.level, b.toGoS, b.saving),
-        listOfNotNull(MessageButton(str(Res.string.nav_battery_save_off)) { onAnswer(true) }.takeIf { b.saving },
-            MessageButton(str(Res.string.common_ok)) { onAnswer(false) }),
+        listOfNotNull(MessageButton(str(Res.string.nav_battery_save_off)) { onAnswer(true) }.apply { hold = true }.takeIf { b.saving },
+            MessageButton(str(Res.string.common_ok)) { onAnswer(false) }.apply { hold = true }),
         icon = Icons.Outlined.BatteryAlert, navigate = true)
 
 /**
