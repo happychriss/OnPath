@@ -230,22 +230,26 @@ class FirstMapDownloadE2ETest : E2EBase() {
             if (line != last) { lines += at7(t) + line; last = line; settled = t }
             if (pct == 100 && hundred < 0) hundred = t
             if (menu && openAt < 0) openAt = t
-            if ((hundred >= 0 || menu) && t - lastShot > 450 && shots.size < 45) {
+            if ((hundred >= 0 || menu) && t - lastShot > 250 && shots.size < 80) {
                 lastShot = t
                 auto.takeScreenshot()?.let { b ->
-                    val small = android.graphics.Bitmap.createScaledBitmap(b.copy(android.graphics.Bitmap.Config.ARGB_8888, false), 300, 300 * b.height / b.width, true)
-                    val out = java.io.ByteArrayOutputStream(); small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 55, out)
+                    val small = android.graphics.Bitmap.createScaledBitmap(b.copy(android.graphics.Bitmap.Config.ARGB_8888, false), 250, 250 * b.height / b.width, true)
+                    val out = java.io.ByteArrayOutputStream(); small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 45, out)
                     shots += t to android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
                 }
             }
-            if (openAt >= 0 && zoom > 13.5 && t - settled > 4_000) break
+            if (openAt >= 0 && zoom > 13.5 && t - settled > 9_000) break
             pause(60, "sampling")
         }
         val ev = Problems.events().filter { it.time >= wall0 && it.area in setOf("map", "cells", "plan", "search") }.map { at7(it.time - wall0) + "[${it.area}] ${it.message}" }
         val all = (lines.toList() + ev).sorted()
-        val from = all.indexOfFirst { it.substringBefore(' ').toLong() >= (if (hundred >= 0) hundred else openAt) - 6_000 }.coerceAtLeast(0)
-        fail("MEASURED\n" + (all.take(40) + "-----" + all.drop(from)).joinToString("\n") { "T $it" } + "\n" +
-            shots.joinToString("\n") { (t, b) -> b.chunked(1_500).mapIndexed { i, c -> "IMG|$t|$i|$c" }.joinToString("\n") })
+        val from = all.indexOfFirst { it.substringBefore(' ').toLong() >= (if (hundred >= 0) hundred else openAt) - 1_500 }.coerceAtLeast(0)
+        // the failure text holds about 60 kB: five pictures – 100 %, the menu there, the zoom (three)
+        val style = lines.firstOrNull { it.contains("menu=true") && it.contains("style=g000002") }?.substringBefore(' ')?.toLong() ?: openAt
+        val pick = listOf(shots.firstOrNull(), shots.firstOrNull { it.first > openAt + 700 }, shots.firstOrNull { it.first >= style - 100 },
+            shots.firstOrNull { it.first >= style + 500 }, shots.lastOrNull()).filterNotNull().distinct()
+        fail("MEASURED\n" + all.drop(from).joinToString("\n") { "T $it" } + "\nSHOTS ${shots.map { it.first }}\n" +
+            pick.joinToString("\n") { (t, b) -> b.chunked(1_500).mapIndexed { i, c -> "IMG|$t|$i|$c" }.joinToString("\n") })
     }
 
     /** Pictures over the map: MapLibre's own and a StillPicture. */
