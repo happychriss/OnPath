@@ -30,7 +30,8 @@ data class AreaPlan(val areas: List<AreaSpec>, val installed: Set<CellId> = empt
          * or – without cells – the data folder. Never throws.
          */
         fun of(dataDir: File): AreaPlan {
-            val lang = "~" + com.onpath.strings.Txt.language()
+            // 2: POIs and trails with their second names – read again once after the update, the index of before answers meanwhile ([SearchAreas.stored])
+            val lang = "~2" + com.onpath.strings.Txt.language()
             val region = AreaSpec(REGION, OfflineIndex.signature(dataDir) + lang, dataDir, null)
             val gen = try { CellStore(dataDir).current()?.takeIf { it.cells.isNotEmpty() } } catch (e: Exception) {
                 Problems.warn("search", "Downloaded map areas unreadable; search uses the map package in the data folder", e); null
@@ -229,7 +230,7 @@ class SearchAreas(
             for (p in c.pois) {
                 val o = p.poi ?: p.toPoi()
                 ins.run(s.key, DiskIndex.PART_POI, SearchArea.pack(o.lat, o.lon), o.id, o.kind, null, o.name, o.alt.joinToString(DiskIndex.ALT_SEP.toString()).ifEmpty { null }, o.lat, o.lon, o.ele,
-                    null, o.openingHours, o.phone, o.website, o.wikipedia, o.cuisine, DiskIndex.fullOf(o.name, o.alt), null)
+                    null, o.openingHours, o.phone, o.website, o.wikipedia, o.cuisine, DiskIndex.fullOf(o.name, o.alt), o.second)
             }
             for (i in c.places) {
                 val p = OfflineIndex.placeOf(i)
@@ -238,8 +239,8 @@ class SearchAreas(
                     DiskIndex.fullOf(p.name, p.alt), p.second)
             }
             for (t in c.trails) {
-                ins.run(s.key, DiskIndex.PART_TRAIL, SearchArea.pack(t.lat, t.lon), null, "trail", null, t.name, null, t.lat, t.lon,
-                    null, t.len, null, null, null, null, null, DiskIndex.fullOf(t.name, emptyList()), null)
+                ins.run(s.key, DiskIndex.PART_TRAIL, SearchArea.pack(t.lat, t.lon), null, "trail", null, t.name, t.alt.joinToString(DiskIndex.ALT_SEP.toString()).ifEmpty { null }, t.lat, t.lon,
+                    null, t.len, null, null, null, null, null, DiskIndex.fullOf(t.name, t.alt), t.second)
             }
         }
         d.exec("INSERT INTO area(key, version, complete) VALUES (?, ?, ?)", s.key, s.version, if (complete) 1 else 0)
@@ -283,7 +284,7 @@ class SearchAreas(
         val trails = safe("trails") {
             val geojson = File(d, OfflineIndex.TRAILS)
             if (geojson.isFile) OfflineIndex.readTrailPartsGrouped(geojson) { _, _ -> Unit }[Unit].orEmpty()
-            else BaseMapPlaces.readTrailNames(File(d, OfflineIndex.OVERLAYS)).map { TrailPart(it.name, it.lat, it.lon, it.len) }
+            else BaseMapPlaces.readTrailNames(File(d, OfflineIndex.OVERLAYS)).map { TrailPart(it) }
         }.orEmpty()
         val places = safe("base map") { BaseMapPlaces.read(File(d, OfflineIndex.BASE)) }.orEmpty()
         write(db, s, Content(pois, places, trails), complete)
@@ -303,7 +304,7 @@ class SearchAreas(
             val geojson = File(d, OfflineIndex.TRAILS)
             if (geojson.isFile) OfflineIndex.readTrailPartsGrouped(geojson, point)
             else BaseMapPlaces.readTrailNamesGrouped(File(d, OfflineIndex.OVERLAYS), tile)
-                .mapValues { (_, l) -> l.map { TrailPart(it.name, it.lat, it.lon, it.len) } }
+                .mapValues { (_, l) -> l.map { TrailPart(it) } }
         }.orEmpty()
         val places = safe("base map") { BaseMapPlaces.readGrouped(File(d, OfflineIndex.BASE), tile) }.orEmpty()
         for (s in specs) {

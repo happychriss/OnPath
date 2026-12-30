@@ -1,9 +1,12 @@
 package com.onpath.app.poi
 
+import com.onpath.app.search.PlaceNames
+
 /** One OSM point of interest from pois.geojson (all data is OpenStreetMap, ODbL). */
 data class Poi(
     val id: String,
     val kind: String,
+    /** The name on the sign, as the map draws it ([PlaceNames]). */
     val name: String?,
     val lat: Double,
     val lon: Double,
@@ -15,6 +18,8 @@ data class Poi(
     val cuisine: String? = null,
     /** Its other names, for the search only: a second language, the lift's line ("alt", joined by „|“; maps before have none). */
     val alt: List<String> = emptyList(),
+    /** Its name in the app's language, small beside the local one; null when [name] says it already ([PlaceNames]). */
+    val second: String? = null,
 ) {
     val kindInfo: PoiKind get() = PoiKinds.of(kind)
 
@@ -45,10 +50,12 @@ data class Poi(
                     else -> v.toString().replace(",", ".").trim().toDoubleOrNull()
                 }
             }?.let { Math.round(it).toInt() }
+            val names = PlaceNames.of(props)
+            val alt = str("alt")?.split('|')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
             return Poi(
                 id = str("id") ?: "${kind}@$lat,$lon",
                 kind = kind,
-                name = str("name"),
+                name = names?.shown,
                 lat = lat, lon = lon,
                 ele = ele,
                 openingHours = str("opening_hours"),
@@ -56,7 +63,8 @@ data class Poi(
                 website = str("website"),
                 wikipedia = str("wikipedia"),
                 cuisine = str("cuisine"),
-                alt = str("alt")?.split('|')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty(),
+                alt = if (names == null) alt else PlaceNames.others(props, names, alt),
+                second = names?.second,
             )
         }
     }

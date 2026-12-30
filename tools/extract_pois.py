@@ -2,8 +2,8 @@
 """Extract outdoor POIs from an OSM .pbf into a compact GeoJSON point file (F-MAP-09).
 
 Output: OUT_DIR/pois.geojson, one Point per POI (nodes as is; ways and multipolygons as centroid).
-Properties (only when present): id ("n123"/"w123"/"r123"), kind, name, ele, opening_hours, phone,
-website, wikipedia, cuisine, alt (other names for the search, see alt_names()), of a lift lift_kind and lift_summer (see
+Properties (only when present): id ("n123"/"w123"/"r123"), kind, name (local), name_de / name_en … (local_names.py), ele,
+opening_hours, phone, website, wikipedia, cuisine, alt (other names for the search, see alt_names()), of a lift lift_kind and lift_summer (see
 kind_lifts()); always "pr" (placement priority on the map, see priority()).
 
 Usage: python3 extract_pois.py input.osm.pbf OUT_DIR minlon minlat maxlon maxlat
@@ -19,6 +19,8 @@ from collections import Counter, defaultdict
 
 import osmium
 from shapely.geometry import LineString, Polygon
+
+from local_names import local_names
 
 pbf = out_dir = None
 minlon = minlat = maxlon = maxlat = 0.0  # set by main() from the command line
@@ -173,7 +175,7 @@ def add_priorities(feats):
     return feats
 
 
-ALT_NAMES = ("name", "name:de", "name:it", "name:fr", "name:lld", "name:rm", "alt_name", "loc_name", "short_name", "official_name")
+ALT_NAMES = ("name", "name:de", "name:it", "name:fr", "name:lld", "name:rm", "alt_name", "loc_name", "short_name", "official_name", "name:en")
 
 
 def words(s):
@@ -198,13 +200,12 @@ def alt_names(shown, names):
 
 def props(prefix, oid, kind, t):
     p = {"id": f"{prefix}{oid}", "kind": kind}
-    name = clean(t.get("name:de")) or clean(t.get("name"))
+    names = local_names(t, clean)
     ref = clean(t.get("ref"), 40) if t.get("highway") == "emergency_access_point" else None
-    if ref and ref not in (name or ""):  # the number is what the rescue service asks for
-        name = f"{name} ({ref})" if name else ref
-    if name:
-        p["name"] = name
-    alt = alt_names(name, [t.get(k) for k in ALT_NAMES])
+    if ref:  # the number is what the rescue service asks for
+        names = {k: v if v == 1 or ref in v else f"{v} ({ref})" for k, v in names.items()} or {"name": ref}
+    p.update(names)
+    alt = alt_names(names.get("name"), [t.get(k) for k in ALT_NAMES])
     if alt:
         p["alt"] = alt
     e = ele(t.get("ele")) if t.get("ele") else None
@@ -240,7 +241,7 @@ class Handler(osmium.SimpleHandler):
         self.feats = []
         self.seen = set()
         self.motorways = []  # [(lon, lat)…]
-        self.lines = []  # (name, [(lon, lat)…]) of the cable cars, chairlifts and funiculars with a name
+        self.lines = []  # (local_names, [(lon, lat)…]) of the cable cars, chairlifts and funiculars with a name
         self.lifts = []  # (lift kind, runs in summer, [(lon, lat)…]) of every lift's line
 
     def add(self, prefix, oid, kind, t, lon, lat):
@@ -260,11 +261,10 @@ class Handler(osmium.SimpleHandler):
             self.add("n", n.id, kind, n.tags, n.location.lon, n.location.lat)
 
     def way(self, w):
-        name = lift_line(w.tags)
-        if name:
+        if lift_line(w.tags):
             pts = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
             if pts:
-                self.lines.append((name, pts))
+                self.lines.append((local_names(w.tags, clean), pts))
         lift = lift_kind(w.tags)
         if lift:
             pts = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
@@ -314,7 +314,7 @@ STATION_REACH = 60.0  # metres from a lift's station to the line that ends or st
 def lift_line(t):
     """The name of a lift's line people ride on foot or by bike, else None."""
     if t.get("aerialway") in LIFT_LINES or t.get("railway") == "funicular":
-        return clean(t.get("name:de")) or clean(t.get("name"))
+        return local_names(t, clean).get("name")
     return None
 
 
@@ -328,12 +328,13 @@ def name_lifts(feats, lines):
             continue
         lon, lat = f["geometry"]["coordinates"]
         k = 111320 * math.cos(math.radians(lat))
-        near = sorted((min(math.hypot((x - lon) * k, (y - lat) * 110540) for x, y in pts), name) for name, pts in lines)
-        near = [name for d, name in near if d <= STATION_REACH]
+        near = sorted(((min(math.hypot((x - lon) * k, (y - lat) * 110540) for x, y in pts), names) for names, pts in lines),
+                      key=lambda dn: (dn[0], dn[1]["name"]))
+        near = [names for d, names in near if d <= STATION_REACH]
         if near and not p.get("name"):
-            p["name"] = near[0]
+            p.update(near[0])
             named += 1
-        alt = alt_names(p.get("name"), p.get("alt", "").split("|") + near)
+        alt = alt_names(p.get("name"), p.get("alt", "").split("|") + [v for names in near for k, v in names.items() if v != 1])
         if alt:
             p["alt"] = alt
     return named

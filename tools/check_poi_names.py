@@ -85,6 +85,8 @@ def ev(x, f, z):
         return None
     if op == "concat":
         return "".join(str(ev(i, f, z)) for i in a)
+    if op == "format":  # its parts, without the looks between them
+        return "".join(str(ev(i, f, z)) for i in a if not isinstance(i, dict))
     if op == "step":
         v = ev(a[0], f, z)
         out = ev(a[1], f, z)

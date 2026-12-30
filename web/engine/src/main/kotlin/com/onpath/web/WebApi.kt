@@ -49,6 +49,7 @@ import com.onpath.app.domain.FromMe
 import com.onpath.app.domain.PlanHistory
 import com.onpath.app.domain.RouteWarnings
 import com.onpath.strings.*
+import org.json.JSONObject
 import org.teavm.jso.JSBody
 import org.teavm.jso.JSExport
 import org.teavm.jso.typedarrays.Int8Array
@@ -1347,10 +1348,11 @@ object Engine {
 
     /**
      * The POI menu's head and link for a POI on the map (the app's ui/MapOverlays.PoiMenu: title, [com.onpath.app.search.Place.menuLine]
-     * in the kind's colour; [PoiLinks.googleMaps] for the POI). [ele] = "" when unknown. JSON or "null".
+     * in the kind's colour; [PoiLinks.googleMaps] for the POI). [names]: its name properties
+     * (name, name_de …, [com.onpath.app.search.PlaceNames]) as a JSON object. [ele] = "" when unknown. JSON or "null".
      */
-    fun poiMenu(kind: String, name: String, ele: String, lat: Double, lon: Double): String {
-        val poi = com.onpath.app.poi.Poi.fromProperties(mapOf("kind" to kind, "name" to name, "ele" to ele), lat, lon) ?: return "null"
+    fun poiMenu(kind: String, names: String, ele: String, lat: Double, lon: Double): String {
+        val poi = com.onpath.app.poi.Poi.fromProperties(JSONObject(names).let { o -> o.keys().asSequence().associateWith { o.optString(it) } } + mapOf("kind" to kind, "ele" to ele), lat, lon) ?: return "null"
         val place = com.onpath.app.search.Place.fromPoi(poi)
         val color = com.onpath.app.search.SearchKinds.argb(place.kind) and 0xFFFFFFL
         return "{\"title\":" + str(place.title()) + ",\"sub\":" + str(place.menuLine ?: "") +
@@ -1528,8 +1530,8 @@ external fun planProgress(text: String)
 
 @JSExport fun googleMaps(name: String, lat: Double, lon: Double, label: String): String = Engine.googleMaps(name, lat, lon, label)
 
-@JSExport fun poiMenu(kind: String, name: String, ele: String, lat: Double, lon: Double): String =
-    Engine.poiMenu(kind, name, ele, lat, lon)
+@JSExport fun poiMenu(kind: String, names: String, ele: String, lat: Double, lon: Double): String =
+    Engine.poiMenu(kind, names, ele, lat, lon)
 
 @JSExport fun gpx(name: String, activity: String, sac: Int, points: String, names: String, pinned: String): String =
     Engine.gpx(name, activity, sac, points, names, pinned)

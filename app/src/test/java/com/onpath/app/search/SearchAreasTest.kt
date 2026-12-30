@@ -9,6 +9,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -123,6 +124,27 @@ class SearchAreasTest {
         store.apply(add = listOf(download(store, a, "v1")))
         val plan = AreaPlan.of(data)
         val good = keys(SearchAreas(tmp.newFolder(), opener = JdbcSearchDb.opener).build(plan))
+        // the phone goes off while the areas are read again (after an app update): the index of before answers at the next
+        // start too, and the build goes on with the areas that are missing
+        val dir0 = tmp.newFolder("off")
+        val before = plan.copy(areas = plan.areas.map { it.copy(version = "before") })
+        assertEquals(good, keys(SearchAreas(dir0, opener = JdbcSearchDb.opener).build(before)))
+        class PhoneOff : Error()
+        var writes = 0
+        lateinit var file: SearchDb
+        val off = SearchAreas(dir0, opener = { f ->
+            file = JdbcSearchDb(f)
+            object : SearchDb by file {
+                override fun prepare(sql: String) = if (++writes == 2) throw PhoneOff() else file.prepare(sql)
+            }
+        })
+        assertEquals(good, keys(off.stored(plan)!!))
+        assertThrows(PhoneOff::class.java) { off.build(plan) }
+        file.close()
+        val next = SearchAreas(dir0, opener = JdbcSearchDb.opener)
+        assertEquals(good, keys(next.stored(plan)!!))
+        assertEquals(good, keys(next.build(plan)))
+        assertEquals(1, next.lastStats!!.fromFiles); assertEquals(1, next.lastStats!!.extracted)
         // garbage instead of a database
         val dir1 = tmp.newFolder("garbage")
         File(dir1, SearchAreas.FILE).writeText("this is not a database at all ".repeat(200))

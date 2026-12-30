@@ -56,6 +56,11 @@ class SearchBestFirstTest {
         File(data, com.onpath.app.search.OfflineIndex.POIS).writeText(homeMap.withIndex().joinToString(",", """{"type":"FeatureCollection","features":[""", "]}") { (i, p) ->
             """{"type":"Feature","geometry":{"type":"Point","coordinates":[6.77,${p.third}]},"properties":{"id":"n$i","kind":"${p.second}","name":"${p.first}"}}"""
         })
+        // near Merano: a hut and a trail with the local name and the German one
+        File(data, com.onpath.app.search.OfflineIndex.POIS).let { f -> f.writeText(f.readText().removeSuffix("]}") +
+            """,{"type":"Feature","geometry":{"type":"Point","coordinates":[11.30,46.70]},"properties":{"id":"hut","kind":"hut","name":"Rifugio Bolzano","name_de":"Schlernhaus"}}]}""") }
+        File(data, com.onpath.app.search.OfflineIndex.TRAILS).writeText("""{"type":"FeatureCollection","features":[{"type":"Feature",
+            "geometry":{"type":"LineString","coordinates":[[11.20,46.70],[11.21,46.70],[11.22,46.70]]},"properties":{"t":"n","name":"Sentiero delle grotte","name_de":"Höhlenweg","tier":1,"len":1500}}]}""")
         val file = File(data, AddressIndex.FILE)
         File(javaClass.getResource("/search/addresses-fixture.sqlite")!!.toURI()).copyTo(file)
         DriverManager.getConnection("jdbc:sqlite:${file.path}").use { c ->
@@ -123,6 +128,14 @@ class SearchBestFirstTest {
             waitFor("the phone's own answer for the chip") { !s.ui.searching && !s.ui.indexing }
             assertEquals("the chip at $lat", shown, s.ids().toSet())
             assertEquals(if (shown.isEmpty()) NothingFound.OF_KIND else null, s.ui.nothingFound)
+        }
+        // a trail and a hut are found by the name on the sign and by the German one, and shown by the one on the sign
+        for ((text, name) in listOf("Höhlenweg" to "Sentiero delle grotte", "Sentiero delle grotte" to "Sentiero delle grotte",
+                "Schlernhaus" to "Rifugio Bolzano", "Rifugio Bolzano" to "Rifugio Bolzano")) {
+            val s = start(Service(emptyList()))
+            s.on { onQuery(text) }
+            waitFor("both searches answered $text") { !s.ui.searching && !s.ui.indexing }
+            assertEquals(text, name, s.ui.results.firstOrNull()?.place?.name)
         }
         // at home the airport stands before the stops that are called after it
         start(Service(listOf(field.copy(id = "o:dus", name = "Flughafen Düsseldorf", lat = 51.28, lon = 6.76, town = null, cc = "DE"))), 51.17, 6.93).let { s ->

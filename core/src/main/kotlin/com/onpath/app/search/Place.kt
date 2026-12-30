@@ -60,7 +60,7 @@ data class Place(
     val exact: Boolean? = null,
     /**
      * The place's name in the app's language (or, for another script, in Latin letters), shown small beside the local [name];
-     * null when that one says it already ([PlaceNames]). Map places only, also in [alt]; a kept place does without it.
+     * null when that one says it already ([PlaceNames]). From the map only, also in [alt]; a kept place does without it.
      */
     val second: String? = null,
 ) {
@@ -90,10 +90,10 @@ data class Place(
     val openingHoursLines: List<String> get() = poi?.openingHoursLines ?: emptyList()
 
     /** As a [Poi] (for the existing card / pinned-POI logic). */
-    fun toPoi(): Poi = poi ?: Poi(id = id, kind = kind, name = name, lat = lat, lon = lon, ele = ele)
+    fun toPoi(): Poi = poi ?: Poi(id = id, kind = kind, name = name, lat = lat, lon = lon, ele = ele, second = second)
 
     companion object {
-        fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p, alt = p.alt)
+        fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p, alt = p.alt, second = p.second)
 
         /**
          * A named route point as a place to keep („Merken“ in the point menu, owner). The point keeps only its

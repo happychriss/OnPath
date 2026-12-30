@@ -1761,7 +1761,7 @@ async function pointMenu(i: number) {
   const poi = state.meta[i]?.pinned ? poiFeatureAt(map, lat, lon) : null;
   const pr = poi?.properties ?? {};
   const info: { title: string; sub: string; color: string; code?: string } | null = poi
-    ? JSON.parse(await engine.call('poiMenu', String(pr.kind ?? ''), String(pr.name ?? ''), pr.ele != null ? String(pr.ele) : '', lat, lon)) : null;
+    ? JSON.parse(await engine.call('poiMenu', String(pr.kind ?? ''), nameTags(pr), pr.ele != null ? String(pr.ele) : '', lat, lon)) : null;
   // „Merken“ on a named route point (new, owner 2026-11-26): its own line when it came from a POI or the search, else the
   // app's Place.ofRoutePoint (name + spot – SavedPlaces matches a kept place by name and spot either way)
   const code = name?.trim() ? (state.meta[i]?.code || info?.code || await engine.call('routePointCode', name, lat, lon)) : undefined;
@@ -1788,6 +1788,9 @@ async function pointMenu(i: number) {
       ? `<span class="txt">${title}<span class="small poidetails" style="color:${info.color}">${esc(info.sub)}</span></span>` : title));
 }
 
+/** The name properties of a POI (local, per app language), for the engine to choose from. */
+const nameTags = (p: Record<string, unknown>) => JSON.stringify(Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith('name'))));
+
 /**
  * POI menu (ui/MapOverlays.PoiMenu): name, kind · elevation; Route – what adding it does (empty plan: Als Start · Als Ziel ·
  * Rundtour ab hier; one point: Als Ziel; 2+: Als Stopp and / or Als Ziel · Als Hotel), the order from the shared code
@@ -1796,9 +1799,9 @@ async function pointMenu(i: number) {
 async function poiMenu(f: MapGeoJSONFeature) {
   const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
   const pr = f.properties ?? {};
-  const info = JSON.parse(await engine.call('poiMenu', String(pr.kind ?? ''), String(pr.name ?? ''), pr.ele != null ? String(pr.ele) : '', lat, lon));
+  const info = JSON.parse(await engine.call('poiMenu', String(pr.kind ?? ''), nameTags(pr), pr.ele != null ? String(pr.ele) : '', lat, lon));
   if (!info) return;
-  const hit = { title: info.title, name: pr.name ? String(pr.name) : null, kind: String(pr.kind ?? ''), lat, lon, code: info.code } as Hit;
+  const hit = { title: info.title, name: pr.name ? info.title : null, kind: String(pr.kind ?? ''), lat, lon, code: info.code } as Hit;
   const r = await placeRows(hit, info, false);
   const at = new maplibregl.LngLat(lon, lat);
   openMenu(at, placeItems(r, null), r.head);
@@ -3408,7 +3411,7 @@ placeCard = setupSearch({
   // from the app's PoiMenu when the place is a POI kind, else the search row's own
   kept, recent: recentSearch,
   pinMenu: async (h) => {
-    const info = JSON.parse(await engine.call('poiMenu', h.kind, h.name ?? '', '', h.lat, h.lon)) as { sub: string; color: string } | null;
+    const info = JSON.parse(await engine.call('poiMenu', h.kind, nameTags({ name: h.name ?? '' }), '', h.lat, h.lon)) as { sub: string; color: string } | null;
     return placeRows(h, { title: h.title, sub: info?.sub ?? h.subtitle, color: info?.color ?? h.color }, true);
   },
   menuRoom, // the free map for the found place's pin and its menu (menuRoom above)

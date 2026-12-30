@@ -158,10 +158,12 @@ class OfflineIndex(val entries: List<Entry>, override val signature: String = ""
         /** Trail names from a format-2 overlays.pmtiles (layer "trailnames"), merged like [readTrails]. */
         fun readTrailsFromTiles(f: File): List<Place> {
             if (!f.isFile) return emptyList()
-            return mergeTrailParts(BaseMapPlaces.readTrailNames(f).map { TrailPart(it.name, it.lat, it.lon, it.len) })
+            return mergeTrailParts(BaseMapPlaces.readTrailNames(f).map { TrailPart(it) })
         }
 
-        data class TrailPart(val name: String, val lat: Double, val lon: Double, val len: Double)
+        data class TrailPart(val name: String, val lat: Double, val lon: Double, val len: Double, val alt: List<String> = emptyList(), val second: String? = null) {
+            constructor(t: BaseMapPlaces.TrailName) : this(t.name, t.lat, t.lon, t.len, t.alt, t.second)
+        }
 
         /** Trail names (t = "n"): one entry per name and area (parts within 2 km merge), placed mid-trail. */
         fun readTrails(f: File): List<Place> = mergeTrailParts(readTrailPartsGrouped(f) { _, _ -> Unit }[Unit].orEmpty())
@@ -172,13 +174,13 @@ class OfflineIndex(val entries: List<Entry>, override val signature: String = ""
             val out = HashMap<K, ArrayList<TrailPart>>()
             readFeatures(f) { type, coords, props ->
                 if (type != "LineString" || props["t"] != "n") return@readFeatures
-                val name = (props["name"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return@readFeatures
+                val names = PlaceNames.of(props) ?: return@readFeatures
                 val pts = (coords as? List<*>)?.mapNotNull { p -> (p as? List<*>)?.let { (it.getOrNull(1) as? Double) to (it.getOrNull(0) as? Double) } }
                     ?.filter { it.first != null && it.second != null } ?: return@readFeatures
                 if (pts.isEmpty()) return@readFeatures
                 val mid = pts[pts.size / 2]
                 val k = group(mid.first!!, mid.second!!) ?: return@readFeatures
-                out.getOrPut(k) { ArrayList() } += TrailPart(name, mid.first!!, mid.second!!, (props["len"] as? Double) ?: 0.0)
+                out.getOrPut(k) { ArrayList() } += TrailPart(names.shown, mid.first!!, mid.second!!, (props["len"] as? Double) ?: 0.0, PlaceNames.others(props, names), names.second)
             }
             return out
         }
@@ -186,7 +188,7 @@ class OfflineIndex(val entries: List<Entry>, override val signature: String = ""
         /** Longest piece first; a piece within 2 km of a kept piece of the same name is dropped. Pure, unit-tested. */
         fun mergeTrailParts(parts: List<TrailPart>): List<Place> = mergeTrailIndices(parts).mapIndexed { k, i ->
             val p = parts[i]
-            Place("t:$k", p.name, "trail", p.lat, p.lon, source = Place.Source.TRAIL)
+            Place("t:$k", p.name, "trail", p.lat, p.lon, source = Place.Source.TRAIL, alt = p.alt, second = p.second)
         }
 
         /** [mergeTrailParts] as the indices (into [parts]) of the kept pieces, in result order. */
