@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import com.onpath.app.domain.tour.StopAhead
 import com.onpath.app.navigation.SpeedWindow
 import com.onpath.app.navigation.VoiceGuide
 import com.onpath.app.routing.TurnDetector
