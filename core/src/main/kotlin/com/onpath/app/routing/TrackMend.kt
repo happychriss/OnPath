@@ -45,11 +45,6 @@ internal class TrackMend(
          * in and out for 240 m of track). A shorter piece is taken only when the way there is worth it.
          */
         const val KEEP_M = 3_000.0
-        /**
-         * A zone's new plan is only taken when it misses at most this much more of the track in all (field 2026-12-30: 77 points
-         * gave way to 6 over 180 km, cheaper by its few metres beside the track, the longest stretch beside it 93 km after 29).
-         */
-        const val TAKE_M = 1_500.0
         /** The route lies on the track within this (where it leaves the track for a detour). */
         const val ON_TRACK_M = 20.0
         private const val NO_ROUTE = 1e7
@@ -166,7 +161,8 @@ internal class TrackMend(
         val whole = thin(listOfNotNull(left) + chain.points + listOfNotNull(right)).let { w -> w.filter { it != left && it != right } }
         if (stopped()) return plan
         fun missed(p: List<Int>) = (listOfNotNull(left) + p + listOfNotNull(right)).zipWithNext().sumOf { (x, y) -> missedM(x, y) }
-        // the longest stretch off the track: a piece left out may join two gaps, never more than that ([KEEP_M])
+        // the longest stretch off the track: a piece left out may join two gaps, but many small savings never make one long
+        // stretch (field 2026-12-30: 77 points gave way to 6 over 180 km, 93 km beside the track at a time after 29)
         fun longest(p: List<Int>): Double {
             var most = 0.0; var now = 0.0; var last = -2
             for ((x, y) in (listOfNotNull(left) + p + listOfNotNull(right)).zipWithNext()) {
@@ -176,7 +172,7 @@ internal class TrackMend(
             }
             return most
         }
-        return if (total(whole) < total(old) && missed(whole) < missed(old) + TAKE_M && longest(whole) < longest(old) + KEEP_M) before + whole + after else plan
+        return if (total(whole) < total(old) && missed(whole) < missed(old) + KEEP_M && longest(whole) < longest(old) + KEEP_M) before + whole + after else plan
     }
 
     /** Points the legs do without go (never the first and last of [p], never a fixed one). */
