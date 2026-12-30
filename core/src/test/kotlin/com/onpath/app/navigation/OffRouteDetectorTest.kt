@@ -4,6 +4,7 @@ import com.onpath.app.navigation.OffRouteDetector.State
 import com.onpath.app.navigation.Trace.fix
 import com.onpath.app.navigation.Trace.line
 import com.onpath.app.navigation.Trace.walk
+import com.onpath.app.routing.JunctionCue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,6 +27,40 @@ class OffRouteDetectorTest {
         assertTrue(s.none { it.confirmedNow })
         assertEquals(State.ON_ROUTE, d.state)
         assertEquals(2000.0, d.progressM, 15.0)
+        // an offset in the street (field 2026-12-30): north 160 m, left, 30 m on right again, north. The position lies beside
+        // the street: the progress stays on it until the corner and does not leap onto the cross piece, which comes nearer.
+        val jog = line(0.0 to 0.0, 0.0 to 160.0, -30.0 to 160.0, -30.0 to 300.0)
+        for (off in listOf(8.0, 15.0, 20.0)) {
+            val j = OffRouteDetector(25.0).apply { setLine(NavLine(jog)) }
+            for (f in walk(-off to 0.0, -off to 158.0)) {
+                val s = j.onFix(f)
+                val y = (f.lat - Trace.pt(0.0, 0.0).lat) * 110_540.0
+                if (y in 5.0..155.0) assertEquals("$off m beside, $y m on", y, s.progressM, 2.0)
+            }
+            // turning in: over the cross piece to the end
+            run(j, walk(-off to 160.0, -off - 30.0 to 160.0, -off - 30.0 to 300.0, t0Ms = 200_000))
+            assertEquals(State.ON_ROUTE, j.state); assertEquals(330.0, j.progressM, 3.0)
+            // a real short cut straight over: the street behind the offset counts as soon as it is walked on
+            val c = OffRouteDetector(25.0).apply { setLine(NavLine(jog)) }
+            run(c, walk(-off to 0.0, -off to 185.0)); assertEquals("$off", 215.0, c.progressM, 3.0)
+        }
+        // on the parallel street all along: no left there is named any more
+        val p = OffRouteDetector(25.0).apply { setLine(NavLine(jog)) }
+        run(p, walk(-29.0 to 0.0, -29.0 to 165.0)); assertEquals(195.0, p.progressM, 3.0)
+        // turns in a chain (sharp left, right, left, left within 25 m), 10 m beside: at the third corner the progress has kept
+        // up, "left" is still said in time – held back on the way in, it would be a corner behind
+        val chain = listOf(-60.0 to 4.0, 48.0 to -3.0, 44.0 to 5.0, 50.0 to 6.0, 55.0 to 11.0, 57.0 to 23.0, 54.0 to 100.0)
+        val cues = listOf(null, JunctionCue.LEFT, JunctionCue.RIGHT, JunctionCue.LEFT, JunctionCue.LEFT, null, null)
+        val chainLine = chain.mapIndexed { i, (x, y) -> Trace.pt(x, y).copy(turn = cues[i]) }
+        val k = OffRouteDetector(25.0).apply { setLine(NavLine(chainLine)) }
+        run(k, walk(*chain.take(4).map { (x, y) -> x - 10.0 to y }.toTypedArray()))
+        assertEquals("chain of turns", 117.0, k.progressM, 4.0)
+        // out to a stop beside the way and back, 10 m beside: the progress goes on to the end, it does not run back along the
+        // way out (the line has the stop twice, where the legs meet)
+        val stop = listOf(0.0 to 60.0, 0.0 to 0.0, -20.0 to 0.0, -40.0 to -20.0, -20.0 to 0.0, 0.0 to 0.0, 0.0 to 60.0)
+        val b = OffRouteDetector(25.0).apply { setLine(NavLine((stop.take(4) + stop.drop(3)).map { (x, y) -> Trace.pt(x, y) })) }
+        run(b, walk(*stop.map { (x, y) -> x + 10.0 to y + 2.0 }.toTypedArray()))
+        assertEquals("back from a stop", 217.0, b.progressM, 4.0)
     }
 
     @Test fun missedTurnConfirmedAfterTimeAndDistance() {

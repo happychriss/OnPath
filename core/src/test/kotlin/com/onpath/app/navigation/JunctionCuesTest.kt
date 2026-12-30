@@ -261,7 +261,7 @@ class JunctionCuesTest {
         assertEquals(l.drop(5).map { it.turn }, back.current!!.map { it.turn })
     }
 
-    /** Arrival at 15:41 local time today – shown as "15:40" (5-minute rounding, [TimeEstimate.clock]). */
+    /** Local time today, for an arrival. */
     private fun localMs(h: Int, m: Int) = java.util.Calendar.getInstance().apply {
         set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, m)
         set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
@@ -269,26 +269,38 @@ class JunctionCuesTest {
 
     @Test fun lockScreenText() {
         fun t(status: String, j: Pair<JunctionCue, Double>?) = NavNotification.of(status, j?.let { it.first.text to it.second }, 4230.0, 5100.0,
-            localMs(15, 41),
+            localMs(15, 41), nowMs = localMs(14, 16),
             distance = { if (it < 1000) "${it.toInt()} m" else "%.1f km".format(java.util.Locale.ROOT, it / 1000) },
             duration = { "1:25 h" })!!
         assertEquals("Left in 120 m", t("On the way", JunctionCue.LEFT to 117.0).title)
         assertEquals("4.2 km to go", t("On the way", null).title)
-        assertEquals("distance only once", "1:25 h · arrival 15:40", t("On the way", null).text)
-        assertEquals("1:25 h to go · arrival 15:40 · 4.2 km left", t("On the way", JunctionCue.LEFT to 117.0).text)
-        assertEquals("1:25 h to go · arrival 15:40 · 4.2 km left", t("Off route", null).text)
+        assertEquals("distance only once", "1:25 h · arrival 15:45", t("On the way", null).text)
+        assertEquals("1:25 h to go · arrival 15:45 · 4.2 km left", t("On the way", JunctionCue.LEFT to 117.0).text)
+        assertEquals("1:25 h to go · arrival 15:45 · 4.2 km left", t("Off route", null).text)
         assertEquals("4.2 km to go", t("On the way", JunctionCue.LEFT to 800.0).title)
         assertEquals("Off route", t("Off route", JunctionCue.LEFT to 50.0).title)
-        assertNull("not on the route: plain notification", NavNotification.of("On the way", null, null, null, null, { "" }, { "" }))
+        assertNull("not on the route: plain notification", NavNotification.of("On the way", null, null, null, null, 0L, { "" }, { "" }))
     }
 
-    /** Owner 2026-10-30: the lock screen showed "10:22" while the app said "10:20" – one rule (5 minutes) for both. */
+    /**
+     * One clock time on the lock screen and in the app (owner 2026-10-30), never earlier than the time really left: up to the
+     * next 5 minutes, in the last 20 minutes to the minute (owner 2026-12-30: "2 min" and "arrival 11:55" at 11:55).
+     */
     @Test fun lockScreenArrivalSameAsApp() {
-        for ((h, m, shown) in listOf(Triple(10, 22, "10:20"), Triple(10, 23, "10:25"), Triple(9, 3, "9:05"), Triple(23, 58, "0:00"))) {
-            val ms = localMs(h, m)
-            assertEquals(shown, TimeEstimate.clock(ms))
-            val text = NavNotification.of("On the way", null, 4230.0, 5100.0, ms, { "4.2 km" }, { "1:25 h" })!!.text
-            assertEquals("lock screen = app ($h:$m)", "1:25 h · arrival ${TimeEstimate.clock(ms)}", text)
+        fun check(now: Long, ms: Long, shown: String) {
+            assertEquals(shown, TimeEstimate.clock(ms, now))
+            val text = NavNotification.of("On the way", null, 4230.0, 5100.0, ms, now, { "4.2 km" }, { "1:25 h" })!!.text
+            assertEquals("lock screen = app ($shown)", "1:25 h · arrival $shown", text)
+        }
+        for ((h, m, shown) in listOf(Triple(10, 22, "10:25"), Triple(10, 25, "10:25"), Triple(9, 3, "9:05"), Triple(23, 58, "0:00")))
+            check(localMs(h - 1, m), localMs(h, m), shown)
+        val now = localMs(11, 55)
+        check(now, TimeEstimate.arrivalMs(now, 120.0), "11:58")          // the field case: 2 min to go
+        check(now, now + 19 * 60_000L + 1, "12:15"); check(now, now + 20 * 60_000L + 1, "12:20")
+        // whatever is left: the clock never stands before now + "to go" as the card says it
+        for (at in 0L..300_000L step 59_000L) for (s in 30..3 * 3600 step 7) {
+            val ms = TimeEstimate.arrivalMs(now + at, s.toDouble())
+            assertTrue("$at $s", TimeEstimate.shownArrivalMs(ms, now + at) >= now + at / 60_000 * 60_000 + TimeEstimate.round(s.toDouble()) * 1000)
         }
     }
 

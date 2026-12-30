@@ -112,9 +112,9 @@ object TurnDetector {
         return merged
     }
 
-    /** The next turn ahead of [alongM] (metres from the start), within [maxAheadM]; null if none. */
-    fun nextTurn(turns: List<Turn>, alongM: Double, maxAheadM: Double = 500.0, passedM: Double = 5.0): Pair<Turn, Double>? {
-        val t = turns.firstOrNull { it.distanceFromStart > alongM + passedM } ?: return null
+    /** The next turn ahead of [alongM] (metres from the start), within [maxAheadM]; null if none. A turn stays until its corner. */
+    fun nextTurn(turns: List<Turn>, alongM: Double, maxAheadM: Double = 500.0): Pair<Turn, Double>? {
+        val t = turns.firstOrNull { it.distanceFromStart > alongM } ?: return null
         val d = t.distanceFromStart - alongM
         return if (d <= maxAheadM) t to d else null
     }

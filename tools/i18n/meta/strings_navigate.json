@@ -106,6 +106,83 @@
     "confidence": "sicher",
     "max": 8
   },
+  "nav_then": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. %1$s = 'nav_dir_…' of the first turn, %2$s = 'nav_then_…' ('Left, then right').",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 24
+  },
+  "nav_then_again": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The same direction twice ('Left, then left again').",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 24
+  },
+  "nav_then_left": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (left).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_slight_left": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (slight left).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_sharp_left": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (sharp left).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_hairpin_left": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (hairpin left).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_right": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (right).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_slight_right": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (slight right).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_sharp_right": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (sharp right).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_hairpin_right": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (hairpin right).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "nav_then_roundabout": {
+    "area": "Navigate (turns)",
+    "context": "Big green turn card in Navigate, one line: two close turns. The second turn inside 'nav_then' (roundabout).",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
   "nav_activity_cd": {
     "area": "Navigate",
     "context": "Screen reader text of the activity icon on the status card (shown only, not a button). %1$s = activity ('Hike T3')",

@@ -1572,7 +1572,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/SmartScreen.kt": {
-      "blob": "4146bd47ff3632089748c0075bda7270f6be68d3",
+      "blob": "bd65f7139922db290992101475a8fc32bedca134",
       "perf": [
         "* only after [PocketLogic.BIKE_ARM_MS] covered (owner: a hand reaching for the handlebar phone must not turn",
         "if (activity == Activity.HIKE) ScreenPolicy(keepOn = s.keepScreenOn, pocketAfterMs = PocketLogic.HIKE_ARM_MS, rest = false)",
@@ -1808,7 +1808,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JunctionCues.kt": {
-      "blob": "92c32487e1a822dab3db591a42ed63e6673e49ba",
+      "blob": "fe13b3b0fa74144b0d8ec0bfcf16ca3ae9c36fd4",
       "perf": [
         "* - Cue once, a time before the junction at the current speed: bike [LEAD_S] ([MIN_LEAD_M]…[MAX_LEAD_M]), on foot",
         "const val MAX_LEAD_M = 100.0",
@@ -1856,17 +1856,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/OffRouteDetector.kt": {
-      "blob": "68329c4d162f12d4eeac51739196875d658d8b06",
+      "blob": "998a95ae9b720cd016676d09530e2825d2e8e5c0",
       "perf": [
         "* - Off-route distance = setting + accuracy margin (min(accuracy, [MAX_MARGIN_M])).",
         "* - Confirmed only after [CONFIRM_MS] off **and** having moved [MOVE_M] (+ margin) since leaving: a break with GPS",
         "*   ([shownAlongM] null) and it is confirmed after [EARLY_CONFIRM_MS] and [MOVE_M] instead of [CONFIRM_MS]. It stays",
-        "fun offDistance(accuracyM: Double) = offRouteM + min(max(accuracyM, 0.0), MAX_MARGIN_M)",
         "m.alongM - progressM > SKIP_AHEAD_M + MAX_SPEED_MPS * sinceS",
         "val needMove = MOVE_M + min(f.accuracyM, MAX_MARGIN_M)",
         "if (f.timeMs - leaveStartMs >= (if (leaveEarly) EARLY_CONFIRM_MS else CONFIRM_MS) && leaveMoved >= needMove) {",
         "while (recent.size > 2 && f.timeMs - recent.first().timeMs > HEADING_MAX_MS) recent.removeFirst()",
         "if (now.timeMs - o.timeMs > HEADING_MAX_MS) break",
+        "fun offDistance(offRouteM: Double, accuracyM: Double): Double = offRouteM + min(max(accuracyM, 0.0), MAX_MARGIN_M)",
         "const val CONFIRM_MS = 15_000L",
         "const val EARLY_CONFIRM_MS = 4_000L",
         "const val MAX_MARGIN_M = 20.0",
@@ -1985,7 +1985,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/VoiceGuide.kt": {
-      "blob": "186ca6b2140d2a6fb77fb4bdb5ceeecf514c7284",
+      "blob": "7dc4a578daabe4d9068ce17e54ced86be44f6dad",
       "perf": [
         "* - At least [GAP_MS] between sentences; off route / arrival / no destination never wait. A sentence that had to wait",
         "*   is dropped after [STALE_MS]; a junction is simply said at the next fix (with its distance then).",
@@ -2903,7 +2903,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/TurnDetector.kt": {
-      "blob": "dc8e79c9ed4e1918a463c784395a5d7d6ce11874",
+      "blob": "781a646569e8e81bc1cc796498c950a6e0fb6ce4",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/WaypointInsertion.kt": {
@@ -3421,8 +3421,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/time/TimeEstimate.kt": {
-      "blob": "489b72f14c44248c6d19fb8d0ad6ce9da8916a81",
-      "perf": []
+      "blob": "cd62a25d96c7d2658aeadc2883c7136be8cd985a",
+      "perf": [
+        "const val MINUTE_BELOW_MS = 20 * 60_000L",
+        "val step = if (epochMs - nowMs < MINUTE_BELOW_MS) 60_000L else 300_000L"
+      ]
     },
     "core/src/main/kotlin/com/onpath/app/time/TourReview.kt": {
       "blob": "6c4eb2ccfd5762807128e97943091f2781d1e4ef",
@@ -4139,7 +4142,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_navigate.xml": {
-      "blob": "00d1eb24b1db408ed61f21af6d6817f788b6e1df",
+      "blob": "b7d8083d8f69b36ee932ebdd803f6df603fa7ed6",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_plan.xml": {
@@ -4211,7 +4214,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_navigate.xml": {
-      "blob": "356a6bde9392c166916ba5ed4eb6d558179485fe",
+      "blob": "4d16acf686b8dd2b6c63749820fdd1f5e098790c",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_plan.xml": {

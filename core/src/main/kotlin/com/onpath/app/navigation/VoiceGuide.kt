@@ -368,9 +368,7 @@ class VoiceGuide {
     }
 
     /** The speed the voice plans with: the window's GPS speed (no fix with one: the activity's typical), capped. */
-    private fun speedOf(i: Input): Double =
-        (i.speedMps?.takeIf { it.isFinite() && it >= 0 } ?: if (bike) SpeedWindow.FALLBACK_MPS else JunctionCues.WALK_FALLBACK_MPS)
-            .coerceAtMost(if (bike) BIKE_MAX_MPS else HIKE_MAX_MPS)
+    private fun speedOf(i: Input): Double = planSpeed(i.speedMps, bike)
 
     /**
      * Seconds from this fix until the turn word of a sentence said now is heard: the fix's age, the speech engine's
@@ -487,7 +485,7 @@ class VoiceGuide {
      * of its own; its "now" comes as for every "danach".
      */
     private fun turnAfter(revM: Double, i: Input): Phrase.Junction? {
-        val merge = if (bike) maxOf(JunctionCues.bikeMergeM(speedOf(i)), BIKE_THEN_M) else JunctionCues.hikeMergeM(speedOf(i))
+        val merge = thenWithinM(i.speedMps, bike)
         val k = alongs.indices.firstOrNull { needed[it] && alongs[it] > revM } ?: return null
         if (alongs[k] - revM >= merge || k in said) return null
         early += k
@@ -525,7 +523,7 @@ class VoiceGuide {
         // "danach": the next turn within [BIKE_THEN_M] on the bike (concept: never time for its own two sentences) – named
         // here, and given its own "now" once this one is ridden (owner, tour 217: the right after "Gleich
         // links, danach gleich rechts" was never said again)
-        val merge = if (bike) maxOf(JunctionCues.bikeMergeM(speed), BIKE_THEN_M) else JunctionCues.hikeMergeM(speed)
+        val merge = thenWithinM(i.speedMps, bike)
         val j = alongs.indices.firstOrNull { it > k && needed[it] }?.takeIf { alongs[it] - alongs[k] < merge }
         if (j != null) early += j
         val last = j ?: k
@@ -641,6 +639,12 @@ class VoiceGuide {
         const val WAIT_FOR_TURN_S = 6.0
         /** Bike: a turn this close after the one said is part of its sentence ("Gleich links, danach rechts."). */
         const val BIKE_THEN_M = 100.0
+        private fun planSpeed(mps: Double?, bike: Boolean): Double =
+            (mps?.takeIf { it.isFinite() && it >= 0 } ?: if (bike) SpeedWindow.FALLBACK_MPS else JunctionCues.WALK_FALLBACK_MPS)
+                .coerceAtMost(if (bike) BIKE_MAX_MPS else HIKE_MAX_MPS)
+        /** The turn after one is named with it when it is closer than this – in the sentence and on the turn card. */
+        fun thenWithinM(mps: Double?, bike: Boolean): Double = planSpeed(mps, bike).let {
+            if (bike) maxOf(JunctionCues.bikeMergeM(it), BIKE_THEN_M) else JunctionCues.hikeMergeM(it) }
         /** "Ziel in 50 Metern": this many seconds ahead (bike / on foot), within [GOAL_AHEAD_MIN_M] … the max. */
         const val GOAL_AHEAD_BIKE_S = 12.0
         const val GOAL_AHEAD_HIKE_S = 30.0
