@@ -847,6 +847,7 @@ class VoiceGuideTest {
         assertTrue("the stop says turn round: $reached", (reached.second as Phrase.StopReached).turnRound)
         val right = said.firstOrNull { (it.second as? Phrase.Junction)?.turn == Turn.RIGHT }
         assertTrue("the right is said after the turning back: $said", right != null && right.first >= 400)
+        aTurnTooCloseBehindATurningBackHasItsNow()
     }
 
     /**
@@ -872,5 +873,71 @@ class VoiceGuideTest {
         val far = reached(250)
         assertTrue(far.turnRound)
         assertNull("250 m on: no \"dann gleich\"", far.then)
+        turnRoundIsSaidBeforeTheTurnBehindIt()
+    }
+
+    /** A right [backM] m behind the turning back at 400 m, a phone's delays, one fix a second; [heading] = the way ridden at a place. */
+    private fun shortSpur(backM: Int, v: Double, reachedAt: Double? = null, heading: (Double) -> Double? = { if (it < 400) 0.0 else if (it < 400 + backM) 180.0 else 270.0 }): List<Pair<Double, Phrase>> {
+        val m = 0.0000089932
+        val l = (0..400 step 5).map { GeoPoint(46.0 + it * m, 11.0) } +
+            (395 downTo 400 - backM step 5).map { GeoPoint(46.0 + it * m, 11.0, turn = if (it == 400 - backM) JunctionCue.RIGHT else null) } +
+            (5..300 step 5).map { GeoPoint(46.0 + (400 - backM) * m, 11.0 - it * m * 1.4396) }
+        val stops = if (reachedAt == null) emptyList() else listOf(NavStop(l.first(), 0.0), NavStop(l[80], 400.0, null), NavStop(l.last(), 700.0 + backM))
+        val g = VoiceGuide()
+        return (0..(600 / v).toInt()).mapNotNull { s ->
+            val at = (v * (s - 0.8)).coerceAtLeast(0.0)
+            val i = VoiceGuide.Input(s * 1000L, l, 1, at, onRoute = true, speedMps = v, bike = true, stops = stops, headingDeg = heading(at),
+                visited = if (reachedAt != null && at >= reachedAt) setOf(0, 1) else setOf(0), fixAgeMs = 800, speechStartMs = 800)
+            g.update(i)?.let { v * s to it }
+        }.filter { it.second !is Phrase.Start }
+    }
+
+    /**
+     * `VoiceTimingTest` "Hilden plan" at 15 km/h: the right 11 m behind the turning back had no "now" – no time is left after
+     * it, so it is heard at the turning back, at least 2 s before the turn.
+     */
+    private fun aTurnTooCloseBehindATurningBackHasItsNow() {
+        val v = 15 / 3.6
+        val now = shortSpur(10, v).last { it.second is Phrase.Junction }
+        assertEquals(0.0, (now.second as Phrase.Junction).inM, 0.0)
+        assertTrue("$now", now.first > 380 && now.first + v * (0.8 + 0.4 + 2.0) <= 410)
+    }
+
+    /** "Bitte umdrehen" came 20–60 m after the turning back, behind the right: it goes first, and only who has turned hears none. */
+    private fun turnRoundIsSaidBeforeTheTurnBehindIt() {
+        val said = shortSpur(20, 12 / 3.6, reachedAt = 390.0).map { it.second }
+        val stop = said[0] as? Phrase.StopReached
+        assertTrue("first the stop: $said", stop != null && stop.turnRound && stop.then?.turn == Turn.RIGHT)
+        assertEquals(Turn.RIGHT, (said[1] as Phrase.Junction).turn)
+        // the stop counted only behind the turning back: the right is said, then "Stopp erreicht." alone
+        val late = shortSpur(20, 15 / 3.6, reachedAt = 406.0).map { it.second }
+        assertEquals(Turn.RIGHT, (late.first() as Phrase.Junction).turn)
+        fun reached(said: List<Phrase>) = said.filterIsInstance<Phrase.StopReached>().single()
+        assertTrue("$late", reached(late).let { !it.turnRound && it.then == null })
+        // riding on instead of turning round (or no heading known): always told
+        for (h in listOf(0.0, 30.0, null)) assertTrue("heading $h", reached(shortSpur(20, 15 / 3.6, reachedAt = 406.0) { h }.map { it.second }).turnRound)
+        standingAtTheStopTheHeadingIsNoise()
+    }
+
+    /** Standing at the stop: the place jumps to and fro over the turning back, the heading any way – "Bitte umdrehen" stays whole. */
+    private fun standingAtTheStopTheHeadingIsNoise() {
+        val m = 0.0000089932
+        val l = (0..400 step 5).map { GeoPoint(46.0 + it * m, 11.0) } +
+            (395 downTo 320 step 5).map { GeoPoint(46.0 + it * m, 11.0, turn = if (it == 320) JunctionCue.RIGHT else null) } +
+            (5..300 step 5).map { GeoPoint(46.0 + 320 * m, 11.0 - it * m * 1.4396) }
+        val stops = listOf(NavStop(l.first(), 0.0), NavStop(l[80], 400.0, null), NavStop(l.last(), 780.0))
+        for (seed in 1..20) for (speed in listOf(0.3, null)) {
+            val r = kotlin.random.Random(seed)
+            val g = VoiceGuide()
+            // rides up to the stop, then stands there
+            val said = (0..60).mapNotNull { s ->
+                val stands = s >= 40
+                g.update(VoiceGuide.Input(s * 1000L, l, 1, if (stands) r.nextDouble(398.0, 415.0) else 200.0 + s * 5, onRoute = true,
+                    speedMps = if (stands) speed else 5.0, bike = true, stops = stops, visited = if (s >= 42) setOf(0, 1) else setOf(0),
+                    headingDeg = if (stands) r.nextDouble(0.0, 360.0) else 0.0))
+            }
+            val stop = said.filterIsInstance<Phrase.StopReached>().single()
+            assertTrue("seed $seed, speed $speed: $said", stop.turnRound && stop.then?.turn == Turn.RIGHT)
+        }
     }
 }

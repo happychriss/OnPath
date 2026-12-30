@@ -24,6 +24,7 @@ hp deletes a line here once read; the file goes when empty.
 
 ## Added 2026-12-26 (captain)
 
+- → [hp] (cloud 2026-12-29, fix/now-after-turning-back, captain): parity reason (1) app only – the voice at a stop at the end of a spur (core VoiceGuide, TurnBacks); the planner has no voice. Nothing to do.
 - → [hp] (cloud 2026-12-26, feat/floating-window, Chriss): parity reason (4) planner changed the same – every wait on one floating card (floatcard.ts), on a computer in the middle of the browser window. Nothing to do.
 - → [hp] (cloud 2026-12-26, fix/flat-by-plus, Chriss): parity reason (4) planner changed the same – round-trip wish, ascent: „egal“ → + → „möglichst eben“ → + → 50 m …, − the same way back, rests at „egal“. Nothing to do.
 - → [hp] (cloud 2026-12-26, fix/no-position-to-others, Chriss): parity reason (3) shared – Photon and Nominatim get text and language only, 20 rows, nearness ranked in the engine; (4) planner changed the same – `photonUrls` / `nominatimUrl` take no position. Nothing to do.
