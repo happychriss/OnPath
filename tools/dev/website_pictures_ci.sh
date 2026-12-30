@@ -5,6 +5,16 @@ adb root || true; adb wait-for-device; sleep 3
 adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0
 adb shell settings put system time_12_24 24
 adb shell setprop persist.sys.timezone Europe/Berlin
+# the phone speaks the picture language (share sheet, dialogs), looks like the older pictures, no notification signs
+ready() { for _ in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && adb shell pm path com.android.settings >/dev/null 2>&1 && return; sleep 3; done; }
+adb shell setprop persist.sys.locale "$([ "$PLANG" = de ] && echo de-DE || echo en-US)"
+adb shell "stop; setprop sys.boot_completed 0; start"; sleep 15; ready; sleep 20
+adb shell cmd overlay list | grep -i emulation | head -20
+adb shell cmd overlay enable-exclusive --category com.android.internal.emulation.pixel_6 || true
+adb shell wm density 356
+adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0; adb shell settings put global animator_duration_scale 0
+adb shell cmd statusbar send-disable-flag notification-icons || true
+adb emu geo fix 11.1094 46.6955
 # the pictures on the way show the real clock: a morning
 adb shell "date $(date +%m%d)0905$(date +%Y).00" || true
 adb shell wm size; adb shell date
@@ -32,7 +42,7 @@ for round in 1 2 3; do
   echo "round $round: $LEFT"
   timeout 55m adb shell am instrument -w -e class "com.onpath.app.e2e.WebsitePicturesTool#$GROUP" -e pics_lang "$PLANG" -e pics "$LEFT" "$R" | tail -20
   sleep 12
-  for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && adb shell pm path com.android.settings >/dev/null 2>&1 && break; sleep 5; done
+  ready; adb shell cmd statusbar send-disable-flag notification-icons || true; adb emu geo fix 11.1094 46.6955 || true
   adb pull /sdcard/pics out/ || true
   adb shell am force-stop "${R%%.test/*}" || true
 done

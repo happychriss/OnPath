@@ -75,6 +75,7 @@ import java.util.regex.Pattern
  * The website's phone pictures (docs/design/website-screens.md), taken on an emulator with the real TEST maps. A tool, not a test:
  * it checks nothing, runs in no suite (@OwnJob) and does not count as a test.
  * One method per flow group, each picture a step of its own; a step that fails leaves `fail-<step>` and the next one goes on.
+ * The phone itself speaks the picture language and stands near Vellau (system locale, `adb emu geo fix`).
  * Arguments: `pics_lang` = de | en, `pics` = steps to take, comma list (all when empty). Files: /sdcard/pics/<file>-<lang>.png.
  */
 @OwnJob
@@ -126,7 +127,7 @@ class WebsitePicturesTool : E2EBase() {
             openPlan(HIKE); size(PlanSize.MINI)
             (findFresh(By.textContains(Txt.s(Res.string.plan_offline_pill)), 60_000) ?: findFresh(By.descContains(Txt.s(Res.string.plan_offline_pill)), 5_000)
                 ?: error("no „${Txt.s(Res.string.plan_offline_pill)}“")).click()
-            pic("D12-handy-ohne-netz-erklaert"); device.pressBack()
+            pic("D12-handy-ohne-netz-erklaert")
         }
         step("D08") { openPlan(HIKE); size(PlanSize.MINI); camera(GeoPoint(46.6985, 11.1105), 14.6); pic("D08-handy-t-band-t3") }
         step("D09") {
@@ -324,7 +325,10 @@ class WebsitePicturesTool : E2EBase() {
     private fun step(name: String, block: () -> Unit) {
         if (only.isNotEmpty() && name !in only && name !in SETUP) return
         val t0 = System.currentTimeMillis()
-        try { block(); Log.i(TAG, "PICSTEP $name ok ${(System.currentTimeMillis() - t0) / 1000} s") } catch (e: Throwable) {
+        try {
+            if (scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED) { scenario = ActivityScenario.launch(MainActivity::class.java); waitForMap() } // a Back left the app
+            block(); Log.i(TAG, "PICSTEP $name ok ${(System.currentTimeMillis() - t0) / 1000} s")
+        } catch (e: Throwable) {
             Log.i(TAG, "PICSTEP $name FAILED ${e.javaClass.simpleName} ${e.message?.take(700)?.replace('\n', ' ')}")
             runCatching { raw("fail-$name") }
             runCatching { act { it.placeMenus.closeMapOverlays("a picture step failed"); it.settingsSlice.showSettings = false; it.routes.open = false } }
@@ -347,14 +351,16 @@ class WebsitePicturesTool : E2EBase() {
         ctx.filesDir.mkdirs(); File(ctx.filesDir, TestPill.HIDE).createNewFile()
         if (demo) statusBar()
         n.freshStart()
-        findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 30_000)
-        pic("A06-handy-startseite")
-        clickText(Txt.s(Res.string.plan_bar_go))
-        findFresh(By.text(Txt.s(Res.string.setup_loc_title)), 20_000)
-        pic("A05-handy-erster-start-erster-schritt")
-        clickText(Txt.s(Res.string.setup_continue))
-        n.permissionDialog("permission_allow_foreground_only_button", "dialog-allow")
-        pause(2_000, "the guide goes on")
+        // a second round on the same phone: location is allowed already, no start pages
+        if (findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 30_000) != null) {
+            pic("A06-handy-startseite")
+            clickText(Txt.s(Res.string.plan_bar_go))
+            findFresh(By.text(Txt.s(Res.string.setup_loc_title)), 20_000)
+            pic("A05-handy-erster-start-erster-schritt")
+            clickText(Txt.s(Res.string.setup_continue))
+            n.permissionDialog("permission_allow_foreground_only_button", "dialog-allow")
+            pause(2_000, "the guide goes on")
+        }
         n.closeGuide()
         for (perm in listOf("POST_NOTIFICATIONS")) device.executeShellCommand("pm grant ${ctx.packageName} android.permission.$perm")
         waitUntil("the first map", 10 * 60_000L) { n.loadUi() == null && read { it.cells.installed.value.isNotEmpty() } }
