@@ -9,9 +9,15 @@ curl -fsSL -o /tmp/old.apk https://github.com/happychriss/OnPath/releases/downlo
 adb push rd5/E10_N45.rd5 /data/local/tmp/ 2>/dev/null || true
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t "$(ls app/build/outputs/apk/androidTest/debug/*.apk | head -1)"
-export SUITE_ADB="adb -s emulator-5554" SUITE_DIR=$PWD/e2e-out/flow3 SUITE_STEPS=update-cleanup SUITE_DEVICE=emulator SUITE_OLD_APK=/tmp/old.apk
-bash tools/test/flow3.sh; echo "== steps"; cat "$SUITE_DIR/steps.txt"; echo "== update"; cat "$SUITE_DIR/update-check.txt"; echo "== instrument"; tail -40 "$SUITE_DIR"/instrument-*.txt
-adb pull /sdcard/e2e e2e-out/ >/dev/null 2>&1
-p=$(ls e2e-out/e2e/*cleanup*.png 2>/dev/null | head -1); [ -n "$p" ] || p=$(ls "$SUITE_DIR"/update/*.png 2>/dev/null | tail -1)
+D=$PWD/e2e-out/flow3; mkdir -p "$D"
+# the older build with two trips and maps (its walk records one point only on this emulator: the comparison stops there), then the update by hand
+python3 tools/test/update_check.py --serial emulator-5554 --old /tmp/old.apk --new app/build/outputs/apk/debug/app-debug.apk --out "$D/update" 2>&1 | tee "$D/update-check.txt"
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+adb shell dumpsys package com.onpath.app.test | grep -m1 versionName
+adb logcat -c
+timeout 400 adb shell am instrument -w -r -e class com.onpath.app.e2e.suite.FlowBadDayE2ETest -e step update-cleanup -e cfg_flow3.old_tours 2 -e cfg_flow3.old_titles Flow3-old-1,Flow3-old-2 com.onpath.app.test.test/androidx.test.runner.AndroidJUnitRunner | tail -30
+echo "== steps"; adb logcat -d -v raw -s ONPATH_STEP:I ONPATH_STEP:E | tee "$D/steps.txt" | cut -c1-600
+adb pull /sdcard/e2e e2e-out/ >/dev/null 2>&1; ls e2e-out/e2e
+p=$(ls e2e-out/e2e/*cleanup*.png 2>/dev/null | head -1); [ -n "$p" ] || p=$(ls "$D"/update/*.png 2>/dev/null | tail -1)
 [ -n "$p" ] && { echo "picture $p"; base64 -w 4000 "$p" | awk '{print "IMG|cleanup|" NR "|" $0}'; }
-grep -q "^flow3 update-cleanup ok" "$SUITE_DIR/steps.txt"
+grep -q "^flow3 update-cleanup ok" "$D/steps.txt"
