@@ -107,14 +107,14 @@ class FirstMapCardTest {
         fun window(states: Map<CellId, CellState>, sizes: Map<CellId, Long>, generation: Int, at: Long) =
             hold.next(ui.takeIf { FirstMapCard.waits(here, states, sizes, viewWithoutDetail = true, available = true) }, at, generation)
         val besideLoads = east to CellState.Downloading(1 * mb, 9 * mb)
-        hold.styled(0); hold.idle()
+        hold.styled(0); hold.rests()
         assertEquals(60, window(mapOf(own to CellState.Downloading(6 * mb, 9 * mb), east to CellState.Requested), emptyMap(), 0, 0)?.percent)
         assertEquals("downloaded, being joined", 60, window(mapOf(own to CellState.Installing, besideLoads), emptyMap(), 0, 1_000)?.percent)
         val joined = mapOf(own to CellState.Ready("1"), besideLoads); val sizes = mapOf(own to 9 * mb)
         assertEquals("joined, not drawn yet: never a white map", 100, window(joined, sizes, 1, 2_000)?.percent)
         hold.styled(1)
         assertEquals(100, window(joined, sizes, 1, 2_500)?.percent)
-        hold.idle()
+        hold.rests()
         assertNull("the own area is drawn: the window goes, the area beside loads on", window(joined, sizes, 1, 3_000))
         assertNull("the rest joined, not drawn yet: it stays away",
             window(mapOf(own to CellState.Ready("1"), east to CellState.Ready("1")), sizes + (east to 9 * mb), 2, 60_000))

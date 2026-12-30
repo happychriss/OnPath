@@ -227,9 +227,11 @@ object TrackCorridor {
      */
     fun thinned(track: List<GeoPoint>, engine: RoutingEngine, activity: Activity, sacLimit: Int = 3, corridorM: Double? = null,
                 cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
+                /** The bar that ran while the routing data loaded ([ImportBar.load]) goes on, telling its own [ImportBar.say]; null = one from 0, told to [progress]. */
+                loadBar: ImportBar? = null,
                 progress: (Int, Int) -> Unit = { _, _ -> }): TrackToPlan.Result {
         var said = 0
-        val bar = ImportBar(Geo.length(track)) { share ->
+        val bar = loadBar ?: ImportBar(Geo.length(track)) { share ->
             val now = (share * STEPS).toInt().coerceIn(0, STEPS)
             // a cancelled run ends its passes early: no progress to tell
             if (now > said && !cancelled() && cancel?.isCancelled != true) { said = now; progress(now, STEPS) }
@@ -320,6 +322,8 @@ object TrackCorridor {
         return true
     }
 
+    private const val EDGE_M = 0.001
+
     /** A polyline in a grid of [r]-sized cells: is a point within [r] of it. */
     internal class Grid(private val line: List<GeoPoint>, private val r: Double) {
         private val lat0 = line.first().lat
@@ -329,9 +333,17 @@ object TrackCorridor {
         private val cells = HashMap<Long, MutableList<Int>>()
         init {
             for (s in 0 until line.size - 1) {
-                val x0 = minOf(xs[s], xs[s + 1]); val x1 = maxOf(xs[s], xs[s + 1])
-                val y0 = minOf(ys[s], ys[s + 1]); val y1 = maxOf(ys[s], ys[s + 1])
-                for (cx in cell(x0)..cell(x1)) for (cy in cell(y0)..cell(y1)) cells.getOrPut(key(cx, cy)) { ArrayList() } += s
+                // column by column only the cells the piece runs through: the whole box of a long straight step (a train ride in
+                // the recording's pause, a ferry) is millions of cells – out of memory on a phone
+                val a = if (xs[s] <= xs[s + 1]) s else s + 1; val b = if (a == s) s + 1 else s
+                val low = cell(minOf(ys[a], ys[b])); val high = cell(maxOf(ys[a], ys[b]))
+                val from = cell(xs[a]); val to = cell(xs[b]); val rise = if (to > from) (ys[b] - ys[a]) / (xs[b] - xs[a]) else 0.0
+                for (cx in from..to) {
+                    val ya = if (cx == from) ys[a] else ys[a] + (cx * r - xs[a]) * rise
+                    val yb = if (cx == to) ys[b] else ys[a] + ((cx + 1) * r - xs[a]) * rise
+                    // a hair more on both sides (rounding), never past the piece's ends
+                    for (cy in maxOf(low, cell(minOf(ya, yb) - EDGE_M))..minOf(high, cell(maxOf(ya, yb) + EDGE_M))) cells.getOrPut(key(cx, cy)) { ArrayList() } += s
+                }
             }
             if (line.size == 1) cells.getOrPut(key(cell(0.0), cell(0.0))) { ArrayList() } += 0
         }

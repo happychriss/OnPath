@@ -161,9 +161,11 @@ fun MapHost(
         /** Lies over the map while a freshly loaded detailed map is drawn below it, then fades (F-MAP-15). */
         var overReload: StillPicture? = null
         mapView.getMapAsync { map ->
-            idleListener = MapView.OnDidBecomeIdleListener { vm.mapData.onMapIdle(); shownPois.onMapIdle(map, mapView); nameLines?.update(map) }.also { mapView.addOnDidBecomeIdleListener(it) }
+            val rest = com.onpath.app.map.MapRest(mapView, moves = { myCtrl[0]?.flights?.flying == true || vm.map.nearerComes }) { vm.mapData.onMapRests() }
+            idleListener = MapView.OnDidBecomeIdleListener { rest.idle(); shownPois.onMapIdle(map, mapView); nameLines?.update(map) }.also { mapView.addOnDidBecomeIdleListener(it) }
             frameListener = MapView.OnDidFinishRenderingFrameListener { fully, encodeS, drawS ->
                 gestureFrames?.frame(encodeS + drawS)
+                rest.frame(fully)
                 shownPois.onMapFrame(map, mapView, fully); if (fully) nameLines?.frame(map)
             }
                 .also { mapView.addOnDidFinishRenderingFrameListener(it) }

@@ -67,6 +67,17 @@ class TrackCorridorTest {
         assertTrue("the quay after the water", r.points.any { Geo.distance(it, p(8000.0, 0.0)) < 30 })
         assertTrue("no point in the water", r.points.none { it.lon > p(3100.0, 0.0).lon && it.lon < p(7900.0, 0.0).lon })
         assertEquals(4, r.points.size)
+        // a train ride of 57 x 57 km in the recording's pause: one straight step, only the cells along it are kept –
+        // every cell of its box was 2 million, about 250 MB (out of memory on a phone)
+        val mx = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+        val before = mx.getThreadAllocatedBytes(Thread.currentThread().id)
+        val grid = TrackCorridor.Grid(listOf(p(0.0, 0.0), p(57_000.0, 57_000.0)), TrackToPlan.DEVIATION_M)
+        val mb = (mx.getThreadAllocatedBytes(Thread.currentThread().id) - before) / 1_000_000
+        assertTrue("$mb MB for one straight step", mb < 10)
+        for (x in listOf(0.0, 10.0, 20_019.0, 40_001.0, 56_900.0)) { // 50 m aside = 35 m from the line, 60 m = 42 m
+            assertTrue("beside it at $x", grid.near(p(x + 50, x)) && grid.near(p(x, x + 50)))
+            assertTrue("too far at $x", !grid.near(p(x + 60, x)) && !grid.near(p(x, x + 60)))
+        }
     }
 
     @Test fun aRoundTripKeepsItsFarPoint() {
@@ -126,6 +137,20 @@ class TrackCorridorTest {
         }
         assertEquals(0.0, leftForGaps(0.0), 1e-9)
         assertTrue("${leftForGaps(1_000.0)} ${leftForGaps(20_000.0)}", leftForGaps(1_000.0) < 0.15 && leftForGaps(20_000.0) > 0.5)
+        // the planner's loading comes first: it moves the bar at once and by its bytes, a slow line has the longer part of it
+        fun afterLoad(ms: Double): List<Double> {
+            val told = ArrayList<Double>()
+            ImportBar(80_000.0) { told += it }.apply {
+                load(0, 1, 0.0, 0.0, 0.0)
+                for (k in 0..10) load(1, 1, k / 10.0, 1.0, ms * k / 10)
+                loaded()
+                for (pass in listOf(ImportBar.Pass.FIRST, ImportBar.Pass.CLOSE, ImportBar.Pass.CLEAN, ImportBar.Pass.AGAIN, ImportBar.Pass.MEND)) at(pass, 1.0)
+            }
+            assertTrue("$told", told.first() > 0 && told.zipWithNext().all { (a, b) -> b >= a } && told.size >= 14)
+            assertEquals(1.0, told.last(), 1e-9)
+            return told
+        }
+        assertTrue(afterLoad(60_000.0)[11] > afterLoad(5_000.0)[11] + 0.2)
     }
 
     @Test fun aPlanIsNeverOverTheCapEvenWhenNothingRoutes() {

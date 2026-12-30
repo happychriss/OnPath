@@ -1059,6 +1059,7 @@ class PlanRecalcFlowTest {
         assertEquals("only the free point a moved", listOf(near(a), b, c), plan.points.toList())
         assertEquals("stored at once", listOf(near(a), b, c), planStore.points)
         assertEquals(listOf(near(a), b, c), resultNow!!.points)
+        assertEquals("the route is this plan's: Save stores its line and numbers", listOf(near(a), b, c), followHost.routedFor)
         assertEquals("an open menu follows its point", listOf("main: menuFollowsSnap 1"), log.filter { it.contains("menuFollowsSnap") })
         assertEquals("what the link brought follows (the Save dialog's name)", "Link plan", links.title(listOf(near(a), b, c)))
         assertNull(links.title(listOf(a, b, c)))

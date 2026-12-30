@@ -15,7 +15,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { waitUntil } from './waittrue.mjs';
+import { waitTrue, waitUntil } from './waittrue.mjs';
 import { handleSync, LIMITS } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 import { replacing } from './replaceask.mjs';
@@ -67,6 +67,18 @@ check(rf.value === 'Waalweg' && rf.selected, `Save: the name dialog proposes the
 await A.click('#saveCancel');
 await A.waitForTimeout(300); // stays off: Cancel saves nothing
 check((await titles(A)).length === 0, 'Cancel saves nothing');
+// the browser's storage is full: Chromium takes the write and then only aborts its transaction (QuotaExceededError, no
+// error event) – Save says so and stays usable: with room again the next click saves
+await A.evaluate(() => {
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); r.addEventListener('success', () => this.transaction.abort()); return r; };
+  window.__room = () => { IDBObjectStore.prototype.put = put; };
+});
+await A.click('#menuSavePlan');
+await answerSave(A, null);
+const fullSaid = await waitTrue(A, () => document.getElementById('status')?.textContent === window.__t('web_save_failed'), [], 15_000).then(() => true, () => false);
+await A.evaluate(() => window.__room());
+check(fullSaid && (await titles(A)).length === 0, `storage full: "not saved" is said, nothing half saved (${JSON.stringify(await A.textContent('#status'))})`);
 await A.click('#menuSavePlan');
 await answerSave(A, null);
 await until(A, async () => (await window.__sync.list()).length === 1);

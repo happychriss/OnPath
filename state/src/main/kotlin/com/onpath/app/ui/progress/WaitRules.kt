@@ -229,6 +229,8 @@ data class WaitWindowUi(
     val loads: WaitLoads? = null,
     /** With [loads]: it still loads now – false once all is there and only the route is left: „OK“ keeps nothing loading. */
     val loading: Boolean = true,
+    /** A small ring turns before [status]: the bar is full and the map is still being drawn. */
+    val busy: Boolean = false,
 ) {
     /** The one status line: how much it is, else the running step's words, no step rows. */
     val status: String? get() = count ?: steps.takeIf { it.size > 1 }?.firstOrNull { it.state == WaitStepState.NOW }?.label

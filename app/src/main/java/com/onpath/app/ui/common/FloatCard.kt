@@ -107,6 +107,8 @@ data class FloatCardUi(
     val question: String? = null,
     val answer: String? = null,
     val hint: String? = null,
+    /** A small ring turns before [status]. */
+    val busy: Boolean = false,
 )
 
 /** A button by what it does: the way out (grey), on (green), plan (blue), on although something is missing (yellow), delete (red). */
@@ -146,10 +148,14 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
             ui.bar?.let { Bar(it, Modifier.padding(top = 10.dp)) }
             if (ui.status != null || ui.network != null) FlowRow(Modifier.fillMaxWidth().padding(top = if (onChange == null) 8.dp else 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(buildAnnotatedString {
-                    ui.status?.let { withStyle(SpanStyle(OnPathColors.Ink, fontWeight = FontWeight.SemiBold)) { append(it) } }
-                    ui.network?.let { append(if (ui.status == null) it else " · $it") }
-                }, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.align(Alignment.CenterVertically))
+                Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
+                    // lower than the line: the card keeps its height
+                    if (ui.busy) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(14.dp), color = OnPathColors.Green, strokeWidth = 2.dp)
+                    Text(buildAnnotatedString {
+                        ui.status?.let { withStyle(SpanStyle(OnPathColors.Ink, fontWeight = FontWeight.SemiBold)) { append(it) } }
+                        ui.network?.let { append(if (ui.status == null) it else " · $it") }
+                    }, style = type.bodyMedium, color = OnPathColors.InkMuted)
+                }
                 if (below) ui.time?.let { Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.align(Alignment.CenterVertically)) }
                 if (onChange != null) TextButton(onClick = onChange, contentPadding = PaddingValues(0.dp), modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(str(Res.string.maps_change_setting), color = OnPathColors.ActionEdit)

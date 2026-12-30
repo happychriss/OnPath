@@ -70,6 +70,7 @@ class SyncRound(
     fun run(ledger: SyncLedger, push: (SyncItem) -> Boolean = { true }): Outcome {
         var pulled = 0; var pushed = 0; var bad = 0; var restarted = false; var tooLarge = 0; var writes = 0
         fun done() = Outcome.Done(pulled, pushed, bad, ledger.outbox().size, restarted, tooLarge)
+        ledger.reportTooLong()
         repeat(MAX_PASSES) { pass ->
             // pull: every page since the last revision read (a mailbox nobody claimed yet is claimed first)
             var claimed = false
