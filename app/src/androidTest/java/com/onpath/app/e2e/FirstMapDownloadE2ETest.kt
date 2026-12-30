@@ -239,6 +239,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
         }
         android.util.Log.i("FirstMapDownloadE2E", "found place: menu ${openAt - joinedAt} ms after the area was joined; ${said()}")
         shot("place-menu")
+        fail("MEASURED menu ${openAt - joinedAt} ms after the join; ${said()}")
         scenario.onActivity { a -> vm(a).placeMenus.closeMapOverlays("test") }
     }
 
