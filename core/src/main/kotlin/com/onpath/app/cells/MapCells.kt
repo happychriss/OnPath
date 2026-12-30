@@ -663,7 +663,10 @@ class MapCells(
         } } catch (e: PoiTilesJoin.Stopped) { poiTilesChecked = false } catch (e: Exception) { Problems.warn("cells", "Map store could not get POI tiles now (POIs drawn the old way); tried again at the next start", e) }
         return null
     }
-    private fun loads(c: CellId) = state(c).let { it is CellState.Downloading || it is CellState.Queued || it is CellState.Building || it == CellState.Requested || it == CellState.Installing }
+    private fun loads(c: CellId) = loading(state(c))
+
+    /** An area loads that somebody waits for: the app's MapLoadService keeps that going. A newer map that comes by itself ([NewerMaps]) is none. */
+    fun loadingForUser(): Boolean = _states.value.any { (c, s) -> loading(s) && (synchronized(queue) { queue[c] }?.reason ?: askedAs[c]) != CellReason.NEWER }
 
     /** Joins the cells downloaded during a tour ([CellState.Downloaded]) – called when [holdUpdates] goes false. */
     private fun joinHeld() {
@@ -1263,6 +1266,10 @@ class MapCells(
     private val region = RegionBounds(store.dataDir); private fun regionBounds(): DoubleArray? = region.get() // [west, south, east, north] of the region package
 
     companion object {
+        /** States that mean "still on its way to the phone". */
+        fun loading(s: CellState) = s is CellState.Requested || s is CellState.Queued || s is CellState.Building ||
+            s is CellState.Downloading || s is CellState.Installing
+
         /** Ready on the server, download allowed – internal marker state (shown as 0 % downloading). */
         private val READY_ON_SERVER = CellState.Downloading(0, 0)
         private const val IDLE_MS = 15 * 60_000L

@@ -350,7 +350,8 @@ class CellDownloadTest {
         val newest = "2027-02-04-s6"
         server.publish(a, newest); server.publish(b, newest); server.slowMs = 400
         later += NewerMaps.DAY_MS; mc.networkChanged()
-        waitFor("a newer map loads") { server.log.any { it.contains("/$newest/") } }
+        waitFor("a newer map loads") { server.log.any { it.contains("/$newest/") } && mc.states.value.values.any { it is CellState.Downloading } }
+        assertFalse("nobody waits for it: no loading service, no wake lock", mc.loadingForUser())
         mc.tourInBackground = true
         waitFor("the tour stops it, the installed maps show") { mc.state(a) == CellState.Ready(new) && mc.state(b) == CellState.Ready(old) }
         assertEquals(emptyList<String>(), asked())
