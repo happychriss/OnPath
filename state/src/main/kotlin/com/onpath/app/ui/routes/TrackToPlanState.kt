@@ -116,11 +116,11 @@ class TrackToPlanState(
      */
     fun planFromLine(track: List<GeoPoint>, parts: List<String>, act: Activity, level: Int, leaving: OwnProfile? = null, done: (Boolean) -> Unit) {
         if (busy) return done(false)
-        // routing data along the track first: without it every leg fails
-        val missing = try { ports.ensureRoutingData(parts) } catch (e: Exception) {
-            Problems.warn("routing", "Routing data along the track not checked; planning from the track anyway", e); emptyList()
+        // routing data along the track first: without a part the plan would leave the track there; not checked counts as missing
+        val missing = try { ports.ensureRoutingData(parts).isNotEmpty() } catch (e: Exception) {
+            Problems.warn("routing", "Routing data along the track not checked; no plan from the track", e); true
         }
-        if (missing.isNotEmpty()) { sayError(Txt.s(Res.string.plan_from_track_wait), NoticePlace.MAP); return done(false) }
+        if (missing) { sayError(Txt.s(Res.string.plan_from_track_wait), NoticePlace.MAP); return done(false) }
         busy = true
         percent = 0
         val cancel = RouteCancel().also { cancelRun = it }

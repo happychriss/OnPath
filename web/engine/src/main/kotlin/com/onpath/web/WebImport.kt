@@ -84,13 +84,18 @@ object WebImport {
 
     /**
      * Shown track → a plannable route with few route points (AppViewModel.planFromShown): the routing data along
-     * the track is already in place (the page fetched its parts). `{"points": [[lat, lon], …]}` or {"error": …}.
+     * the track is already in place (the page fetched its parts; one missing = the plain error, never a plan without it). `{"points": [[lat, lon], …]}` or {"error": …}.
      */
-    fun planFromTrack(track: String, activity: String, sac: Int, progress: (Int, Int) -> Unit = { _, _ -> }): String = try {
+    fun planFromTrack(track: String, activity: String, sac: Int, loadBar: com.onpath.app.routing.ImportBar? = null): String { return try {
+        val missing = Engine.partsMissing(track, activity)
+        if (missing.isNotEmpty()) {
+            Problems.warn("routing", "Track → plan: routing data not here: ${missing.joinToString(" ")}")
+            return "{\"error\":" + Engine.str(Txt.s(Res.string.plan_from_track_wait)) + "}"
+        }
         val t = Engine.parsePoints(track)
         val act = Activity.valueOf(activity)
         val t0 = System.currentTimeMillis()
-        val r = com.onpath.app.routing.TrackCorridor.thinned(t, Engine.engine(), act, sac, progress = progress) // the same import as the app (captain 2026-12-09)
+        val r = com.onpath.app.routing.TrackCorridor.thinned(t, Engine.engine(), act, sac, loadBar = loadBar) // the same import as the app (captain 2026-12-09)
         if (r.points.size < 2) "{\"error\":" + Engine.str(Txt.s(Res.string.plan_from_track_failed)) + "}" else {
             Problems.trace("plan", "Track → plan: ${t.size} track points → ${r.points.size} route points, follows " +
                 "${(r.follows * 100).toInt()} %, ${r.calls} routing calls, ${r.failedLegs} legs without a route, " +
@@ -101,12 +106,12 @@ object WebImport {
     } catch (e: Exception) {
         Problems.error("routing", "Track could not be turned into a plan", e)
         "{\"error\":" + Engine.str(Txt.s(Res.string.plan_from_track_failed)) + "}"
-    }
+    } }
 }
 
 // ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
 @JSExport fun gpxRead(data: Int8Array, fileName: String, activity: String, sac: Int): String =
     WebImport.read(data.copyToJavaArray(), fileName, activity, sac)
 @JSExport fun planFromTrack(track: String, activity: String, sac: Int): String =
-    // the wait box's share done (TrackToPlan's calls of its most calls, multi-day tours stage 3): "37 %" via planProgress
-    WebImport.planFromTrack(track, activity, sac) { done, max -> planProgress("${(100 * done / max.coerceAtLeast(1)).coerceIn(0, 100)} %") }
+    // the wait box's share done: the bar begun with the loading (importBegin) goes on
+    WebImport.planFromTrack(track, activity, sac, WebTrackToPlan.takeBar())

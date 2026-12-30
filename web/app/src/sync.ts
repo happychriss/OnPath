@@ -177,6 +177,8 @@ class Store {
       if (v == null) t.objectStore('kv').delete(k); else t.objectStore('kv').put(v, k);
       t.oncomplete = () => resolve();
       t.onerror = () => reject(t.error ?? new Error('storage write failed'));
+      // a full storage takes the write and then only aborts the transaction (Chromium: QuotaExceededError, no error event)
+      t.onabort = () => reject(t.error ?? new Error('storage write aborted'));
     });
   }
 }
