@@ -1,6 +1,7 @@
 package com.onpath.app.navigation
 
 import com.onpath.app.data.Geo
+import com.onpath.app.map.TurnArrow
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.JunctionCue
 import kotlin.math.abs
@@ -22,6 +23,8 @@ import kotlin.math.abs
  * - Else the step is one cue: the hint turning the step's way; the other is quiet (an offset crossroads, "left").
  * - A hook ([unhook]): two hints within [HOOK_M] where the route goes over to the path beside it and doubles back there.
  *   One turn, the way it ends in ("right"), not "left, then turn around".
+ * - A small offset with one hint only ([offsets]): the cue stays, its word is "slightly left / right", as the arrow on the
+ *   map ([TurnArrow]) shows it.
  * - A roundabout is never part of a step (its own cue). Two turns the same way stay as they are ([JunctionCues] merges
  *   close cues).
  *
@@ -94,8 +97,48 @@ object JogRule {
                 s.copy(angle = g, others = s.others.map { it.copy(angle = wrap(it.angle + d)) }, against = s.against.map { it.copy(angle = wrap(it.angle + d)) })
             })
         }
-        return out
+        return offsets(out, cum)
     }
+
+    /** An offset is measured over at least this far on each side ([offsets]); less (a hint close by, the line's end) = left as it is. */
+    private const val OFFSET_MIN_M = 10.0
+    /** The kink at the junction itself is seen this close to it. */
+    private const val KINK_M = 2.0
+
+    /**
+     * A small offset in the way (Pixel 7, 2026-12-27: the card said "left", the arrow on the map looked nearly straight on):
+     * the way kinks a few metres before or after the junction the other way, without a hint of its own, so the "left" of the
+     * junction is in all hardly a turn. The arrow follows the way; the word must say the same. A plain or sharp turn whose way
+     * goes, over [ARM_M] before and after it (never across the neighbouring hint), within [STRAIGHT_DEG] of straight on
+     * becomes "slightly left / right", its angle the one of the whole. Only the word: [JunctionShape] stays, so whether there
+     * is a cue ([CueRule]) does not change. The way ends up on the other side of the turn: left alone.
+     */
+    private fun offsets(line: MutableList<GeoPoint>, cum: DoubleArray): List<GeoPoint> {
+        val idx = line.indices.filter { line[it].turn != null }
+        idx.forEachIndexed { k, i ->
+            val p = line[i]
+            if (p.shape == null || p.turn !in PLAIN) return@forEachIndexed
+            val c = cum[i]
+            val freeIn = if (k > 0) (c - cum[idx[k - 1]]) * 0.9 else c
+            val freeOut = if (k + 1 < idx.size) (cum[idx[k + 1]] - c) * 0.9 else cum.last() - c
+            if (minOf(freeIn, freeOut) < OFFSET_MIN_M) return@forEachIndexed
+            val side = if (angleOf(p) < 0) -1.0 else 1.0
+            fun turned(arm: Double, out: Double) = side * Geo.angleDiff(Geo.bearing(at(line, cum, c - minOf(arm, freeIn)), p), out)
+            fun net(arm: Double) = turned(arm, Geo.bearing(p, at(line, cum, c + minOf(arm, freeOut))))
+            // the line itself kinks at the junction (else there is no offset, the angle is all there is)
+            if (net(KINK_M) < STRAIGHT_DEG) return@forEachIndexed
+            val net = net(ARM_M)
+            val hardly = -TurnArrow.SIDE_DEG..STRAIGHT_DEG
+            if (net !in hardly || net(2 * ARM_M) !in hardly) return@forEachIndexed
+            // it must go on that way: not turn off again at the end of the arm
+            val arm = minOf(ARM_M, freeOut)
+            if (abs(turned(ARM_M, Geo.bearing(at(line, cum, c + arm * 2 / 3), at(line, cum, c + arm)))) > TURN_DEG) return@forEachIndexed
+            line[i] = p.copy(turn = if (side < 0) JunctionCue.SLIGHT_LEFT else JunctionCue.SLIGHT_RIGHT, turnAngle = (side * maxOf(net, 1.0)).toFloat())
+        }
+        return line
+    }
+
+    private val PLAIN = setOf(JunctionCue.LEFT, JunctionCue.RIGHT, JunctionCue.SHARP_LEFT, JunctionCue.SHARP_RIGHT)
 
     /** Two hints this close can be a hook ([unhook]); nobody rides or sees 6 m as a way of its own. */
     const val HOOK_M = 6.0
