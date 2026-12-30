@@ -219,6 +219,9 @@ await ctx.route('**/data/cells/**', slowly);
 await page.evaluate(() => {
   window.__mapAtMenu = null; let arrivedAt = 0;
   window.__map.once('moveend', () => { arrivedAt = performance.now(); });
+  // a machine that draws no frame during the flight: at its end the map still has the tiles of the start, all of them loaded
+  // (web run 52811725686: the menu came over them)
+  window.__map.once('movestart', () => queueMicrotask(() => { const until = performance.now() + 2500; while (performance.now() < until); }));
   // told by the page itself: on a slow machine a frame may come long after the menu
   const seen = new MutationObserver(() => {
     if (!document.querySelector('.pinmenu, .pinmenucard')) return;
