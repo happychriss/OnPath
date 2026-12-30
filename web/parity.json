@@ -270,7 +270,7 @@
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "f66ac926ab35e46e0f08435aa96485ad54b9af68"
+      "blob": "fa1c724bc94488177c303e25886de9ae605a0d43"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
@@ -875,7 +875,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "f66ac926ab35e46e0f08435aa96485ad54b9af68",
+      "blob": "fa1c724bc94488177c303e25886de9ae605a0d43",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",
@@ -4750,6 +4750,14 @@
     },
     "core/src/main/kotlin/com/onpath/app/search/FarOffPlaces.kt": {
       "blob": "24afbb921852f5389c7ee1faef8209e1f497dabb",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/InstalledCopy.kt": {
+      "blob": "c3d7f94bd2e2115c34a1f70e39578dd4e659af54",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/StoreSpace.kt": {
+      "blob": "6867ae1f109a38d1343a2b72eba716d7837a5d69",
       "perf": []
     }
   },

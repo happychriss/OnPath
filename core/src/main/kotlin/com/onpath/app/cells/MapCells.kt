@@ -663,10 +663,10 @@ class MapCells(
         } } catch (e: PoiTilesJoin.Stopped) { poiTilesChecked = false } catch (e: Exception) { Problems.warn("cells", "Map store could not get POI tiles now (POIs drawn the old way); tried again at the next start", e) }
         return null
     }
-    private fun loads(c: CellId) = loading(state(c))
+    private fun loads(c: CellId) = state(c).isLoading()
 
     /** An area loads that somebody waits for: the app's MapLoadService keeps that going. A newer map that comes by itself ([NewerMaps]) is none. */
-    fun loadingForUser(): Boolean = _states.value.any { (c, s) -> loading(s) && (synchronized(queue) { queue[c] }?.reason ?: askedAs[c]) != CellReason.NEWER }
+    fun loadingForUser(): Boolean = _states.value.any { (c, s) -> s.isLoading() && (synchronized(queue) { queue[c] }?.reason ?: askedAs[c]) != CellReason.NEWER }
 
     /** Joins the cells downloaded during a tour ([CellState.Downloaded]) – called when [holdUpdates] goes false. */
     private fun joinHeld() {
@@ -744,38 +744,6 @@ class MapCells(
         dropNewer()
         update { m -> newer.forEach { c -> inst?.cell(c)?.let { m[c] = CellState.Ready(it.version) } } }
         add.filter { it.manifest.cell !in newer && it.dir.isDirectory }.takeIf { it.isNotEmpty() }?.let(::applyDownloads)
-    }
-
-    /** No more newer maps by themselves now; the next day's check finds them again. Their begun downloads go, the installed maps stay. */
-    private fun dropNewer() {
-        val ids = synchronized(queue) { // one lock: an area the user asks for meanwhile is not dropped with them
-            showNewer(false)
-            queue.values.filter { it.reason == CellReason.NEWER }.map { it.id }.also(::cancel)
-        }
-        ids.forEach { store.deleteDownloads(it) }
-    }
-
-    /**
-     * Copies the installed version's [f] (addresses, suggest file – [CellStore.installedFile]) to [dest] in the download
-     * folder when it is the same file: only a copy with the manifest's size and sha256 counts. False = download it
-     * (not the same file, changed on the phone, or the copy failed – reported).
-     */
-    private fun copyInstalled(c: CellId, f: CellManifest.File, dest: File): Boolean {
-        val src = store.installedFile(c, f) ?: return false
-        val tmp = File(dest.path + ".reuse") // never the ".part" a download resumes from
-        try {
-            dest.parentFile?.mkdirs()
-            src.copyTo(tmp, overwrite = true)
-            if (tmp.length() == f.size && com.onpath.app.net.HttpDownload.sha256Of(tmp) == f.sha256) {
-                if (!tmp.renameTo(dest)) throw java.io.IOException("could not save ${f.name}")
-                return true
-            }
-            Problems.warn("cells", "Map area $c: ${f.name} on the phone is not what was installed; downloaded again")
-        } catch (e: Exception) {
-            Problems.warn("cells", "Map area $c: ${f.name} on the phone could not be reused; downloaded again", e)
-        }
-        tmp.delete()
-        return false
     }
 
     private fun queued(c: CellId): Boolean = synchronized(queue) { c in queue }
@@ -1130,10 +1098,7 @@ class MapCells(
             var reusedFiles = 0
             var reusedBytes = 0L
             m.files.filter { kept != null && it.name in kept.names }.forEach { reusedFiles++; reusedBytes += it.size }
-            if (p.reason == CellReason.NEWER && !store.roomForNewer(m, reusedBytes, synchronized(finished) { finished.values.toList() })) {
-                Problems.info("cells", "Newer maps on Wi-Fi: not enough free space to load and join them; the maps on the phone stay, checked again tomorrow")
-                dropNewer(); return
-            }
+            if (p.reason == CellReason.NEWER && !store.roomForNewer(m, reusedBytes, synchronized(finished) { finished.values.toList() })) return noRoomForNewer()
             val free = store.root.apply { mkdirs() }.usableSpace
             val need = m.totalSize * 2 - reusedBytes + CellStore.MARGIN // download + its tiles in the new store generation
             if (free in 0 until need) {
@@ -1146,7 +1111,7 @@ class MapCells(
             val skip = HashSet<String>(kept?.names.orEmpty())
             if (c !in noReuse) for (f in m.files) {
                 if (f.name in skip || have(f)) continue
-                if (copyInstalled(c, f, File(part, f.name))) { skip += f.name; reusedFiles++; reusedBytes += f.size }
+                if (store.copyInstalled(c, f, File(part, f.name))) { skip += f.name; reusedFiles++; reusedBytes += f.size }
             }
             val total = m.totalSize - reusedBytes
             sizes[c] = total
@@ -1266,10 +1231,6 @@ class MapCells(
     private val region = RegionBounds(store.dataDir); private fun regionBounds(): DoubleArray? = region.get() // [west, south, east, north] of the region package
 
     companion object {
-        /** States that mean "still on its way to the phone". */
-        fun loading(s: CellState) = s is CellState.Requested || s is CellState.Queued || s is CellState.Building ||
-            s is CellState.Downloading || s is CellState.Installing
-
         /** Ready on the server, download allowed – internal marker state (shown as 0 % downloading). */
         private val READY_ON_SERVER = CellState.Downloading(0, 0)
         private const val IDLE_MS = 15 * 60_000L

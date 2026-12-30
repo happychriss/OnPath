@@ -130,6 +130,21 @@ class NewerMaps internal constructor(
     }
 }
 
+/** No more newer maps by themselves now; the next day's check finds them again. Their begun downloads go, the installed maps stay. */
+internal fun MapCells.dropNewer() {
+    val ids = synchronized(queue) { // one lock: an area the user asks for meanwhile is not dropped with them
+        showNewer(false)
+        queue.values.filter { it.reason == CellReason.NEWER }.map { it.id }.also(::cancel)
+    }
+    ids.forEach { store.deleteDownloads(it) }
+}
+
+/** The newer maps do not fit beside the ones on the phone. */
+internal fun MapCells.noRoomForNewer() {
+    Problems.info("cells", "Newer maps on Wi-Fi: not enough free space to load and join them; the maps on the phone stay, checked again tomorrow")
+    dropNewer()
+}
+
 /**
  * Replaces the file [path] so that a reader always finds the old or the new file, never none. Not `File.renameTo`: newer desktop
  * JDKs (25; not 21, not Android) delete the target first on Linux – the unit tests found requests.json missing for a

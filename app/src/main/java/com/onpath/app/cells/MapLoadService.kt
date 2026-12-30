@@ -160,7 +160,7 @@ class MapLoadService : Service() {
         private const val IDLE_STOP_MS = 6_000L
 
         /** States that mean "still on its way to the phone". */
-        fun loading(s: CellState) = MapCells.loading(s)
+        fun loading(s: CellState) = s.isLoading()
 
         /**
          * The notification's line: „3 von 7 Kartenbereichen“ (the areas counted – the sign's facts, VISION: no
