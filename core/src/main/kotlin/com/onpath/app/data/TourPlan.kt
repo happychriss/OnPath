@@ -5,7 +5,7 @@ import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.GeoPoint
-import com.onpath.app.routing.MarkedTrails
+import com.onpath.app.routing.WayChoice
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -62,7 +62,7 @@ data class TourPlan(
         put("updated", updatedMs)
         AnchorsJson.write(waypoints.map { GeoPoint(it.lat, it.lon) }, anchors)?.let { put("anchors", JSONArray(it)) }
         day?.let { put("day", it) }
-        trails?.let { put("trails", it) }
+        trails?.let { WayChoice.put(this, it) }
     }
 
     companion object {
@@ -83,7 +83,7 @@ data class TourPlan(
                     updatedMs = o.optLong("updated", 0L),
                     anchors = AnchorsJson.read(o.optJSONArray("anchors")?.toString(), waypoints.map { GeoPoint(it.lat, it.lon) }),
                     day = o.optInt("day", 0).takeIf { it > 0 },
-                    trails = MarkedTrails.known(if (o.has("trails")) o.optInt("trails", -1) else null),
+                    trails = WayChoice.read(o),
                 ).takeIf { it.usable }
             } catch (e: Exception) {
                 Problems.warn("db", "The followed plan of a tour is unreadable – the tour stays without it", e); null

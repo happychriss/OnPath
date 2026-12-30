@@ -113,6 +113,6 @@ data class AppSettings(
         const val MARKED_TRAILS_STANDARD = MarkedTrails.STANDARD
         const val MARKED_TRAILS_MORE = MarkedTrails.MORE
         /** A stored value outside 0..2 (a newer or broken store) reads as the default. */
-        fun markedTrailsOf(stored: Int): Int = MarkedTrails.of(stored)
+        fun markedTrailsOf(stored: Int): Int = MarkedTrails.level(stored)
     }
 }

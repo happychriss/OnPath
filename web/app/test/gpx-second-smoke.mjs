@@ -52,8 +52,16 @@ await page.waitForFunction(() => document.body.dataset.engine === 'ready', null,
 await importGpx(first);
 let pts = await planFrom([46.687, 11.235]);
 check(pts.length >= 2 && await trackBars() === 1, `the first file is the plan with its track (${pts.length} points, ${await trackBars()} track bar)`);
+// the open plan's „Wegwahl“ is its own (owner 2026-12-30): the next import starts without, its plan is the one a fresh page makes
+const trails = () => page.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
+await page.click('#activityChip');
+await page.click('#trailsRow [data-nature]', { timeout: 10_000 });
+for (const until = Date.now() + 30_000; Date.now() < until && await trails() !== 9;) await page.waitForTimeout(200);
+check(await trails() === 9, `„Mehr Natur“ in the open plan (${await trails()})`);
+await page.keyboard.press('Escape');
 await importGpx(second);
 pts = await planFrom(secondStart);
+check(await trails() === 1, `a GPX import starts without the open plan's Wegwahl (${await trails()})`);
 const nearFirst = pts.filter((p) => metres(p, [46.687, 11.235]) < 300).length;
 check(pts.length >= 2 && metres(pts[0], secondStart) < 400 && nearFirst === 0,
   `the second file replaces the plan – nothing of the first plan in it (${pts.length} points, ${nearFirst} at the first file's start)`);

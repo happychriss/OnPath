@@ -5,6 +5,7 @@ package com.onpath.web
 import com.onpath.app.data.AppSettings
 import com.onpath.app.data.Format
 import com.onpath.app.data.Geo
+import com.onpath.app.routing.WayChoice
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.Planner
 import com.onpath.app.time.RouteTimes
@@ -53,6 +54,8 @@ object WebPace {
             append(",\"levels\":").append(Pace.entries.joinToString(",", "[", "]") {
                 "{\"key\":" + Engine.str(it.name) + ",\"label\":" + Engine.str(it.label) + ",\"meaning\":" + Engine.str(it.meaning(a)) + "}"
             })
+            // the „Wegwahl“ choices this activity offers (routing/WayChoice), as bits of the routing value
+            append(",\"ways\":").append(listOf(WayChoice.NATURE, WayChoice.LESS_ASPHALT, WayChoice.MORE_ASPHALT).filter { WayChoice.offered(a, it) }.joinToString(",", "[", "]"))
             append('}')
         }
     }

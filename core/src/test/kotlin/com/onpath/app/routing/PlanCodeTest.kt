@@ -187,6 +187,19 @@ class PlanCodeTest {
         assertNull(PlanCode.decode(PlanCode.encode(SharedPlan(listOf(meran, algund), Activity.BIKE_TOURING, trails = 3)))!!.trails)
     }
 
+    /** „Wegwahl“ (tag 12, owner 2026-12-30): travels with the plan; an app without the tag (0.18.25) keeps all else, a code without a choice is as before. */
+    @Test fun theWayChoiceTravelsAndAnOlderAppKeepsTheRest() {
+        val plain = SharedPlan(listOf(meran, algund, GeoPoint(46.70, 11.10)), Activity.BIKE_TOURING, 2, setOf(1), mapOf(1 to "Algund"), "Tour",
+            days = 2, nights = mapOf(1 to NightMark(Hotel("Gasthof"))), description = "Text", trails = 6)
+        for (v in (0 until 64).filter(MarkedTrails::isValid)) {
+            val code = PlanCode.encode(plain.copy(trails = v))
+            assertEquals(v, PlanCode.decode(code)!!.trails)
+            // the older app: everything but the choice, „Fähren meiden“ and the level included
+            assertEquals(PlanCode.decode(PlanCode.encode(plain.copy(trails = MarkedTrails.plain(v)))), PlanCode.decode(code, knownTags = 11))
+        }
+        assertEquals("a code without a choice is the one of 0.18.25", "AQACA8TcuQTwjYgBlA3vJIgfnykCAQRUb3VyAgcBQWxndW5kAwECBQsBAgEHR2FzdGhvZgYEVGV4dAgBBg", PlanCode.encode(plain))
+    }
+
     @Test fun controlCharactersAreDropped() {
         val back = PlanCode.decode(PlanCode.encode(SharedPlan(listOf(meran), Activity.HIKE, title = "a\nb\u0000c", names = mapOf(0 to "  "))))!!
         assertEquals("abc", back.title)

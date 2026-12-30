@@ -156,6 +156,11 @@
     <string name="settings_trails_less">Less</string>
     <string name="settings_trails_standard">Standard</string>
     <string name="settings_trails_more">More</string>
+    <!-- What kind of ways a plan prefers (owner 2026-12-30, core WayChoice); the asphalt levels are settings_trails_less / standard / more -->
+    <string name="settings_group_ways">Route preferences</string>
+    <string name="settings_ways_asphalt">Paved</string>
+    <string name="settings_ways_nature">More nature</string>
+    <string name="settings_ways_nature_text">Through woods and green areas, away from busy roads</string>
     <string name="settings_sum_contours">Contour lines %1$s</string>
     <string name="settings_sum_relief">Hill shading %1$s</string>
     <plurals name="settings_sum_offline_areas"><item quantity="one">%1$d area</item><item quantity="other">%1$d areas</item></plurals>

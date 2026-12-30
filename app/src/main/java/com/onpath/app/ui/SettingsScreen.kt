@@ -174,6 +174,8 @@ fun SettingsScreen(
     activity: Activity = Activity.HIKE,
     /** Plan → „Fähren meiden“ of the open plan (owner, under „Radrouten folgen“); null = no switch. */
     avoidFerries: Boolean? = null, onAvoidFerries: (Boolean) -> Unit = {},
+    /** Plan → „Wegwahl“ of the open plan (asphalt, nature); null = no rows. */
+    planWays: PlanWays? = null,
     /** Diagnostics → "Developer tools" open at first (screenshots). */
     devToolsOpen: Boolean = false,
     /** Diagnostics: the problem list unfolded (screenshot tests); on the phone it always opens folded (owner). */
@@ -300,15 +302,21 @@ fun SettingsScreen(
                 LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (shown!!) {
-                        // Plan (owner): your pace, following marked trails, the vibration while planning
+                        // Plan (owner): your pace, „Wegwahl“ (asphalt, nature, marked trails, ferries), the vibration while planning
                         SettingsPage.PLAN, SettingsPage.PACE -> {
                             item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 SettingsGroupHeader(SettingsPage.PACE.title)
                                 PaceSection(settings, onChange, activity) // PaceSettings.kt
                             } }
+                            item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SettingsGroupHeader(str(Res.string.settings_group_ways))
+                                SettingsCard {
+                                    if (planWays != null) WayChoiceRows(planWays, activity) // PaceSettings.kt
+                                    MarkedTrailsRow(settings, onChange, activity) // PaceSettings.kt
+                                    if (avoidFerries != null) SwitchRow(str(Res.string.route_avoid_ferries), null, avoidFerries) { onAvoidFerries(it) }
+                                }
+                            } }
                             item { SettingsCard {
-                                MarkedTrailsRow(settings, onChange, activity) // PaceSettings.kt
-                                if (avoidFerries != null) SwitchRow(str(Res.string.route_avoid_ferries), null, avoidFerries) { onAvoidFerries(it) }
                                 SwitchRow(str(Res.string.settings_map_vibrate), null, settings.planVibrate) { onChange(settings.copy(planVibrate = it)) }
                             } }
                         }

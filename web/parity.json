@@ -240,21 +240,21 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PaceSettings.kt",
-      "what": "PaceSection – Your pace: one level for hiking, one for cycling, five levels with their meaning (web: section of the activity drop-down)",
+      "what": "PaceSection – Your pace: one level for hiking, one for cycling, five levels with their meaning; „Wegwahl“ rows asphalt and nature (WayChoiceRows; web: section of the activity drop-down)",
       "web": [
         "web/app/src/activity.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebPace.kt"
       ],
-      "blob": "9c5e2f3b2412d4cc2063cfb0ea3fc8c0c461db64"
+      "blob": "9dcb5318a1a08a73692ffb68ed2eb2ad4ce3433c"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt",
-      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>); hidden POI kinds stored with the kinds known then, new ones of a hidden group stay hidden (PoiKinds.hiddenNow, the engine's poiHidden) – changed the same on both sides, 2026-12-29 · 2026-12-29: mapsKeepFresh, reason (1) app only – the planner keeps no maps",
+      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>); hidden POI kinds stored with the kinds known then, new ones of a hidden group stay hidden (PoiKinds.hiddenNow, the engine's poiHidden) – changed the same on both sides, 2026-12-29 · 2026-12-29: mapsKeepFresh, reason (1) app only – the planner keeps no maps; planWays beside planTrails (WayChoice.code), reason (4) – the planner keeps both in the plan code",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/mapcontent.ts"
       ],
-      "blob": "1440f899236f2bf1adfced2a8e0e5dfcd8ae0294"
+      "blob": "8eaa7af39051d398f6aecc5339a840b84d33d619"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -4534,7 +4534,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt": {
-      "blob": "1440f899236f2bf1adfced2a8e0e5dfcd8ae0294",
+      "blob": "8eaa7af39051d398f6aecc5339a840b84d33d619",
       "perf": [
         "const val NAV_HOLD_MS = \"navHoldMs\"",
         "storedMs = if (sp.contains(SettingKeys.NAV_HOLD_MS)) sp.getInt(SettingKeys.NAV_HOLD_MS, HoldSetting.DEFAULT_MS) else null,",
@@ -4766,6 +4766,16 @@
     "core/src/main/kotlin/com/onpath/app/search/FarOffPlaces.kt": {
       "blob": "24afbb921852f5389c7ee1faef8209e1f497dabb",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/PlanParts.kt": {
+      "blob": "74ed495e3fa392c70ef140228cd8055b45aaedf2",
+      "perf": [
+        "/** Limits per day of a multi-day tour (owner: \"Natürlich bleiben die Grenzen pro Tag\"); null = no limit. */"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/WayChoice.kt": {
+      "blob": "4e2672dc75c3cf9ba0305644cddbc6fe69736515",
+      "perf": []
     }
   },
   "refs": {
@@ -4774,7 +4784,7 @@
     },
     "web/app/src/activity.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/RoutingContract.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
-      "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRouteSlice.kt": "look: „Fähren meiden“ (Chriss) – the switch shows the open plan's PlanCode tag 8 bit 4 (MarkedTrails.avoidsFerries); main.ts setFerriesAvoided sets it like the app's setAvoidFerries"
+      "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRouteSlice.kt": "look: „Fähren meiden“ (Chriss) – the switch shows the open plan's PlanCode tag 8 bit 4 (MarkedTrails.avoidsFerries); and „Wegwahl“ (tag 12, WayChoice bits; what an activity offers comes from the engine, paceChoices ways); main.ts setRouting sets them like the app's setAvoidFerries, chooseAsphalt, chooseNature"
     },
     "web/app/src/areas.ts": {
       "app/src/main/java/com/onpath/app/ui/PlaceLoad.kt": "look: „Abbrechen“ at a new map stops its open areas in both (PlaceLoad.stopPlan / areas.ts stop); the browser has no routing data of a place and no other owner of an area",

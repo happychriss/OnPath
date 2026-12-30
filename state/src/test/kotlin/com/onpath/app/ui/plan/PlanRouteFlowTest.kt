@@ -10,6 +10,7 @@ import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.MarkedTrails
 import com.onpath.app.routing.PlannedLeg
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Rd5Parts
@@ -268,6 +269,25 @@ class PlanRouteFlowTest {
         assertEquals(com.onpath.app.routing.MarkedTrails.MORE + 4, app.slice.trails)
         app.slice.setAvoidFerries(false)
         assertEquals(com.onpath.app.routing.MarkedTrails.MORE, app.slice.trails)
+    }
+
+    /** „Wegwahl“ (owner 2026-12-30): the open plan's, off by default; a new plan (Neu planen, a GPX track made a plan) starts without, Undo brings it back. */
+    @Test fun theWayChoiceIsThePlansOwnAndANewPlanStartsWithout() {
+        val app = App()
+        assertEquals(MarkedTrails.STANDARD, app.slice.asphalt); assertFalse(app.slice.moreNature)
+        app.slice.chooseAsphalt(MarkedTrails.STANDARD); app.slice.chooseNature(false)
+        assertEquals(emptyList<String>(), app.log) // the same: nothing at all
+        app.slice.chooseAsphalt(MarkedTrails.LESS); app.slice.chooseNature(true); app.slice.setAvoidFerries(true)
+        assertEquals("each a run of its own", 3, app.log.count { it.startsWith("recalc") })
+        app.settings = AppSettings(markedTrails = MarkedTrails.MORE)
+        app.slice.markedTrailsChanged()
+        fun state() = listOf(app.slice.asphalt, app.slice.moreNature, app.slice.avoidsFerries, MarkedTrails.level(app.slice.trails))
+        assertEquals(listOf(MarkedTrails.LESS, true, true, MarkedTrails.MORE), state())
+        val before = listOf(a, b)
+        app.slice.newPlan(before)
+        assertEquals(listOf(MarkedTrails.STANDARD, false, false, MarkedTrails.MORE), state())
+        app.slice.planStepped(listOf(b, a), before)
+        assertEquals(listOf(MarkedTrails.LESS, true, true, MarkedTrails.MORE), state())
     }
 
     @Test fun theLastChoiceIsWhereTheNextStartBeginsAndAStoredNameIsReadBack() {

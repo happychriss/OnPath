@@ -27,6 +27,7 @@ import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Rd5Parts
 import com.onpath.app.routing.RouteSummary
 import com.onpath.app.routing.RoutingEngine
+import com.onpath.app.routing.WayChoice
 import com.onpath.app.routing.withTrails
 import com.onpath.app.time.BreakDetector
 import com.onpath.app.time.Factors
@@ -178,9 +179,17 @@ class PlanRouteSlice(
     val avoidsFerries: Boolean get() = MarkedTrails.avoidsFerries(trails)
 
     /** „Fähren meiden“ switched for the open plan: its own routing value, the route again (another value, other legs). */
-    fun setAvoidFerries(on: Boolean) {
-        if (on == avoidsFerries) return
-        planTrails = MarkedTrails.withFerriesAvoided(trails, on)
+    fun setAvoidFerries(on: Boolean) = setRouting(MarkedTrails.withFerriesAvoided(trails, on))
+
+    /** „Wegwahl“ of the open plan ([WayChoice]; owner: per plan, off by default) – part of its routing value [trails]. */
+    val asphalt: Int get() = WayChoice.asphalt(trails)
+    val moreNature: Boolean get() = WayChoice.nature(trails)
+    fun chooseAsphalt(level: Int) = setRouting(WayChoice.withAsphalt(trails, level))
+    fun chooseNature(on: Boolean) = setRouting(WayChoice.withNature(trails, on))
+
+    private fun setRouting(value: Int) {
+        if (value == trails) return
+        planTrails = value
         host.recalc()
     }
 
@@ -310,8 +319,9 @@ class PlanRouteSlice(
      * (stored legs carry the fingerprint, which holds the level), and the plan routes again with the new one.
      */
     fun markedTrailsChanged() {
-        // as ever, the setting counts for the open plan too; the plan's „Fähren meiden“ stays
-        planTrails = if (avoidsFerries) MarkedTrails.withFerriesAvoided(deviceTrails, true) else null
+        // as ever, the setting counts for the open plan too; the plan's „Fähren meiden“ and „Wegwahl“ stay
+        val own = MarkedTrails.withLevelOf(trails, deviceTrails)
+        planTrails = own.takeIf { it != MarkedTrails.level(own) }
         beforeClear?.invoke(); legs.clear()
         host.recalc()
     }
