@@ -36,6 +36,48 @@ class FirstMapDownloadE2ETest : E2EBase() {
 
     private val meran = GeoPoint(MERAN_LAT, MERAN_LON)
 
+    /** Hides one kind of layers after the other and counts the screen pixels that change: 0 = that kind is not painted. */
+    private fun measurePainting() {
+        pause(25_000, "the app's own camera move is over")
+        onMap { m -> m.locationComponent.isLocationComponentEnabled = false }
+        val views = listOf(Triple("town-z16", GeoPoint(46.6713, 11.1594), 16.0), Triple("slope-z15", GeoPoint(46.6925, 11.1350), 15.0),
+            Triple("slope-z14", GeoPoint(46.6925, 11.1350), 14.0))
+        for ((name, at, z) in views) {
+            onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(org.maplibre.android.geometry.LatLng(at.lat, at.lon), z)) }
+            pause(15_000, "tiles drawn for the picture")
+            shot("measure-$name")
+            for (kind in listOf("nothing", "names", "signs", "dashes")) {
+                val before = pixels()
+                val hidden = ArrayList<String>(); var claimed = 0
+                onMap { m ->
+                    val ls = m.style?.layers.orEmpty().filter { it.visibility.value != "none" && kindOf(it) == kind }
+                    if (ls.isNotEmpty()) claimed = m.queryRenderedFeatures(android.graphics.RectF(0f, 0f, m.width, m.height), *ls.map { it.id }.toTypedArray()).size
+                    ls.forEach { it.setProperties(org.maplibre.android.style.layers.PropertyFactory.visibility("none")); hidden += it.id }
+                }
+                pause(4_000, "the map without $kind")
+                val after = pixels()
+                val changed = before.indices.count { before[it] != after[it] }
+                android.util.Log.i("RenderMeasure", "MEASURE|$name|$kind|layers ${hidden.size}|features $claimed|pixels $changed of ${before.size}")
+                onMap { m -> hidden.forEach { id -> m.style?.getLayer(id)?.setProperties(org.maplibre.android.style.layers.PropertyFactory.visibility("visible")) } }
+                pause(4_000, "the map with $kind again")
+            }
+        }
+    }
+
+    private fun kindOf(l: org.maplibre.android.style.layers.Layer): String? = when (l) {
+        is org.maplibre.android.style.layers.SymbolLayer -> if (l.iconImage.isNull) "names" else "signs"
+        is org.maplibre.android.style.layers.LineLayer -> if (l.lineDasharray.isNull) null else "dashes"
+        else -> null
+    }
+
+    /** The open map on the screen, clear of pills, buttons and sheet. */
+    private fun pixels(): IntArray {
+        val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: error("no screenshot")
+        val x = (shot.width * 0.05f).toInt(); val y = (shot.height * 0.15f).toInt()
+        val w = (shot.width * 0.75f).toInt(); val h = (shot.height * 0.45f).toInt()
+        return IntArray(w * h).also { shot.getPixels(it, 0, w, x, y, w, h); shot.recycle() }
+    }
+
     private class Sample(val atMs: Long, val ui: MapLoadUi?, val sign: Boolean, val own: CellState, val generation: Int, val zoom: Double)
 
     @Test fun freshInstallLoadsTheMapForHereJoinsItAndRoutes() {
@@ -114,6 +156,8 @@ class FirstMapDownloadE2ETest : E2EBase() {
         }
         assertMapDrawn()
         shot("map-ready")
+        // HELPER, never merge: what the emulator's renderer paints, measured (runner argument measure=1)
+        if (InstrumentationRegistry.getArguments().getString("measure") == "1") { measurePainting(); return }
 
         assertTrue("the very first place was asked about", !asked)
         // the wait window (form A) showed, its ONE bar never went back and never stood longer than 15 s
