@@ -7,6 +7,7 @@ import com.onpath.app.data.KeyValueStore
 import com.onpath.app.data.SettingKeys
 import com.onpath.app.data.StoredSettings
 import com.onpath.app.data.Tour
+import com.onpath.app.data.TourJson
 import com.onpath.app.data.TourKind
 import com.onpath.app.data.TourPlan
 import com.onpath.app.gpx.GpxWaypoint
@@ -54,6 +55,29 @@ class WayChoiceStorageTest {
         // none known stays none
         assertEquals(null, NavSessionStore.fromJson(NavSessionStore.toJson(NavSession.start(NavKind.PLAN, "Tour", Activity.HIKE, 2, points)))!!.trails)
     }
+
+    /** No column of its own: `trails` holds five, the choice goes with the waypoints, where an older app skips the key. */
+    @Test fun theDatabaseHoldsFiveAndTheChoiceWithTheWaypoints() {
+        val db = com.onpath.app.testkit.JdbcTours()
+        fun row(table: String, where: String) = db.db.createStatement().use { s ->
+            s.executeQuery("SELECT trails FROM $table WHERE $where").use { it.next(); it.getInt(1) } }
+        val id = db.insertTour(TourKind.PLANNED, "Tour", "HIKE", 2, waypoints = stops, trails = v)
+        assertEquals(5, row("tours", "id=$id")); assertEquals(v, db.getTour(id)!!.trails); assertEquals(stops, db.getTour(id)!!.waypoints)
+        assertEquals(true, db.replacePlanned(id, "HIKE", 2, 1.0, 0.0, 0.0, 1.0, emptyList(), stops, trails = 2 + WayChoice.LESS_ASPHALT))
+        assertEquals(2, row("tours", "id=$id")); assertEquals(18, db.getTour(id)!!.trails)
+        // stored again without a word about it (the phone routed a synced plan): the level and the choice stay
+        assertEquals(true, db.replacePlanned(id, "HIKE", 2, 1.0, 0.0, 0.0, 1.0, emptyList(), stops))
+        assertEquals(18, db.getTour(id)!!.trails)
+        // saved again without a choice: gone
+        assertEquals(true, db.replacePlanned(id, "HIKE", 2, 1.0, 0.0, 0.0, 1.0, emptyList(), stops, trails = 5))
+        assertEquals(5, db.getTour(id)!!.trails)
+        db.setTourPlan(id, TourPlan(name = "Tour", activity = "HIKE", sac = 2, waypoints = stops, trails = v))
+        assertEquals(5, row("tour_plan", "tour_id=$id")); assertEquals(v, db.getTourPlan(id)!!.trails)
+        // a plan without a choice is written as before, byte for byte
+        assertEquals("""[{"lat":46.6717,"lon":11.15},{"lat":46.6879,"lon":11.1111}]""".let(::keys), keys(TourJson.waypointsToJson(stops)))
+    }
+
+    private fun keys(json: String) = org.json.JSONArray(json).let { a -> (0 until a.length()).map { a.getJSONObject(it).toMap() } }
 
     @Test fun theOpenPlanAndTheDevicesOwnSetting() {
         val kept = HashMap<String, Any?>()

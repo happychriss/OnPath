@@ -16,12 +16,17 @@ object TourJson {
         }
     }
 
-    fun waypointsToJson(list: List<GpxWaypoint>): String = JSONArray().apply {
-        list.forEach { w ->
+    /**
+     * [ways] = the plan's „Wegwahl“ ([com.onpath.app.routing.WayChoice.code]) as key "ways" of the first point, 0 = no key: the
+     * level column beside it stays as an older app reads it, and that app skips the key – so no column of its own (captain 2026-12-30).
+     */
+    fun waypointsToJson(list: List<GpxWaypoint>, ways: Int = 0): String = JSONArray().apply {
+        list.forEachIndexed { i, w ->
             put(JSONObject().apply {
                 put("lat", w.lat); put("lon", w.lon)
                 w.name?.let { put("name", it) }
                 w.ele?.let { put("ele", it) }
+                if (i == 0 && ways != 0) put("ways", ways)
             })
         }
     }.toString()
@@ -41,4 +46,7 @@ object TourJson {
         } catch (e: Exception) { Problems.warn("db", "Stored waypoint list unreadable, waypoints dropped", e); emptyList() }
     }
 
+    /** The „Wegwahl“ written with [waypointsToJson]; none = 0 (an unreadable list is reported by [jsonToWaypoints]). */
+    fun waysOf(json: String?): Int = if (json == null || "\"ways\"" !in json) 0 else
+        try { JSONArray(json).optJSONObject(0)?.optInt("ways", 0) ?: 0 } catch (e: org.json.JSONException) { 0 } // expected: reported there
 }
