@@ -163,7 +163,7 @@ class BackupTest {
         // a restore takes the newest file of a uuid – with its star
         val older = found(starred.copy(favourite = false, savedMs = 1L), "a.gpx", planLine)
         val newer = found(starred.copy(savedMs = 2L), "b.gpx", planLine)
-        assertTrue(BackupRestore.plan(listOf(older, newer), emptySet()).single().entry.meta.favourite)
+        assertTrue(BackupRestore.plan(listOf(older, newer), emptySet()).single().meta.favourite)
     }
 
     /**
@@ -218,7 +218,7 @@ class BackupTest {
     // ---------------------------------------------------------------- restore
 
     private fun found(m: BackupMeta, file: String = "${m.name}.gpx", segs: List<List<TrackPoint>> = track) =
-        FoundBackup(BackupEntry(m, segs), "h:$file", file)
+        FoundBackup.of(BackupCodec.encode(m, segs), "h:$file", file)!!
 
     @Test fun restoreDedupesByUuidNewestWins() {
         val old = found(tourMeta.copy(savedMs = 1, name = "old"))
@@ -226,13 +226,13 @@ class BackupTest {
         val plan = found(planMeta)
         val r = BackupRestore.plan(listOf(old, new, plan), existingUuids = emptySet())
         assertEquals(2, r.size)
-        assertEquals("new", r.first { it.entry.meta.uuid == "u-tour" }.entry.meta.name)
+        assertEquals("new", r.first { it.meta.uuid == "u-tour" }.meta.name)
     }
 
     @Test fun restoreSkipsToursOnThePhoneAndTheRecycleBin() {
         val binned = found(tourMeta.copy(uuid = "u-bin", deletedMs = 5))
         val r = BackupRestore.plan(listOf(found(tourMeta), found(planMeta), binned), existingUuids = setOf("u-tour"))
-        assertEquals(listOf("u-plan"), r.map { it.entry.meta.uuid })
+        assertEquals(listOf("u-plan"), r.map { it.meta.uuid })
     }
 
     @Test fun restoreSummary() {

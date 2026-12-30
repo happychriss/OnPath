@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import com.onpath.app.data.TourDb
 import com.onpath.app.data.TourKind
 import com.onpath.app.gpx.TrackPoint
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -57,7 +58,40 @@ class BackupsFirstCallTest {
         goOn.countDown()
         setup.join(20_000); tourEnd.join(20_000)
         until("the tour's backup") { app.getSharedPreferences("backup", 0).getLong("lastMs", 0L) > 0L }
+
+        // … and the folder of a phone with many tours comes back file by file: each tour is on the phone before the next track is
+        // read (all tracks at once do not fit into the app's memory, and the app stopped with nothing restored)
+        val db = TourDb.get(app)
+        val line = db.loadSegments(id)
+        val names = (1..4).map { "tour $it.gpx" }
+        org.robolectric.Robolectric.buildContentProvider(FolderOf::class.java).create(DOCS).get().names = names
+        val tree = android.provider.DocumentsContract.buildTreeDocumentUri(DOCS, "root")
+        val onPhone = ArrayList<Int>() // tours on the phone at every opening of a file
+        names.forEachIndexed { i, name ->
+            val text = BackupCodec.encode(BackupMeta.of(db.getTour(id)!!.copy(uuid = "u-$i", createdMs = 1_000L + i), line), line)
+            org.robolectric.Shadows.shadowOf(app.contentResolver).registerInputStreamSupplier(
+                android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, name)) { onPhone += db.countAll(); text.byteInputStream() }
+        }
+        val before = db.countAll()
+        val r = Backups.restore(slow, tree) {}
+        assertEquals(BackupRestore.Result(tours = 4, plans = 0, skipped = 0, failed = 0), r)
+        assertEquals("tours on the phone when the last track was read", before + 3, onPhone.last())
+        assertEquals(line, db.listTours().first { it.uuid == "u-3" }.let { db.loadSegments(it.id) })
     }
+
+    /** The picked folder with the files [names]. */
+    class FolderOf : android.content.ContentProvider() {
+        var names = emptyList<String>()
+        override fun onCreate() = true
+        override fun query(uri: android.net.Uri, cols: Array<String>?, sel: String?, args: Array<String>?, sort: String?) =
+            android.database.MatrixCursor(cols!!).apply { names.forEach { addRow(arrayOf<Any?>(it, it, "application/gpx+xml", 100L)) } }
+        override fun getType(uri: android.net.Uri): String? = null
+        override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri? = null
+        override fun delete(uri: android.net.Uri, sel: String?, args: Array<String>?) = 0
+        override fun update(uri: android.net.Uri, values: android.content.ContentValues?, sel: String?, args: Array<String>?) = 0
+    }
+
+    private companion object { const val DOCS = "com.onpath.test.docs" }
 
     private fun until(what: String, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + 20_000

@@ -220,6 +220,7 @@ object Backups {
     /**
      * Restores every OnPath backup in the picked folder (tours and plans, recycle bin not), skipping tours that are
      * already on the phone. Runs on the caller's (background) thread; [progress] gets a line like "Reading backup files 3 / 40".
+     * The records first, then file by file: one track in memory at a time, and each tour is in the database before the next is read.
      */
     fun restore(context: Context, tree: Uri, progress: (String) -> Unit): BackupRestore.Result {
         val a = ctx(context)
@@ -227,6 +228,7 @@ object Backups {
             a.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         } catch (e: Exception) { Problems.info("backup", "Restore folder access not kept (read once)", e) }
         val files = BackupFolder.gpxFiles(a.contentResolver, tree)
+        fun textOf(uri: Uri): String? = a.contentResolver.openInputStream(uri)?.use { String(it.readBytes(), Charsets.UTF_8) }
         var failed = 0
         val found = ArrayList<FoundBackup>()
         var places: SavedPlaces? = null
@@ -234,7 +236,7 @@ object Backups {
             progress(Txt.s(Res.string.backup_progress_reading, i + 1, files.size))
             try {
                 if (d.size > GpxParser.MAX_BYTES) { failed++; return@forEachIndexed }
-                val text = a.contentResolver.openInputStream(d.uri)?.use { String(it.readBytes(), Charsets.UTF_8) } ?: run { failed++; return@forEachIndexed }
+                val text = textOf(d.uri) ?: run { failed++; return@forEachIndexed }
                 // Zuhause + favourite places (owner): a file of its own, never a tour
                 if (PlacesBackup.isPlaces(text)) {
                     val p = PlacesBackup.decode(text)
@@ -242,24 +244,26 @@ object Backups {
                     return@forEachIndexed
                 }
                 if (!BackupCodec.hasRecord(text)) return@forEachIndexed // a GPX from elsewhere: not ours, left alone
-                val e = BackupCodec.decode(text, d.name)
-                if (e == null) failed++ else found += FoundBackup(e, d.uri.toString(), d.name)
+                val f = FoundBackup.of(text, d.uri.toString(), d.name)
+                if (f == null) failed++ else found += f
             } catch (e: Exception) {
                 failed++; Problems.warn("backup", "Backup file ${d.name} could not be read", e)
             }
         }
         val db = TourDb.get(a)
         val todo = BackupRestore.plan(found, db.allUuids())
-        val skipped = found.map { it.entry.meta }.filter { it.deletedMs == null }.map { it.uuid }.distinct().size - todo.size
+        val skipped = found.map { it.meta }.filter { it.deletedMs == null }.map { it.uuid }.distinct().size - todo.size
         val current = store(a)
         val adopt = (current.key == KEY_DOCUMENTS && BackupFolder.isDocumentsOnPath(tree)) || current.key == treeKey(tree)
         var tours = 0; var plans = 0
         todo.forEachIndexed { i, f ->
             progress(Txt.s(Res.string.backup_progress_restoring, i + 1, todo.size))
-            val m = f.entry.meta
             try {
+                val entry = textOf(Uri.parse(f.handle))?.let { BackupCodec.decode(it, f.fileName) }
+                    ?: throw BackupException("The file is gone or cannot be read any more")
+                val m = entry.meta
                 db.insertTour(m.kind, m.name, m.activity, m.sac, m.distanceM, m.ascentM, m.descentM, m.durationS,
-                    f.entry.segments, m.waypoints, "done", m.pinned, m.uuid, m.createdMs, m.rides, favourite = m.favourite, days = m.days, anchors = m.anchors, trails = m.trails).also { id ->
+                    entry.segments, m.waypoints, "done", m.pinned, m.uuid, m.createdMs, m.rides, favourite = m.favourite, days = m.days, anchors = m.anchors, trails = m.trails).also { id ->
                     // the plan the tour followed (owner): a failure keeps the tour, without its plan
                     m.plan?.let { p -> runCatching { db.setTourPlan(id, p) }
                         .onFailure { e -> Problems.warn("backup", "Restoring the followed plan of ${f.fileName} failed – the tour is restored without it", e) } }

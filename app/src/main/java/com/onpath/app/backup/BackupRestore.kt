@@ -4,8 +4,17 @@ import com.onpath.app.data.TourKind
 import com.onpath.app.search.SavedPlaces
 import com.onpath.strings.*
 
-/** A backup file found in the picked folder: its entry plus where it lies (handle, file name). */
-data class FoundBackup(val entry: BackupEntry, val handle: String, val fileName: String)
+/**
+ * A backup file found in the picked folder: its record and where it lies (handle, file name). Never its track ([size] = the
+ * file's length): a folder with hundreds of tours does not fit into the app's memory at once.
+ */
+data class FoundBackup(val meta: BackupMeta, val size: Int, val handle: String, val fileName: String) {
+    companion object {
+        /** From the file's [text]; null = the record is unreadable (reported). The followed plan's line is left out as well. */
+        fun of(text: String, handle: String, fileName: String): FoundBackup? =
+            BackupCodec.record(text, fileName)?.let { FoundBackup(it.copy(plan = null), text.length, handle, fileName) }
+    }
+}
 
 /** What a restore does (JVM tested): which files become tours, and the sentence the user reads. */
 object BackupRestore {
@@ -15,10 +24,10 @@ object BackupRestore {
      * uuid once – the newest save wins (a tour backed up on two phones, or a copy "Name (2).gpx").
      */
     fun plan(found: List<FoundBackup>, existingUuids: Set<String>): List<FoundBackup> =
-        found.filter { it.entry.meta.deletedMs == null && it.entry.meta.uuid !in existingUuids }
-            .groupBy { it.entry.meta.uuid }
-            .map { (_, same) -> same.maxWith(compareBy<FoundBackup>({ it.entry.meta.savedMs }, { it.entry.segments.sumOf { s -> s.size } })) }
-            .sortedBy { it.entry.meta.createdMs }
+        found.filter { it.meta.deletedMs == null && it.meta.uuid !in existingUuids }
+            .groupBy { it.meta.uuid }
+            .map { (_, same) -> same.maxWith(compareBy<FoundBackup>({ it.meta.savedMs }, { it.size })) }
+            .sortedBy { it.meta.createdMs }
 
     /** [places] = kept places (Zuhause, favourites) the phone did not have yet ([PlacesBackup]). */
     data class Result(val tours: Int, val plans: Int, val skipped: Int, val failed: Int, val places: Int = 0)

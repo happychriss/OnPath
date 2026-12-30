@@ -160,12 +160,17 @@ object BackupCodec {
     /** True when [text] carries an OnPath backup record (other GPX files in the folder are left alone). */
     fun hasRecord(text: String) = recordRe.containsMatchIn(text)
 
+    /** The record of a backup file; null when it is no OnPath backup or the record is unreadable (reported). */
+    fun record(text: String, fileName: String = "?"): BackupMeta? {
+        val m = recordRe.find(text) ?: return null
+        return try { fromJson(JSONObject(unescape(m.groupValues[1]))) } catch (e: Exception) {
+            Problems.warn("backup", "Backup file $fileName: OnPath record unreadable – skipped", e); null
+        }
+    }
+
     /** Reads a backup file; null when it is no OnPath backup or the record is unreadable (reported). */
     fun decode(text: String, fileName: String = "?"): BackupEntry? {
-        val m = recordRe.find(text) ?: return null
-        val meta = try { fromJson(JSONObject(unescape(m.groupValues[1]))) } catch (e: Exception) {
-            Problems.warn("backup", "Backup file $fileName: OnPath record unreadable – skipped", e); return null
-        } ?: return null
+        val meta = record(text, fileName) ?: return null
         val gpx: GpxData? = try { GpxParser.parse(text) } catch (e: Exception) {
             Problems.warn("backup", "Backup file $fileName: no track readable – restored without line", e); null
         }
