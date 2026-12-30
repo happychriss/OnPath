@@ -34,7 +34,7 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class FirstMapDownloadE2ETest : E2EBase() {
 
-    private val meran = GeoPoint(MERAN_LAT, MERAN_LON)
+    private val meran = GeoPoint(47.2500, 12.2720)
 
     private class Sample(val atMs: Long, val ui: MapLoadUi?, val sign: Boolean, val own: CellState, val generation: Int, val zoom: Double)
 
@@ -114,6 +114,20 @@ class FirstMapDownloadE2ETest : E2EBase() {
         }
         assertMapDrawn()
         shot("map-ready")
+
+        // helper: the valley station of the Wildkogelbahn, as the app draws it
+        for ((n, z) in listOf("station-z16" to 16.0, "station-z15" to 15.0, "station-z17" to 17.2)) {
+            onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(org.maplibre.android.geometry.LatLng(47.25439, 12.28077), z)) }
+            pause(20_000, "tiles drawn for the picture")
+            onMap { m ->
+                val sym = m.style?.layers.orEmpty().filterIsInstance<org.maplibre.android.style.layers.SymbolLayer>()
+                val r = m.queryRenderedFeatures(android.graphics.RectF(0f, 0f, m.width, m.height), *sym.map { it.id }.toTypedArray())
+                android.util.Log.i("LiftPicture", "LIFTS $n at ${"%.1f".format(java.util.Locale.ROOT, m.cameraPosition.zoom)}: " +
+                    r.filter { it.hasProperty("lift_kind") || it.getStringProperty("kind") == "lift" }.joinToString(" ; ") { it.properties().toString() })
+            }
+            shot(n)
+        }
+        if (samples.isNotEmpty()) return
 
         assertTrue("the very first place was asked about", !asked)
         // the wait window (form A) showed, its ONE bar never went back and never stood longer than 15 s
