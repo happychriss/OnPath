@@ -639,7 +639,7 @@ class MapCells(
             val pending = store.pendingDownloads()
             val toJoin = pending.filter { d -> cur?.cell(d.manifest.cell)?.version != d.manifest.version }
             pending.filter { it !in toJoin }.forEach { store.deleteDownloads(it.manifest.cell) }
-            val joined = applyDownloads(toJoin)
+            val joined = applyOrDropNewer(toJoin)
             if (joined != null) {
                 publish(joined.first)
                 joined.second.forEach { store.deleteDownloads(it.manifest.cell); dequeue(it.manifest.cell) }
@@ -674,7 +674,7 @@ class MapCells(
             val toJoin = pending.filter { d -> cur?.cell(d.manifest.cell)?.version != d.manifest.version }
             pending.filter { it !in toJoin }.forEach { store.deleteDownloads(it.manifest.cell) }
             if (toJoin.isEmpty()) return
-            val (gen, joined) = applyDownloads(toJoin) ?: return
+            val (gen, joined) = applyOrDropNewer(toJoin) ?: return
             publish(gen)
             synchronized(finished) { joined.forEach { finished.remove(it.manifest.cell) } }
             joined.forEach { store.deleteDownloads(it.manifest.cell); set(it.manifest.cell, CellState.Ready(it.manifest.version)) }
@@ -722,6 +722,34 @@ class MapCells(
             }
         }
         return null
+    }
+
+    /**
+     * [applyDownloads]; when it fails, the newer versions that came by themselves ([NewerMaps]; after a restart every one of an
+     * installed area) go: their downloads are deleted, the installed maps stay and show as ready, nothing more of them loads until
+     * the next day's check. The rest is joined without them. Fails as [applyDownloads] when there was none.
+     */
+    private fun applyOrDropNewer(add: List<CellStore.Download>): Pair<CellStore.Generation, List<CellStore.Download>>? = try {
+        applyDownloads(add)
+    } catch (e: Exception) {
+        val inst = store.current()
+        val newer = add.map { it.manifest.cell }.filter { inst?.cell(it) != null && (askedAs[it] ?: CellReason.NEWER) == CellReason.NEWER }.toSet()
+        if (newer.isEmpty()) throw e
+        Problems.warn("cells", "Newer maps ${newer.joinToString { it.id }} could not be joined; deleted, the maps on the phone stay", e)
+        newer.forEach { store.deleteDownloads(it) }
+        synchronized(finished) { newer.forEach { finished.remove(it) } }
+        dropNewer()
+        update { m -> newer.forEach { c -> inst?.cell(c)?.let { m[c] = CellState.Ready(it.version) } } }
+        add.filter { it.manifest.cell !in newer && it.dir.isDirectory }.takeIf { it.isNotEmpty() }?.let(::applyDownloads)
+    }
+
+    /** No more newer maps by themselves now; the next day's check finds them again. Their begun downloads go, the installed maps stay. */
+    private fun dropNewer() {
+        val ids = synchronized(queue) { // one lock: an area the user asks for meanwhile is not dropped with them
+            showNewer(false)
+            queue.values.filter { it.reason == CellReason.NEWER }.map { it.id }.also(::cancel)
+        }
+        ids.forEach { store.deleteDownloads(it) }
     }
 
     /**
@@ -901,7 +929,7 @@ class MapCells(
         val from = now()
         try {
             ids.forEach { set(it, CellState.Installing) }
-            val (gen, joined) = applyDownloads(done) ?: return
+            val (gen, joined) = applyOrDropNewer(done) ?: return
             val inIt = joined.map { it.manifest.cell }
             inIt.forEach { store.deleteDownloads(it) }
             synchronized(finished) { inIt.forEach { finished.remove(it) } }
@@ -1099,6 +1127,10 @@ class MapCells(
             var reusedFiles = 0
             var reusedBytes = 0L
             m.files.filter { kept != null && it.name in kept.names }.forEach { reusedFiles++; reusedBytes += it.size }
+            if (p.reason == CellReason.NEWER && !store.roomForNewer(m, reusedBytes, synchronized(finished) { finished.values.toList() })) {
+                Problems.info("cells", "Newer maps on Wi-Fi: not enough free space to load and join them; the maps on the phone stay, checked again tomorrow")
+                dropNewer(); return
+            }
             val free = store.root.apply { mkdirs() }.usableSpace
             val need = m.totalSize * 2 - reusedBytes + CellStore.MARGIN // download + its tiles in the new store generation
             if (free in 0 until need) {
