@@ -44,6 +44,6 @@ class MapReadyHold {
 
     companion object {
         /** The longest the window stays at 100 for the map to draw. */
-        const val MAX_MS = 8_000L
+        const val MAX_MS = 60_000L
     }
 }

@@ -106,6 +106,17 @@ class FirstMapDownloadE2ETest : E2EBase() {
         }
         val readyMs = samples.last().atMs
         trail0 = trail(samples)
+        run {
+            val out = ArrayList<String>()
+            out += "first map: joined at ${samples.first { it.own is CellState.Ready }.atMs}, window gone at ${samples.last().atMs}"
+            out += measure("Wolkenstein, animations off", GeoPoint(46.5553, 11.7601))
+            out += measure("Trento, animations off", GeoPoint(46.07, 11.12))
+            device.executeShellCommand("settings put global animator_duration_scale 1")
+            waitUntil("animations on") { android.animation.ValueAnimator.areAnimatorsEnabled() }
+            out += measure("Bruneck, animations on", GeoPoint(46.7960, 11.9360))
+            val ev = Problems.events().filter { it.area in setOf("rest", "map") }.reversed(); val e0 = System.currentTimeMillis() - SystemClock.uptimeMillis()
+            fail("MEASURED\n" + out.joinToString("\n") + "\n" + ev.joinToString("\n") { "E ${it.time - e0} ${it.area} ${it.message.take(90)}" }.takeLast(50_000))
+        }
         // no detailed map yet: the place from farther away (coast, place names); it is there: the normal zoom, by itself (FarView)
         val far = samples.filter { it.own !is CellState.Ready }.map { it.zoom }
         assertTrue("while the map was missing the camera never stood at the far view: $far", far.lastOrNull()?.let { kotlin.math.abs(it - FarView.ZOOM) < 0.1 } == true)
@@ -249,6 +260,26 @@ class FirstMapDownloadE2ETest : E2EBase() {
         val first = "FIRST MAP ${trail0}"
         fail("MEASURED menu ${openAt - joinedAt} ms after the join; ${said()}; $first; EVENTS " + ev.joinToString(" | ") { "${it.time - e0} ${it.area} ${it.message.take(90)}" }.takeLast(45_000))
         scenario.onActivity { a -> vm(a).placeMenus.closeMapOverlays("test") }
+    }
+
+    private fun measure(name: String, at: GeoPoint): List<String> {
+        val area = CellId.at(at)!!
+        waitUntil("nothing loads", 5 * 60_000L) { var b = true; scenario.onActivity { a -> b = vm(a).cells.states.value.values.any(com.onpath.app.cells.MapLoadService::loading) || vm(a).mapData.routingLoading }; !b }
+        scenario.onActivity { a -> vm(a).placeMenus.closeMapOverlays("test"); vm(a).searchFlow.pickSearchResult(com.onpath.app.search.Place("m$name", name, "place", at.lat, at.lon, sub = "village")) }
+        var joined = -1L; var held = -1L; var heldEnd = -1L; var boxEnd = -1L; var menu = -1L
+        val end = SystemClock.uptimeMillis() + 4 * 60_000L
+        while (menu < 0 && SystemClock.uptimeMillis() < end) {
+            scenario.onActivity { a ->
+                val v = vm(a); val n = SystemClock.uptimeMillis()
+                if (joined < 0 && v.cells.installed.value.any { it.id == area }) joined = n
+                if (held < 0 && v.mapData.drawing) held = n
+                if (held >= 0 && heldEnd < 0 && !v.mapData.drawing) heldEnd = n
+                if (heldEnd >= 0 && boxEnd < 0 && !v.mapData.loadWindowShown) boxEnd = n
+                if (v.placeMenus.poiMenu != null) menu = n
+            }
+            pause(50, "sampling")
+        }
+        return listOf("$name: joined $joined, hold +${held - joined}, hold ends +${heldEnd - joined}, box gone +${boxEnd - joined}, menu +${menu - joined}")
     }
 
     /** Pictures over the map: MapLibre's own and a StillPicture. */
