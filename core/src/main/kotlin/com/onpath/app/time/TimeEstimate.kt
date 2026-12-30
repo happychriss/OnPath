@@ -90,9 +90,21 @@ object TimeEstimate {
         else -> (s / 300).roundToLong() * 300.0
     }
 
-    /** Arrival clock rounded to 5 minutes, as "16:40" (local time). */
-    fun clock(epochMs: Long): String {
-        val c = Calendar.getInstance().apply { timeInMillis = (epochMs / 300_000.0).roundToLong() * 300_000 }
+    /** The last stretch: from this much time left "to go" and the arrival are shown to the minute (R10). */
+    const val MINUTE_BELOW_MS = 20 * 60_000L
+
+    /**
+     * The arrival as it is shown (R10): always rounded up – never earlier than the time that is really left – to 5 minutes,
+     * in the last 20 minutes to the minute (field: "2 min" and an arrival at the very minute it was).
+     */
+    fun shownArrivalMs(epochMs: Long, nowMs: Long): Long {
+        val step = if (epochMs - nowMs < MINUTE_BELOW_MS) 60_000L else 300_000L
+        return Math.floorDiv(epochMs + step - 1, step) * step
+    }
+
+    /** Arrival clock as "16:40" (local time), rounded by [shownArrivalMs]. */
+    fun clock(epochMs: Long, nowMs: Long = System.currentTimeMillis()): String {
+        val c = Calendar.getInstance().apply { timeInMillis = shownArrivalMs(epochMs, nowMs) }
         return "%d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
     }
 

@@ -59,12 +59,16 @@ object WebLive {
         } ?: "null"
     }
 
+    /** The arrival as the app writes it ([com.onpath.app.time.TimeEstimate.shownArrivalMs]: rounded up) at the phone's last place. */
+    private fun shownArrival(h: LiveHead): Long? =
+        h.arrivalMs?.let { com.onpath.app.time.TimeEstimate.shownArrivalMs(it, h.fix?.timeMs ?: 0L) }
+
     private fun headJson(h: LiveHead): String = "{\"kind\":\"head\",\"state\":" + str(h.state.name.lowercase()) +
         ",\"fix\":" + (h.fix?.let { "{\"lat\":" + it.lat + ",\"lon\":" + it.lon + ",\"ele\":" + num(it.eleM) + ",\"time\":" + it.timeMs +
             ",\"accuracy\":" + num(it.accuracyM) + "}" } ?: "null") +
         ",\"gpsLost\":" + h.gpsLost + ",\"arrived\":" + h.arrived + ",\"offRouteM\":" + num(h.offRouteM) +
         ",\"distanceM\":" + h.distanceM + ",\"ascentM\":" + h.ascentM + ",\"movingS\":" + h.movingS + ",\"startedMs\":" + h.startedMs +
-        ",\"toGoM\":" + num(h.toGoM) + ",\"arrivalMs\":" + num(h.arrivalMs) + ",\"stillS\":" + num(h.stillS) +
+        ",\"toGoM\":" + num(h.toGoM) + ",\"arrivalMs\":" + num(shownArrival(h)) + ",\"stillS\":" + num(h.stillS) +
         ",\"batteryPct\":" + num(h.batteryPct) + ",\"activity\":" + str(h.activity) + ",\"name\":" + str(h.name) +
         ",\"counter\":" + h.counter + ",\"nextS\":" + h.nextS + ",\"chunks\":" + num(h.chunks) + ",\"plannedArrivalMs\":" + num(h.plannedArrivalMs) +
         // the numbers as the app writes them (data/Format, in the page's language – setLanguage)
@@ -89,7 +93,7 @@ object WebLive {
         val bad = broken || LiveKeys.of(link) == null || (headBlob.isNotEmpty() && h == null)
         val l = LiveStatusLine.of(h, gone, bad, sinceLastWriteMs.toLong(), endedMs.takeIf { it >= 0 }?.toLong())
         return "{\"key\":" + str(l.key.name.lowercase()) + ",\"minutes\":" + num(l.minutes) + ",\"metres\":" + num(l.metres) +
-            ",\"atMs\":" + num(l.atMs) + ",\"amber\":" + l.amber + ",\"arrived\":" + l.arrived + ",\"percent\":" + num(l.percent) + "}"
+            ",\"atMs\":" + num(if (l.key == LiveStatusLine.Key.LATE) h?.let(::shownArrival) else l.atMs) + ",\"amber\":" + l.amber + ",\"arrived\":" + l.arrived + ",\"percent\":" + num(l.percent) + "}"
     }
 
     /**
