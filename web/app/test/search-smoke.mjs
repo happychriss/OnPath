@@ -213,10 +213,27 @@ const pinMenuOpen = () => page.waitForSelector('.holdpopup.pinmenu .pointmenu, #
 const pickFirst = async (q) => { await searchFor(q); await page.click('#results .hit'); await pinMenuOpen(); await page.waitForTimeout(400); };
 const box = (sel) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; }, sel);
 // every frame until the menu is there: does the name chip show on the way?
+// The map there loads slowly (Chriss 2026-12-30: the menu came before its map): the menu waits for it, 8 s at most
+const slowly = async (r) => { await new Promise((ok) => setTimeout(ok, 700)); await r.continue().catch(() => {}); };
+await ctx.route('**/data/cells/**', slowly);
+await page.evaluate(() => {
+  window.__mapAtMenu = null; let arrivedAt = 0;
+  window.__map.once('moveend', () => { arrivedAt = performance.now(); });
+  // told by the page itself: on a slow machine a frame may come long after the menu
+  const seen = new MutationObserver(() => {
+    if (!document.querySelector('.pinmenu, .pinmenucard')) return;
+    seen.disconnect();
+    window.__mapAtMenu = { drawn: window.__map.areTilesLoaded(), window: !!document.querySelector('.waitveil'), waitedMs: arrivedAt && Math.round(performance.now() - arrivedAt) };
+  });
+  seen.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+});
 await page.evaluate(() => { window.__chipFrames = 0; const look = () => {
   if (document.querySelector('.pinchip')?.checkVisibility()) window.__chipFrames++;
   if (!document.querySelector('.pinmenu, .pinmenucard')) requestAnimationFrame(look); }; look(); });
 await pickFirst('Vellau');
+await ctx.unroute('**/data/cells/**', slowly);
+const mapAtMenu = await page.evaluate(() => window.__mapAtMenu);
+check(!!mapAtMenu && !mapAtMenu.window && (mapAtMenu.drawn || mapAtMenu.waitedMs >= 7900), `the menu comes once its map is drawn, no wait window beside it (${JSON.stringify(mapAtMenu)})`);
 const chipFrames = await page.evaluate(() => window.__chipFrames);
 const CANCEL = await page.evaluate(() => window.__t('common_cancel'));
 let rows = await menuRows();

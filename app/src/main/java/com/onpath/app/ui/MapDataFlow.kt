@@ -223,11 +223,11 @@ class MapDataFlow(
         }
     }
 
-    /** The map style loaded from [dir]: when it is a cell store generation, older generations can go (R-16). [onMapIdle]: it is drawn – the wait window stays at 100 until then ([MapReadyHold], owner: no white). */
+    /** The map style loaded from [dir]: when it is a cell store generation, older generations can go (R-16). [onMapRests]: it is drawn – the wait window stays at 100 until then ([MapReadyHold], owner: no white). */
     fun onMapStyleLoaded(dir: java.io.File?) {
         com.onpath.app.cells.CellStore.generationOf(dir).also { readyHold.styled(it ?: cells.generation.value) }?.let { gen -> scope.launch(Dispatchers.IO) { cells.confirmLoaded(gen) } }
     }
-    fun onMapIdle() = readyHold.idle(); private val readyHold = MapReadyHold()
+    fun onMapRests() = readyHold.rests(); private val readyHold = MapReadyHold()
 
     /** The map could not load from [dir]: if that is a cell store generation, go back to the previous one. */
     fun rollbackMapCells(dir: java.io.File?): Boolean {
@@ -346,7 +346,7 @@ class MapDataFlow(
      * (and the wait is over when everything is there: the learned shares take its step times, [StepShares.learn]).
      */
     fun mapLoadUi(states: Map<com.onpath.app.cells.CellId, com.onpath.app.cells.CellState>, now: Long): MapLoadUi? {
-        if (mode != AppMode.PLAN) { firstMapWait = false; BackgroundAction.counted.window(emptySet()); leaveRoute(emptySet()); return mapWaits.tick(null, now) { null } }
+        if (mode != AppMode.PLAN) { firstMapWait = false; drawing = false; BackgroundAction.counted.window(emptySet()); leaveRoute(emptySet()); return mapWaits.tick(null, now) { null } }
         val sizes = cells.installed.value.associate { it.id to it.totalBytes }
         val job = cellJob; val why = firstMapWhy.of(job)
         val first = loadModalFor.isEmpty() && !routingModal && job != null &&
@@ -367,11 +367,11 @@ class MapDataFlow(
         val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, if (ownFirst.waiting) 0L else MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status, around), whole = if (route && !many) background.amount() else null) }
             ?.let { ui0 -> ui0.copy(here = here, firstMap = first && why && !host.startWaits, stoppable = key == "modal" && MapLoadWait.stoppable(job, ui0.newMap, waypoints.isNotEmpty(), recState.value != null || host.startWaits), asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = route) }.also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
         if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false; ownFirst.done(); placeLoad.kept() } // everything waited for is there
-        return readyHold.next(ui, now, cells.generation.value)
+        return readyHold.next(ui, now, cells.generation.value).also { drawing = it?.drawing == true }
     }
 
     /** Modal (failed) → Close: the modal goes; the card shows the failure with Retry. */
-    fun hideLoadModal() { placeLoad.kept(); loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop(); readyHold.drop(); ownFirst.clear() }
+    fun hideLoadModal() { placeLoad.kept(); loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop(); readyHold.drop(); drawing = false; ownFirst.clear() }
     private fun leaveRoute(keep: Set<com.onpath.app.cells.CellId>) { if (loadModalFor.isNotEmpty()) { loadModalFor = RouteWaitRule.left(loadModalFor, { loadTags[it]?.why == LoadWhy.ROUTE }, keep); if (loadModalFor.isEmpty()) { multiDayModal = false; mapWaits.drop() } } }
     /* a trip's other days load behind the window ([loadTourMaps], MD-11) */ private var multiDayModal by mutableStateOf(false); val background = MapBackgroundState(cellsOf, { routingData }, { progressMemory.shares }, { loadTags[it]?.why == LoadWhy.ROUTE }, { cellJob?.why == com.onpath.app.cells.CellWhy.HERE }) // sent to the background (F-PLAN-33)
     private val ownFirst = OwnFirstWait(background); private val placeLoad = PlaceLoad(cellsOf) { routingData }; private val again = NewMapAgain() // a searched or tapped place's own load
@@ -700,7 +700,7 @@ class MapDataFlow(
     fun packageAreas(): List<DoubleArray> = cells.packageAreas()
 
     /** The wait window is on screen: the quiet map pill and the overview pill stay away (one notice, owner). */
-    var loadWindowShown by mutableStateOf(false); var hereChecking by mutableStateOf(false); private set // the server is asked for the map here: it loads or a question follows
+    var loadWindowShown by mutableStateOf(false); /* the wait is over, its window held until the map drew it ([MapReadyHold]) */ var drawing by mutableStateOf(false); private set; var hereChecking by mutableStateOf(false); private set // the server is asked for the map here: it loads or a question follows
 
     /** × on the overview pill, kept for this app run; a tap on the map or a point there still offers the map. */
     val overviewClosed = OverviewClosed()
