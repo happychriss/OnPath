@@ -78,6 +78,8 @@ export interface SearchHost {
   cardShown?(open: boolean): void;
   /** A result is shown on the map (the app's trigger T2: its map area is asked for – areas.ts). */
   placeShown?(lat: number, lon: number): void;
+  /** A wait window stands over the map: the found place's menu comes after it. */
+  waiting(): boolean;
   /** The map's own menu (a click on the map, a route point) closes: one menu at a time (the app's closeMapOverlays). */
   closeMapMenu(): void;
   /** The free map between the top bar and the plan sheet (phone) / the map's bottom (wide), map pixels: where the found
@@ -107,6 +109,8 @@ const SIGN: Record<string, IconName> = { PLACES: 'place', SIGHTS: 'landscape', F
 const TOWNS_WAIT_MS = 1500;
 /** The online search is asked once more, by itself: after a failure at once, or beside a first request without an answer (the app's SearchState.RETRY_MS / SLOW_MS). */
 const RETRY_MS = 1000, SLOW_MS = 2500;
+/** The found place's menu waits this long at most for the map there to be drawn (the app's MapReadyHold.MAX_MS). */
+const DRAWN_MS = 8_000;
 const DEBOUNCE_MS = 350; // the app's SearchState.DEBOUNCE_MS (shared; the keystroke timer needs it at once, so the page keeps the number)
 
 /**
@@ -356,8 +360,8 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
 
   let picked = 0;
   /**
-   * A pick: the pin and its name chip, the map flies there and – once it is there and was not moved by hand on the way
-   * (the app's SharedPlaceMenu) – the pin's menu opens by itself. [fly] false: the pin again where the map is, its menu
+   * A pick: the pin and its name chip, the map flies there and – once it is there, drawn, no wait window
+   * stands, and it was not moved by hand on the way (the app's SharedPlaceMenu) – the pin's menu opens by itself. [fly] false: the pin again where the map is, its menu
    * at once; [pinOnly]: only the pin and its chip (TakenPin) – the menu opens on a click as usual.
    */
   const pick = (h: Hit, fly = true, pinOnly = false) => {
@@ -390,9 +394,18 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     const hand = () => { byHand = true; };
     const events = ['mousedown', 'touchstart', 'wheel'] as const;
     for (const e of events) map.on(e, hand);
+    let since = 0;
     const arrived = () => {
+      const current = my === picked && !!marker, now = performance.now();
+      if (!since || host.waiting()) since = now;
+      // its map is still loading: the menu comes with it, never over an empty map
+      if (current && !byHand && !popup && card.hidden && (host.waiting() || map.isMoving() || (!map.areTilesLoaded() && now - since < DRAWN_MS))) {
+        setTimeout(arrived, 100);
+        return;
+      }
       for (const e of events) map.off(e, hand);
       if (my !== picked || !marker) return; // a newer pick, a close or Cancel came first
+      if (popup || !card.hidden) return; // the pin was clicked meanwhile: its menu is open
       if (byHand) { nameHeld = false; showName(); console.info('[search] found place: menu not opened – map moved by hand'); return; }
       void openPinMenu(h);
     };

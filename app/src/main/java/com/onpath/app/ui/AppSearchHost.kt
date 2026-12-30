@@ -13,7 +13,7 @@ class AppSearchHost(private val vm: AppViewModel) : SearchFlow.Host {
     override val mapOverlayOpen: Boolean get() = vm.placeMenus.mapOverlayOpen
     override val routesOpen: Boolean get() = vm.routes.open
     override val showSettings: Boolean get() = vm.settingsSlice.showSettings
-    override val loadModalOpen: Boolean get() = vm.mapData.loadModalOpen
+    override val mapWaitSeen: Boolean get() = vm.mapData.mapWaitSeen
     override val waypoints: List<GeoPoint> get() = vm.plan.points
     override fun historyPoints(): Set<GeoPoint> = vm.plan.historyPoints()
     override fun enter(m: AppMode) = vm.tourSession.enter(m)

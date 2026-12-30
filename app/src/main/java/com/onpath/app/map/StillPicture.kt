@@ -138,7 +138,7 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
     companion object {
         const val PICTURE_MS = 500L
         /** The map is at rest when no frame follows an idle for this long: a new style is idle once before its tiles are asked for, a zoom between two steps. */
-        private const val REST_MS = 150L
+        const val REST_MS = 150L
         /** [ActivityManager.getMemoryClass] (MB an app may use) of small phones; larger ones have 192 and more. */
         const val LITTLE_MB = 128
 

@@ -178,6 +178,8 @@ class FirstMapDownloadE2ETest : E2EBase() {
         }
         shot("second-area-there")
 
+        foundPlacesMenuComesWithItsMap()
+
         farFlightShowsOnlyTheOverviewThenTheDetails()
 
         // "perf" (MainStall: the main thread blocked at a frame) is the emulator's speed, not the first map: GitHub's
@@ -186,6 +188,58 @@ class FirstMapDownloadE2ETest : E2EBase() {
         aLostFrameIsDrawnAgain()
         val bad = mapProblems()
         assertTrue("problems on the first map: ${bad.joinToString(" | ") { "${it.level} ${it.area}: ${it.message}" }}", bad.isEmpty())
+    }
+
+    /**
+     * A place found where the map is not on the phone (Chriss 2026-12-30: at 100 % the menu came first, then it hopped, then the map
+     * was there): its menu comes once the map store with the area is on the map, at the normal zoom, the wait window gone – and the
+     * pin it stands at does not move any more.
+     */
+    private fun foundPlacesMenuComesWithItsMap() {
+        val at = GeoPoint(46.5553, 11.7601)
+        val area = CellId.at(at)!!
+        waitUntil("nothing loads any more beside the second area", 5 * 60_000L, onTimeout = { state() }) {
+            var busy = true
+            scenario.onActivity { a -> busy = vm(a).cells.states.value.values.any(com.onpath.app.cells.MapLoadService::loading) || vm(a).mapData.routingLoading }
+            !busy
+        }
+        onMap { m -> mapOf = m }
+        val course = ArrayList<String>()
+        var joinedAt = -1L; var store = ""; var openAt = -1L; var pinY = 0f; var menu = false; var y = 0f; var zoom = 0.0; var style = ""; var window = false
+        fun look() {
+            var now = ""
+            scenario.onActivity { a ->
+                val v = vm(a)
+                if (joinedAt < 0 && v.cells.installed.value.any { it.id == area }) { joinedAt = SystemClock.uptimeMillis(); store = v.dataFiles.mapDir().name }
+                menu = v.placeMenus.poiMenu != null
+                window = v.mapData.loadWindowShown
+                mapOf?.let { m ->
+                    zoom = m.cameraPosition.zoom
+                    style = Regex("g\\d{6}").find(m.style?.json.orEmpty())?.value.orEmpty()
+                    y = m.projection.toScreenLocation(org.maplibre.android.geometry.LatLng(at.lat, at.lon)).y
+                }
+                now = "store=$store style=$style zoom=${"%.1f".format(java.util.Locale.ROOT, zoom)} window=$window menu=$menu y=${y.toInt()}"
+            }
+            if (course.lastOrNull()?.substringAfter(' ') != now) course += "${if (joinedAt < 0) "-" else "${SystemClock.uptimeMillis() - joinedAt}ms"} $now"
+        }
+        fun said() = "since the area was joined: ${course.takeLast(40)}"
+        scenario.onActivity { a -> vm(a).searchFlow.pickSearchResult(com.onpath.app.search.Place("e2e", "Wolkenstein", "place", at.lat, at.lon, sub = "village")) }
+        waitUntil("the found place's menu", 6 * 60_000L, onTimeout = { shot("no-place-menu"); "${said()}; ${state()}" }) { look(); menu }
+        openAt = SystemClock.uptimeMillis(); pinY = y
+        assertTrue("the menu came before the area was there – ${said()}", joinedAt >= 0)
+        assertTrue("the menu stands beside the wait window – ${said()}", !window)
+        // the emulator's software renderer may need longer than the window waits for the drawn map: then the menu comes without it
+        if (openAt - joinedAt < com.onpath.app.ui.MapReadyHold.MAX_MS) {
+            assertTrue("the menu came before the map of the place – ${said()}", style >= store && zoom > 13.9)
+            while (SystemClock.uptimeMillis() - openAt < 4_000) {
+                look()
+                assertTrue("the menu's pin moved from ${pinY.toInt()} – ${said()}", kotlin.math.abs(y - pinY) < 8)
+                pause(100, "sampling the pin under its open menu")
+            }
+        }
+        android.util.Log.i("FirstMapDownloadE2E", "found place: menu ${openAt - joinedAt} ms after the area was joined; ${said()}")
+        shot("place-menu")
+        scenario.onActivity { a -> vm(a).placeMenus.closeMapOverlays("test") }
     }
 
     /** Pictures over the map: MapLibre's own and a StillPicture. */
