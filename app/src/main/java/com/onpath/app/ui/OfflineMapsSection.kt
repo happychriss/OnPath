@@ -143,7 +143,7 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
     var open by rememberSaveable { mutableStateOf(initialOpen) }
     var askClearAll by remember { mutableStateOf(initialClearAll) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OfflineMapsTop(ui, cb)
+        OfflineMapsTop(ui, cb, result = ui.result.takeIf { !open || ui.areas.isEmpty() })
         if (ui.areas.isNotEmpty()) SettingsCard {
             DownloadedMapsRow(ui, if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                 str(if (open) Res.string.settings_cd_collapse else Res.string.settings_cd_expand)) { open = !open }
@@ -165,9 +165,12 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
     }
 }
 
-/** The switches, then what loads or waits for Wi-Fi (it hangs on the switch above it). */
+/**
+ * The switches, then what loads or waits for Wi-Fi (it hangs on the switch above it). [result]: the line of the last Clean up /
+ * Clear all while the maps are folded – unfolded it stands over their list ([DownloadedMaps]), never twice.
+ */
 @Composable
-internal fun OfflineMapsTop(ui: OfflineMapsUi, cb: OfflineMapsCallbacks) {
+internal fun OfflineMapsTop(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, result: String?) {
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
     val small = MaterialTheme.typography.bodySmall
     val body = MaterialTheme.typography.bodyLarge
@@ -184,8 +187,8 @@ internal fun OfflineMapsTop(ui: OfflineMapsUi, cb: OfflineMapsCallbacks) {
             Text(str(Res.string.maps_keep_fresh), style = body, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
             SettingsSwitch(ui.keepFresh)
         }
-        val empty = ui.areas.isEmpty() // also after „Alle löschen“: its result line stands here then
-        if (!ui.available || ui.action != null || ui.waiting != null || ui.loading > 0 || empty) Column(
+        val empty = ui.areas.isEmpty()
+        if (!ui.available || ui.action != null || ui.waiting != null || ui.loading > 0 || result != null || empty) Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (!ui.available) Text(str(Res.string.maps_not_available), style = small, color = variant)
             // what loads (owner): the same sign and number as in Navigate, tap → its details
@@ -194,10 +197,8 @@ internal fun OfflineMapsTop(ui: OfflineMapsUi, cb: OfflineMapsCallbacks) {
                 BesideSign(BesideCount.fraction(done, all),
                     BesideCount.line(done, all), cb.onLoads, Modifier.align(Alignment.End))
             }
-            if (empty) {
-                ui.result?.let { Text(it, style = body, fontWeight = FontWeight.Medium) }
-                Text(str(Res.string.maps_no_areas), style = body)
-            }
+            result?.let { Text(it, style = body, fontWeight = FontWeight.Medium) }
+            if (empty) Text(str(Res.string.maps_no_areas), style = body)
             val w = ui.waiting
             if (w != null) {
                 val cancelAll: @Composable () -> Unit = {
