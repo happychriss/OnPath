@@ -29,13 +29,15 @@ class ArrivalBesideRouteTest {
         val nav = Navigator(session)
         val gate = ArrivalGate().apply { restoreAway(true) }
         var arrived = false
+        /** Metres still to go on the line at the fix that arrived. */
+        var arrivedToGoM = Double.NaN
 
         fun feed(fixes: List<OffRouteDetector.Fix>) {
             for (f in fixes) {
                 nav.onFix(f)
                 val st = nav.state
                 val remaining = (Geo.length(st.line) - (st.shownAlongM ?: st.progressM)).coerceAtLeast(0.0)
-                if (gate.onFix(f.point, st.line.last(), remaining, f.accuracyM, openStops = nav.session.openStops)) arrived = true
+                if (gate.onFix(f.point, st.line.last(), remaining, f.accuracyM, openStops = nav.session.openStops, nowMs = f.timeMs)) { arrived = true; arrivedToGoM = remaining }
             }
         }
     }
@@ -45,6 +47,7 @@ class ArrivalBesideRouteTest {
         r.feed(walk(0.0 to 0.0, 2000.0 to 0.0))
         assertTrue("arrives at the goal", r.arrived)
         assertFalse("never counted as reached", 1 in r.nav.session.visited)
+        assertTrue("at the goal, not ${r.arrivedToGoM.toInt()} m before it", r.arrivedToGoM <= 15.0)
     }
 
     @Test fun onABikeToo() {
