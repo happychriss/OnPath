@@ -43,6 +43,23 @@ class FarCityBehindNamesakeTest {
         assertTrue("Halle (Saale) first from Hilden: ${far.said()}", far.first().place.let { com.onpath.app.data.Geo.distance(it.lat, it.lon, 51.48, 11.97) < 10_000 })
         assertTrue("Halle (Westf.) in the first three: ${far.said()}", far.take(3).any { com.onpath.app.data.Geo.distance(it.place.lat, it.place.lon, westf.lat, westf.lon) < 10_000 })
 
+        // „ola“ on Sal (Chriss 2026-12-30): the bar next door before the small Olas on other continents, whether they come from the list or online
+        val sal = Place("sal", "Santa Maria", "place", 16.601, -22.905)
+        val bar = Place("n:bar", "Óla Brazil", "bar", 16.6073, -22.905, source = Place.Source.POI)
+        val olas = listOf(Place("o:pa", "Olá", "place", 8.41, -80.65, sub = "town", source = Place.Source.ONLINE, cc = "PA"),
+            Place("o:us", "Ola", "place", 35.03, -93.22, sub = "village", source = Place.Source.ONLINE, cc = "US"))
+        val ola = rows("ola", sal, 0.0, listOf(bar), olas)
+        assertEquals("the bar 700 m away first: ${ola.said()}", listOf("n:bar", "RU", "PA", "US"), ola.take(4).map { it.place.cc ?: it.place.id })
+        // the bar only from online: it comes later and stays below the rows on screen
+        val late = rows("ola", sal, 0.0, emptyList(), olas + bar.copy(id = "o:bar", source = Place.Source.ONLINE))
+        assertTrue("a late row lifts nothing: ${late.said()}", late.first().place.cc == "RU" && late.any { it.place.id == "o:bar" })
+        // as small, but a goal: the town before the restaurant next door that has its name; so is a larger one from another continent
+        val hilden = Place("h", "Hilden", "place", 51.17, 6.94)
+        for ((text, at, kind) in listOf(Triple("Zermatt", hilden, "restaurant"), Triple("Meran", hilden, "restaurant"), Triple("Meran", sal, "cafe"))) {
+            val l = rows(text, at, 0.0, listOf(Place("n:$kind", text, kind, at.lat + 0.005, at.lon, source = Place.Source.POI)), emptyList())
+            assertTrue("$text from ${at.name}: ${l.said()}", SearchMerge.isTown(l.first().place) && l.any { it.place.id == "n:$kind" })
+        }
+
         // a typing mistake: the town all the same, also far away and without its map; never beside one that is spelled so
         for ((typed, name) in listOf("Meraan" to "Meran", "Bozn" to "Bozen", "Innsbruk" to "Innsbruck", "Berln" to "Berlin"))
             assertEquals(typed, name, rows(typed, Place("m", "Meran", "place", 46.67, 11.16), 0.0, emptyList(), emptyList()).first().place.name)

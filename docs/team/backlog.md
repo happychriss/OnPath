@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-30, claude/project-thread-ug2geg, Chriss): parity reason (3) shared code – search: a small place on another continent comes after what the loaded maps have within 100 km („ola“ on Sal; core OfflineIndex goalsFirst). Nothing to do.
 - → [hp] (cloud 2026-12-30, feat/one-sign-per-lift-station, Chriss): parity reason (3) map cells – a lift station mapped twice in OSM is one sign. Nothing to do.
 - → [hp] (cloud 2026-12-29, claude/project-thread-j0v72g, Chriss): parity reason (3) shared style and map cells – service roads that join two roads from z12, a salt pond is wetland, lifts carry `lift_kind`. Look once.
 - → [hp] (cloud 2026-12-29, feat/lift-signs-by-kind, Chriss): parity reason (4) changed the same – lift signs by `lift_kind` (big ones z12, chair z13, drag / carpet / goods none), poispread.ts too. Look once.
