@@ -252,6 +252,7 @@ await planned();
 await page.click('#mapContent');
 await page.waitForSelector('dialog.mapcontent[open] [data-kind=hut]');
 const NEW_KINDS = ['via_ferrata', 'tram', 'ferry', 'rescue']; // 2026-12-27, on by default as in the app (PoiKinds.defaultHidden)
+const oldKinds = (await page.locator('dialog.mapcontent [data-kind]').evaluateAll((is) => is.map((i) => i.dataset.kind))).filter((k) => !NEW_KINDS.includes(k));
 const kindCount = await page.locator('dialog.mapcontent [data-kind]').count(), newOn = [];
 for (const k of NEW_KINDS) if (await page.locator(`[data-kind=${k}]`).count() && await page.isChecked(`[data-kind=${k}]`)) newOn.push(k);
 check(kindCount === 35 && newOn.length === NEW_KINDS.length && await page.isChecked('[data-kind=hut]') && !(await page.isChecked('[data-kind=parking]')),
@@ -541,7 +542,10 @@ check(await page.isVisible('#points'), 'phone: the handle shows the Points again
   await up.close();
 }
 
-// pace remembered across a reload (localStorage, like the app's Prefs hikePaceLevel)
+// pace remembered across a reload (localStorage, like the app's Prefs hikePaceLevel); the map content as a version before
+// 0.18.25 stored it, all but the bus hidden: the sights' new kind stays hidden, trams (their group is not hidden) show
+await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem('onpath.mapContent'));
+  localStorage.setItem('onpath.mapContent', JSON.stringify({ hidden: k.filter((x) => x !== 'bus'), contours: s.contours, hillshade: s.hillshade })); }, oldKinds);
 await page.evaluate(() => { localStorage.setItem('onpath.hikePaceLevel', 'FIT'); localStorage.setItem('onpath.bikePaceLevel', 'FIT'); });
 await page.reload();
 await page.waitForSelector('#activityChip');
@@ -552,6 +556,10 @@ await page.click('#activityChip');
 await page.waitForSelector('#paceRow [data-pace]', { timeout: 60_000 }).catch(() => {});
 const afterReload = await page.evaluate(() => [localStorage.getItem('onpath.hikePaceLevel'), document.getElementById('paceRow')?.outerHTML.slice(0, 300), document.getElementById('status').textContent]);
 check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(() => null) === 'true', 'pace remembered after a reload (Fit)' + (afterReload[1] ? '' : ' – no pace section'));
+await page.waitForFunction(() => { const f = window.__map?.getFilter('poi-tier1'); return f?.[0] === 'all' && JSON.parse(localStorage.getItem('onpath.mapContent')).known; }, null, { timeout: 60_000 }).catch(() => {});
+const mc = await page.evaluate(() => JSON.parse(localStorage.getItem('onpath.mapContent')));
+check(mc.hidden.includes('via_ferrata') && !mc.hidden.includes('tram') && !mc.hidden.includes('bus') && mc.known?.includes('via_ferrata'),
+  `Map content of an older version: a hidden group stays hidden with its new kinds (${NEW_KINDS.filter((k) => mc.hidden.includes(k)).join(', ')})`);
 
 // 11. a click on the empty map with 2+ points (the app's hold rule while planning, F-PLAN-15 – owner 2026-11-17 21:40 „die
 // echte Routendifferenz … die kürzere gewinnt; nur fast gleich → fragen“ – PlaceAddMenu.planningHold on the real paths,

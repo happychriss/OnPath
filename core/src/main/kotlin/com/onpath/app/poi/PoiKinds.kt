@@ -108,6 +108,30 @@ object PoiKinds {
      */
     fun upgradeHidden(stored: Set<String>): Set<String> = if (stored in oldDefaults) defaultHidden else stored
 
+    /** The key of every kind; stored next to the user's hidden kinds, so that an update knows which kinds are new to them ([hiddenNow]). */
+    val keys: Set<String> = list.map { it.key }.toSet()
+
+    /** The kinds that came with 0.18.25, the last version that did not store [keys] next to the hidden kinds. */
+    private val lastUnstored = setOf("via_ferrata", "tram", "ferry", "rescue")
+
+    /**
+     * The hidden kinds after an update: a group (or everything) the user hid stays hidden, with the kinds that are new in
+     * it. [known] = the kinds there were when [stored] was chosen; null = stored without them – then [lastUnstored]
+     * count as new, unless one of them is hidden (chosen with them on the page). A group that is hidden by default only
+     * is no choice of the user: its new kinds follow [defaultHidden].
+     */
+    fun hiddenNow(stored: Set<String>, known: Set<String>?): Set<String> {
+        val before = known ?: if (lastUnstored.any { it in stored }) keys else keys - lastUnstored
+        val new = list.filter { it.key !in before }
+        val old = list.filter { it.key in before }
+        if (new.isEmpty() || old.isEmpty()) return stored
+        if (old.all { it.key in stored }) return stored + new.map { it.key }
+        return stored + new.filter { n ->
+            val group = old.filter { it.group == n.group }
+            group.any { it.key !in defaultHidden } && group.all { it.key in stored }
+        }.map { it.key }
+    }
+
     fun inGroup(g: PoiGroup): List<PoiKind> = list.filter { it.group == g }
 
     fun of(key: String?): PoiKind =

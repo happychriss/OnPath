@@ -21,7 +21,7 @@ class HintsAlongRoutePrefsTest {
 
         // Class 1 (users' stored settings): every stored key and value is read as before and written back byte for byte
         val current = mutableMapOf<String, Any?>(
-            "poiHidden" to hashSetOf("shop"), "poiDefaultsVer" to 3, "contours" to false, "hillshade" to false,
+            "poiHidden" to hashSetOf("shop"), "poiKnown" to com.onpath.app.poi.PoiKinds.all.map { it.key }.toHashSet(), "poiDefaultsVer" to 3, "contours" to false, "hillshade" to false,
             "offRouteOn" to false, "offRouteVibrate" to true, "autoReplan" to true, "junctionVibration" to "LOCKED",
             "offRouteM" to 40, "planVibrate" to false, "keepScreenOn" to false, "bikeScreen" to "ALWAYS",
             "junctionGuide" to "VIBRATION", "positionOnRoute" to false, "navHoldMs" to 1500, "navHoldVer" to 2, "mapTheme" to "dark",
