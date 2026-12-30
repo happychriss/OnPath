@@ -16,6 +16,7 @@ const FAMOUS = { begun: 12, whole: 25 }; // how much more important (10 × log10
 const GREAT = 60;        // a city of a million: no typing mistake hides a town more important than that
 const FAR = { km: 3000, imp: 38 }; // a place of less than 6,000 people on another continent: hardly what somebody means who writes a name nearly right
 const ROWS = 10;
+const FAR_OFF = { km: 3000, imp: 43, reach: 100 }; // the app's FarOffPlaces.kt: 3,000 km, 20,000 people (10 · log10), 100 km
 const NEAR_NAMED = 4; // "See Braies" is the lake of that name before the lakes near the village Braies
 const AROUND_KM = 50, KNOWN_TOWN = 50; // a name without its town: how far it may be; a town of 100,000 is meant also from far away
 const MOST_READS = 40; // of one question: what is only tried because nothing fits yet ends here (six are read side by side, about 40 ms each time)
@@ -30,6 +31,7 @@ export const KIND = new Set([...KIND_WORDS, ...WAY]); // words that need not mat
 const AND = new Set("und and e et y".split(" "));
 const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island region country".split(" "));
 // what is called just so, to the letter, leads; a summit before the lift and the viewpoint of its name. Not stations and hamlets: a town may have the name
+const PLACES = new Set("hamlet suburb neighbourhood quarter region country".split(" ")); // that may have such a word in their name: "Zell am See"
 const KNOWN_ISLAND = 25; // its name is written in about eight languages
 const LEADS = new Map([["region", 1.5], ["country", 1.5], ["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
 const COUNTRY = 3; // what a country gets when the question is its name
@@ -304,20 +306,36 @@ function otherways(text) {
   return out.slice(0, 2);
 }
 
-/** Is [name], or one of the names it is made of, the question to the letter? */
-const isCalled = (name, whole) => [name, ...name.split(" / "), ...name.split(TWO_SCRIPTS), ...name.split(/ [–-] /)].some((n) => queryWords(n).join(" ") === whole);
+/** Is [name], or one of the names it is made of, one of [texts] to the letter? */
+const isCalled = (name, texts) => [name, ...name.split(" / "), ...name.split(TWO_SCRIPTS), ...name.split(/ [–-] /)].some((n) => texts.has(queryWords(n).join(" ")));
 
-/** "Insel Helgoland", "Berg Brocken": the word says what is looked for, the others what it is called. Only when no such place, town or region is called as
- *  typed ("Isola Bella", "Zell am See"); a little known one far away does not stand before what is called so. */
-async function meant(text, near, reader, land = null) {
-  const rows = await find(text, near, reader, false, land), asked = queryWords(text), rest = asked.filter((w) => !JOIN.has(w)), kind = landscapeOf(rest);
-  if (!kind || rest.some((w) => WAY.has(w)) || parts(text).number) return rows;
-  const ofKind = (r) => kind.main.has(r.kind) || kind.named.has(r.kind), called = rows.filter((r) => r.exact && r.kind !== "street" && isCalled(r.name, asked.join(" ")));
-  if (called.some((r) => ofKind(r) || r.kind === "place" || SMALL_PLACES.has(r.kind) && r.kind !== "island")) return rows;
-  // the name itself says it all: "Gletscher Aletsch" is the Aletschgletscher
-  if (rows[0]?.exact && ofKind(rows[0]) && rest.every((w) => says(rows[0].name, w) || tokens(rows[0].name).some((t) => t.startsWith(w)))) return rows;
-  const found = (await find(text, near, reader, false, land, true)).filter((r) => r.exact && ofKind(r) && (r.imp >= KNOWN_ISLAND || km(near.lat, near.lon, r.lat, r.lon) < (called.length ? AROUND_KM : FAR.km)));
-  return [...found, ...rows.filter((r) => (r.exact ? !found.some((f) => f.name === r.name && f.kind === r.kind) : !found.length))].slice(0, ROWS);
+/**
+ * The rule for a word like "Insel", "See", "Berg" beside a name, the same in the app (QueryMeaning.kt): of what is called just as typed, with or without that word (by one of
+ * its names), first what is of the kind, or a town that has the word in its own name ("Zell am See"); then the others called so; then the rest. In each group the known and
+ * near ones first.
+ */
+function byGroup(rows, land, near) {
+  const texts = new Set([land.whole, ...land.without]), whole = new Set([land.whole]);
+  const group = (r) => {
+    const known = r.imp >= KNOWN_ISLAND, close = km(near.lat, near.lon, r.lat, r.lon) < AROUND_KM, right = land.is(r.kind);
+    // of another name only the words are known, not whether they are all of it: "Lake Garda" is the Lago di Garda
+    if (!r.exact || !isCalled(r.name, texts) && !(right && known && !r.beside)) return 6;
+    const first = right || (r.kind === "place" || PLACES.has(r.kind)) && isCalled(r.name, whole);
+    return (first ? 0 : 3) + (known && first || close ? 0 : 1);
+  };
+  const groups = new Map(rows.map((r) => [r, group(r)]));
+  return { rows: rows.toSorted((a, b) => groups.get(a) - groups.get(b)), first: rows.some((r) => groups.get(r) < 3), group: (r) => groups.get(r) };
+}
+
+/** The rows of [text]; a word like "Insel" need not be in the name when no such island, and no town, is called as typed. */
+async function meant(text, near, reader, country = null) {
+  const rows = await find(text, near, reader, false, country), land = landscapeOf(text, JOIN);
+  if (!land || queryWords(text).some((w) => WAY.has(w)) || parts(text).number || byGroup(rows, land, near).first) return rows;
+  const found = (await find(text, near, reader, false, country, true)).filter((r) => r.exact && !rows.some((o) => o.exact && o.name === r.name && o.kind === r.kind && km(o.lat, o.lon, r.lat, r.lon) < 1));
+  const all = byGroup([...found, ...rows], land, near);
+  // what is only of the kind and has the name in it: not from another continent
+  const some = all.rows.filter((r) => all.group(r) < 6 || !found.includes(r) || land.is(r.kind) && (r.imp >= KNOWN_ISLAND || km(near.lat, near.lon, r.lat, r.lon) < FAR.km));
+  return (some.some((r) => r.exact) ? some.filter((r) => r.exact) : some).slice(0, ROWS);
 }
 
 async function named(text, near, reader) {
@@ -340,7 +358,7 @@ async function named(text, near, reader) {
   }
   const comma = text.lastIndexOf(",");
   return (comma > 0 && rows.every((r) => r.part && r.kind === "place") ? await withoutTown(rows, text.slice(0, comma), near, reader) : rows)
-    .map(({ part, ...row }) => row);
+    .map(({ part, beside, ...row }) => row);
 }
 
 /** "Santo Antao Kap Verden", "Bergen Niederlande": what is called so in the country that is named, before what fits the words by chance (a
@@ -570,22 +588,35 @@ function lakesFirst(rows, near) {
   }
 }
 
-/** "Isola Bella", "Lago di Braies": what is called as typed leads when it is of the kind that the name says, or a town; then the others of the name, then what
- *  only lies near a town of it. Near the person the island itself stands before its landing stage; a little known one far away stays behind what is near by. */
-function calledFirst(rows, text, near) {
-  const asked = queryWords(text), kind = landscapeOf(asked.filter((w) => !JOIN.has(w)));
-  if (!kind) return;
-  const kindOf = (r) => r.names.kindOf(r.i), meant = (r) => kind.main.has(kindOf(r)) || kind.named.has(kindOf(r)) || r.town || kindOf(r) === "region" || kindOf(r) === "country";
-  const called = new Set(rows.filter((r) => r.exact && kindOf(r) !== "street" && isCalled(r.names.name(r.i), asked.join(" "))));
-  if (![...called].some((r) => meant(r) || SMALL_PLACES.has(kindOf(r)) && kindOf(r) !== "island")) return;
-  const close = (r) => km(near.lat, near.lon, r.lat, r.lon) < AROUND_KM;
-  const rank = (r) => {
-    // "Lake Garda" is the Lago di Garda, by another of its names
-    if (!called.has(r)) return r.exact && !r.beside && meant(r) && !r.town && r.imp >= KNOWN_ISLAND ? 0 : 4;
-    return meant(r) ? (close(r) || r.imp >= KNOWN_ISLAND ? 0 : 2) : close(r) ? 1 : SMALL_PLACES.has(kindOf(r)) ? 2 : 3;
+/** [byGroup] before the list is cut: the island "Isola Bella" is not lost behind ten others of the name. */
+function groupsFirst(rows, land, near) {
+  const as = new Map(rows.map((r) => [{ name: r.names.name(r.i), kind: r.town ? "place" : r.names.kindOf(r.i), lat: r.lat, lon: r.lon, imp: r.imp, exact: r.exact, beside: r.beside }, r]));
+  const all = byGroup([...as.keys()], land, near);
+  if (all.first) rows.splice(0, rows.length, ...all.rows.map((r) => as.get(r)));
+}
+
+/** "Capri": a known island stands before the town on it that has its name, unless that one is as large as a town that is meant from far away. (An island's worth counts
+ *  languages, a town's its people: the two say nothing about each other.) */
+function islandsFirst(rows) {
+  const called = (r) => new Set(r.names.name(r.i).split(" / ").map((n) => tokens(n).join(" ")));
+  for (const r of rows.slice(0, 3 * ROWS).filter((r) => r.exact && !r.town && r.names.kindOf(r.i) === "island" && r.imp >= KNOWN_ISLAND)) {
+    const at = rows.indexOf(r), town = rows.findIndex((o) => o.town && o.exact && o.imp < KNOWN_TOWN && km(o.lat, o.lon, r.lat, r.lon) < AROUND_KM && !called(o).isDisjointFrom(called(r)));
+    if (town >= 0 && town < at) rows.splice(town, 0, ...rows.splice(at, 1));
+  }
+}
+
+/** A small place on another continent stands behind what is in reach with every typed word ("ola" on Sal), as in the app (FarOffPlaces.kt, the same numbers). A little known
+ *  island as well, unless the question says that an island is meant and not only has the word in its name ("Isola Bella"). */
+function farOffLast(rows, land, near) {
+  const away = (r) => km(near.lat, near.lon, r.lat, r.lon), last = rows.findLastIndex((r) => r.exact && !r.part && away(r) <= FAR_OFF.reach);
+  if (last < 0) return;
+  const small = (r) => {
+    const kind = r.names.kindOf(r.i);
+    if (!r.town && kind !== "hamlet" && kind !== "island" || kind === "city" || away(r) <= FAR_OFF.km) return false;
+    return kind === "island" ? r.imp < KNOWN_ISLAND && !(land && isCalled(r.names.name(r.i), land.without)) : r.imp < FAR_OFF.imp;
   };
-  const ranks = new Map(rows.map((r) => [r, rank(r)]));
-  rows.sort((a, b) => ranks.get(a) - ranks.get(b));
+  const before = rows.slice(0, last + 1);
+  rows.splice(0, last + 1, ...before.filter((r) => !small(r)), ...before.filter(small));
 }
 
 /** A region stands behind the towns of its name when one of them is the town it is called after, unless it is much better known than that town, and so does
@@ -609,7 +640,10 @@ async function finish(rows, number, reader, near, text) {
   nearOnes(rows, near);
   lakesFirst(rows, near);
   regionsBehind(rows);
-  calledFirst(rows, text, near);
+  islandsFirst(rows);
+  const word = landscapeOf(text, JOIN);
+  if (word) groupsFirst(rows, word, near);
+  farOffLast(rows, word, near);
   // "Luxemburg", asked in the town itself: the country, and the town below it
   const land = rows.findIndex((r) => r.land);
   if (land > 0) rows.unshift(...rows.splice(land, 1));
@@ -649,5 +683,5 @@ async function finish(rows, number, reader, near, text) {
     const r = out[k], first = out.findIndex((o) => !o.number && o.kind === "street" && o.name === r.name && km(o.lat, o.lon, r.lat, r.lon) < 3);
     if (r.number && first >= 0 && first < k) out.splice(first, 0, ...out.splice(k, 1));
   }
-  return out.map((r) => ({ sub: r.kind, street: r.name, number: r.number, name: r.number ? `${r.name} ${r.number}` : r.name, kind: r.number ? "address" : r.town ? "place" : r.kind, area: r.area ?? r.names.areaOf(r.i), lat: r.lat, lon: r.lon, exact: r.exact, part: Boolean(r.part), imp: r.imp }));
+  return out.map((r) => ({ sub: r.kind, street: r.name, number: r.number, name: r.number ? `${r.name} ${r.number}` : r.name, kind: r.number ? "address" : r.town ? "place" : r.kind, area: r.area ?? r.names.areaOf(r.i), lat: r.lat, lon: r.lon, exact: r.exact, part: Boolean(r.part), beside: Boolean(r.beside), imp: r.imp }));
 }

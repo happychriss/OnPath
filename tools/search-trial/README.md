@@ -34,7 +34,11 @@ service knows itself (`src/coverage.js`, written by `release.py`) – informatio
 important town stays beside them ("Bozn" begins "Bozner", but means Bozen). And small places on another continent do not hide the similar
 names. Outside Europe the local name stands first ("京都市 / Kyoto").
 A country's name in any language leads to the country, before a town of that name ("Luxemburg"); a region stands behind the towns of its name when it is
-called after one of them.
+called after one of them; a known island stands before the town on it that has its name, unless 100,000 people live there ("Capri", "Ibiza").
+A word like "Insel", "See", "Berg" beside a name: of what is called just as typed, with or without that word (by one of its names), first what is of that kind,
+or a place that has the word in its own name ("Zell am See"); then the others called so (a landing, a street); then the rest; in each group the known and near ones first.
+The same rule as in the app (core QueryMeaning.kt). Without such a word a place of less than 20,000 people more than 3,000 km away, or an island little known, stands behind
+what fits within 100 km with every typed word (core FarOffPlaces.kt, the same numbers).
 
 **Run it.** Tests: `node --test`. The index: Actions → Search trial → quality (on GitHub alone): once
 without input for the names of Europe, once with `countries` = world for the rest (about two hours; Geofabrik refuses some of GitHub's

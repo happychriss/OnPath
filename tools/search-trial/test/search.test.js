@@ -50,7 +50,7 @@ write_names(out + "/towns.bin.gz", [
     *(item("Neuhof", 40 + i, 20, 40, "town", "RO") for i in range(5)), item("Neuhof", 51.1, 6.9, 20, "village", "DE"),
     item("أربيل / Erbil", 36.19, 44.01, 59, "city", "IQ", cells=[531 << 10 | 342]), item("กรุงเทพมหานคร / Bangkok", 13.75, 100.5, 67, "city", "TH"),
     item("元朗區 Yuen Long District", 51.2, 6.8, 18, "area", "HK", cells=[531 << 10 | 342]),
-    item("Bruno", 46.70, 12.09, 24, "village", "AT"), item("Seeau", 47.72, 9.18, 24, "village", "AT"), item("Hildenbach", 50.1, 12.0, 24, "village", "DE"), item("Hilen", 20.0, 80.0, 20, "village", "IN"), item("Ouray", 38.02, -107.67, 20, "village", "US"),
+    item("Bruno", 46.70, 12.09, 24, "village", "AT"), item("Seeau", 47.72, 9.18, 24, "village", "AT"), item("Capri", 40.55, 14.24, 38, "village", "IT"), item("Prego", 8.4, -80.6, 38, "town", "PA"), item("Hildenbach", 50.1, 12.0, 24, "village", "DE"), item("Hilen", 20.0, 80.0, 20, "village", "IN"), item("Ouray", 38.02, -107.67, 20, "village", "US"),
     item("Luxemburg / Luxembourg", 49.61, 6.13, 52, "city", "LU"), item("Suisse", 48.97, 6.58, 20, "village", "FR"),
     item("Wiltz", 49.97, 5.93, 11, "village", "LU")])
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
@@ -91,6 +91,8 @@ lake\tr906\tLago Grande G\t\t46.76\t12.16\t40\t2
 lake\tr907\tLago Grande H\t\t46.77\t12.17\t40\t2
 lake\tr908\tLago Grande I\t\t46.78\t12.18\t40\t2
 lake\tr909\tLago Grande J\t\t46.79\t12.19\t40\t2
+island\tw75\tCapri\t\t40.548\t14.228\t7\t2
+island\tw77\tIsola Verde\t\t5.0\t100.0\t1\t0
 island\tw72\tSeeau\t\t47.70\t9.19\t1\t2
 island\tw73\tCrusoe-Insel\t\t47.71\t9.20\t1\t2
 lake\tr910\tLago di Gronda\tLake Gronda\t45.6\t10.7\t40\t2
@@ -142,7 +144,7 @@ write_names(out + "/cells/531-342.bin.gz", [
     item("Randweg", 51.1, 6.9, 5, "street", "Weitstadt"),
     item("Teichweg", 51.1, 6.95, 5, "street", "Burg"),
     item("Restaurant Olive", 51.16821, 6.93212, 10, "restaurant"),
-    item("Prego Restaurant", 51.1, 6.9, 10, "restaurant", "أربيل"),
+    item("Prego Restaurant", 51.1, 6.9, 10, "restaurant", "أربيل"), item("Isola Verde", 51.168, 6.931, 10, "cafe", "Hilden"),
     item("中山路", 51.12, 6.91, 5, "street", "元朗區", houses=(len(houses) + len(far) + len(piece), len(road))),
     item("Schloss Gruiten", 51.191, 7.011, 27, "castle", "Haan"),
     item("Mittelstraße", 51.169, 6.933, 5, "street", "Hilden", houses=(0, len(houses))),
@@ -369,6 +371,11 @@ test("a word for a kind says what is looked for, the other words what it is call
     assert.equal(r && `${r.kind} ${r.name}`, want, q);
   }
   assert.equal((await ask("Isola Bella", new Map(), { lat: 45.88, lon: 8.51 })).rows[0].kind, "island", "also at its landing stage");
+  assert.deepEqual((await ask("Capri")).rows.slice(0, 2).map((r) => r.kind), ["island", "place"], "the island before the village on it");
+  // a small place on another continent comes behind what is near, unless the question says that an island is meant
+  assert.equal((await ask("Prego")).rows[0].name, "Prego Restaurant");
+  assert.equal((await ask("Isola Verde")).rows[0].kind, "cafe");
+  assert.equal((await ask("Insel Isola Verde")).rows[0]?.kind, "island");
 });
 
 test("a slow or failed read from the storage is started once more, a missing file is not an error", async () => {
@@ -432,6 +439,7 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   assert.ok(keys[0] === keys[1] && keys[1] !== keys[2] && keys.every((k) => /^[0-9a-f]{32}$/.test(k)), "each device counted by itself, by a hash");
   writeFileSync(join(dir, "sources.txt"), "europe/germany\t2026-12-26T20:21:00Z\n");
   assert.match(await (await get("/sources", store)).text(), /^europe\/germany\t2026[^]*LINZ[^]*Esri/);
+  assert.equal((await worker.fetch(new Request("https://trial.test/sources", { method: "HEAD" }), { INDEX: store })).status, 200, "asked by a monitor");
   assert.equal((await get("/ping", store)).status, 200);
   assert.equal((await get("/other", store)).status, 404);
 });

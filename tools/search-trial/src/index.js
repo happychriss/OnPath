@@ -41,7 +41,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), headers = { "cache-control": "no-store", "content-type": "application/json", "x-robots-tag": "noindex", "x-version": env.VERSION?.id ?? "" };
     const answer = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
-    if (request.method !== "GET" || !["/", "/ping", "/sources", "/search", "/api/", "/api"].includes(url.pathname)) return answer({ error: "not found" }, 404);
+    if (!["GET", "HEAD"].includes(request.method) || !["/", "/ping", "/sources", "/search", "/api/", "/api"].includes(url.pathname)) return answer({ error: "not found" }, 404);
     if (env.RATE && !(await env.RATE.limit({ key: "all" })).success) return answer({ error: "too many requests" }, 429);
     if (env.RATE_EACH && !(await env.RATE_EACH.limit({ key: await device(request, env) })).success) return answer({ error: "too many requests" }, 429);
     if (url.pathname === "/") return new Response(env.RATE_EACH ? ABOUT : PAGE, { headers: { ...headers, "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'" } });

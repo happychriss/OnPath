@@ -1,7 +1,7 @@
 // Words for kinds: "Bahnhof", "Pizzeria", "Sessellift" say what is looked for, not what it is called. The app's list and rule (core
 // QueryMeaning.kt, KindWords), and the words of more languages. Not here: words that are first of all a town ("Essen", "Zug") or a
 // usual part of names ("Berg", "Weg"; "Pass" and the like only alone: ALONE).
-import { oneMistake, tokens } from "./names.js";
+import { oneMistake, queryWords, tokens } from "./names.js";
 
 const plain = (s) => tokens(s).join(" ");
 const words = new Map(); // word or two words → { main: kinds it means, named: kinds whose name must say it or that fit less, narrow }
@@ -79,11 +79,15 @@ const LANDSCAPE = new Map(Object.entries({
   glacier: "gletscher ferner glacier ghiacciaio vedretta glaciar",
 }).flatMap(([kind, list]) => list.split(" ").map((w) => [w, { main: new Set([kind]), named: new Set(kind === "peak" ? ["hill", "ridge"] : []), narrow: 0 }])));
 
-/** The kind that a word before or behind the name says ("Insel Helgoland", "Berg Brocken"), when the question has no other word for a kind. */
-export const landscapeOf = (asked) => {
-  const kinds = kindsOf(asked, true);
-  return asked.length > 1 && !kindsOf(asked).some(Boolean) && kinds.filter(Boolean).length === 1 ? kinds.find(Boolean) : null;
-};
+/** "Insel Helgoland", "Berg Brocken": the kind that a word beside the name says, and the question without that word; null when there is none or the question has
+ *  another word for a kind. "Insel Isola Bella" has two such words, and each may belong to the name. */
+export function landscapeOf(text, joins) {
+  const asked = queryWords(text), kinds = kindsOf(asked, true), at = asked.flatMap((w, i) => (kinds[i] ? [i] : []));
+  if (!at.length || kindsOf(asked).some(Boolean) || at.some((i) => kinds[i].main.isDisjointFrom(kinds[at[0]].main)) || asked.every((w, i) => kinds[i] || joins.has(w))) return null;
+  const { main, named } = kinds[at[0]], said = (list) => list.join(" ");
+  const without = at.map((i) => asked.filter((_, k) => k !== i)).flatMap((list) => { const from = list.findIndex((w) => !joins.has(w)); return [said(list), said(list.slice(from))]; });
+  return { whole: said(asked), without: new Set(without), is: (kind) => main.has(kind) || named.has(kind) };
+}
 
 // real words one letter from such a word, never its typing mistake: the app's list (QueryMeaning.kt, REAL_WORDS), those of five letters and more
 const REAL_WORDS = new Set("ponte ponti conte baden faden alpen sasso butte steil malta basta plage moste mente monde hotte halle stelle porte forte fonts rouge irland ville walle".split(" "));
