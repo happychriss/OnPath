@@ -611,13 +611,16 @@ function pinChip(name: string): HTMLElement {
  * from the marker to where adding it would join the route; null removes it. Over the route (the route points are markers).
  */
 const JOIN = 'candidate-join';
+let joinLine: [number, number][] | null = null;
 function setJoin(map: maplibregl.Map, line: [number, number][] | null) {
+  joinLine = line;
   const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection',
     features: line ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } }] : [] };
   const src = map.getSource(JOIN) as maplibregl.GeoJSONSource | undefined;
   if (src) { src.setData(data); return; }
-  if (!line || !map.isStyleLoaded()) return;
-  map.addSource(JOIN, { type: 'geojson', data });
+  if (!line) return;
+  // as soon as the style takes it (isStyleLoaded() is false while tiles load – the line was dropped then)
+  try { map.addSource(JOIN, { type: 'geojson', data }); } catch { map.once('styledata', () => setJoin(map, joinLine)); return; } // expected: style not done loading – drawn once it is
   map.addLayer({ id: JOIN, type: 'line', source: JOIN, layout: { 'line-cap': 'round' },
     paint: { 'line-color': ROUTE_BLUE, 'line-width': 2.5, 'line-dasharray': [2, 2] } });
 }
