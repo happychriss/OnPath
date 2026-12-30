@@ -343,6 +343,7 @@ class WebsitePicturesTool : E2EBase() {
         val end = System.currentTimeMillis() + 120_000 // the pill „Umgebung lädt“ is gone
         while (System.currentTimeMillis() < end && device.hasObject(By.text(LOADING))) pause(2_000, "maps still load")
         pause(3_500, "the map and its signs are drawn, the sheet stands")
+        if (onTheWay) { statusBar(null); pause(700, "the status bar is drawn") }
         raw(file)
         Log.i(TAG, "PIC $file-$lang")
     }
@@ -351,7 +352,7 @@ class WebsitePicturesTool : E2EBase() {
     private fun firstStart(demo: Boolean = true) {
         AppLanguage.set(ctx, if (lang == "de") LanguageChoice.GERMAN else LanguageChoice.ENGLISH)
         ctx.filesDir.mkdirs(); File(ctx.filesDir, TestPill.HIDE).createNewFile()
-        if (demo) statusBar()
+        statusBar(if (demo) "0930" else null)
         n.freshStart()
         // a second round on the same phone: location is allowed already, no start pages
         if (findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 30_000) != null) {
@@ -369,11 +370,16 @@ class WebsitePicturesTool : E2EBase() {
         waitForMap()
     }
 
-    private fun statusBar() {
+    /** A clean status bar at [time]; null = on the way: the real clock (it fits the arrival), no network. */
+    private fun statusBar(time: String?) {
+        onTheWay = time == null
         device.executeShellCommand("settings put global sysui_demo_allowed 1")
-        for (c in listOf("enter", "clock -e hhmm 0930", "network -e wifi show -e level 4 -e fully true -e mobile hide", "battery -e level 100 -e plugged false", "notifications -e visible false"))
+        val clock = time ?: java.text.SimpleDateFormat("HHmm", java.util.Locale.ROOT).format(java.util.Date())
+        for (c in listOf("enter", "clock -e hhmm $clock", "network -e airplane hide -e mobile hide", if (time == null) "network -e wifi hide" else "network -e wifi show -e level 4 -e fully true",
+            "status -e location hide", "battery -e level 100 -e plugged false", "notifications -e visible false"))
             device.executeShellCommand("am broadcast -a com.android.systemui.demo -e command $c")
     }
+    private var onTheWay = false
 
     private fun camera(c: GeoPoint, zoom: Double) {
         act { it.map.followMe = false }

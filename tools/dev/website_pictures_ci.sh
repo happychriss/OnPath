@@ -24,6 +24,8 @@ adb logcat -G 16M; adb logcat -c || true
 R=$(adb shell pm list instrumentation | tr -d '\r' | grep com.onpath.app | head -1 | sed 's/^instrumentation://; s/ .*//')
 echo "runner $R"
 mkdir -p out/pics
+# as root the test's own position (cmd location … set-test-provider-location) is refused: back to the shell user
+adb unroot; sleep 3; adb wait-for-device
 SRC=app/src/androidTest/java/com/onpath/app/e2e/WebsitePicturesTool.kt
 STEPS=$(python3 - "$SRC" "$GROUP" <<'PY'
 import re, sys
