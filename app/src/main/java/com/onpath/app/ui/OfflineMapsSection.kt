@@ -8,6 +8,7 @@ import com.onpath.app.data.Format
 import com.onpath.app.ui.progress.BesideCount
 import com.onpath.app.ui.progress.BesideSign
 import com.onpath.strings.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,20 +16,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -127,52 +133,73 @@ class OfflineMapsCallbacks(
 /** At this font scale and above the waiting line's Cancel all gets its own row. */
 const val OFFLINE_LARGE_FONT = 1.5f
 
-/** Settings → Offline maps: installed areas, total size, delete (asked in the page), Wi-Fi only, update now. */
+/**
+ * Settings → Offline maps: the two switches first (mobile data on top – the wait window's „Ändern“ leads here), what loads or
+ * waits, then the downloaded maps folded behind their count and size ([initialOpen]: unfolded, screenshots).
+ */
 @Composable
 fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfirm: String? = null,
-                       initialClearAll: Boolean = false) {
-    var confirm by remember { mutableStateOf(initialConfirm) }
+                       initialClearAll: Boolean = false, initialOpen: Boolean = false) {
+    var open by rememberSaveable { mutableStateOf(initialOpen) }
     var askClearAll by remember { mutableStateOf(initialClearAll) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OfflineMapsTop(ui, cb)
+        if (ui.areas.isNotEmpty()) SettingsCard {
+            DownloadedMapsRow(ui, if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                str(if (open) Res.string.settings_cd_collapse else Res.string.settings_cd_expand)) { open = !open }
+            if (open) DownloadedMaps(ui, cb, initialConfirm) { askClearAll = true }
+        }
+    }
+    ui.cleanup?.let { c ->
+        FloatDialog(c.title, if (c.remove.isNotEmpty()) listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = cb.onCleanUpCancel),
+            FloatButton(str(Res.string.common_remove), FloatTone.DELETE, onClick = cb.onCleanUpConfirm))
+            else listOf(FloatButton(str(Res.string.common_ok), FloatTone.GO, onClick = cb.onCleanUpCancel)), cb.onCleanUpCancel,
+            texts = listOf(c.keepsLine, str(if (c.remove.isNotEmpty()) Res.string.maps_cleanup_removed_note else Res.string.maps_cleanup_all_in_use)))
+    }
+    if (askClearAll && ui.clearAllBlocked == null) {
+        val total = ui.areas.sumOf { it.bytes }
+        // all maps at once: the middle, a red button
+        FloatDialog(str(Res.string.maps_clear_all_title), listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT) { askClearAll = false },
+            FloatButton(str(Res.string.common_clear_all), FloatTone.DELETE) { askClearAll = false; cb.onClearAll() }), onDismiss = { askClearAll = false },
+            texts = listOf(plural(Res.plurals.maps_clear_all_text, ui.areas.size, ui.areas.size, mbText(total))), middle = true)
+    }
+}
+
+/** The switches, then what loads or waits for Wi-Fi (it hangs on the switch above it). */
+@Composable
+internal fun OfflineMapsTop(ui: OfflineMapsUi, cb: OfflineMapsCallbacks) {
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
     val small = MaterialTheme.typography.bodySmall
     val body = MaterialTheme.typography.bodyLarge
-    Section(str(Res.string.maps_offline_title)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            // no intro: the page shows what is there
+    SettingsCard {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .toggleable(value = MobileDataSwitch.shown(ui.wifiOnly), role = Role.Switch, onValueChange = { cb.onWifiOnly(MobileDataSwitch.stored(it)) }).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(str(Res.string.maps_on_mobile), style = body, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+            SettingsSwitch(MobileDataSwitch.shown(ui.wifiOnly))
+        }
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .toggleable(value = ui.keepFresh, role = Role.Switch, onValueChange = cb.onKeepFresh).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(str(Res.string.maps_keep_fresh), style = body, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
+            SettingsSwitch(ui.keepFresh)
+        }
+        val empty = ui.areas.isEmpty() // also after „Alle löschen“: its result line stands here then
+        if (!ui.available || ui.action != null || ui.waiting != null || ui.loading > 0 || empty) Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (!ui.available) Text(str(Res.string.maps_not_available), style = small, color = variant)
-            ui.result?.let { Text(it, style = body, fontWeight = FontWeight.Medium) }
             // what loads (owner): the same sign and number as in Navigate, tap → its details
             ui.action?.let {
                 val (done, all) = ui.actionAreas
                 BesideSign(BesideCount.fraction(done, all),
                     BesideCount.line(done, all), cb.onLoads, Modifier.align(Alignment.End))
             }
-            if (ui.areas.isEmpty()) Text(str(Res.string.maps_no_areas), style = body)
-            ui.areas.forEach { a ->
-                HorizontalDivider(Modifier.padding(vertical = 2.dp))
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(a.name, style = body)
-                        Text("${mbText(a.bytes)} · ${a.date}" + (a.status?.let { " · $it" } ?: ""), style = small, color = variant)
-                    }
-                    if (confirm != a.id) TextButton(onClick = { confirm = a.id }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_delete)) }
-                }
-                if (confirm == a.id) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(str(Res.string.maps_delete_question), style = small, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { confirm = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) }
-                    TextButton(onClick = { confirm = null; cb.onDelete(a.id) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(str(Res.string.common_delete), color = OnPathColors.Bad, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-            if (ui.areas.isNotEmpty()) {
-                HorizontalDivider(Modifier.padding(vertical = 2.dp))
-                Text(plural(Res.plurals.maps_total, ui.areas.size, ui.areas.size, mbText(ui.areas.sumOf { it.bytes })),
-                    style = small, fontWeight = FontWeight.SemiBold)
+            if (empty) {
+                ui.result?.let { Text(it, style = body, fontWeight = FontWeight.Medium) }
+                Text(str(Res.string.maps_no_areas), style = body)
             }
             val w = ui.waiting
             if (w != null) {
-                HorizontalDivider(Modifier.padding(vertical = 2.dp))
                 val cancelAll: @Composable () -> Unit = {
                     TextButton(onClick = cb.onCancelAll, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(str(Res.string.common_cancel_all), color = OnPathColors.Bad, fontWeight = FontWeight.SemiBold, softWrap = false)
@@ -189,17 +216,50 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
             } else if (ui.loading > 0) Text(plural(Res.plurals.maps_more_loading, ui.loading, ui.loading),
                 style = small, color = variant)
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .toggleable(value = MobileDataSwitch.shown(ui.wifiOnly), role = Role.Switch, onValueChange = { cb.onWifiOnly(MobileDataSwitch.stored(it)) }).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(str(Res.string.maps_on_mobile), style = body, modifier = Modifier.weight(1f))
-            SettingsSwitch(MobileDataSwitch.shown(ui.wifiOnly))
+    }
+}
+
+/** „Heruntergeladene Karten“ with count and size; [icon] says what the tap does. */
+@Composable
+internal fun DownloadedMapsRow(ui: OfflineMapsUi, icon: ImageVector, iconText: String?, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick)
+        .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(str(Res.string.maps_downloaded), style = MaterialTheme.typography.bodyLarge)
+            Text(plural(Res.plurals.maps_total, ui.areas.size, ui.areas.size, mbText(ui.areas.sumOf { it.bytes })),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .toggleable(value = ui.keepFresh, role = Role.Switch, onValueChange = cb.onKeepFresh).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(str(Res.string.maps_keep_fresh), style = body, modifier = Modifier.weight(1f))
-            SettingsSwitch(ui.keepFresh)
+        Icon(icon, iconText, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The downloaded areas (delete asked in place), then update, clean up, clear all. */
+@Composable
+internal fun DownloadedMaps(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfirm: String? = null, onClearAll: () -> Unit) {
+    var confirm by remember { mutableStateOf(initialConfirm) }
+    val variant = MaterialTheme.colorScheme.onSurfaceVariant
+    val small = MaterialTheme.typography.bodySmall
+    val body = MaterialTheme.typography.bodyLarge
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ui.result?.let { Text(it, style = body, fontWeight = FontWeight.Medium) }
+            ui.areas.forEachIndexed { i, a ->
+                if (i > 0) HorizontalDivider(Modifier.padding(vertical = 2.dp))
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(a.name, style = body)
+                        Text("${mbText(a.bytes)} · ${a.date}" + (a.status?.let { " · $it" } ?: ""), style = small, color = variant)
+                    }
+                    if (confirm != a.id) TextButton(onClick = { confirm = a.id }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_delete)) }
+                }
+                if (confirm == a.id) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(str(Res.string.maps_delete_question), style = small, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { confirm = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) }
+                    TextButton(onClick = { confirm = null; cb.onDelete(a.id) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(str(Res.string.common_delete), color = OnPathColors.Bad, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
         }
         if (ui.available && ui.areas.isNotEmpty()) Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             OutlinedButton(onClick = cb.onUpdateNow, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.maps_update_now)) }
@@ -207,10 +267,9 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
                 style = small, color = variant)
         }
         if (ui.areas.isNotEmpty()) Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            HorizontalDivider(Modifier.padding(vertical = 2.dp))
             OutlinedButton(onClick = cb.onCleanUp, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.maps_clean_up)) }
             Text(str(Res.string.maps_clean_up_note), style = small, color = variant)
-            OutlinedButton(onClick = { askClearAll = true }, enabled = ui.clearAllBlocked == null,
+            OutlinedButton(onClick = onClearAll, enabled = ui.clearAllBlocked == null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.Bad)) {
                 Text(str(Res.string.common_clear_all), fontWeight = FontWeight.SemiBold)
@@ -218,19 +277,6 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
             Text(ui.clearAllBlocked ?: str(Res.string.maps_clear_all_note),
                 style = small, color = variant)
         }
-    }
-    ui.cleanup?.let { c ->
-        FloatDialog(c.title, if (c.remove.isNotEmpty()) listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = cb.onCleanUpCancel),
-            FloatButton(str(Res.string.common_remove), FloatTone.DELETE, onClick = cb.onCleanUpConfirm))
-            else listOf(FloatButton(str(Res.string.common_ok), FloatTone.GO, onClick = cb.onCleanUpCancel)), cb.onCleanUpCancel,
-            texts = listOf(c.keepsLine, str(if (c.remove.isNotEmpty()) Res.string.maps_cleanup_removed_note else Res.string.maps_cleanup_all_in_use)))
-    }
-    if (askClearAll && ui.clearAllBlocked == null) {
-        val total = ui.areas.sumOf { it.bytes }
-        // all maps at once: the middle, a red button
-        FloatDialog(str(Res.string.maps_clear_all_title), listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT) { askClearAll = false },
-            FloatButton(str(Res.string.common_clear_all), FloatTone.DELETE) { askClearAll = false; cb.onClearAll() }), onDismiss = { askClearAll = false },
-            texts = listOf(plural(Res.plurals.maps_clear_all_text, ui.areas.size, ui.areas.size, mbText(total))), middle = true)
     }
 }
 

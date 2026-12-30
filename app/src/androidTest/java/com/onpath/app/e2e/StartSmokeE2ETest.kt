@@ -5,6 +5,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.onpath.app.data.Prefs
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.domain.AppMode
+import com.onpath.app.ui.SettingsPage
+import com.onpath.strings.Res
+import com.onpath.strings.Txt
+import com.onpath.strings.maps_downloaded
+import com.onpath.strings.maps_no_areas
+import com.onpath.strings.maps_on_mobile
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
@@ -60,5 +66,11 @@ class StartSmokeE2ETest : E2EBase() {
     @Test fun opensEmpty() {
         launch()
         assertEquals(0, waypointCount())
+        // „Ändern“ in the wait window leads to this page: mobile data is the first thing on it, the maps come after
+        scenario.onActivity { vm(it).settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) }
+        val mobile = device.wait(Until.findObject(By.text(Txt.s(Res.string.maps_on_mobile))), 8_000)
+        assertTrue("the mobile data switch is shown", mobile != null)
+        val maps = device.findObject(By.text(Txt.s(Res.string.maps_downloaded))) ?: device.findObject(By.text(Txt.s(Res.string.maps_no_areas)))
+        assertTrue("the maps stand below the mobile data switch", maps != null && mobile!!.visibleBounds.top < maps.visibleBounds.top)
     }
 }
