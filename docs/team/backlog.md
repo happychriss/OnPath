@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-30, claude/project-thread-h7qs5p, Chriss): parity reason (3) shared style and map data – route names in the app's language where there is one, towns of the world overview with their local name (docs/i18n.md „Place names“). Look once.
 - → [hp] (cloud 2026-12-30, feat/one-sign-per-lift-station, Chriss): parity reason (3) map cells – a lift station mapped twice in OSM is one sign. Nothing to do.
 - → [hp] (cloud 2026-12-29, claude/project-thread-j0v72g, Chriss): parity reason (3) shared style and map cells – service roads that join two roads from z12, a salt pond is wetland, lifts carry `lift_kind`. Look once.
 - → [hp] (cloud 2026-12-29, feat/lift-signs-by-kind, Chriss): parity reason (4) changed the same – lift signs by `lift_kind` (big ones z12, chair z13, drag / carpet / goods none), poispread.ts too. Look once.
@@ -43,6 +44,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **map labels stage 2, the rest: route names, addresses, world overview** (Chriss 2026-12-30 „alles vorziehen“, captain) – branch `claude/project-thread-h7qs5p`; lands after 0.18.26.
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.

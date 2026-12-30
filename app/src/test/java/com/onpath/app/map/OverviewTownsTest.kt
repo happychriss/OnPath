@@ -27,6 +27,7 @@ class OverviewTownsTest {
             point(town("city", "Chur", null, 9), 46.85, 9.53)
             point(town("country", "Switzerland", "Schweiz", 1), 46.80, 8.2)
             point(town("city", "Munich", "München", 3), 48.13, 11.2)
+            point(town("city", "Milano", null, 3) + mapOf("name:latin" to "Milano", "name_de" to "Mailand", "name_en" to "Milan"), 45.46, 9.19)
             point(town("city", "Buffer", "Buffer", 9), 48.0, -0.2) // a neighbour's town in the buffer: not counted here
         }
         val low = MapTile.at(4, 47.78, 9.61, "place").apply { point(town("city", "LowZoom", "LowZoom", 1), 47.0, 9.0) }
@@ -37,12 +38,12 @@ class OverviewTownsTest {
         } finally { f.delete() }
     }
 
-    /** The overview has an English and a German name for each town, no local one: the app's language. */
+    /** The local name („Milano“); a town the overview has none for: the app's language. */
     @Test fun theNearestTownNamesAnAreaInTheAppsLanguage() {
         for ((lang, munich) in listOf(Locale.GERMANY to "München", Locale.US to "Munich")) {
             Locale.setDefault(lang)
             val towns = OverviewTowns.parse(archive())
-            assertEquals(setOf("Ravensburg", "Chur", munich), towns.map { it.name }.toSet())
+            assertEquals(setOf("Ravensburg", "Chur", munich, "Milano"), towns.map { it.name }.toSet())
             assertEquals("Ravensburg", OverviewTowns.nearest(towns, GeoPoint(47.92, 9.75))?.name) // Bad Waldsee
             assertEquals("Chur", OverviewTowns.nearest(towns, GeoPoint(46.80, 9.60))?.name)
             assertNull(OverviewTowns.nearest(towns, GeoPoint(40.0, 0.0))) // nothing near: no name

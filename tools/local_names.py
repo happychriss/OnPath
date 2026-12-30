@@ -44,3 +44,8 @@ def local_names(tags, clean, own=None):
     if latin:
         out["name:nonlatin"], out["name:latin"] = 1, latin
     return out
+
+
+def route_names(tags):
+    """The names of a signed route as (key, value) pairs, () without one: whole, a route's " - " is no second language."""
+    return tuple(local_names(tags, lambda n: (n or "").strip()).items())

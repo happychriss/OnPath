@@ -776,7 +776,7 @@ def route_bands():
         layer(id_=f"routes-{kind}-major-label", type="symbol", source="routes", minzoom=12,
               filter=["all", named, ["!=", ["coalesce", ["get", "name"], ""], ""]],
               layout={"symbol-placement": "line", "symbol-spacing": interp(12, 300, 16, 500),
-                      "text-field": ["get", "name"], "text-font": T("font.medium"), "text-size": interp(12, 10, 16, 12, base=1),
+                      "text-field": OUR_LINE_NAME, "text-font": T("font.medium"), "text-size": interp(12, 10, 16, 12, base=1),
                       "text-max-angle": 30, "text-padding": 4, "text-offset": [0, 1.0], "visibility": vis},
               paint={"text-color": ["case", [">=", net, 3], T("route.major.label.color"),
                                     T("route.regional.label.color", T("route.bike.label.color"))],
@@ -827,7 +827,7 @@ def bike_route_lines(minz, band):
     # limit than the hiking names, or a phone screen showed none (render test, schema-7 label lines)
     layer(id_="routes-bike-major-label", type="symbol", source="routes", minzoom=12, filter=named,
           layout={"symbol-placement": "line", "symbol-spacing": interp(12, 200, 16, 320),
-                  "text-field": ["get", "name"], "text-font": T("font.medium"), "text-size": interp(12, 10, 16, 12, base=1),
+                  "text-field": OUR_LINE_NAME, "text-font": T("font.medium"), "text-size": interp(12, 10, 16, 12, base=1),
                   "text-max-angle": 40, "text-padding": 2, "text-offset": [0, 1.0], "visibility": "none"},
           paint={"text-color": ["case", [">=", ["coalesce", ["get", "net"], 0], 3], T("route.major.label.color"),
                                 T("route.bike.label.color")],

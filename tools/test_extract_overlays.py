@@ -206,7 +206,7 @@ class BikeMap(unittest.TestCase):
         o.route([under, both], route="bicycle", network="rcn", ref="R19")
         o.route([under], route="bicycle", network="lcn", name="Local Loop")
         # a named regional route over a named local one: its "majoronly" piece has the name, no label copy
-        o.route([both], route="bicycle", network="rcn", name="Big Route")
+        o.route([both], route="bicycle", network="rcn", name="Big Route", **{"name:de": "Große Route"})
         o.route([both], route="bicycle", network="lcn", name="Other Loop")
         # a network's name is no route name
         o.route([street(300)], route="bicycle", network="lcn", name="Radverkehrsnetz NRW, Stadt Solingen Restnetz")
@@ -259,7 +259,7 @@ class BikeMap(unittest.TestCase):
         major = sorted((self.y_of(f), f["properties"]) for f in self.bike()
                        if "majoronly" in f["properties"] and "lb" not in f["properties"])
         self.assertEqual(major, [(200, {"kind": "bike", "ref": "R19", "net": 2, "majoronly": 1}),
-                                 (250, {"kind": "bike", "name": "Big Route", "net": 2, "majoronly": 1})])
+                                 (250, {"kind": "bike", "name": "Big Route", "name_de": "Große Route", "net": 2, "majoronly": 1})])
 
     def test_no_label_copies_for_hiking(self):
         hike = [f["properties"] for f in self.layers["routes"] if f["properties"]["kind"] == "hike"]

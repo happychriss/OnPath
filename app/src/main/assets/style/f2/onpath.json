@@ -9501,8 +9501,55 @@
      500
     ],
     "text-field": [
-     "get",
-     "name"
+     "case",
+     [
+      "all",
+      [
+       "has",
+       "name:nonlatin"
+      ],
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "name_{LANG}"
+        ],
+        [
+         "get",
+         "name"
+        ]
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ]
+     ],
+     [
+      "concat",
+      [
+       "get",
+       "name"
+      ],
+      " · ",
+      [
+       "get",
+       "name:latin"
+      ]
+     ],
+     [
+      "coalesce",
+      [
+       "get",
+       "name_{LANG}"
+      ],
+      [
+       "get",
+       "name"
+      ]
+     ]
     ],
     "text-font": [
      "Noto Sans Medium"
@@ -34320,8 +34367,55 @@
      320
     ],
     "text-field": [
-     "get",
-     "name"
+     "case",
+     [
+      "all",
+      [
+       "has",
+       "name:nonlatin"
+      ],
+      [
+       "==",
+       [
+        "coalesce",
+        [
+         "get",
+         "name_{LANG}"
+        ],
+        [
+         "get",
+         "name"
+        ]
+       ],
+       [
+        "get",
+        "name"
+       ]
+      ]
+     ],
+     [
+      "concat",
+      [
+       "get",
+       "name"
+      ],
+      " · ",
+      [
+       "get",
+       "name:latin"
+      ]
+     ],
+     [
+      "coalesce",
+      [
+       "get",
+       "name_{LANG}"
+      ],
+      [
+       "get",
+       "name"
+      ]
+     ]
     ],
     "text-font": [
      "Noto Sans Medium"

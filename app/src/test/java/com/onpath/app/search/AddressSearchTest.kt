@@ -120,6 +120,31 @@ class AddressSearchTest {
         val bz = find("via Roma 3 Bolzano").first().place
         assertEquals("Bozen", bz.village)
         assertNull(bz.municipality)
+        // a newer file knows the local name and the app's languages (docs/i18n.md); older ones answer as before
+        val data = kotlin.io.path.createTempDirectory("addr2").toFile()
+        val file = File(data, AddressIndex.FILE)
+        File(AddressSearchTest::class.java.getResource("/search/addresses-fixture.sqlite")!!.toURI()).copyTo(file)
+        DriverManager.getConnection("jdbc:sqlite:${file.path}").use { c ->
+            c.createStatement().use { st ->
+                for (t in listOf("town", "street")) for (col in listOf("sign", "de", "en", "latin")) st.execute("ALTER TABLE $t ADD COLUMN $col TEXT")
+                st.execute("UPDATE street SET sign = 'Via Laurin', de = 'Laurinstraße' WHERE name = 'Laurinstraße'")
+                st.execute("UPDATE town SET sign = 'Quarazze - Gratsch', de = 'Gratsch', en = 'Quarazze' WHERE name = 'Gratsch'")
+                st.execute("INSERT OR REPLACE INTO meta VALUES ('format', '2')")
+            }
+        }
+        val before = java.util.Locale.getDefault()
+        try {
+            AddressIndex.open(data) { JdbcAddressDb(it) }.use { idx ->
+                for ((lang, name, second) in listOf(Triple(java.util.Locale.GERMANY, "Via Laurin 5 · Gratsch", "Laurinstraße 5"), Triple(java.util.Locale.US, "Via Laurin 5 · Quarazze", null))) {
+                    java.util.Locale.setDefault(lang)
+                    for (q in listOf("Laurinstraße 5, Meran", "via Laurin 5 Merano")) {
+                        val a = idx.search(AddressQuery.parse(q)).first().place
+                        assertEquals(listOf(name, second, "39012"), listOf(a.name, a.second, a.address))
+                    }
+                    assertEquals("Pawigl 12 · Meran", idx.search(AddressQuery.parse("Pawigl 12")).first().place.name)
+                }
+            }
+        } finally { java.util.Locale.setDefault(before); data.deleteRecursively() }
         // the fraction's name finds the street too
         assertEquals("Laurinstraße · Gratsch", find("Laurinstraße Gratsch").first().place.name)
     }

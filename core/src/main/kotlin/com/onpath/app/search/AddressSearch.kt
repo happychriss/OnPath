@@ -21,27 +21,44 @@ interface AddressDb : Closeable {
 data class AddressHit(val place: Place, val text: Double, val tier: Int, val part: Boolean = false)
 
 /**
+ * The names of a town or street: [stored] is the German one where there is one (all that files of format 1 have); [tags] the
+ * local one and the ones in the app's languages in the map data's words, null = [stored] says it all.
+ */
+internal class AddressNames(val stored: String, val alt: List<String>, private val tags: Map<String, String>?) {
+    /** As the map shows them, in the app's language of the moment. */
+    fun shown(): PlaceNames.Names = tags?.let { PlaceNames.of(it) } ?: PlaceNames.Names(stored, null)
+    /** Older files do not say which other name is which: the first one is the second line. */
+    fun second(): String? = if (tags == null) alt.firstOrNull() else null
+    val all: List<String> get() = listOf(stored) + alt
+}
+
+/**
  * Offline address search over `addresses.sqlite` (built by tools/extract_addresses.py; schema in that script).
  * One file per region or map cell; [AddressIndex] merges several. Never throws: a broken file gives no results.
  */
 class AddressFile(private val db: AddressDb, val key: String) : Closeable {
 
-    class Town(val id: Long, val kind: String, val name: String, val alt: List<String>, val cc: String?,
-               val lat: Double, val lon: Double) {
-        val norms: List<String> = SearchText.fullNames(listOf(name) + alt)
+    class Town internal constructor(val id: Long, val kind: String, private val named: AddressNames, val cc: String?,
+                                    val lat: Double, val lon: Double) {
+        val name: String get() = named.shown().shown
+        val norms: List<String> = SearchText.fullNames(named.all)
         val words: Set<String> = norms.flatMap { it.split(' ') }.toSet()
     }
 
-    private class Street(val id: Long, val name: String, val alt: List<String>, val town: Long?, val loc: Long?,
+    private class Street(val id: Long, val named: AddressNames, val town: Long?, val loc: Long?,
                          val pc: String?, val pseudo: Int, val lat: Double, val lon: Double)
 
     val towns: Map<Long, Town>
     val defaultCc: String?
+    /** The columns of the local name and the app languages' (format 2); an older file has none. */
+    private val nameCols: String
 
     init {
-        towns = db.rows("SELECT id, kind, name, alt, cc, lat, lon FROM town").associate { r ->
+        val format = db.rows("SELECT v FROM meta WHERE k = 'format'").firstOrNull()?.get(0)?.toString()?.toIntOrNull() ?: 1
+        nameCols = if (format >= 2) ", sign, de, en, latin" else ""
+        towns = db.rows("SELECT id, kind, name, alt, cc, lat, lon$nameCols FROM town").associate { r ->
             val id = r[0] as Long
-            id to Town(id, r[1] as String, r[2] as String, split(r[3]), r[4] as String?, e5(r[5]), e5(r[6]))
+            id to Town(id, r[1] as String, named(r, 2, 3, 7), r[4] as String?, e5(r[5]), e5(r[6]))
         }
         defaultCc = db.rows("SELECT v FROM meta WHERE k = 'cc'").firstOrNull()?.get(0) as String?
     }
@@ -109,7 +126,7 @@ class AddressFile(private val db: AddressDb, val key: String) : Closeable {
             // the village only when the street's own words and towns do not decide (a scan of the file's places)
             val v by lazy(LazyThreadSafetyMode.NONE) { villageAt(s.lat, s.lon)?.id }
             if (!matched.all { i -> s.id in streetSets[i] || s.town in townSets[i] || s.loc in townSets[i] || v in townSets[i] }) continue
-            val norms = (listOf(s.name) + s.alt).map { SearchText.normalize(it) } // once per name (the costly part)
+            val norms = s.named.all.map { SearchText.normalize(it) } // once per name (the costly part)
             val sWords = norms.flatMap { n -> n.split(' ').filter { it.isNotEmpty() } }.flatMap { listOf(it) + AddressQuery.splitSuffix(it) }.toSet()
             val byStreet = matched.filter { s.id in streetSets[it] }.map { words[it] }
             var score = 0.0
@@ -184,8 +201,8 @@ class AddressFile(private val db: AddressDb, val key: String) : Closeable {
 
     /** The street rows of [ids] (a few hundred at most), in id order. */
     private fun streetRows(ids: List<Long>): List<Street> =
-        db.rows("SELECT id, name, alt, town, loc, pc, p, lat, lon FROM street WHERE id IN (${ids.joinToString(",")}) ORDER BY id").map { r ->
-            Street(r[0] as Long, r[1] as String, split(r[2]), r[3] as Long?, r[4] as Long?, r[5] as String?,
+        db.rows("SELECT id, name, alt, town, loc, pc, p, lat, lon$nameCols FROM street WHERE id IN (${ids.joinToString(",")}) ORDER BY id").map { r ->
+            Street(r[0] as Long, named(r, 1, 2, 9), r[3] as Long?, r[4] as Long?, r[5] as String?,
                 (r[6] as Long).toInt(), e5(r[7]), e5(r[8]))
         }
 
@@ -204,20 +221,22 @@ class AddressFile(private val db: AddressDb, val key: String) : Closeable {
         // village of the address point itself (a long street can run through two); the extractor's street locality
         // (2 km around the street's point) when none is near; the municipality when there is neither
         val village = villageAt(lat, lon) ?: s.loc?.let { towns[it] }
-        val label = listOfNotNull(s.name, num).joinToString(" ")
+        fun numbered(n: String) = listOfNotNull(n, num).joinToString(" ")
+        val names = s.named.shown()
+        val label = numbered(names.shown)
         val shown = village?.name ?: muni?.name
-        val other = s.alt.firstOrNull()?.let { listOfNotNull(it, num).joinToString(" ") }
         return Place(
             id = "a:$key:${s.id}" + (num?.let { ":$it" } ?: ""),
             name = listOfNotNull(label, shown).joinToString(" · "),
             kind = if (num != null || s.pseudo == 1) "address" else "street",
             lat = lat, lon = lon,
-            address = listOfNotNull(other, s.pc).joinToString(" · ").ifEmpty { null },
+            address = listOfNotNull(s.named.second()?.let(::numbered), s.pc).joinToString(" · ").ifEmpty { null },
             source = Place.Source.MAP,
-            alt = listOfNotNull(label) + s.alt.map { listOfNotNull(it, num).joinToString(" ") },
+            alt = listOf(label) + (if (names.shown == s.named.stored) s.named.alt else s.named.all.filter { it != names.shown }).map(::numbered),
             cc = muni?.cc ?: village?.cc ?: defaultCc,
             town = muni?.name ?: village?.name,
             village = shown,
+            second = names.second?.let(::numbered),
         )
     }
 
@@ -232,6 +251,16 @@ class AddressFile(private val db: AddressDb, val key: String) : Closeable {
         val HAMLET_KINDS = setOf("hamlet", "quarter", "neighbourhood")
 
         private fun e5(v: Any?) = ((v as? Long) ?: 0L) / 1e5
+        /** The names in row [r]: the stored one, the others, and from [cols] on what the file has beside them ([nameCols]). */
+        private fun named(r: Array<Any?>, name: Int, alt: Int, cols: Int): AddressNames {
+            val stored = r[name] as String
+            val more = r.drop(cols).map { it as? String }
+            if (more.all { it == null }) return AddressNames(stored, split(r[alt]), if (more.isEmpty()) null else mapOf("name" to stored))
+            val (sign, de, en, latin) = more
+            return AddressNames(stored, split(r[alt]), listOfNotNull("name" to (sign ?: stored), de?.let { "name_de" to it }, en?.let { "name_en" to it },
+                latin?.let { "name:latin" to it }, latin?.let { "name:nonlatin" to "1" }).toMap())
+        }
+
         private fun split(v: Any?) = (v as? String)?.split('|')?.filter { it.isNotEmpty() } ?: emptyList()
 
         /** Levenshtein distance (insert, delete, replace = 1). */

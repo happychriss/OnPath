@@ -43,7 +43,7 @@ fi
 log "base z0-$BASE_MAXZOOM (Planetiler on an empty OSM file: Natural Earth + water polygons)"
 rm -f "$WORK/tmp/empty.osm.pbf"  # osmium does not overwrite
 python3 -c 'import osmium, sys; osmium.SimpleWriter(sys.argv[1]).close()' "$WORK/tmp/empty.osm.pbf"
-# layers the style never reads are left out (docs/design/map-data-size.md); German names are what the style shows
+# layers the style never reads are left out (docs/design/map-data-size.md); the names come from overview_merge.py
 ( cd "$WORK/tmp" && java -Xmx"$JAVA_XMX" -jar "$PLANETILER_JAR" --osm-path="$WORK/tmp/empty.osm.pbf" \
     --output="$WORK/tmp/overview-raw.pmtiles" --download --download_dir="$PLANETILER_SOURCES" \
     --tmpdir="$WORK/tmp/planetiler-overview" --bounds=world --maxzoom="$BASE_MAXZOOM" \
@@ -52,7 +52,10 @@ rm -rf "$WORK/tmp/planetiler-overview"
 NE="$WORK/tmp/natural_earth_vector.sqlite"
 [ -s "$NE" ] || unzip -o -j -q "$PLANETILER_SOURCES/natural_earth_vector.sqlite.zip" '*natural_earth_vector.sqlite' -d "$WORK/tmp"
 log "base: places (+ z6+ borders / lakes / rivers when BASE_MAXZOOM > 5)"
-python3 "$TOOLS/overview_merge.py" "$WORK/tmp/overview-raw.pmtiles" "$NE" "$OUT/overview/base.pmtiles"
+for f in cities500.zip alternateNamesV2.zip countryInfo.txt; do  # the towns' local names (overview_names.py); -R: GeoNames' own date
+  [ -s "$PLANETILER_SOURCES/geonames/$f" ] || curl -fR --create-dirs -o "$PLANETILER_SOURCES/geonames/$f" "https://download.geonames.org/export/dump/$f"
+done
+python3 "$TOOLS/overview_merge.py" "$WORK/tmp/overview-raw.pmtiles" "$NE" "$OUT/overview/base.pmtiles" --geonames "$PLANETILER_SOURCES/geonames"
 
 log "hill shade z0-$HILLSHADE_MAXZOOM (pre-rendered, WebP lossy q$HILLSHADE_QUALITY)"
 rm -f "$OUT/overview/terrain.pmtiles"  # the raster-dem of older overviews: no longer shipped

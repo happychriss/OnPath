@@ -9,7 +9,7 @@ import java.io.File
  * Which name the map draws (owner): the local one, as on the signs, large; below it, at towns and peaks, the
  * name in the app's language when it is another one. Every bundled style, with the tags the map tiles really have: `name_de`
  * and `name_en` are filled up with the local name where there is none of their own; `name:nonlatin` stands only at names in
- * another script; the world overview knows no local names at all (no `name:latin`).
+ * another script; a town of the world overview without a local name has no `name:latin`.
  */
 class PlaceLabelStyleTest {
     private val styles = listOf("onpath.json", "f2/onpath.json").associateWith { File("../app/src/main/assets/style/$it").readText() }
@@ -65,17 +65,20 @@ class PlaceLabelStyleTest {
         // along a line there is no second line
         check("road-label", tags("minor", "улица Ленина", latin = "ulitsa Lenina"), "улица Ленина · ulitsa Lenina", "улица Ленина · ulitsa Lenina")
         check("waterway-label", tags("river", "Labe", de = "Elbe"), "Labe", "Labe")
-        // countries have no signs, and the overview only knows its English name: the app's language
+        // countries have no signs, and neither has a town of the overview without a local name: the app's language
         check("place-country", tags("country", "Česko", de = "Tschechien", en = "Czechia"), "Tschechien", "Czechia")
         val overview = mapOf<String, Any>("class" to "city", "name" to "Prague", "name:de" to "Prag", "name_de" to "Prag")
         for (l in listOf("place-city", "place-city-major")) check(l, overview, "Prag", "Prague")
+        // its other towns as in the cells (tools/overview_names.py)
+        val praha = mapOf<String, Any>("class" to "city", "name" to "Praha", "name:latin" to "Praha", "name_de" to "Prag", "name_en" to "Prague")
+        for (l in listOf("place-city", "place-city-major")) check(l, praha, "Praha\nPrag", "Praha\nPrague")
         // our own layers (tools/local_names.py): name_de / name_en only where they are another text
         val sign = "Algunder Waalweg - Sentiero della roggia"
         val waal = mapOf<String, Any>("name" to sign, "name_de" to "Algunder Waalweg", "name_en" to "Algunder Waalweg")
         val hut = mapOf<String, Any>("kind" to "hut", "name" to "Rifugio Bolzano", "name_de" to "Schlernhaus")
         val stop = mapOf<String, Any>("kind" to "bus", "name" to "Скопје", "name:nonlatin" to 1, "name:latin" to "Skoplje", "name_en" to "Skopje")
         val hirzel = mapOf<String, Any>("name" to "Sentiero del Masarè", "name_de" to "Hirzelweg")
-        for (l in listOf("trail-name-t1", "trail-name-t1-up", "trail-name-more")) {
+        for (l in listOf("trail-name-t1", "trail-name-t1-up", "trail-name-more", "routes-hike-major-label", "routes-bike-major-label")) {
             check(l, waal, "Algunder Waalweg", "Algunder Waalweg")
             // along a line there is no second line: a trail keeps its name in the app's language, else the local one
             check(l, hirzel, "Hirzelweg", "Sentiero del Masarè")

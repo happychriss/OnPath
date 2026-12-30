@@ -3,11 +3,14 @@
 
   overview_sources.py PLANETILER_SOURCES_DIR PLANETILER_VERSION OUT.txt
 
-One line per source file: address, date, checksum. Date = the newest entry inside the zip: the day the source was made,
-not the day it was downloaded. Fails when a source is missing – an overview without its sources is not published.
+GeoNames' files (the towns' local names, overview_names.py) lie in the folder "geonames" beside the others.
+
+One line per source file: address, date, checksum. Date = the newest entry inside the zip (for a plain file its
+own): the day the source was made, not the day it was downloaded. Fails when a source is missing – an overview without its sources is not published.
 """
 import hashlib
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -16,12 +19,17 @@ SOURCES = [
      "© OpenStreetMap contributors, ODbL 1.0"),
     ("natural_earth_vector.sqlite.zip", "https://naciscdn.org/naturalearth/packages/natural_earth_vector.sqlite.zip",
      "Natural Earth, public domain"),
+    *((f"geonames/{n}", f"https://download.geonames.org/export/dump/{n}", "GeoNames, CC BY 4.0")
+      for n in ("cities500.zip", "alternateNamesV2.zip", "countryInfo.txt")),
 ]
 
 
 def line(path, url, licence):
-    with zipfile.ZipFile(path) as z:
-        y, m, d = max(i.date_time for i in z.infolist())[:3]
+    if path.suffix == ".zip":
+        with zipfile.ZipFile(path) as z:
+            y, m, d = max(i.date_time for i in z.infolist())[:3]
+    else:
+        y, m, d = time.gmtime(path.stat().st_mtime)[:3]
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for b in iter(lambda: f.read(1 << 20), b""):

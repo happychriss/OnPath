@@ -10,7 +10,7 @@ import java.io.IOException
 
 /**
  * Larger towns of the world overview map in the APK ([Overview], `overview/base.pmtiles`: Natural Earth populated
- * places in the OpenMapTiles `place` layer, class `city`; each with its English and its German name) – to name a map area that loads in the
+ * places in the OpenMapTiles `place` layer, class `city`; tools/overview_names.py) – to name a map area that loads in the
  * background ("near Ravensburg") when the app knows no better name. Read once, off the main thread; pure apart from
  * [load], unit-tested.
  */
@@ -36,7 +36,7 @@ object OverviewTowns {
         return best
     }
 
-    /** Every place (not country) of the last zoom level of the PMTiles archive [b], named in the app's language (it has no local names). */
+    /** Every place (not country) of the last zoom level of the PMTiles archive [b], named as the map shows it: the local name, where the overview has none the app's language. */
     fun parse(b: ByteArray): List<Town> {
         val h = PmTiles.Header.parse(b.copyOf(PmTiles.HEADER_SIZE))
         fun slice(off: Long, len: Long): ByteArray {
@@ -68,7 +68,8 @@ object OverviewTowns {
                 for (pt in places) {
                     val (px, py) = pt.point() ?: continue
                     if (pt.inBuffer(px, py)) continue // a neighbour's
-                    val name = (PlaceNames.own(pt.props, lang) ?: PlaceNames.tag(pt.props, "name")) ?: continue
+                    val local = if ("name:latin" in pt.props) PlaceNames.of(pt.props, lang)?.shown else null
+                    val name = (local ?: PlaceNames.own(pt.props, lang) ?: PlaceNames.tag(pt.props, "name")) ?: continue
                     val lon = pt.lon(px, x, z)
                     val lat = pt.lat(py, y, z)
                     val rank = (pt.props["rank"] as? Number)?.toInt() ?: 99

@@ -16,8 +16,10 @@ What goes in (only what lies in the bbox; one file per region or per z10 map cel
   house   house number → street, point (address nodes and building centroids)
   word    normalised word → street (prefix search with a B-tree range, no FTS needed)
 
-Names: South Tyrol tags names bilingually ("Romstraße - Via Roma", "Bolzano - Bozen"). The display name is
-name:de, else the German part of the bilingual name; all variants are searchable.
+Names: South Tyrol tags names bilingually ("Romstraße - Via Roma", "Bolzano - Bozen"). `name` is name:de, else the German
+part of the bilingual name; all variants are searchable. What the app shows (format 2, owner 2026-12-26, docs/i18n.md "Place
+names") it picks from sign / de / en / latin: the local name and the ones in its languages (local_names.py). They are NULL
+where `name` says it already; an app that does not know them shows `name`, as before.
 
 Joining cells: every cell is a self-contained file (own ids); the app opens addresses.sqlite and
 addresses/*.sqlite and merges the results, so cells are joined by copying files. A street that crosses a
@@ -41,7 +43,9 @@ import shapely
 from shapely import wkb as shapely_wkb
 from shapely.geometry import Point
 
-FORMAT = 1
+from local_names import latin_name, local_names, other_script
+
+FORMAT = 2
 STREET_HW = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
              "living_street", "pedestrian", "service", "track", "road", "footway", "path", "cycleway", "steps",
              "bridleway", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"}
@@ -89,12 +93,14 @@ def is_italian(s):
 
 
 def names_of(tags, key="name"):
-    """(display, [all variants]) from name / name:de / name:it / bilingual 'A - B'."""
+    """(display, [all variants]) from name / name:de / name:it / name:en / bilingual 'A - B', a Latin one for another script."""
     full = (tags.get(key) or "").strip()
     de = (tags.get(key + ":de") or "").strip()
     it = (tags.get(key + ":it") or "").strip()
     parts = [p.strip() for p in full.split(" - ")] if " - " in full else ([full] if full else [])
-    variants = [v for v in [de, it, full] + parts if v]
+    en = (tags.get(key + ":en") or "").strip()
+    latin = latin_name(tags) if key == "name" and other_script(full) else None
+    variants = [v for v in [de, it, full] + parts + [en, latin] if v]
     if de:
         disp = de
     elif len(parts) >= 2:
@@ -109,6 +115,16 @@ def names_of(tags, key="name"):
             seen.add(k)
             uniq.append(v)
     return disp, uniq
+
+
+def shown_names(tags, disp):
+    """(sign, de, en, latin) of an object stored as [disp], for the app to choose from (local_names.py); None = nothing new."""
+    names = local_names(tags, lambda n: " ".join((n or "").split()))
+    parts = names.get("name", "").split(" - ")
+    if "name_de" not in names and disp in parts and any(is_italian(p) for p in parts) and not is_italian(disp):
+        names["name_de"] = disp  # „Romstraße - Via Roma“ without name:de: names_of found the German part
+    out = tuple(names.get(k) for k in ("name", "name_de", "name_en", "name:latin"))
+    return (None if out[0] == disp else out[0], *out[1:])
 
 
 def dist_m(lat1, lon1, lat2, lon2):
@@ -138,10 +154,10 @@ def read(pbf, bbox):
     def inside(lat, lon, p=0.0):
         return minlat - p <= lat <= maxlat + p and minlon - p <= lon <= maxlon + p
 
-    munis = []      # (shape, display, variants, cc)
-    places = []     # (kind, display, variants, lat, lon)
-    ways = []       # (display, variants, coords[(lat, lon)])
-    houses = []     # (num, street_or_None, place_or_None, city, postcode, lat, lon)
+    munis = []      # (shape, display, variants, cc, shown_names)
+    places = []     # (kind, display, variants, lat, lon, shown_names)
+    ways = []       # (display, variants, coords[(lat, lon)], shown_names)
+    houses = []     # house_of
     wkbf = osmium.geom.WKBFactory()
 
     fp = (osmium.FileProcessor(pbf)
@@ -161,7 +177,7 @@ def read(pbf, bbox):
             if b[0] > maxlon + pad or b[2] < minlon - pad or b[1] > maxlat + pad or b[3] < minlat - pad:
                 continue
             disp, var = names_of(t)
-            munis.append((g, disp, var, country_of(t)))
+            munis.append((g, disp, var, country_of(t), shown_names(t, disp)))
         elif o.is_node():
             loc = o.location
             if not loc.valid():
@@ -169,7 +185,7 @@ def read(pbf, bbox):
             lat, lon = loc.lat, loc.lon
             if t.get("place") in PLACE_KINDS and "name" in t and inside(lat, lon, pad):
                 disp, var = names_of(t)
-                places.append((t["place"], disp, var, lat, lon))
+                places.append((t["place"], disp, var, lat, lon, shown_names(t, disp)))
             if "addr:housenumber" in t and inside(lat, lon):
                 houses.append(house_of(t, lat, lon))
         elif o.is_way():
@@ -185,7 +201,7 @@ def read(pbf, bbox):
                 continue
             if hw in STREET_HW and "name" in t and any(inside(la, lo) for la, lo in coords):
                 disp, var = names_of(t)
-                ways.append((disp, var, coords))
+                ways.append((disp, var, coords, shown_names(t, disp)))
             if has_addr:
                 lat = sum(c[0] for c in coords) / len(coords)
                 lon = sum(c[1] for c in coords) / len(coords)
@@ -195,14 +211,15 @@ def read(pbf, bbox):
 
 
 def house_of(t, lat, lon):
+    """(num, street or None, its variants, its name tags, place or None, city, postcode, lat, lon)"""
     num = re.sub(r"\s+", "", t.get("addr:housenumber", ""))
     street = t.get("addr:street") or None
-    street_vars = None
+    street_vars = tags = None
     if street:
-        _, street_vars = names_of({"name": street, "name:de": t.get("addr:street:de", ""),
-                                   "name:it": t.get("addr:street:it", "")})
+        tags = {"name": street, **{f"name:{k}": t.get(f"addr:street:{k}", "") for k in ("de", "en", "it")}}
+        _, street_vars = names_of(tags)
     place = t.get("addr:place") or None
-    return (num, street, street_vars, place, t.get("addr:city"), t.get("addr:postcode"), lat, lon)
+    return (num, street, street_vars, tags, place, t.get("addr:city"), t.get("addr:postcode"), lat, lon)
 
 
 # ------------------------------------------------------------------------------------------ build
@@ -238,16 +255,16 @@ def build(pbf, out, bbox, owner=False):
         return res
 
     # towns: municipalities (kind 'm') + places; ids 1..n
-    towns = []  # [kind, display, variants, cc, lat, lon]
+    towns = []  # [kind, display, variants, cc, lat, lon, shown_names]
     muni_tid = {}
-    for i, (g, disp, var, cc) in enumerate(munis):
+    for i, (g, disp, var, cc, names) in enumerate(munis):
         c = g.representative_point()
         muni_tid[i] = len(towns) + 1
-        towns.append(["m", disp, var, cc, c.y, c.x])
+        towns.append(["m", disp, var, cc, c.y, c.x, names])
     place_muni = muni_many([(p[3], p[4]) for p in places])
-    for (kind, disp, var, lat, lon), mi in zip(places, place_muni):
+    for (kind, disp, var, lat, lon, names), mi in zip(places, place_muni):
         cc = munis[mi][3] if mi is not None else ""
-        towns.append([kind, disp, var, cc, lat, lon])
+        towns.append([kind, disp, var, cc, lat, lon, names])
     cc_default = Counter(t[3] for t in towns if t[3]).most_common(1)
     cc_default = cc_default[0][0] if cc_default else ""
     small_places = [(i + 1, t) for i, t in enumerate(towns) if t[0] != "m"]
@@ -266,11 +283,11 @@ def build(pbf, out, bbox, owner=False):
         return best
 
     # ---- streets: group ways by (name, municipality), cluster by distance
-    mids = [c[len(c) // 2] for _, _, c in ways]
+    mids = [c[len(c) // 2] for _, _, c, _ in ways]
     way_muni = muni_many(mids)
     groups = defaultdict(list)
-    for (disp, var, coords), mi in zip(ways, way_muni):
-        groups[(normalize(disp), mi)].append((disp, var, coords))
+    for w, mi in zip(ways, way_muni):
+        groups[(normalize(w[0]), mi)].append(w)
     streets = []  # dict(disp, vars, muni, lat, lon, coords)
     for (_, mi), ws in groups.items():
         clusters = []
@@ -282,12 +299,14 @@ def build(pbf, out, bbox, owner=False):
                     joined = cl
                     break
             if joined is None:
-                joined = {"disp": w[0], "vars": list(w[1]), "coords": [], "pts": [], "muni": mi}
+                joined = {"disp": w[0], "vars": list(w[1]), "coords": [], "pts": [], "muni": mi, "names": Counter()}
                 clusters.append(joined)
             else:
                 for v in w[1]:
                     if v not in joined["vars"]:
                         joined["vars"].append(v)
+            if w[0] == joined["disp"]:
+                joined["names"][w[3]] += len(w[2])
             joined["coords"].extend(w[2])
             joined["pts"].extend(w[2][:: max(1, len(w[2]) // 6)] + [w[2][-1]])
         streets.extend(clusters)
@@ -306,11 +325,11 @@ def build(pbf, out, bbox, owner=False):
             by_name[normalize(v)].append(si)
 
     # ---- houses → streets
-    house_muni = muni_many([(h[6], h[7]) for h in houses])
+    house_muni = muni_many([(h[-2], h[-1]) for h in houses])
     pseudo = {}  # (norm name, muni) → street index
     house_rows = []
     for h, mi in zip(houses, house_muni):
-        num, street, street_vars, place, city, pc, lat, lon = h
+        num, street, street_vars, street_tags, place, city, pc, lat, lon = h
         if not num:
             continue
         si = None
@@ -339,6 +358,7 @@ def build(pbf, out, bbox, owner=False):
                              (names_of({"name": street})[0], street_vars))
                 si = len(streets)
                 streets.append({"disp": disp, "vars": list(var), "coords": [], "pts": [], "muni": mi,
+                                "names": {shown_names(street_tags or {"name": label}, disp): 1},
                                 "lat": lat, "lon": lon, "pseudo": 1 if place and not street else 2, "hs": []})
                 pseudo[key] = si
             streets[si]["hs"].append((lat, lon))
@@ -364,11 +384,13 @@ def build(pbf, out, bbox, owner=False):
         PRAGMA synchronous = OFF;
         CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID;
         -- kind: m = municipality, else the OSM place value; cc: ISO country code or ''
-        CREATE TABLE town(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, alt TEXT, cc TEXT, lat INTEGER, lon INTEGER);
+        -- sign, de, en, latin (town, street): shown_names
+        CREATE TABLE town(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, alt TEXT, cc TEXT, lat INTEGER, lon INTEGER,
+                          sign TEXT, de TEXT, en TEXT, latin TEXT);
         -- town: municipality (town.id) or NULL; loc: nearest smaller place within 2 km or NULL
         -- p: 0 = mapped street, 1 = addr:place (no street), 2 = addr:street without a mapped way; lat/lon: 1e-5 deg
         CREATE TABLE street(id INTEGER PRIMARY KEY, name TEXT, alt TEXT, town INTEGER, loc INTEGER, pc TEXT,
-                            p INTEGER, lat INTEGER, lon INTEGER);
+                            p INTEGER, lat INTEGER, lon INTEGER, sign TEXT, de TEXT, en TEXT, latin TEXT);
         CREATE TABLE house(street INTEGER, num TEXT, lat INTEGER, lon INTEGER, PRIMARY KEY(street, num)) WITHOUT ROWID;
         CREATE TABLE word(w TEXT, street INTEGER, PRIMARY KEY(w, street)) WITHOUT ROWID;
     """)
@@ -393,10 +415,11 @@ def build(pbf, out, bbox, owner=False):
         pc = s.get("pcs", Counter()).most_common(1)
         alt = [v for v in s["vars"] if v != s["disp"]]
         srows.append((new_id[si], s["disp"], "|".join(alt) or None, tid, loc, pc[0][0] if pc else None,
-                      s.get("pseudo", 0), round(s["lat"] * E5), round(s["lon"] * E5)))
+                      s.get("pseudo", 0), round(s["lat"] * E5), round(s["lon"] * E5),
+                      *max(s["names"], key=lambda n: (s["names"][n], str(n)))))
         for w in street_words([s["disp"]] + s["vars"]):
             wrows.add((w, new_id[si]))
-    db.executemany("INSERT INTO street VALUES (?,?,?,?,?,?,?,?,?)", srows)
+    db.executemany("INSERT INTO street VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", srows)
     db.executemany("INSERT INTO word VALUES (?,?)", sorted(wrows))
     hrows = {}
     for si, num, lat, lon in house_rows:
@@ -405,13 +428,13 @@ def build(pbf, out, bbox, owner=False):
             hrows[key] = (num, round(lat * E5), round(lon * E5))
     db.executemany("INSERT INTO house VALUES (?,?,?,?)", sorted((k[0],) + v for k, v in hrows.items()))
     trows = []
-    for i, (kind, disp, var, cc, lat, lon) in enumerate(towns):
+    for i, (kind, disp, var, cc, lat, lon, names) in enumerate(towns):
         tid = i + 1
         in_box = own(lat, lon)
         if tid in used_towns or (in_box and kind != "m"):
             alt = [v for v in var if v != disp]
-            trows.append((tid, kind, disp, "|".join(alt) or None, cc or None, round(lat * E5), round(lon * E5)))
-    db.executemany("INSERT INTO town VALUES (?,?,?,?,?,?,?)", trows)
+            trows.append((tid, kind, disp, "|".join(alt) or None, cc or None, round(lat * E5), round(lon * E5), *names))
+    db.executemany("INSERT INTO town VALUES (?,?,?,?,?,?,?,?,?,?,?)", trows)
     meta = {"format": str(FORMAT), "bbox": f"{minlon},{minlat},{maxlon},{maxlat}", "cc": cc_default,
             "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     db.executemany("INSERT INTO meta VALUES (?,?)", meta.items())

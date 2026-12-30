@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Finish the world overview base map shipped in the APK (tools/build_overview.sh, docs/map-pipeline.md §9b).
 
-  overview_merge.py WORLD_RAW.pmtiles NE.sqlite OUT.pmtiles [--maxzoom Z]
+  overview_merge.py WORLD_RAW.pmtiles NE.sqlite OUT.pmtiles --geonames DIR [--maxzoom Z]
+  overview_merge.py OVERVIEW.pmtiles  NE.sqlite OUT.pmtiles --geonames DIR --names-only
+
+--names-only: the input is a finished overview; only its place layer is made anew, every other byte of the tiles stays.
 
 WORLD_RAW is Planetiler's OpenMapTiles profile run on an EMPTY OSM file (`--bounds=world`): only Natural Earth and
 the water polygons. That leaves gaps this script fills, in the same OpenMapTiles schema the cells use (one style):
 - place: the empty-OSM run has none. Natural Earth countries and populated places are added with OpenMapTiles'
   attributes (class country / city, rank = NE scalerank + 1 resp. labelrank, capital 2 = country / 4 = region,
-  name, name:de, name_de, iso_a2). A place goes into the tiles from its NE min_zoom - 2 on, so the last zoom level
+  name, name_de, iso_a2; a town with its local name also name_en and name:latin: overview_names.py). A place goes into the tiles from its NE min_zoom - 2 on, so the last zoom level
   carries what the over-zoomed views up to z9 need.
 - deeper zooms: OpenMapTiles takes borders from OSM from z5, lakes, rivers and land use from z6, so Planetiler's
   tiles there lack them (z6+ hold only the ocean and NE ice). The last Natural Earth level of each layer
@@ -28,6 +31,8 @@ from pmtiles.tile import Compression, TileType, zxy_to_tileid
 from pmtiles.writer import Writer
 from shapely.affinity import affine_transform
 from shapely.geometry import MultiLineString, MultiPoint, MultiPolygon, Point, box, shape
+
+from overview_names import NE_LANGS, LocalNames, town_names
 
 EXTENT = 4096
 OPTS = {"y_coord_down": True, "extents": EXTENT}
@@ -111,8 +116,9 @@ def overzoom(feats, dz, x, y):
     return out
 
 
-def ne_places(db):
-    """[(lon, lat, first tile zoom, properties)] – countries and populated places in OpenMapTiles' place schema."""
+def ne_places(db, geonames=None):
+    """[(lon, lat, first tile zoom, properties)] – countries and populated places in OpenMapTiles' place schema. A country has
+    its English and German name; a town its local one, when [geonames] (the folder of overview_names.py) is given."""
     c = sqlite3.connect(db)
     out = []
     for name, de, lon, lat, rank, minl, iso in c.execute(
@@ -121,13 +127,15 @@ def ne_places(db):
             props = {"class": "country", "rank": int(rank), "name": name, **({"name:de": de, "name_de": de} if de else {}),
                      **({"iso_a2": iso} if iso and iso != "-99" else {})}
             out.append((lon, lat, max(1, int(math.floor(minl)) - PLACE_LEAD), props))
-    for name, de, lon, lat, sr, cap, minz, fc in c.execute(
-            "select name, name_de, longitude, latitude, scalerank, adm0cap, min_zoom, featurecla "
-            "from ne_10m_populated_places"):
+    rows = c.execute(f"select name, longitude, latitude, scalerank, adm0cap, min_zoom, featurecla, geonameid, "
+                     f"{', '.join('name_' + k for k in NE_LANGS)} from ne_10m_populated_places").fetchall()
+    local = LocalNames(geonames, {i: (r[7], r[2], r[1], [n for n in (r[0], *r[8:]) if n]) for i, r in enumerate(rows)
+                                  if r[0] and r[1] is not None}) if geonames else None
+    for i, (name, lon, lat, sr, cap, minz, fc, _, *named) in enumerate(rows):
         if not name or lon is None:
             continue
-        props = {"class": "city", "rank": min(int(sr) + 1, 10), "name": name,
-                 **({"name:de": de, "name_de": de} if de else {})}
+        props = {"class": "city", "rank": min(int(sr) + 1, 10),
+                 **town_names(local, i, {k: v.strip() for k, v in zip(NE_LANGS, named) if v}, name.strip())}
         if cap:
             props["capital"] = 2
         elif fc and "Admin-1" in fc:
@@ -136,11 +144,34 @@ def ne_places(db):
     return out
 
 
+def without_layer(data, name):
+    """The bytes of an MVT tile without its layer [name] (a tile = its layers one after the other, each tag 0x1a + length)."""
+    def varint(i):
+        n = shift = 0
+        while True:
+            n |= (data[i] & 0x7F) << shift
+            i, shift = i + 1, shift + 7
+            if data[i - 1] < 0x80:
+                return n, i
+    out, i = b"", 0
+    while i < len(data):
+        if data[i] != 0x1A:
+            raise ValueError("not a plain vector tile")
+        n, at = varint(i + 1)
+        layer = data[i:at + n]
+        if name not in mvt.decode(layer):
+            out += layer
+        i = at + n
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("input")
     ap.add_argument("ne", help="natural_earth_vector.sqlite (Planetiler's sources)")
     ap.add_argument("out")
+    ap.add_argument("--geonames", help="folder with GeoNames' files (overview_names.py): the towns' local names")
+    ap.add_argument("--names-only", action="store_true", help="the input is a finished overview: only its places are new")
     ap.add_argument("--maxzoom", type=int, help="leave out deeper zoom levels of the input")
     a = ap.parse_args()
 
@@ -149,7 +180,7 @@ def main():
         h, md = r.header(), r.metadata()
         raw = {t: d for t, d in all_tiles(r.get_bytes)}
     maxz = min(h["max_zoom"], a.maxzoom if a.maxzoom is not None else 99)
-    places = ne_places(a.ne)
+    places = ne_places(a.ne, a.geonames)
     by_tile = {}
     for lon, lat, first, props in places:
         for z in range(max(0, first), maxz + 1):
@@ -175,6 +206,12 @@ def main():
                 t = (z, x, y)
                 data = raw.get(t)
                 extra = by_tile.get(t, [])
+                if a.names_only:
+                    rest = without_layer(unzip(data), "place") if data else b""
+                    rest += mvt.encode([{"name": "place", "features": extra}], default_options=OPTS) if extra else b""
+                    if rest:
+                        out[t] = gzip.compress(rest, mtime=0)
+                    continue
                 if z <= min(LAST_NE.values()) and not extra:
                     if data:
                         out[t] = data if data[:2] == b"\x1f\x8b" else gzip.compress(data)
@@ -195,7 +232,8 @@ def main():
                     out[t] = enc
     vl = [v for v in md.get("vector_layers", []) if v["id"] != "place"]
     vl.append({"id": "place", "fields": {"class": "String", "rank": "Number", "capital": "Number", "iso_a2": "String",
-                                         "name": "String", "name:de": "String", "name_de": "String"},
+                                         "name": "String", "name:de": "String", "name_de": "String", "name_en": "String",
+                                         "name:latin": "String", "name:nonlatin": "Number"},
                "minzoom": 0, "maxzoom": maxz})
     md = {**md, "vector_layers": vl, "name": "OnPath overview",
           "description": f"World z0-{maxz} from Natural Earth + water polygons, places added (overview_merge.py)"}

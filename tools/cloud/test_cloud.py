@@ -103,7 +103,8 @@ class Cells(unittest.TestCase):
         import package_routes as pr
         self.assertEqual(pr.route_of({"type": "route", "route": "bicycle", "network": "icn", "ref": "EV15",
                                       "name": "Rheinradweg", "name:de": "Rheinradweg (DE)"}),
-                         ("bike", 4, "EV15", "Rheinradweg (DE)"))
+                         ("bike", 4, "EV15", (("name", "Rheinradweg"), ("name_de", "Rheinradweg (DE)"))))
+        self.assertEqual(pr.route_of({"type": "route", "route": "foot", "network": "iwn", "name:de": "Fernweg"})[3], (("name", "Fernweg"),))
         self.assertEqual(pr.route_of({"type": "route", "route": "foot", "network": "nwn", "name": "Rheinsteig"})[:2],
                          ("hike", 3))
         for tags in ({"type": "route", "route": "bicycle", "network": "rcn"},      # regional: z11+ from the cells

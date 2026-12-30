@@ -18,6 +18,8 @@ for name in ("osmium", "shapely", "shapely.geometry"):
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import extract_pois as ep  # noqa: E402
+import extract_addresses as ea  # noqa: E402
+import overview_names as on  # noqa: E402
 
 
 def feat(lon, lat, **tags):
@@ -38,6 +40,27 @@ class Names(unittest.TestCase):
         self.assertEqual(("Скопје", "Skoplje", "Skopje", 1), (stop["name"], stop["name:latin"], stop["name_en"], stop["name:nonlatin"]))
         self.assertNotIn("name:nonlatin", ep.props("n", 1, "bus", {"name": "Скопје"}))
         self.assertNotIn("alt", ep.props("n", 1, "hut", {"name": "Meraner Hütte", "name:de": "Meraner Hütte", "alt_name": "Meraner Hutte"}))
+
+        # addresses: `name` stays the German one for older apps, beside it what stands on the sign and the apps' languages
+        def address(**t):
+            disp, words = ea.names_of(t)
+            return disp, ea.shown_names(t, disp), words
+        self.assertEqual(("Romstraße", ("Via Roma - Romstraße", "Romstraße", None, None), ["Via Roma - Romstraße", "Via Roma", "Romstraße"]),
+                         address(name="Via Roma - Romstraße"))
+        self.assertEqual(("Rom", ("Roma", "Rom", "Rome", None), ["Rom", "Roma", "Rome"]), address(name="Roma", **{"name:de": "Rom", "name:en": "Rome"}))
+        self.assertEqual(("Hauptstraße", (None, None, None, None)), address(name="Hauptstraße")[:2])
+        self.assertEqual((None, None, "Lenina", "Lenina"), address(name="улица", **{"name:en": "Lenina"})[1])
+        # the world overview's towns
+        towns = on.LocalNames.__new__(on.LocalNames)
+        towns.langs = {"CZ": ("cs",), "GR": ("el",), "JP": ("ja",), "US": ()}
+        row = lambda i, name, cc: [i, name] + [""] * 6 + [cc, "", "", ""]
+        towns.town = {1: row("1", "Prague", "CZ"), 2: row("2", "Athens", "GR"), 3: row("3", "Tokyo", "JP"), 4: row("4", "Athens", "US")}
+        towns.names = {"1": {"cs": [((0,), "Praha")]}}
+        self.assertEqual({"name": "Praha", "name_de": "Prag", "name_en": "Prague", "name:latin": "Praha"}, on.town_names(towns, 1, {"de": "Prag"}, "Prague"))
+        self.assertEqual({"name": "Αθήνα", "name_de": "Athen", "name_en": "Athens", "name:nonlatin": 1, "name:latin": "Athens"},
+                         on.town_names(towns, 2, {"de": "Athen", "el": "Αθήνα"}, "Athens"))
+        self.assertEqual({"name": "Tokyo", "name_de": "Tokio"}, on.town_names(towns, 3, {"de": "Tokio", "ja": "東京都"}, "Tokyo"))  # no glyphs
+        self.assertEqual({"name": "Athens", "name:latin": "Athens"}, on.town_names(towns, 4, {"en": "Athens"}, "Athens"))
 
     def test_lifts_get_their_line(self):
         self.assertEqual("lift", ep.classify({"railway": "station", "station": "funicular"}))

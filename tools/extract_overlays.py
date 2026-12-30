@@ -64,7 +64,7 @@ import osmium
 from shapely.geometry import LineString, MultiLineString, box, mapping, shape
 from shapely.ops import linemerge, unary_union
 
-from local_names import local_names
+from local_names import local_names, route_names
 
 _ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 _ap.add_argument("pbf"); _ap.add_argument("out_dir")
@@ -436,7 +436,7 @@ def net_rank(network):
 class RelationPass(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
-        self.way_routes = {}  # way id -> list of (kind, ref, name)
+        self.way_routes = {}  # way id -> list of (kind, ref, names, net rank); names: local_names.route_names
         self.way_hikes = {}   # way id -> list of (ref, label, trail_names) of hiking relations
         self.way_rtags = {}   # --wayclass: way id -> {route pseudo-tag: yes | proposed}
         self.way_rels = {}    # --all-routes: way id -> relation ids of the signed routes over it
@@ -483,7 +483,7 @@ class RelationPass(osmium.SimpleHandler):
             self.rels[r.id] = {"kind": kind, "name": name, "ref": ref, "net": rank, "rid": r.id}
         for m in r.members:
             if m.type == "w":
-                self.way_routes.setdefault(m.ref, []).append((kind, ref, name, rank))
+                self.way_routes.setdefault(m.ref, []).append((kind, ref, route_names(r.tags), rank))
                 if ALL_ROUTES and r.id not in self.way_rels.get(m.ref, ()):
                     self.way_rels.setdefault(m.ref, []).append(r.id)
                 if hike:
@@ -971,17 +971,17 @@ class WayPass(osmium.SimpleHandler):
             # One feature per kind; keep the most important route of that kind on this way (network rank,
             # then a named one) so major routes (e.g. Via Claudia Augusta, E5) can be highlighted.
             best = {}
-            for kind, ref, name, rank in routes:
+            for kind, ref, names, rank in routes:
                 cur = best.get(kind)
-                if cur is None or (rank, bool(name)) > (cur[2], bool(cur[1])):
-                    best[kind] = (ref, name, rank)
-            for kind, (ref, name, rank) in best.items():
-                props = {"kind": kind, "ref": ref, "name": name, "net": rank}
+                if cur is None or (rank, bool(names)) > (cur[2], bool(cur[1])):
+                    best[kind] = (ref, names, rank)
+            for kind, (ref, names, rank) in best.items():
+                props = {"kind": kind, "ref": ref, **dict(names), "net": rank}
                 if kind == "hike" and sac:
                     props["sac"] = sac  # the app greys the band above the user's T level (MapController.setSacLimit)
                 feat = {"type": "Feature", "geometry": g, "properties": props, "cid": self._cid}
                 if kind in LABEL_KINDS:
-                    feat["label"] = route_label_of(kind, routes, name if rank >= 2 else "")
+                    feat["label"] = route_label_of(kind, routes, names if rank >= 2 else ())
                 self.routes.append(feat)
             for rid in self.way_rels.get(w.id, ()):
                 self.rel_lines.setdefault(rid, []).append(shape_of(g))
@@ -1098,14 +1098,14 @@ def rounded(geom, digits=5):
 
 
 def route_label_of(kind, routes, shown):
-    """(name, ref) of the best-ranked NAMED route of `kind` on a way (LABEL_KINDS), or None when it has none or its name
+    """(names, ref) of the best-ranked NAMED route of `kind` on a way (LABEL_KINDS), or None when it has none or its name
     is already `shown` by the way's "majoronly" copy."""
-    named = [(rank, name, ref) for k, ref, name, rank in routes
-             if k == kind and name and not NETWORK_NAME.search(name)]
+    named = [(rank, names, ref) for k, ref, names, rank in routes
+             if k == kind and names and not NETWORK_NAME.search(names[0][1])]
     if not named:
         return None
-    _, name, ref = max(named, key=lambda t: t[0])
-    return None if name == shown else (name, ref)
+    _, names, ref = max(named, key=lambda t: t[0])
+    return None if names == shown else (names, ref)
 
 
 def merged_routes(routes):
@@ -1137,11 +1137,11 @@ def merged_routes(routes):
     for f in routes:
         if f.get("label"):
             labels.setdefault((f["properties"]["kind"], *f["label"]), []).append(shape_of(f["geometry"]))
-    for (kind, name, ref), lines in labels.items():
+    for (kind, names, ref), lines in labels.items():
         m = linemerge(MultiLineString(lines)) if len(lines) > 1 else lines[0]
         for g in (m.geoms if hasattr(m, "geoms") else [m]):
             out.append({"type": "Feature", "geometry": rounded(mapping(g)),
-                        "properties": {"kind": kind, "name": name, "ref": ref, "lb": 1, "majoronly": 1}})
+                        "properties": {"kind": kind, **dict(names), "ref": ref, "lb": 1, "majoronly": 1}})
     return out
 
 
