@@ -35,6 +35,7 @@ import com.onpath.strings.common_settings
 import com.onpath.strings.maps_clean_up
 import com.onpath.strings.maps_cleanup_all_in_use
 import com.onpath.strings.maps_cleanup_keeps
+import com.onpath.strings.maps_downloaded
 import com.onpath.strings.maps_offline_title
 import com.onpath.strings.msg_cleanup_keeps_saved
 import com.onpath.strings.msg_route_updated_newer_data
@@ -628,12 +629,13 @@ class FlowBadDayE2ETest : SuiteFlow() {
         if (lost.isNotEmpty()) throw AssertionError("the older build's tours $lost are gone after the update – now ${all.map { it.name }}")
         val m = memo().getProperty("savedTour")?.toLong()
         if (m != null && db.getTour(m) == null) throw AssertionError("the saved tour $m is gone after the update")
-        // ☰ → Settings → Map → Offline maps → Clean up: what goes and what stays, before anything is removed
+        // ☰ → Settings → Map → Offline maps → Downloaded maps → Clean up: what goes and what stays, before anything is removed
         val cellsBefore = read { it.cells.states.value.size }
         (findFresh(By.desc(Txt.s(Res.string.plan_menu)), 10_000) ?: throw AssertionError("☰ not shown – ${seenTexts()}")).click()
         clickText(Txt.s(Res.string.common_settings))
         clickText(Txt.s(Res.string.settings_page_map))
         clickText(Txt.s(Res.string.maps_offline_title))
+        clickText(Txt.s(Res.string.maps_downloaded)) // folded behind its row
         clickText(Txt.s(Res.string.maps_clean_up))
         val keeps = Txt.s(Res.string.maps_cleanup_keeps, "").trim()
         val shown = findFresh(By.textStartsWith(keeps), 10_000)?.text

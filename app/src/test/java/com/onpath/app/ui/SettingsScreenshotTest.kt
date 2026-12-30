@@ -50,7 +50,7 @@ class SettingsScreenshotTest {
     private fun Screen(page: SettingsPage?, offline: OfflineMapsUi = OfflineMapsUi(true, areas, wifiOnly = false,
         waiting = WaitingDownloads(2, 0, 60L * 1_048_576)), devTools: Boolean = false, seenMs: Long = now,
         demo: DemoUi? = null, sync: SyncUi = SyncUi(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 3 * 86_400_000L),
-        phone: com.onpath.app.setup.PhoneState? = null, licencesOpen: Boolean = false, problemsOpen: Boolean = false, mapsUnfolded: Boolean = false,
+        phone: com.onpath.app.setup.PhoneState? = null, licencesOpen: Boolean = false, problemsOpen: Boolean = false, mapsUnfolded: Boolean = false, offlineMapsOpen: Boolean = false,
         onTheWay: Boolean = false, activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE, avoidFerries: Boolean? = null) = OnPathTheme {
         SettingsScreen(
             AppSettings(hiddenPoiKinds = PoiKinds.defaultHidden, offRouteM = 40), {},
@@ -63,6 +63,7 @@ class SettingsScreenshotTest {
             problems = problems,
             mapCells = MapCellsDebug(listOf(Triple("10-543-361", "2026-10-19-s2", 41_400_000L)), emptyList(), "store generation 7", {}, {}, unfolded = mapsUnfolded),
             offlineMaps = offline,
+            offlineMapsOpen = offlineMapsOpen,
             backup = BackupUi("Documents/OnPath", now - 3 * 3_600_000, 28, null, custom = false),
             mapPackage = DataFiles.PackageCheck("Südtirol", listOf(10.70, 46.30, 11.60, 46.85), "2026-10-18T00:00:00Z", emptyList()),
             devToolsOpen = devTools,
@@ -207,7 +208,7 @@ class SettingsScreenshotTest {
     /** During a tour "Clear all" is off with a short reason. */
     @Test fun offlineMapsDuringATour() = paparazzi.snapshot {
         Screen(SettingsPage.OFFLINE_MAPS, OfflineMapsUi(true, areas, wifiOnly = false,
-            clearAllBlocked = "Not during a tour – the map stays as it is until you end it."))
+            clearAllBlocked = "Not during a tour – the map stays as it is until you end it."), offlineMapsOpen = true)
     }
 
 }

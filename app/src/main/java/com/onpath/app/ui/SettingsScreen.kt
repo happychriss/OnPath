@@ -163,6 +163,8 @@ fun SettingsScreen(
     /** Settings → "Offline maps" (downloaded map areas); null = topic hidden. */
     offlineMaps: OfflineMapsUi? = null,
     offlineMapsCb: OfflineMapsCallbacks = OfflineMapsCallbacks(),
+    /** Offline maps: the downloaded maps unfolded from the start (screenshots). */
+    offlineMapsOpen: Boolean = false,
     /** Settings → "Backup" (tours and routes as GPX in Documents/OnPath); null = topic hidden. */
     backup: BackupUi? = null,
     backupCb: BackupCallbacks = BackupCallbacks(),
@@ -325,7 +327,7 @@ fun SettingsScreen(
                             }
                         }
                         SettingsPage.POI -> item { PoiSection(settings, onChange, initiallyExpanded) }
-                        SettingsPage.OFFLINE_MAPS -> if (offlineMaps != null) item { OfflineMapsSection(offlineMaps, offlineMapsCb) }
+                        SettingsPage.OFFLINE_MAPS -> if (offlineMaps != null) item { OfflineMapsSection(offlineMaps, offlineMapsCb, initialOpen = offlineMapsOpen) }
                         SettingsPage.NAVIGATION -> item {
                             NavigationSection(settings, onChange, onPhoneSetup = { onPage(SettingsPage.PHONE) },
                                 onTestVibration = { onPhoneFix(CheckId.VIBRATION) },

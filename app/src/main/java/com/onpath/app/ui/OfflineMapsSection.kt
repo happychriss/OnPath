@@ -175,13 +175,13 @@ internal fun OfflineMapsTop(ui: OfflineMapsUi, cb: OfflineMapsCallbacks) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .toggleable(value = MobileDataSwitch.shown(ui.wifiOnly), role = Role.Switch, onValueChange = { cb.onWifiOnly(MobileDataSwitch.stored(it)) }).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text(str(Res.string.maps_on_mobile), style = body, modifier = Modifier.weight(1f))
+            Text(str(Res.string.maps_on_mobile), style = body, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
             SettingsSwitch(MobileDataSwitch.shown(ui.wifiOnly))
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .toggleable(value = ui.keepFresh, role = Role.Switch, onValueChange = cb.onKeepFresh).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text(str(Res.string.maps_keep_fresh), style = body, modifier = Modifier.weight(1f))
+            Text(str(Res.string.maps_keep_fresh), style = body, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
             SettingsSwitch(ui.keepFresh)
         }
         val empty = ui.areas.isEmpty() // also after „Alle löschen“: its result line stands here then
