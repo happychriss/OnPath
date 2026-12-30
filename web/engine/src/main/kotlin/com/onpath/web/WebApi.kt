@@ -906,10 +906,13 @@ object Engine {
             trails = trailsOf(trails),
         ), anchors))
 
-    /** [PlanCode.encode], or "" for a plan over [PlanCode.MAX_POINTS] (no code – never its first points alone; the page says so). */
+    /** [PlanCode.encode], or "" for a plan over [PlanCode.MAX_POINTS] or [PlanCode.MAX_CODE] (no code – never a cut one; the page says so). */
     internal fun codeOrEmpty(plan: SharedPlan): String =
         if (PlanCode.tooManyPoints(plan)) "".also { Problems.warn("plan", "plan of ${plan.points.size} points – over ${PlanCode.MAX_POINTS}, no code") }
-        else PlanCode.encode(plan)
+        else PlanCode.encode(plan).let { code ->
+            if (code.length <= PlanCode.MAX_CODE) code
+            else "".also { Problems.warn("plan", "plan code of ${code.length} characters – over ${PlanCode.MAX_CODE}, no code") }
+        }
 
     /**
      * The „Markierten Wegen folgen“ level a code carries (PlanCode tag 8, Chriss 2026-11-29 21:43: part of the plan): the

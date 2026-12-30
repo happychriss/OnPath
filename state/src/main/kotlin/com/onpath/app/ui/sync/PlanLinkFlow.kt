@@ -122,6 +122,10 @@ class PlanLinkFlow(private val host: PlanLinkHost, private val scope: CoroutineS
             host.sayError(Txt.p(Res.plurals.plan_too_many_points, plan.points.size - PlanCode.MAX_POINTS, PlanCode.MAX_POINTS, plan.points.size - PlanCode.MAX_POINTS), NoticePlace.MAP)
             return
         }
+        if (PlanCode.tooLong(plan)) {
+            host.sayError(Txt.s(Res.string.plan_too_long), NoticePlace.MAP)
+            return
+        }
         val link = PlanLinks.link(plan)
         Problems.trace("plan", "Plan shared as a link: $count points, ${link.length} characters")
         host.share(link, title)

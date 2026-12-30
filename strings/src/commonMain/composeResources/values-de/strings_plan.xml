@@ -113,6 +113,8 @@
         <item quantity="one">Du darfst maximal %1$d Routenpunkte haben. Lösche mindestens %2$d Punkt, um zu speichern.</item>
         <item quantity="other">Du darfst maximal %1$d Routenpunkte haben. Lösche mindestens %2$d Punkte, um zu speichern.</item>
     </plurals>
+    <!-- Save / Share refused: the plan's code is longer than one that opens again (PlanCode.tooLong) – nothing is saved. -->
+    <string name="plan_too_long">Dieser Plan ist zu lang zum Speichern. Entferne einige Links zu Unterkünften oder einige Routenpunkte.</string>
     <string name="plan_reach_level_detour">Umweg %1$s notwendig, %2$s erst ab %3$s erreichbar</string>
     <string name="plan_detour">%1$s macht %2$s Umweg – mit %3$s kürzer</string>
     <string name="plan_quoted">„%1$s“</string>
