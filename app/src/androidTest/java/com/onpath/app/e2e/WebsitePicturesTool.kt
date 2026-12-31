@@ -45,6 +45,7 @@ import com.onpath.strings.Txt
 import com.onpath.strings.common_ok
 import com.onpath.strings.live_share
 import com.onpath.strings.nav_action_pause
+import com.onpath.strings.multiday_maps_missing
 import com.onpath.strings.nav_end_tour
 import com.onpath.strings.nav_keep_recording
 import com.onpath.strings.nav_save_recording
