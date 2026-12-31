@@ -280,8 +280,11 @@ class WebsitePicturesTool : E2EBase() {
             pause(1_500, "the sheet stands"); pic("H01-handy-angekommen")
         }
         step("H02") {
-            clickText(Txt.s(Res.string.nav_keep_recording)); pause(1_000, "the sheet goes")
-            holdButton(Txt.s(Res.string.nav_action_pause)); clickText(Txt.s(Res.string.nav_end_tour))
+            if (along() < 500 && !read { it.tour.arrivalAsk }) walkUntil(50 * 60_000L, mps = 3.0) { read { it.tour.arrivalAsk } } // a round of its own
+            clickText(Txt.s(Res.string.nav_keep_recording)); pause(2_000, "the sheet goes")
+            val end = By.text(Txt.s(Res.string.nav_end_tour))
+            for (i in 1..3) if (!device.hasObject(end)) { runCatching { holdButton(Txt.s(Res.string.nav_action_pause)) }; findFresh(end, 5_000) }
+            clickText(Txt.s(Res.string.nav_end_tour))
             pause(1_500, "the sheet stands"); pic("H02-handy-tour-beenden")
         }
         step("H04") {
@@ -291,6 +294,7 @@ class WebsitePicturesTool : E2EBase() {
             act { it.routes.open = false }
         }
         step("K02") {
+            if (rec() != null) { act { it.tourEnd.endTourAndDelete() }; waitUntil("no tour", 20_000) { rec() == null }; n.network(true) }
             openPlan(RIDE); mapsHere(); n.fix = read { it.plan.points.first() }; pause(4_000, "the phone is at the station"); n.network(false); start()
             walkUntil(15 * 60_000L, mps = 5.5) { read { it.screenRest } && along() > 400 }
             pic("K02-handy-ruheanzeige")
