@@ -302,6 +302,14 @@ class WebsitePicturesTool : E2EBase() {
             walkUntil(15 * 60_000L, mps = 5.5) { read { it.screenRest } && along() > 400 }
             pic("K02-handy-ruheanzeige")
         }
+        step("E06") {
+            act { it.tourEnd.endTourAndDelete() }; waitUntil("no tour", 20_000) { rec() == null }; n.network(true)
+            openPlan(HIKE); mapsHere(); n.fix = read { it.plan.points.first() }; pause(4_000, "the phone is at the start"); n.network(false); start()
+            walkUntil { along() > 60 }
+            val end = By.text(Txt.s(Res.string.nav_end_tour))
+            for (i in 1..3) if (!device.hasObject(end)) { runCatching { holdButton(Txt.s(Res.string.nav_action_pause)) }; findFresh(end, 5_000) }
+            check(device.hasObject(end)) { "not paused" }; pause(1_500, "the pause stands"); pic("E06-handy-pause")
+        }
     }
 
     /** O01–O03, O05, O06: sharing on the way; H03: a lift journey. */
