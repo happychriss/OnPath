@@ -805,7 +805,7 @@ class ReleaseRundgang : E2EBase() {
     private fun top(): String? = results().firstOrNull()
 
     /**
-     * Plan during a tour: a person unlocks first (MainActivity.leaveNavigate); the app shows only Navigate over the lock
+     * Plan during a tour: a person unlocks first (ui/UnlockFirst); the app shows only Navigate over the lock
      * screen, so on a PIN-locked phone Plan lies behind the lock (the test Pixel 7, 2026-12-11: flows 4, 6, 7 red).
      */
     private val LOCKED_PLAN = "Plan during a tour (only Navigate shows over the lock screen)"

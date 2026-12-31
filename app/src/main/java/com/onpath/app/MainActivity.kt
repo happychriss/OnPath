@@ -496,25 +496,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * Navigate → Plan while the phone is locked: unlock first (Plan shows routes and settings); unlocked → Plan at once.
-     * Without the unlock (cancelled) the navigation stays.
-     */
-    fun leaveNavigate(toPlan: () -> Unit) {
-        val km = getSystemService(android.app.KeyguardManager::class.java)
-        if (km == null || !km.isKeyguardLocked || android.os.Build.VERSION.SDK_INT < 26) { toPlan(); return }
-        try {
-            km.requestDismissKeyguard(this, object : android.app.KeyguardManager.KeyguardDismissCallback() {
-                override fun onDismissSucceeded() { toPlan() }
-                override fun onDismissCancelled() { com.onpath.app.debug.Problems.trace("app", "Unlock for Plan cancelled – Navigate stays") }
-                override fun onDismissError() { com.onpath.app.debug.Problems.info("app", "Unlock for Plan failed – Navigate stays") }
-            })
-        } catch (e: Exception) {
-            com.onpath.app.debug.Problems.warn("app", "Unlock request failed; Plan opened anyway", e)
-            toPlan()
-        }
-    }
-
     /** Every finger-down: the full map stays for a while instead of the rest view while cycling (ui/RestView.kt). */
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) com.onpath.app.ui.ScreenTouch.note()

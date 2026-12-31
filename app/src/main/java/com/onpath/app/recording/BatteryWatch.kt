@@ -41,7 +41,7 @@ object BatteryWatch {
     private val _question = MutableStateFlow<Question?>(null)
     val question: StateFlow<Question?> = _question
     // [warnings], [kept] and [warnedTour] are touched on the main thread only, so they need no lock: [look] runs in [attach]'s
-    // Dispatchers.Main scope, [answer] and [setSaving] in a click or a manifest receiver's onReceive.
+    // Dispatchers.Main scope, [answer] and [setSaving] in a click.
     private var warnings = BatteryWarnings()
     private var kept = BatteryWarnings.State()
     private var warnedTour: Long? = null
@@ -51,7 +51,7 @@ object BatteryWatch {
     @androidx.annotation.MainThread
     fun answer(tour: Long, saveOff: Boolean) {
         val app = app ?: return
-        if (tour != BatterySave.runningTour && tour != BatterySave.mark) { BatteryNote.clear(app); return } // an old tour's notification
+        if (tour != BatterySave.runningTour && tour != BatterySave.mark) { BatteryNote.clear(app); return } // no longer the running tour
         take(tour)
         if (saveOff) { store(null); warnings.switched(false) }
         warnings.answer()
