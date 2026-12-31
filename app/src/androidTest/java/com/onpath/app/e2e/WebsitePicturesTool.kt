@@ -268,7 +268,7 @@ class WebsitePicturesTool : E2EBase() {
             val near = line.minByOrNull { Geo.distance(it, n.fix) }!!
             val from = n.fix
             for (i in 1..60) { n.fix = GeoPoint(from.lat + (near.lat - from.lat) * i / 60, from.lon + (near.lon - from.lon) * i / 60); pause(1_000, "back to the route") }
-            walkUntil(50 * 60_000L) { read { it.tour.arrivalAsk } }
+            walkUntil(50 * 60_000L, mps = 3.0) { read { it.tour.arrivalAsk } }
             pause(1_500, "the sheet stands"); pic("H01-handy-angekommen")
         }
         step("H02") {

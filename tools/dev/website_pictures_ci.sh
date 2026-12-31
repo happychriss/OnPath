@@ -42,7 +42,7 @@ for round in 1 2 3; do
   LEFT=$(for s in $STEPS; do grep -q "PICSTEP $s ok" "$LOG" || echo "$s"; done | paste -sd+)
   [ -z "$LEFT" ] && break
   echo "round $round: $LEFT"
-  timeout 55m adb shell am instrument -w -e class "com.onpath.app.e2e.WebsitePicturesTool#$GROUP" -e pics_lang "$PLANG" -e pics "$LEFT" "$R" | tail -20
+  timeout 80m adb shell am instrument -w -e class "com.onpath.app.e2e.WebsitePicturesTool#$GROUP" -e pics_lang "$PLANG" -e pics "$LEFT" "$R" | tail -20
   sleep 12
   ready; adb shell cmd statusbar send-disable-flag notification-icons || true; adb emu geo fix 11.1094 46.6955 || true
   adb pull /sdcard/pics out/ || true
