@@ -17,6 +17,9 @@ import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.RoutesTab
 import com.onpath.app.e2e.suite.PreparedTourSteps
 import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.rides.RideDetector
+import com.onpath.app.rides.RideView
+import com.onpath.app.ui.EndAsk
 import com.onpath.app.navigation.NavPrompt
 import com.onpath.app.navigation.NavText
 import com.onpath.app.plansync.PlanSync
@@ -297,12 +300,11 @@ class WebsitePicturesTool : E2EBase() {
     /** O01–O03, O05, O06: sharing on the way; H03: a lift journey. */
     @Test fun share() {
         firstStart(demo = false)
-        act { it.prefs.liveName = "Anna" }
         openPlan(HIKE); mapsHere(); start()
         val word = Txt.s(Res.string.live_share)
         step("O01") { walkUntil { along() > 40 }; pic("O01-handy-tour-bubble-teilen") }
         step("O02") {
-            act { com.onpath.app.ui.LiveShares.of(it)!!.share() }
+            act { com.onpath.app.ui.LiveShares.of(it)!!.run { share(); if (askName) nameGiven("Anna") } }
             pause(9_000, "Android's share sheet opens"); pic("O02-handy-standort-teilen-link"); device.pressBack(); pause(1_500, "back in Navigate")
         }
         step("O03") { walkUntil { along() > 90 }; pic("O03-handy-teilen-aktiv") }
@@ -316,9 +318,21 @@ class WebsitePicturesTool : E2EBase() {
             act { it.tourEnd.endTourAndDelete() }; waitUntil("no tour", 20_000) { rec() == null }; newPlan()
             n.fix = GeoPoint(LIFT_FROM.lat - 0.0008, LIFT_FROM.lon + 0.0030); pause(4_000, "a place beside the lift")
             act { it.tourSession.startNavigation(force = true, recordOnly = true) }; waitUntil("recording", 30_000) { rec() != null }
-            go(listOf(n.fix, GeoPoint(LIFT_FROM.lat - 0.0004, LIFT_FROM.lon + 0.0014), LIFT_FROM), 1.3)
-            go(listOf(LIFT_FROM, LIFT_TO), 3.2); go(listOf(LIFT_TO, GeoPoint(LIFT_TO.lat + 0.0005, LIFT_TO.lon + 0.0006)), 1.2)
-            holdButton(Txt.s(Res.string.nav_action_pause)); clickText(Txt.s(Res.string.nav_end_tour))
+            pause(5_000, "the recording runs")
+            // the test GPS has no height, and the ride check needs it: the same walk and lift as points with height
+            val id = rec()!!.tourId
+            val pts = ArrayList<TrackPoint>(); var t = System.currentTimeMillis() - 14 * 60_000L
+            fun leg(a: GeoPoint, b: GeoPoint, eleA: Double, eleB: Double, mps: Double) {
+                val steps = (Geo.distance(a, b) / mps / 2).toInt()
+                for (i in 0..steps) { val f = i.toDouble() / steps; t += 2_000; pts += TrackPoint(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f, eleA + (eleB - eleA) * f, t) }
+            }
+            val mid = GeoPoint(LIFT_FROM.lat - 0.0004, LIFT_FROM.lon + 0.0014)
+            leg(n.fix, mid, 948.0, 957.0, 1.3); leg(mid, LIFT_FROM, 957.0, 965.0, 1.3)
+            leg(LIFT_FROM, LIFT_TO, 965.0, 1_518.0, 3.0)
+            leg(LIFT_TO, GeoPoint(LIFT_TO.lat + 0.0005, LIFT_TO.lon + 0.0006), 1_518.0, 1_522.0, 1.2)
+            val segs = listOf<List<TrackPoint>>(pts)
+            val sum = RideView.summary(segs, RideDetector.detect(segs, Activity.HIKE), onFoot = true) ?: error("no ride found")
+            act { it.tour.endAsk = EndAsk.Rides(id, sum) }
             pause(2_500, "the sheet stands"); pic("H03-handy-liftfahrt-erkannt")
         }
     }
