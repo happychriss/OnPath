@@ -195,15 +195,6 @@ class WebsitePicturesTool : E2EBase() {
         }
         step("trip") { p.saveLinkPlan(TRIP) }
         step("L03") { page(SettingsPage.BACKUP, "L03-einstellungen-sicherung") }
-        step("C09") { tours(); pic("C09-handy-meine-touren-browser-verbinden"); pic("M04-handy-reise-in-meine-touren"); act { it.routes.open = false } }
-        step("M05") {
-            val t = db.listTours().first { it.name == TRIP.title }
-            tours(); act { it.dayPick.open(t.uuid) }
-            waitUntil("the days", 30_000) { read { it.dayPick.ui?.rows?.size == 5 } }
-            pause(45_000, "the days' numbers and the map picture come"); pic("M05-handy-reise-tage")
-            device.pressBack(); pause(1_000, "back in My tours"); act { it.routes.open = false }
-        }
-        step("P18-entwurf") { openPlan(DRAFT); tours(); pic("P18-meine-touren-entwurf"); act { it.routes.open = false } }
         val mailbox = RundgangMailbox()
         val secret = ByteArray(PairCode.SECRET_BYTES) { (it * 7 + 3).toByte() }
         val keys = SyncKeys(secret)
@@ -226,8 +217,19 @@ class WebsitePicturesTool : E2EBase() {
             tours(); pause(30_000, "the browser's tour arrives"); pic("C07-handy-plan-aus-browser"); act { it.routes.open = false }
         }
         step("C08") { page(SettingsPage.SYNC, "C08-handy-trennen") }
+        // the lists without a browser come last: by now the trip has its maps
+        run { val done = CountDownLatch(1); act { it.sync.unpair { done.countDown() } }; done.await(10, TimeUnit.SECONDS) }
+        newPlan()
+        step("C09") { tours(); pic("C09-handy-meine-touren-browser-verbinden"); pic("M04-handy-reise-in-meine-touren"); act { it.routes.open = false } }
+        step("M05") {
+            val t = db.listTours().first { it.name == TRIP.title }
+            tours(); act { it.dayPick.open(t.uuid) }
+            waitUntil("the days", 30_000) { read { it.dayPick.ui?.rows?.size == 5 } }
+            pause(45_000, "the days' numbers and the map picture come"); pic("M05-handy-reise-tage")
+            device.pressBack(); pause(1_000, "back in My tours"); act { it.routes.open = false }
+        }
+        step("P18-entwurf") { openPlan(DRAFT); tours(); pic("P18-meine-touren-entwurf"); act { it.routes.open = false } }
         step("L02") {
-            val done = CountDownLatch(1); act { it.sync.unpair { done.countDown() } }; done.await(10, TimeUnit.SECONDS)
             openPlan(HIKE)
             val part = read { it.route!!.points }.let { l -> val c = Geo.cumulative(l); l.filterIndexed { i, _ -> c[i] < 1_900 } }
             newPlan(); scenario.close()
@@ -462,8 +464,7 @@ class WebsitePicturesTool : E2EBase() {
 
     private fun firstHit(name: String) {
         // in English a place carries both names: "Algund - Lagundo"
-        fun rows() = (device.findObjects(By.text(name)).ifEmpty { device.findObjects(By.textStartsWith("$name - ")) }.ifEmpty { device.findObjects(By.textStartsWith(name)) })
-            .filter { it.className != "android.widget.EditText" }
+        fun rows() = device.findObjects(By.textStartsWith(name)).filter { it.className != "android.widget.EditText" && (it.text == name || it.text.startsWith("$name - ")) }
         waitUntil("the hit „$name“", 15_000) { rows().isNotEmpty() }
         pause(1_000, "the list stands")
         val row = rows().minByOrNull { it.visibleBounds.top } ?: error("no hit „$name“")
