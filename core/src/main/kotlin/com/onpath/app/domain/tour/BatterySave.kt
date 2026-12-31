@@ -1,8 +1,8 @@
 package com.onpath.app.domain.tour
 
 /**
- * „Akku sparen“ (owner; R-10): a setting the user sets any time (⚙ → Akku) or with
- * „Sparen“ in the question ([BatteryEstimate.asks]); it stays set. While on, GPS runs slow – a fix every [HIKE_MS] on foot,
+ * „Akku sparen“ (owner; R-10): a setting the user sets any time (⚙ → Akku), or the app with its battery
+ * warning ([BatteryWarnings]). While on, GPS runs slow – a fix every [HIKE_MS] on foot,
  * [BIKE_MS] by bike – except where it matters (owner: „Ankommen zuerst“): near a junction of the followed route and off
  * it ([SaveRate] sets [fast]) it is every second again. Live sharing uploads at its slow rate and stays on. Nothing else
  * is dropped: screen, guidance and recording stay. The app writes [on] from the stored setting; the recording writes

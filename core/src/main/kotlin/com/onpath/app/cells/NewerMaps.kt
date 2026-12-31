@@ -56,11 +56,16 @@ class NewerMaps internal constructor(
             if (left == null && p != null) { load(p); return 0L }
             return check(t, api)
         } catch (e: CellApi.ApiException) {
+            // an answer that will not change by itself: this area is left out, tomorrow's check finds it again; the others go on
+            if (e.failure !in PASSING) {
+                val c = left?.removeFirstOrNull() ?: p?.id
+                Problems.info("cells", "Newer maps on Wi-Fi: map area $c left out today (${e.failure}); the map on the phone stays", e)
+                if (left == null && p != null) cells.cancel(listOf(p.id))
+                return 0L
+            }
             retryAt = t + RETRY_MS
             Problems.info("cells", "Newer maps on Wi-Fi: stopped (${e.failure}); goes on later, the maps on the phone stay", e)
             ask() // what was found before it stopped
-            // an answer that will not change by itself: tomorrow's check finds the area again
-            if (p != null && left == null && e.failure !in PASSING) cells.cancel(listOf(p.id))
             return 0L
         }
     }
@@ -123,6 +128,21 @@ class NewerMaps internal constructor(
             return compareValuesBy(a, b, { it[1] }, { it[3].toIntOrNull() ?: 1 }, { it[2].toIntOrNull() ?: 1 }) > 0
         }
     }
+}
+
+/** No more newer maps by themselves now; the next day's check finds them again. Their begun downloads go, the installed maps stay. */
+internal fun MapCells.dropNewer() {
+    val ids = synchronized(queue) { // one lock: an area the user asks for meanwhile is not dropped with them
+        showNewer(false)
+        queue.values.filter { it.reason == CellReason.NEWER }.map { it.id }.also(::cancel)
+    }
+    ids.forEach { store.deleteDownloads(it) }
+}
+
+/** The newer maps do not fit beside the ones on the phone. */
+internal fun MapCells.noRoomForNewer() {
+    Problems.info("cells", "Newer maps on Wi-Fi: not enough free space to load and join them; the maps on the phone stay, checked again tomorrow")
+    dropNewer()
 }
 
 /**

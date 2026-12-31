@@ -29,7 +29,9 @@ in `voice-guidance.md`; vibration and screen in `navigation-cues.md`.
 4. At a round trip's start the guidance never jumps to the loop's closing part, although that part lies at the same
    place.
 5. The destination is reached only when every point is reached and the user is at the end of the line – never by
-   being near the goal coordinate alone.
+   being near the goal coordinate alone. At the end = within 15 m, the line's last turn done; also once gone past the
+   goal, or after 60 s within 50 m of it (a door the line does not reach, GPS gone in the hut). The same for the question
+   and the voice, on foot and by bike.
 
 **Parallel ways**
 6. While the user is well on the line being followed, the guidance never switches to another line nearby (such as the

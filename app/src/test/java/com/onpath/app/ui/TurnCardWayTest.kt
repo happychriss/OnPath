@@ -25,6 +25,10 @@ class TurnCardWayTest {
         assertEquals("Links auf den Radweg", TurnHint(TurnKind.LEFT, 150.0, onto = WayKind.CYCLEWAY).label)
         assertEquals("Rechts auf den Feldweg", TurnHint(TurnKind.RIGHT, 80.0, onto = WayKind.TRACK).label)
         assertEquals("Links", TurnHint(TurnKind.LEFT, 150.0).label)
+        // two close turns: both directions, no way word (the card stays one line)
+        assertEquals("Links, dann rechts", TurnHint(TurnKind.LEFT, 20.0, onto = WayKind.CYCLEWAY, then = ThenTurn(TurnKind.RIGHT)).label)
+        assertEquals("Links, dann wieder links", TurnHint(TurnKind.LEFT, 20.0, then = ThenTurn(TurnKind.LEFT)).label)
+        assertEquals("Umdrehen, dann Kreisverkehr", TurnHint(TurnKind.LEFT, 20.0, turnRound = true, then = ThenTurn(null)).label)
         // roundabout, "Umdrehen", "Geradeaus": never a way word
         assertEquals(TurnHint(TurnKind.LEFT, 150.0, straight = true).label, TurnHint(TurnKind.LEFT, 150.0, straight = true, onto = WayKind.ROAD).label)
         assertEquals(TurnHint(TurnKind.LEFT, 150.0, turnRound = true).label, TurnHint(TurnKind.LEFT, 150.0, turnRound = true, onto = WayKind.ROAD).label)
@@ -34,6 +38,8 @@ class TurnCardWayTest {
         Locale.setDefault(Locale.UK)
         assertEquals("Left onto the cycle path", TurnHint(TurnKind.LEFT, 150.0, onto = WayKind.CYCLEWAY).label)
         assertEquals("Right", TurnHint(TurnKind.RIGHT, 80.0).label)
+        assertEquals("Slight right, then left", TurnHint(TurnKind.SLIGHT_RIGHT, 20.0, then = ThenTurn(TurnKind.LEFT)).label)
+        assertEquals("Right, then right again", TurnHint(TurnKind.RIGHT, 20.0, then = ThenTurn(TurnKind.RIGHT)).label)
     }
 
     /** A street, then right onto a cycleway: the screen's turn gets the voice's word; a line without way types none. */

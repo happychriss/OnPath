@@ -111,7 +111,13 @@ object RouteItems {
             Problems.warn("sync", "Route ${t.id} has ${full.points.size} points – over ${PlanCode.MAX_POINTS}, not synced")
             return null
         }
-        return PlanCode.encode(full)
+        val code = PlanCode.encode(full)
+        // longer than an item holds: no item either – Save refuses such a plan ([PlanCode.tooLong]), only an older one gets here
+        if (code.length > SyncFormat.MAX_PLAN) {
+            Problems.warn("sync", "Route ${t.id} has a plan code of ${code.length} characters – over ${SyncFormat.MAX_PLAN}, not synced")
+            return null
+        }
+        return code
     }
 
     /**

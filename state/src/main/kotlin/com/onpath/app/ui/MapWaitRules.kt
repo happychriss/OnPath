@@ -84,6 +84,8 @@ data class MapLoadUi(
     val retryZoneMin: Int = 0,
     /** No open area has the map server's answer yet: whether it builds them is not known – the box waits for it ([com.onpath.app.ui.progress.OneWait.ANSWER_MS]). */
     val unanswered: Boolean = false,
+    /** Everything is there, the map still draws it ([MapReadyHold]): the bar stands full, the status line turns and says so. */
+    val drawing: Boolean = false,
 ) {
     /**
      * A limit of the map server holds the areas and no build can start (the doorman's `wait` "day" / "off", Chriss
@@ -161,7 +163,7 @@ data class MapLoadUi(
     }
 
     /** „290 von 470 MB“, never the areas beside it; a size not known yet: [LoadAmount]. */
-    val count: String? get() = if (kind == Kind.FAILED) null else amount?.text
+    val count: String? get() = if (drawing) Txt.s(Res.string.maps_phase_drawing) else if (kind == Kind.FAILED) null else amount?.text
 
     /** What loads, for the window's „Warum …?“; null = nothing does (failed). */
     val loads: WaitLoads? get() = when {
@@ -181,7 +183,7 @@ data class MapLoadUi(
             .joinToString(" ").ifEmpty { null }, count = count,
         hint = if (kind != Kind.FAILED && regions > 1 && failed > 0) Txt.p(Res.plurals.maps_areas_failed, failed, failed) else null,
         mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null,
-        barLabel = barLabel, loads = loads)
+        barLabel = barLabel, loads = loads, busy = drawing)
 
     /**
      * The build notice from the first picture, in every running step (owner „das weiß man doch vorher“): one

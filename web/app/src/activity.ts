@@ -26,7 +26,14 @@ const ownRows = (): ActivityRow[] => OWN.map(([key, label, line, chip]) => ({ ke
 export interface PaceChoices {
   title: string; group: 'hike' | 'bike'; groupLabel: string; intro: string; selected: string;
   levels: { key: string; label: string; meaning: string }[];
+  /** The „Wegwahl“ choices this activity offers, as bits of the routing value (core WayChoice.offered). */
+  ways: number[];
 }
+
+/** Bits of a plan's routing value (core MarkedTrails + WayChoice): level 0…2, then these. */
+export const NO_FERRIES = 4, NATURE = 8, LESS_ASPHALT = 16, MORE_ASPHALT = 32;
+/** A routing value a code may carry (core MarkedTrails.isValid). */
+export const isRouting = (v: number) => Number.isInteger(v) && v >= 0 && v < 64 && (v & 3) !== 3 && (v & 48) !== 48;
 
 /**
  * „Markierten Wegen folgen“ (the app's Settings → Planen, core MarkedTrails, owner 2026-11-27): the level 0 Weniger ·
@@ -38,6 +45,9 @@ export interface TrailsHost {
   /** „Fähren meiden“ of the open plan (the app's PlanRouteSlice.avoidsFerries), and its switch. */
   ferriesAvoided(): boolean;
   avoidFerries(on: boolean): Promise<void>;
+  /** „Wegwahl“ of the open plan: the choice bits set, and a pick – [bit] on or off (0 with [clear] = Standard). */
+  ways(): number;
+  chooseWays(clear: number, set: number): Promise<void>;
 }
 
 /** Where the pace section gets its rows and where a pick goes (main.ts: engine + localStorage). */
@@ -104,13 +114,24 @@ export class ActivityPicker {
         this.trailsHost.avoidFerries(on).catch((err) => console.warn('avoid ferries not set', err));
         return;
       }
+      const asphalt = t.closest<HTMLElement>('[data-asphalt]')?.dataset.asphalt;
+      const nature = t.closest('[data-nature]') != null;
+      if ((asphalt != null || nature) && this.trailsHost) {
+        // a setting of the open plan, not a pick: the list stays open, the plan routes again (main.ts)
+        const old = this.trailsHost.ways();
+        const clear = nature ? NATURE : LESS_ASPHALT | MORE_ASPHALT, set = nature ? ~old & NATURE : Number(asphalt);
+        this.drawTrails(undefined, undefined, (old & ~clear) | set);
+        this.box.querySelector<HTMLElement>(nature ? '[data-nature]' : `[data-asphalt="${set}"]`)?.focus();
+        this.trailsHost.chooseWays(clear, set).catch((err) => console.warn('way choice not set', err));
+        return;
+      }
       const g = t.closest<HTMLElement>('[data-group]')?.dataset.group;
       if (g) {
         // the switch only shows the other group (the app's GroupSwitch) – nothing is picked yet
         this.hike = g === 'hike';
         const pace = this.pace;
         this.draw();
-        if (pace) { this.pace = pace; this.drawPace(); }
+        if (pace) { this.pace = pace; this.drawPace(); this.drawTrails(); }
         this.place();
         this.box.querySelector<HTMLElement>(`[data-group="${g}"]`)?.focus();
         return;
@@ -202,22 +223,34 @@ export class ActivityPicker {
       if (this.act !== a || this.box.hidden) return;
       this.pace = c;
       this.drawPace();
+      this.drawTrails(); // now with the choices this activity offers
       this.place();
     }).catch((err) => console.warn('pace choices not loaded', err));
   }
 
-  /** One row of three under the pace (the app's Settings → Planen, same words): „Wanderrouten folgen“ on foot,
-   *  „Radrouten folgen“ on a bike (the app's Planen row title, owner 2026-11-27). */
-  private drawTrails(level = this.trailsHost?.level() ?? 1, ferries = this.trailsHost?.ferriesAvoided() ?? false) {
+  /** „Wegwahl“ under the pace (the app's Settings → Planen, same words): asphalt and nature where the activity offers them,
+   *  „Wanderrouten folgen“ on foot / „Radrouten folgen“ on a bike (owner 2026-11-27), „Fähren meiden“. */
+  private drawTrails(level = this.trailsHost?.level() ?? 1, ferries = this.trailsHost?.ferriesAvoided() ?? false, ways = this.trailsHost?.ways() ?? 0) {
     if (!this.trailsHost) return;
     let sec = this.box.querySelector<HTMLDivElement>('#trailsRow');
     if (!sec) { sec = document.createElement('div'); sec.id = 'trailsRow'; sec.className = 'pacerow'; this.box.insertBefore(sec, this.box.querySelector('.actdone')); }
     const words = ['settings_trails_less', 'settings_trails_standard', 'settings_trails_more'].map((k) => t(k));
+    const seg = (title: string, data: string, rows: [number, string][], on: number) =>
+      `<div class="seg" role="group" aria-label="${esc(title)}">${rows.map(([v, w]) =>
+        `<button data-${data}="${v}" role="menuitemradio" aria-checked="${v === on}" class="${v === on ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>`;
+    const sw = (data: string, title: string, text: string, on: boolean) =>
+      `<button data-${data} class="switchrow" role="menuitemcheckbox" aria-checked="${on}"><span>${esc(title)}${text ? `<span class="muted small">${esc(text)}</span>` : ''}</span><span class="switch${on ? ' on' : ''}" aria-hidden="true"></span></button>`;
+    const offered = this.pace?.ways ?? [];
+    const asphalt = ([[LESS_ASPHALT, words[0]], [0, words[1]], [MORE_ASPHALT, words[2]]] as [number, string][]).filter(([v]) => v === 0 || offered.includes(v));
+    const picked = ways & (LESS_ASPHALT | MORE_ASPHALT);
     const title = t(this.act === 'HIKE' ? 'settings_trails_hike' : 'settings_trails_bike');
-    sec.innerHTML = `<div class="pacehead"><b>${esc(title)}</b></div>
-      <div class="seg" role="group" aria-label="${esc(title)}">${words.map((w, i) =>
-        `<button data-trails="${i}" role="menuitemradio" aria-checked="${i === level}" class="${i === level ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
-      <button data-ferries class="switchrow" role="menuitemcheckbox" aria-checked="${ferries}"><span>${esc(t('route_avoid_ferries'))}</span><span class="switch${ferries ? ' on' : ''}" aria-hidden="true"></span></button>`;
+    sec.innerHTML = `<div class="groupname">${esc(t('settings_group_ways'))}</div>
+      ${asphalt.length > 1 ? `<div class="wayhead"><b>${esc(t('settings_ways_asphalt'))}</b></div>
+      ${seg(t('settings_ways_asphalt'), 'asphalt', asphalt, offered.includes(picked) ? picked : 0)}` : ''}
+      ${offered.includes(NATURE) ? sw('nature', t('settings_ways_nature'), t('settings_ways_nature_text'), (ways & NATURE) !== 0) : ''}
+      <div class="pacehead"><b>${esc(title)}</b></div>
+      ${seg(title, 'trails', words.map((w, i) => [i, w]), level)}
+      ${sw('ferries', t('route_avoid_ferries'), '', ferries)}`;
   }
 
   private drawPace() {

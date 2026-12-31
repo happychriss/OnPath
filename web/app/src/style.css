@@ -375,6 +375,10 @@ dialog.share #exportGpx { margin-top: 8px; }
 /* the pace section (the app's Settings → Pace) under the activities: a setting, the list stays open */
 .pacerow { border-top: 1px solid var(--line); margin-top: 4px; padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 4px; }
 .pacerow .pacehead b { font-weight: 600; font-size: 14px; }
+/* „Wegwahl“: the group's name in the accent green (the app's SettingsGroupHeader), then its rows */
+.pacerow .groupname { color: var(--green-fg); font-weight: 600; font-size: 13px; }
+.pacerow .wayhead b { font-weight: 600; font-size: 14px; }
+.pacerow .switchrow .small { display: block; }
 .pacerow .seg { margin: 2px 0; }
 .pacerow .seg button { padding: 6px 2px; font-size: 12px; }
 /* „Fähren meiden“: a switch row under the marked-trails choice (the app's Switch in the activity sheet) */

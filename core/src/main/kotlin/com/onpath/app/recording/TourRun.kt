@@ -4,6 +4,8 @@ import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.navigation.JunctionCues
+import com.onpath.app.navigation.NavState
+import com.onpath.app.navigation.ScreenTurns
 import com.onpath.app.navigation.SpeedWindow
 import com.onpath.app.routing.ArrivalGate
 import com.onpath.app.routing.GeoPoint
@@ -69,7 +71,23 @@ class TourRun {
     var arrived = false
     /** The session token the arrival belongs to. */
     var arrivedToken: Long? = null
-    var lineLength: Pair<Int, Double>? = null
+    /** What the arrival needs of the followed line of [version]: its length, its last turn's metres before the end (null = none). */
+    data class ArrivalLine(val version: Int, val hike: Boolean, val lengthM: Double, val lastTurnToEndM: Double?)
+    var arrivalLine: ArrivalLine? = null
+
+    /**
+     * The arrival check on a fix: the navigator's progress on its line [st] (off the line the furthest progress on it counts,
+     * never "near the goal" alone) asked of the [arrivalGate]. True = arrived now.
+     */
+    fun arrivesAt(pos: GeoPoint, st: NavState, hike: Boolean, accuracyM: Double, openStops: Int, nowMs: Long): Boolean {
+        if (st.line.size < 2) return false
+        val l = arrivalLine?.takeIf { it.version == st.version && it.hike == hike } ?: run {
+            val len = Geo.length(st.line)
+            ArrivalLine(st.version, hike, len, ScreenTurns.of(st.line, hike).lastOrNull()?.let { (len - it.distanceFromStart).coerceAtLeast(0.0) })
+        }.also { arrivalLine = it }
+        val remaining = (l.lengthM - (st.shownAlongM ?: st.progressM)).coerceAtLeast(0.0)
+        return arrivalGate.onFix(pos, st.line.last(), remaining, accuracyM, openStops, nowMs, l.lastTurnToEndM)
+    }
 
     /**
      * The followed line was (re)loaded with session [token]: the arrival belongs to one followed line (a re-route keeps

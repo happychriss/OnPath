@@ -257,6 +257,65 @@ class CellDownloadTest {
         waitFor("v2") { mc.state(a) == CellState.Ready("v2") }
         assertEquals("v2", mc.installed.value.single().version)
         newerComesByItselfOnWifiWithoutABuild()
+        newerNeedsRoomForTheWholeStore()
+    }
+
+    /** Every join writes the whole map store once more: a phone with too little room for that keeps its maps, and nothing piles up on it. */
+    private fun newerNeedsRoomForTheWholeStore() {
+        val old = "2026-11-26-s5"; val new = "2026-12-30-s6"
+        server.publish(a, old); server.publish(b, old)
+        var later = 0L
+        var free: (CellStore) -> Long = { Long.MAX_VALUE }
+        lateinit var store: CellStore
+        store = CellStore(tmp.newFolder("full"), freeSpace = { free(store) })
+        val mc = MapCells(store, api(), Net(), scope, "0.8.0", pollDelayMs = { 30L }, backgroundPollMs = 30L,
+            now = { System.currentTimeMillis() + later }, regionPackages = false, newerWanted = { true }, newerStartMs = 0).also { it.start() }
+        mc.request(listOf(a, b), CellReason.POINT)
+        waitFor("both on the phone") { mc.state(a) == CellState.Ready(old) && mc.state(b) == CellState.Ready(old) }
+        val gen = mc.generation.value
+        fun files() = store.downloadDir.walkTopDown().filter { it.isFile }.map { it.name }.toList()
+        fun theOldMapsStay(why: String) {
+            fun said() = "$why: ${mc.state(a)}, ${mc.state(b)}, downloads on the phone ${files()}"
+            fun asBefore() = mc.state(a) == CellState.Ready(old) && mc.state(b) == CellState.Ready(old) && files().isEmpty() &&
+                !File(store.root, "requests.json").readText().contains("newer", ignoreCase = true)
+            val end = System.currentTimeMillis() + 15_000
+            while (!asBefore() && System.currentTimeMillis() < end) Thread.sleep(20)
+            assertTrue(said(), asBefore())
+            Thread.sleep(300)
+            assertTrue("and nothing begins again – ${said()}", asBefore())
+            assertEquals(why, gen, mc.generation.value)
+        }
+        // room for the downloads, not for the store: nothing is loaded
+        server.publish(a, new); server.publish(b, new); server.log.clear()
+        free = { CellStore.MARGIN + 1 }; later += NewerMaps.DAY_MS + 60_000; mc.networkChanged()
+        waitFor("compared") { server.log.count { it.endsWith("/current.json") } == 2 && server.log.any { it.contains("manifest") } }
+        theOldMapsStay("too little room")
+        assertFalse("no map file was loaded", server.log.any { it.contains("/$new/") && it.contains(".pmtiles") })
+        // the room goes while it loads: the join fails
+        free = { s -> if (File(s.downloadDir, "${a.id}/$new").exists() || File(s.downloadDir, "${b.id}/$new").exists()) 0L else Long.MAX_VALUE }
+        server.log.clear(); later += NewerMaps.DAY_MS; mc.networkChanged()
+        waitFor("loaded") { server.log.any { it.contains("/$new/") && it.contains(".pmtiles") } }
+        theOldMapsStay("the join failed")
+        // room again: the next day they come
+        free = { Long.MAX_VALUE }; later += NewerMaps.DAY_MS; mc.networkChanged()
+        waitFor("both newer") { mc.installed.value.size == 2 && mc.installed.value.all { it.version == new } }
+        // the server's file of one area is broken: left out that day, the others are compared and loaded
+        val next = "2027-01-15-s6"
+        server.publish(a, next); server.publish(b, next); server.brokenCurrent = a; server.log.clear()
+        later += NewerMaps.DAY_MS; mc.networkChanged()
+        waitFor("the other area is newer") { mc.state(b) == CellState.Ready(next) }
+        assertEquals("the broken one stays", CellState.Ready(new), mc.state(a))
+        assertEquals("and is asked once that day", 1, server.log.count { it.contains("/${a.path}/current.json") })
+        server.brokenCurrent = null
+        // a join that is stopped, not failed: what was downloaded stays
+        val newest = "2027-02-04-s6"; val whole = File(store.downloadDir, "${b.id}/$newest")
+        var stopped = false
+        server.publish(b, newest)
+        free = { if (whole.exists()) { stopped = true; throw PoiTilesJoin.Stopped() } else Long.MAX_VALUE }
+        later += NewerMaps.DAY_MS; mc.networkChanged()
+        waitFor("the join was stopped") { stopped }
+        Thread.sleep(300)
+        assertTrue("the download is still there", File(whole, "base.pmtiles").isFile)
     }
 
     private fun newerComesByItselfOnWifiWithoutABuild() {
@@ -299,7 +358,8 @@ class CellDownloadTest {
         val newest = "2027-02-04-s6"
         server.publish(a, newest); server.publish(b, newest); server.slowMs = 400
         later += NewerMaps.DAY_MS; mc.networkChanged()
-        waitFor("a newer map loads") { server.log.any { it.contains("/$newest/") } }
+        waitFor("a newer map loads") { server.log.any { it.contains("/$newest/") } && mc.states.value.values.any { it is CellState.Downloading } }
+        assertFalse("nobody waits for it: no loading service, no wake lock", mc.loadingForUser())
         mc.tourInBackground = true
         waitFor("the tour stops it, the installed maps show") { mc.state(a) == CellState.Ready(new) && mc.state(b) == CellState.Ready(old) }
         assertEquals(emptyList<String>(), asked())
@@ -381,7 +441,7 @@ class CellDownloadTest {
 
     /**
      * Fresh-install simulation: empty phone → own point → the server builds → download over mobile
-     * data (own point) → map installed; "Clear all" deletes everything → asked again → installed again, same version.
+     * data (own point) → map installed; everything deleted in Settings → asked again → installed again, same version.
      */
     @Test fun freshInstallAndResetLoadTheMapAgain() {
         server.publish(a, "2026-10-21-s3"); server.buildPolls = 2
@@ -391,8 +451,8 @@ class CellDownloadTest {
         waitFor("built + downloaded") { mc.state(a) == CellState.Ready("2026-10-21-s3") }
         assertTrue(File(mc.mapDir()!!, "base.pmtiles").isFile)
         assertEquals(emptyList<CellId>(), mc.outdated())
-        // Settings → Offline maps → Clear all
-        assertEquals(listOf(a), mc.clearAll())
+        // Settings → Offline maps → delete
+        mc.delete(listOf(a))
         waitFor("deleted") { mc.installed.value.isEmpty() }
         assertEquals(listOf(a), mc.missing(listOf(a)))
         mc.request(listOf(a), CellReason.POINT)
@@ -457,9 +517,18 @@ class CellDownloadTest {
 
     @Test fun deleteCell() {
         server.publish(a, "v1"); server.buildPolls = 0
-        val mc = cells(Net())
-        mc.request(listOf(a), CellReason.POINT)
-        waitFor("ready") { mc.state(a) is CellState.Ready }
+        server.publish(b, "v1")
+        var free = Long.MAX_VALUE
+        val store = CellStore(tmp.newFolder("data"), freeSpace = { free })
+        val mc = MapCells(store, api(), Net(), scope, "0.8.0", pollDelayMs = { 30L }, backgroundPollMs = 30L, regionPackages = false).also { it.start() }
+        mc.request(listOf(a, b), CellReason.POINT)
+        waitFor("ready") { mc.state(a) is CellState.Ready && mc.state(b) is CellState.Ready }
+        // a full phone: the room for what stays is enough, and deleting the last one needs none
+        val gen = store.current()!!
+        free = CellStore.MARGIN + gen.files.values.sum() - gen.cell(b)!!.bytes.values.sum()
+        mc.delete(listOf(b))
+        waitFor("b deleted") { mc.installed.value.map { it.id } == listOf(a) }
+        free = 0
         mc.delete(listOf(a))
         waitFor("deleted") { mc.installed.value.isEmpty() }
         assertEquals(CellState.None, mc.state(a))
@@ -467,7 +536,7 @@ class CellDownloadTest {
     }
 
     /**
-     * Clean up / Clear all: removal goes through the store generation path – batched into one
+     * Delete unused maps: removal goes through the store generation path – batched into one
      * generation, not while the map is dragged, not during a tour.
      */
     @Test fun removalWaitsForTheTourAndTheGestureAndIsBatched() {
@@ -477,12 +546,12 @@ class CellDownloadTest {
         waitFor("both installed") { mc.installed.value.size == 2 }
         val gen = mc.generation.value
         mc.holdUpdates = true
-        mc.delete(listOf(a), "clean up")
+        mc.delete(listOf(a), "unused")
         Thread.sleep(300)
         assertEquals("nothing removed during the tour", gen, mc.generation.value)
         assertEquals(setOf(a), mc.removing())
         mc.userBusy = true
-        mc.delete(listOf(b), "clean up")
+        mc.delete(listOf(b), "unused")
         mc.holdUpdates = false
         Thread.sleep(300)
         assertEquals("nothing removed while dragging", gen, mc.generation.value)
@@ -509,22 +578,6 @@ class CellDownloadTest {
         mc.setForeground(false)
         assertEquals(false, mc.userBusy)
         waitFor("joined after the app was left") { mc.installed.value.size == 1 }
-    }
-
-    @Test fun clearAllRemovesEveryAreaAndEveryRequest() {
-        server.publish(a, "v1"); server.publish(b, "v1"); server.buildPolls = 0
-        val mc = cells(Net())
-        mc.request(listOf(a), CellReason.POINT)
-        waitFor("installed") { mc.installed.value.size == 1 }
-        server.buildPolls = 1_000_000
-        mc.request(listOf(b), CellReason.NEAR)
-        waitFor("b asked") { mc.state(b) != CellState.None }
-        assertEquals(listOf(a), mc.clearAll())
-        waitFor("cleared") { mc.installed.value.isEmpty() }
-        assertEquals(CellState.None, mc.state(a)); assertEquals(CellState.None, mc.state(b))
-        assertEquals(0, mc.waiting().regions)
-        assertEquals(null, mc.mapDir())
-        assertEquals(listOf(a), mc.missing(listOf(a))) // loads again when needed
     }
 
     // ------------------------------------------------------------------------------------------- region packages

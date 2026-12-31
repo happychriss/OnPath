@@ -1,6 +1,8 @@
 package com.onpath.app.data
 
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.MarkedTrails
+import com.onpath.app.routing.WayChoice
 
 /** The tour database's tables (kept apart so the migration is JVM tested: TourSchemaTest with sqlite-jdbc). */
 object TourSchema {
@@ -132,9 +134,9 @@ object TourSchema {
     const val ADD_WAY = "ALTER TABLE points ADD COLUMN way TEXT"
 
     fun planArgs(tourId: Long, p: TourPlan): Array<Any?> = arrayOf(tourId, p.name, p.activity, p.sac,
-        TourJson.waypointsToJson(p.waypoints), TourJson.pinnedToJson(p.pinned), TourPlan.lineToJson(p.line),
+        TourJson.waypointsToJson(p.waypoints, WayChoice.code(p.trails)), TourJson.pinnedToJson(p.pinned), TourPlan.lineToJson(p.line),
         p.distanceM, p.ascentM, p.descentM, p.durationS, p.sourceUuid, p.updatedMs,
-        AnchorsJson.writeRow(p.waypoints.map { GeoPoint(it.lat, it.lon) }, p.anchors, p.activity, p.sac), p.day?.takeIf { p.sourceUuid != null }, p.trails)
+        AnchorsJson.writeRow(p.waypoints.map { GeoPoint(it.lat, it.lon) }, p.anchors, p.activity, p.sac), p.day?.takeIf { p.sourceUuid != null }, p.trails?.let(MarkedTrails::plain))
 
     /** Tables to add for an upgrade from [old] (each `IF NOT EXISTS`). */
     fun tablesFrom(old: Int): List<String> = buildList { if (old < 6) add(CREATE_PLAN); if (old < 15) add(CREATE_DELETED) }

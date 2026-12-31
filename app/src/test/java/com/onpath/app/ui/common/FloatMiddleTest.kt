@@ -11,7 +11,7 @@ class FloatMiddleTest {
     @Test fun onlyWhatCannotBeTakenBackStandsInTheMiddle() {
         val found = sourceFile("MainActivity.kt").parentFile!!.walk().filter { it.extension == "kt" }.sortedBy { it.name }
             .flatMap { f -> val t = f.readText(); Regex("middle = true").findAll(t).map { f.name to ("FloatTone.DELETE" in t.substring(maxOf(0, it.range.first - 700), it.range.first)) } }.toList()
-        assertEquals(listOf("BackupScreens.kt" to true, "OfflineMapsSection.kt" to true, "RideQuestion.kt" to false, "SyncSettings.kt" to true), found)
+        assertEquals(listOf("BackupScreens.kt" to true, "RideQuestion.kt" to false, "SyncSettings.kt" to true), found)
         // Plan's own questions come from below too, not at the top any more (Chriss 2026-12-27); there only the notes with one button
         val plan = sourceFile("ui/PlanQuestion.kt").readText()
         for (q in listOf("slowPlanMessage(", "hereAskMessage(", "routeAskMessage(", "updateMessage(", "MessageKind.FRAGE")) assertTrue(q, q in plan)

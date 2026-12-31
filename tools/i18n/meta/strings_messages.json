@@ -30,40 +30,11 @@
     "priority": 3,
     "confidence": "sicher"
   },
-  "msg_cleanup_keeps_plan": {
-    "area": "Offline maps",
-    "context": "Item in the Clean up preview line 'Keeps: your current plan · saved routes · …' (joined with ' · ').",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 24
-  },
-  "msg_cleanup_keeps_saved": {
-    "area": "Offline maps",
-    "context": "Item in the Clean up preview line 'Keeps: … · saved routes · …'.",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 24
-  },
-  "msg_cleanup_keeps_tour": {
-    "area": "Offline maps",
-    "context": "Item in the Clean up preview line 'Keeps: … · running tour · …'.",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 24
-  },
-  "msg_cleanup_keeps_position": {
-    "area": "Offline maps",
-    "context": "Item in the Clean up preview line 'Keeps: … · where you are now': the map at the user's position stays.",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 24
-  },
   "msg_cleanup_not_possible": {
     "area": "Offline maps",
-    "context": "Red ⚠ line at the top of Settings → Offline maps: the Clean up preview could not be worked out.",
+    "context": "Red ⚠ line at the top of Settings → Offline maps: which maps are unused could not be worked out.",
     "priority": 3,
-    "confidence": "bitte prüfen",
-    "doubt": "'Clean up' button – must match its German name on the Offline maps page ('Aufräumen')"
+    "confidence": "sicher"
   },
   "msg_area_removed_after_tour": {
     "area": "Offline maps",
@@ -71,12 +42,6 @@
     "priority": 2,
     "confidence": "sicher",
     "max": 28
-  },
-  "msg_clear_all_blocked": {
-    "area": "Offline maps",
-    "context": "Grey line under the disabled 'Clear all' button while a tour is recorded.",
-    "priority": 2,
-    "confidence": "sicher"
   },
   "msg_maps_already_checking": {
     "area": "Offline maps",

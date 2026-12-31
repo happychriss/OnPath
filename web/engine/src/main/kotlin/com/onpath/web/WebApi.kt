@@ -179,6 +179,15 @@ object Engine {
             searchCost = com.onpath.app.routing.SearchCost({ routeFactor }, { routeFactor = it })).also { engine = it }
     }
 
+    /**
+     * The routing value a new plan starts from while another one is open (a track made a plan, a round trip): the open plan's
+     * without its „Wegwahl“ – that is the open plan's own and never shapes the next one.
+     */
+    internal val newPlanTrails: Int get() = com.onpath.app.routing.MarkedTrails.plain(markedTrails)
+    /** The router for that ([newPlanTrails]). */
+    internal fun newPlanEngine(): com.onpath.app.routing.RoutingEngine =
+        if (newPlanTrails == markedTrails) engine() else engine().withTrails(newPlanTrails)
+
     internal fun parsePoints(points: String): List<GeoPoint> = points.split(';').filter { it.isNotBlank() }.map { p ->
         val (la, lo) = p.split(',').map { it.trim().toDouble() }
         GeoPoint(la, lo)
@@ -217,9 +226,12 @@ object Engine {
      * layout shows empty (open sea, no ways) is never downloaded (worker.ts) and is not missing (Chriss' Papua New Guinea
      * plan 2026-12-10 said „Karte lädt …“ with every byte there); a tile whose layout is not known yet is (offline).
      */
-    internal fun dataMissing(points: String, activity: String = ""): Boolean =
+    internal fun dataMissing(points: String, activity: String = ""): Boolean = partsMissing(points, activity).isNotEmpty()
+
+    /** … which parts ([Rd5Parts]): a download that failed (worker.ts noPart) or none asked for yet. */
+    internal fun partsMissing(points: String, activity: String = ""): List<String> =
         Rd5Parts.forCorridor(corridorPoints(parsePoints(points), activityOrNull(activity)), OfflineCorridor.marginM(activityOrNull(activity)))
-            .any { it !in have && it.tile !in noTiles && (layouts[it.tile]?.first?.let { ix -> ix.size(it.index) > 0 } ?: true) }
+            .filter { it !in have && it.tile !in noTiles && (layouts[it.tile]?.first?.let { ix -> ix.size(it.index) > 0 } ?: true) }.map { it.key }
 
     /** Tiles the map server has no file for (404: open sea – BRouter has none): no data to load there, none missing. */
     private val noTiles = HashSet<String>()
@@ -906,10 +918,13 @@ object Engine {
             trails = trailsOf(trails),
         ), anchors))
 
-    /** [PlanCode.encode], or "" for a plan over [PlanCode.MAX_POINTS] (no code – never its first points alone; the page says so). */
+    /** [PlanCode.encode], or "" for a plan over [PlanCode.MAX_POINTS] or [PlanCode.MAX_CODE] (no code – never a cut one; the page says so). */
     internal fun codeOrEmpty(plan: SharedPlan): String =
         if (PlanCode.tooManyPoints(plan)) "".also { Problems.warn("plan", "plan of ${plan.points.size} points – over ${PlanCode.MAX_POINTS}, no code") }
-        else PlanCode.encode(plan)
+        else PlanCode.encode(plan).let { code ->
+            if (code.length <= PlanCode.MAX_CODE) code
+            else "".also { Problems.warn("plan", "plan code of ${code.length} characters – over ${PlanCode.MAX_CODE}, no code") }
+        }
 
     /**
      * The „Markierten Wegen folgen“ level a code carries (PlanCode tag 8, Chriss 2026-11-29 21:43: part of the plan): the
@@ -1431,6 +1446,7 @@ external fun planProgress(text: String)
 @JSExport fun putFile(relPath: String, data: Int8Array) = Engine.putFile(relPath, data.copyToJavaArray())
 
 @JSExport fun partsNeeded(points: String, activity: String): String = Engine.partsNeeded(points, activity)
+@JSExport fun partsMissing(points: String, activity: String): Boolean = Engine.dataMissing(points, activity)
 /** The user pressed „Erneut versuchen“ on legs not worked out: the next run is that one more try (NotRoutedRetry). */
 @JSExport fun planRetryAsked() = Engine.notRoutedRetry.userAsked()
 @JSExport fun sameRouteCase(code: String): String = Engine.sameRouteCase(code)

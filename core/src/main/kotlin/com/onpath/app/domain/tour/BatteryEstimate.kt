@@ -5,7 +5,7 @@ package com.onpath.app.domain.tour
  * Fed with every battery reading of a navigated tour ([level]); the use per hour comes from the battery's own 1 % steps –
  * the rate between the first and the last step down, so a start just above a step does not count – and only once the tour
  * ran [MIN_MS] and the level fell [MIN_DROP] since the start. Charging, or a level that goes up, starts the count over.
- * Rather not ask than ask wrongly: no estimate → no question. Pure; not thread-safe (one owner).
+ * Before it is measured [BatteryWarnings] counts with an assumed use. Pure; not thread-safe (one owner).
  */
 class BatteryEstimate {
     private var startMs = -1L
@@ -49,17 +49,10 @@ class BatteryEstimate {
         /** Ask when the goal would be reached with less than this (captain's reading). */
         const val ASK_BELOW_PCT = 10.0
 
-        /** The question „Akku reicht wohl nicht bis zum Ziel“: once per tour, not while saving already, only with an estimate. */
-        fun asks(e: BatteryEstimate, toGoS: Double?, saving: Boolean, askedThisTour: Boolean): Boolean =
-            asks(e.level, e.usePerHour(), toGoS, saving, askedThisTour)
-
-        /** The same from the numbers alone ([level] now, [usePerHour]) – what the app's watcher publishes. */
-        fun asks(level: Int?, usePerHour: Double?, toGoS: Double?, saving: Boolean, askedThisTour: Boolean): Boolean {
-            if (saving || askedThisTour || toGoS == null || toGoS <= 0 || level == null || usePerHour == null) return false
+        /** Would the destination be reached with less than [ASK_BELOW_PCT]? Nothing known = no; when it is said: [BatteryWarnings]. */
+        fun belowAtGoal(level: Int?, usePerHour: Double?, toGoS: Double?): Boolean {
+            if (toGoS == null || toGoS <= 0 || level == null || usePerHour == null) return false
             return level - usePerHour * toGoS / 3600.0 < ASK_BELOW_PCT
         }
-
-        /** How long [level] lasts at [usePerHour], seconds; null = no estimate. */
-        fun lastsS(level: Int?, usePerHour: Double?): Double? = if (level == null || usePerHour == null || usePerHour <= 0) null else level / usePerHour * 3600.0
     }
 }

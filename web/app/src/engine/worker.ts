@@ -16,6 +16,8 @@ interface WasmEngine {
   setLanguage(lang: string): string;
   putFile(path: string, data: Int8Array): void;
   partsNeeded(points: string, activity: string): string;
+  /** Routing data [points] need, there is some, and it is not here (Engine.dataMissing). */
+  partsMissing(points: string, activity: string): boolean;
   putLayout(tile: string, index: Int8Array, tail: Int8Array): void;
   noTile(tile: string): void;
   putPart(tile: string, index: number, data: Int8Array): boolean;
@@ -75,6 +77,8 @@ interface WasmEngine {
   runRoutedBefore(points: string): void;
   gpxRead(data: Int8Array, fileName: string, activity: string, sac: number): string;
   planFromTrack(track: string, activity: string, sac: number): string;
+  importBegin(track: string): void;
+  importLoad(answered: number, asked: number, bytes: number, total: number, ms: number): void;
   trackReasons(stretches: string, activity: string, sac: number): string;
   trackToPlan(plan: string, segments: string, waypoints: string, activity: string, sac: number): string;
   paceSet(hike: string, bike: string): string;
@@ -145,7 +149,7 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   // the app's shared rules wired since main 2e50efbc: mailbox restart (M4), save as copy (H3), route names, route fit
   'syncRestart', 'saveKeepsOtherEdit', 'planNewRouteName', 'planCopyName', 'routeFirst', 'routeFitAfterPlace', 'markedTrailsSet', 'trackReasons',
   // multi-day tours (WebDays.kt, stages 2 + 3): days, rules R1–R7, a pasted hotel, the trim and the append of a GPX track
-  'daysView', 'daysRule', 'hotelText', 'trackCut', 'trackAppend']);
+  'daysView', 'daysRule', 'hotelText', 'trackCut', 'trackAppend', 'importBegin', 'importLoad']);
 
 declare const TeaVM: { wasmGC: { load(url: string): Promise<{ exports: WasmEngine }> } };
 
@@ -492,7 +496,34 @@ async function ensureParts(e: WasmEngine, points: string, activity: string, onNe
 }
 
 /**
- * A part that could not be downloaded (offline, server busy): the plan goes on without it – the engine then draws a
+ * A track's import: its bar (the shared ImportBar, in the engine) runs from the first request on – which files, how big
+ * their parts are, then the bytes – and goes on with the routing (Chriss 2026-12-30: 45 s of loading without a sign).
+ */
+function importLoading(e: WasmEngine, id: number, points: string) {
+  const g = globalThis as unknown as { onpathPlanProgress?: (text: string) => void };
+  const t0 = performance.now();
+  // the bar's word goes out at once; other requests of this worker run in between, so it is set only for the call
+  // (still „download“: nothing routes yet, so Cancel stops the loading and keeps this worker, client.ts dropPlans)
+  const tell = (f: () => void, bytes = 0, done = 0) => { const before = g.onpathPlanProgress;
+    g.onpathPlanProgress = (text) => reply({ id, ok: true, progress: { phase: 'download', bytes, done, text } });
+    try { f(); } finally { g.onpathPlanProgress = before; } };
+  const load = (answered: number, asked: number, done: number, bytes: number) => tell(() => e.importLoad(answered, asked, done, bytes, performance.now() - t0), bytes, done);
+  tell(() => e.importBegin(points));
+  load(0, 1, 0, 0);
+  return {
+    async layouts(activity: string, signal: AbortSignal) {
+      const tiles = [...new Set((JSON.parse(e.partsNeeded(points, activity)) as [string, number][]).map(([tile]) => tile))];
+      let n = 0;
+      // a file's layout that fails is told and tried again by ensureParts
+      await Promise.all(tiles.map((tile) => layout(e, tile, signal).catch(() => null).then(() => load(++n, tiles.length, 0, 0))));
+    },
+    bytes: (bytes: number, done: number) => load(1, 1, done, bytes),
+  };
+}
+
+/**
+ * A part that could not be downloaded (offline, server busy): a track's import makes no plan then (Engine.partsMissing –
+ * the app's „still loading – try again“); a plan goes on without it – the engine then draws a
  * straight line with the app's grey "Map loads when online" line (RoutingDataNotice NOT_YET), never "Planning failed:
  * TypeError…". The next plan tries the part again (it is not kept as failed).
  */
@@ -500,6 +531,27 @@ function noPart(tile: string, i: number, err: unknown): number {
   if (isAbort(err)) return 0; // expected: the page stopped the run (Abbrechen) – a half part is not kept, the next run fetches it
   console.warn(`[Problems] WARN routing: ${tile} part ${i} not downloaded – planned without it`, err);
   return 0;
+}
+
+/**
+ * After a track's import without all its routing data („The map for this tour is still loading – try again in a moment“):
+ * the missing parts are asked for again by themselves, after [fetchRetry]'s pauses, as long as it waits for a busy server.
+ * The next try joins these downloads. Still failing at the end (offline): that try asks again itself and says the same.
+ * Abbrechen and a newer import stop it.
+ */
+let missingLoad: AbortController | null = null;
+async function loadMissing(e: WasmEngine, points: string, activity: string) {
+  const ctl = new AbortController(), id = -1; // no request of the page's (their ids begin at 1)
+  missingLoad?.abort(); missingLoad = ctl;
+  const start = Date.now();
+  try {
+    for (let pause = 1500; e.partsMissing(points, activity) && Date.now() - start < BUSY_MAX_MS; pause = Math.min(20_000, pause * 2)) {
+      loads.set(id, ctl);
+      await wait(pause, ctl.signal);
+      await ensureParts(e, points, activity, undefined, undefined, ctl.signal);
+    }
+  } catch (err) { if (!isAbort(err)) note('routing', 'Routing data for a track not loaded again', err); }
+  finally { if (missingLoad === ctl) { missingLoad = null; loads.delete(id); } }
 }
 
 /** A whole file (the packed preview host keeps binaries as base64 text). Null when it is not there. */
@@ -703,7 +755,10 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
           return;
         }
       }
-      fetched = await ensureParts(e, req.points, req.activity ?? '', (bytes, done) => reply({ id: req.id, ok: true, progress: { phase: 'download', bytes, done } }), undefined, ctl.signal);
+      const track = req.type === 'planFromTrack' ? importLoading(e, req.id, req.points) : null;
+      if (track) await track.layouts(req.activity ?? '', ctl.signal);
+      fetched = await ensureParts(e, req.points, req.activity ?? '', (bytes, done) => { if (track) track.bytes(bytes, done);
+        else reply({ id: req.id, ok: true, progress: { phase: 'download', bytes, done } }); }, undefined, ctl.signal);
     } finally { loads.delete(req.id); }
     if (dropped.delete(req.id)) { reply({ id: req.id, ok: false, error: 'dropped', cancelled: true }); return; } // superseded while downloading
     if (req.type === 'plan') reply({ id: req.id, ok: true, progress: { phase: 'route' } });
@@ -712,13 +767,14 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       e.writeParts();
       reply({ id: req.id, ok: true, progress: { phase: 'route' } }); // from here it can be stopped (client.ts dropPlans)
       const gp = globalThis as unknown as { onpathPlanProgress?: (text: string) => void };
-      gp.onpathPlanProgress = (text) => reply({ id: req.id, ok: true, progress: { phase: 'legs', text } }); // "37 %"
+      gp.onpathPlanProgress = (text) => reply({ id: req.id, ok: true, progress: { phase: 'legs', text } }); // "37.2 %"
       try {
       reply({ id: req.id, ok: true, text: req.segments != null
         ? e.trackToPlan(req.plan ?? '', req.segments, req.waypoints ?? '[]', req.activity, req.sac)
         : e.planFromTrack(req.points, req.activity, req.sac), stats: { bytesFetched: fetched } as RouteStats,
         problems: JSON.parse(e.problems()) });
       } finally { gp.onpathPlanProgress = undefined; }
+      void loadMissing(e, req.points, req.activity ?? '');
       // its legs into the browser like a plan's (owner 2026-11-26: a tour made from a track, opened again, routed every leg)
       legsOut(e);
       return;

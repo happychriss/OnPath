@@ -40,13 +40,14 @@ object RoutingFingerprint {
     /**
      * The fingerprint of the files [read] gives by name (assets/brouter/<name> in the app, the served files in the web),
      * routed with the „Markierten Wegen folgen“ level [trails] ([MarkedTrails]): another level = another fingerprint, so
-     * legs stored with it route again and a synced plan from it shows the "other routing" hint.
+     * legs stored with it route again and a synced plan from it shows the "other routing" hint. A plan's „Wegwahl“ adds its
+     * weights ([WayChoice.fingerprintPart]); without one the fingerprint is the one from before.
      */
     fun of(read: (String) -> ByteArray, brouter: String = BROUTER_VERSION, planner: Int = PLANNER_VERSION,
            trails: Int = MarkedTrails.STANDARD): String {
         val out = java.io.ByteArrayOutputStream(1 shl 17)
         fun add(b: ByteArray) = out.write(b, 0, b.size)
-        add("onpath-routing\nbrouter=$brouter\nplanner=$planner\ntrails=${MarkedTrails.of(trails)}\n".encodeToByteArray())
+        add("onpath-routing\nbrouter=$brouter\nplanner=$planner\ntrails=${MarkedTrails.of(trails)}\n${WayChoice.fingerprintPart(trails)}".encodeToByteArray())
         for (f in FILES) {
             val bytes = read(f).filter { it != '\r'.code.toByte() }.toByteArray()
             add("$f\n${bytes.size}\n".encodeToByteArray())

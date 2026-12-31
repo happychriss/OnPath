@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Settings → Offline maps → "Clean up": which installed map areas stay. */
+/** Settings → Offline maps → "Delete unused maps": which installed map areas stay. */
 class MapCleanupTest {
     // Meran, Bozen, far away: Vienna, Rome, Munich
     private val meran = GeoPoint(46.67, 11.16)
@@ -38,10 +38,16 @@ class MapCleanupTest {
         assertFalse(cell(rome) in removed(MapCleanup.Inputs(plan = listOf(rome))))
     }
 
-    @Test fun keepsSavedRoutes() {
-        val gone = removed(MapCleanup.Inputs(savedRoutes = listOf(listOf(vienna, GeoPoint(48.25, 16.45)), listOf(rome))))
-        assertFalse(cell(vienna) in gone); assertFalse(cell(rome) in gone)
+    /** A saved plan's map and one only a recorded tour runs through stay, a stranger's is offered (Chriss 2026-12-30: „keine deiner Touren führt hindurch“). */
+    @Test fun keepsSavedRoutesAndRecordedTours() {
+        val track = listOf(munich, GeoPoint(48.15, 11.60))
+        val gone = removed(MapCleanup.Inputs(savedRoutes = listOf(listOf(vienna, GeoPoint(48.25, 16.45)), listOf(rome)),
+            recorded = MapCleanup.through(track).toSet()))
+        assertFalse(cell(vienna) in gone); assertFalse(cell(rome) in gone); assertFalse(cell(munich) in gone)
         assertTrue(cell(meran) in gone); assertTrue(cell(paris) in gone)
+        // only the areas the track runs through: every one of them, no corridor beside it
+        assertEquals(track.map { cell(it) }.toSet(), MapCleanup.through(track).toSet())
+        assertTrue(MapCleanup.through(listOf(meran, bozen)).containsAll(listOf(cell(meran), cell(bozen))))
     }
 
     @Test fun keepsTheRunningTourAndItsFollowedRoute() {
@@ -69,7 +75,7 @@ class MapCleanupTest {
     }
 
     /**
-     * Owner 2026-11-07: a bike route's corridor is 20 km, a hike's 10 km – Clean up keeps what the route's own corridor
+     * Owner 2026-11-07: a bike route's corridor is 20 km, a hike's 10 km – "Delete unused maps" keeps what the route's own corridor
      * loaded (no download churn), and an unknown activity keeps the largest (robust first).
      */
     @Test fun keptCorridorFollowsTheActivity() {

@@ -113,14 +113,6 @@
     "confidence": "sicher",
     "max": 18
   },
-  "common_clear_all": {
-    "area": "Common",
-    "context": "Button in Offline maps: remove all downloaded map areas",
-    "priority": 3,
-    "confidence": "bitte prüfen",
-    "doubt": "'Alle löschen' – or 'Alle entfernen' (removing maps, not deleting user data)",
-    "max": 18
-  },
   "common_recycle_bin": {
     "area": "Common",
     "context": "Title / button: deleted routes and tours that can be restored",

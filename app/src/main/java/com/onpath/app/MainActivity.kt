@@ -271,7 +271,7 @@ class MainActivity : ComponentActivity() {
                             settings = vm.settingsSlice.settings,
                             onChange = vm.settingsSlice::updateSettings,
                             activity = com.onpath.app.ui.tourActivity(vm.recState.collectAsState().value?.nav?.session?.activity, vm.planRoute.activity),
-                            avoidFerries = vm.planRoute.avoidsFerries, onAvoidFerries = vm.planRoute::setAvoidFerries,
+                            avoidFerries = vm.planRoute.avoidsFerries, onAvoidFerries = vm.planRoute::setAvoidFerries, planWays = com.onpath.app.ui.PlanWays(vm.planRoute.trails, vm.planRoute::chooseAsphalt, vm.planRoute::chooseNature),
                             phoneChecks = com.onpath.app.setup.PhoneCheck.all(vm.setup.phone, vm.setup.vibrationUsed, vm.setup.phoneTaken, vm.setup.voiceUsed),
                             phone = vm.setup.phone,
                             onPhoneFix = vm.setup::openSetupStep,
@@ -321,7 +321,6 @@ class MainActivity : ComponentActivity() {
                             offlineMaps = run {
                                 val installed by vm.cells.installed.collectAsState()
                                 val states by vm.cells.states.collectAsState()
-                                vm.recState.collectAsState().value // Clear all is blocked while a tour runs
                                 LaunchedEffect(installed) { vm.mapData.loadAreaNames() }
                                 vm.mapData.offlineMapsUi(states, installed).copy(action = loads?.percent, actionAreas = loads?.let { it.areasDone to it.areasTotal } ?: (0 to 0))
                             },
@@ -333,7 +332,6 @@ class MainActivity : ComponentActivity() {
                                 onCleanUp = vm.mapData::prepareCleanup,
                                 onCleanUpConfirm = vm.mapData::confirmCleanup,
                                 onCleanUpCancel = { vm.mapData.cleanupPreview = null },
-                                onClearAll = vm.mapData::clearAllMaps,
                                 onLoads = { loadsOpen = true },
                             ),
                             dataDir = vm.dataFiles.dir.absolutePath,
@@ -495,25 +493,6 @@ class MainActivity : ComponentActivity() {
             com.onpath.app.debug.Problems.trace("app", "Over the lock screen: $on")
         } catch (e: Exception) {
             com.onpath.app.debug.Problems.warn("app", "Show over the lock screen not changed ($on)", e)
-        }
-    }
-
-    /**
-     * Navigate → Plan while the phone is locked: unlock first (Plan shows routes and settings); unlocked → Plan at once.
-     * Without the unlock (cancelled) the navigation stays.
-     */
-    fun leaveNavigate(toPlan: () -> Unit) {
-        val km = getSystemService(android.app.KeyguardManager::class.java)
-        if (km == null || !km.isKeyguardLocked || android.os.Build.VERSION.SDK_INT < 26) { toPlan(); return }
-        try {
-            km.requestDismissKeyguard(this, object : android.app.KeyguardManager.KeyguardDismissCallback() {
-                override fun onDismissSucceeded() { toPlan() }
-                override fun onDismissCancelled() { com.onpath.app.debug.Problems.trace("app", "Unlock for Plan cancelled – Navigate stays") }
-                override fun onDismissError() { com.onpath.app.debug.Problems.info("app", "Unlock for Plan failed – Navigate stays") }
-            })
-        } catch (e: Exception) {
-            com.onpath.app.debug.Problems.warn("app", "Unlock request failed; Plan opened anyway", e)
-            toPlan()
         }
     }
 

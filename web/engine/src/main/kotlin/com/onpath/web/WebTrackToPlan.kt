@@ -8,6 +8,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.ImportBar
 import com.onpath.app.data.MultiDay
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.TrackToPlan
@@ -39,8 +40,8 @@ import org.teavm.jso.JSExport
  * pins and names, any other track is re-traced ([TrackToPlan.fit] with our router, in this routing worker, so [TrackFitter]
  * answers at once); the plan that is replaced goes under Zuletzt ([SaveState.keepAsDraft] → `keepDraft`). The page commits
  * the answer (one Undo step) and keeps the draft itself – the scratch store writes nothing.
- * The routing data along the track is in place before (worker.ts ensureParts), so [TrackToPlanPorts.ensureRoutingData]
- * finds nothing missing.
+ * The routing data along the track is loaded before (worker.ts ensureParts); a part whose download failed is told here
+ * ([Engine.partsMissing]), and the state says so instead of planning without it.
  */
 object WebTrackToPlan {
     /**
@@ -48,7 +49,7 @@ object WebTrackToPlan {
      * <wpt> (JSON [{lat,lon,name,type}]). JSON {"points":[[lat,lon],…],"names":[…],"pinned":[…],"keepDraft":bool} or {"error":…}.
      */
     fun plan(plan: String, segments: String, waypoints: String, activity: String, sac: Int,
-             progress: (Int, Int) -> Unit = { _, _ -> }): String {
+             progress: (Int, Int) -> Unit = { _, _ -> }, loadBar: ImportBar? = null): String {
         val said = ArrayList<String>()
         try {
             val act = Activity.valueOf(activity)
@@ -81,14 +82,17 @@ object WebTrackToPlan {
                 override fun closeShown() = Unit // the page closes its panel when it commits
                 override val activity = act
                 override val sac = sac
-                override fun routingParts(track: List<GeoPoint>, act: Activity) = emptyList<String>()
-                override fun ensureRoutingData(parts: List<String>) = emptyList<String>()
+                // six decimals as the page asked for them: the same parts as the worker loaded
+                override fun routingParts(track: List<GeoPoint>, act: Activity) =
+                    Engine.partsMissing(track.joinToString(";") { Engine.num(it.lat, 6) + "," + Engine.num(it.lon, 6) }, act.name)
+                override fun ensureRoutingData(parts: List<String>) = parts.also {
+                    if (it.isNotEmpty()) Problems.warn("routing", "Track → plan: routing data not here: ${it.joinToString(" ")}") }
                 override fun change(block: MutableList<GeoPoint>.() -> Unit) { result = ArrayList<GeoPoint>().apply(block) }
                 override fun rememberPlaceName(p: GeoPoint, name: String) { names[p] = name }
                 override fun say(text: String, kind: NoticeKind, place: NoticePlace) { said += text }
             }
             val fitter = TrackFitter { track, a, level, cancel, _, got ->
-                got(try { com.onpath.app.routing.TrackCorridor.thinned(track, Engine.engine(), a, level, cancel = cancel, progress = progress) } catch (e: Exception) {
+                got(try { com.onpath.app.routing.TrackCorridor.thinned(track, Engine.newPlanEngine(), a, level, cancel = cancel, progress = progress, loadBar = loadBar) } catch (e: Exception) {
                     Problems.error("routing", "Track could not be turned into a plan", e); null
                 })
             }
@@ -122,6 +126,15 @@ object WebTrackToPlan {
                 Problems.warn("routing", "No reason read for a deviation", e); "" })
         }
     }
+
+    /** The import's bar while its routing data loads and then while it is routed; null = none begun. */
+    private var bar: ImportBar? = null
+
+    /** A track's import begins, before its routing data is asked for: the bar for [track] ("lat,lon;…"), told by [say]. */
+    fun importBegin(track: String, say: (Double) -> Unit) { bar = ImportBar(com.onpath.app.data.Geo.length(Engine.parsePoints(track)), say) }
+    fun importLoad(answered: Int, asked: Int, bytes: Double, total: Double, ms: Double) { bar?.load(answered, asked, bytes, total, ms) }
+    /** The bar for the routing that follows, once. */
+    fun takeBar(): ImportBar? = bar.also { it?.loaded(); bar = null }
 
     /** The scratch plan's My routes: empty – nothing is listed or written here. */
     private object NoRoutes : RoutesStore {
@@ -174,7 +187,11 @@ object WebTrackToPlan {
 // ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
 // the track panel's „Als Plan übernehmen“: the app's TrackToPlanState on the page's points (WebTrackToPlan.kt)
 @JSExport fun trackToPlan(plan: String, segments: String, waypoints: String, activity: String, sac: Int): String =
-    WebTrackToPlan.plan(plan, segments, waypoints, activity, sac) { done, max -> planProgress("${(100 * done / max.coerceAtLeast(1)).coerceIn(0, 100)} %") }
+    WebTrackToPlan.plan(plan, segments, waypoints, activity, sac, loadBar = WebTrackToPlan.takeBar())
+/** A track's import begins (worker.ts, before its routing data loads): its bar runs from here, told as "3.4 %" (planProgress). */
+@JSExport fun importBegin(track: String) = WebTrackToPlan.importBegin(track) { planProgress(Engine.num(100 * it, 1) + " %") }
+/** … its routing data: [answered] of [asked] first requests, then [bytes] of [total], [ms] since the start. */
+@JSExport fun importLoad(answered: Int, asked: Int, bytes: Double, total: Double, ms: Double) = WebTrackToPlan.importLoad(answered, asked, bytes, total, ms)
 /** The deviation list's reasons (gpximport.ts askWhy). */
 @JSExport fun trackReasons(stretches: String, activity: String, sac: Int): String = WebTrackToPlan.reasons(stretches, activity, sac)
 /** TrackToPlan's range (the trim handles): the track between [fromM] and [toM] along it, "lat,lon;…". */

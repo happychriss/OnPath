@@ -19,6 +19,7 @@ object StateKeys {
     const val UPDATE_CHECK = "updateCheck"
     const val HOLDS_DONE = "holdsDone"
     const val BATTERY_SAVE_MARK = "batterySaveMark"
+    const val BATTERY_WARNINGS = "batteryWarnings"
     const val CRASH_SHOWN_UNTIL = "crashShownUntil"
     const val LIVE_NAME = "liveName"
     const val APP_LANGUAGE = "appLanguage"
@@ -100,6 +101,12 @@ object StoredState {
         }
     fun setBatterySaveMark(s: KeyValueStore, v: Long?) =
         s.edit().apply { if (v == null) remove(StateKeys.BATTERY_SAVE_MARK) else putLong(StateKeys.BATTERY_SAVE_MARK, v) }.apply()
+
+    /** The battery warnings of a tour (`BatteryWarnings.State.encode`). */
+    fun batteryWarnings(s: KeyValueStore): String? = try { s.getString(StateKeys.BATTERY_WARNINGS, null) } catch (e: ClassCastException) {
+        Problems.warn("settings", "Setting batteryWarnings unreadable, none", e); null
+    }
+    fun setBatteryWarnings(s: KeyValueStore, v: String) = s.edit().putString(StateKeys.BATTERY_WARNINGS, v).apply()
 
     fun crashShownUntil(s: KeyValueStore): Long = s.getLong(StateKeys.CRASH_SHOWN_UNTIL, 0)
     fun setCrashShownUntil(s: KeyValueStore, v: Long) = s.putLng(StateKeys.CRASH_SHOWN_UNTIL, v)

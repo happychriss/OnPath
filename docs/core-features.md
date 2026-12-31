@@ -18,7 +18,7 @@ One file per feature in `docs/core-features/` (full text: what must hold, field 
 | C11 | [Backup, restore, recycle bin](core-features/C11-backup.md) | Tours and plans are never lost: GPX copy in Documents/OnPath, restore, 30-day bin. |
 | C12 | [Bus / car / lift in a tour](core-features/C12-vehicle.md) | Vehicle rides are detected and offered as a summary at End tour. |
 | C13 | [No stale downloads](core-features/C13-no-stale-downloads.md) | Corridor map regions and routing parts belong to the current plan only. |
-| C14 | [Offline maps clean up](core-features/C14-offline-maps-cleanup.md) | Clean up / Clear all shows what goes and what stays first. |
+| C14 | [Offline maps clean up](core-features/C14-offline-maps-cleanup.md) | „Delete unused maps“ shows which maps go and why first. |
 | C15 | [Plan links](core-features/C15-plan-links.md) | plan.onpath.earth links open as the plan (camera, App Link, text). |
 | C16 | [Pair phone and browser](core-features/C16-pair-browser.md) | Pairing keeps plans in step between phone and browser. |
 | C17 | [Phone setup](core-features/C17-phone-setup.md) | Setup guide before a tour: permissions, battery, location. |

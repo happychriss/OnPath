@@ -165,6 +165,19 @@ class PlanCodeTest {
         // the item carries the code as text, sealed (+16 bytes) and base64 (× 4/3): measured ~ code length × 1.4
         assertTrue("code ${code.length} chars", code.length * 4 / 3 + 1024 < 32 * 1024)
         println("1000 points: code ${code.length} chars")
+        // 25 booked hotels with their long Booking links do not fit: the item is refused and the version before stays – a code
+        // cut at the limit was stored and synced, and no side could open the tour any more
+        val stops = (0..50).map { GeoPoint(48.1 - it * 0.045, 11.5 + it * 0.013) }
+        val nights = (1..49 step 2).associateWith { NightMark(Hotel("Gasthof $it", "Dorfstraße $it, 6020 Innsbruck",
+            "https://www.booking.com/hotel/at/gasthof-$it.de.html?label=".padEnd(PlanCode.MAX_LINK, 'x'))) }
+        val trip = SharedPlan(stops, Activity.HIKE, 3, title = "München – Venedig", days = 26, nights = nights)
+        val fits = PlanCode.encode(trip.copy(nights = nights.filterKeys { it < 20 }))
+        val ledger = com.onpath.app.sync.SyncLedger.empty()
+        val id = "A".repeat(22); val device = "A".repeat(11)
+        ledger.save(id, fits, trip.title, 1L, device)
+        ledger.save(id, PlanCode.encode(trip), trip.title, 2L, device)
+        val kept = com.onpath.app.sync.SyncLedger.read(ledger.write()).get(id)!!.plan!!
+        assertEquals("the stored tour still opens, as it was (${kept.length} chars)", PlanCode.parse(fits), PlanCode.parse(kept))
     }
 
     /** „Fähren meiden“ (Chriss 2026-12-08) rides in tag 8 as the marked-trails level + 4; an unknown value reads as none. */
@@ -172,6 +185,19 @@ class PlanCodeTest {
         for (t in listOf(0, 1, 2, 4, 5, 6))
             assertEquals(t, PlanCode.decode(PlanCode.encode(SharedPlan(listOf(meran, algund), Activity.BIKE_TOURING, trails = t)))!!.trails)
         assertNull(PlanCode.decode(PlanCode.encode(SharedPlan(listOf(meran, algund), Activity.BIKE_TOURING, trails = 3)))!!.trails)
+    }
+
+    /** „Wegwahl“ (tag 12, owner 2026-12-30): travels with the plan; an app without the tag (0.18.25) keeps all else, a code without a choice is as before. */
+    @Test fun theWayChoiceTravelsAndAnOlderAppKeepsTheRest() {
+        val plain = SharedPlan(listOf(meran, algund, GeoPoint(46.70, 11.10)), Activity.BIKE_TOURING, 2, setOf(1), mapOf(1 to "Algund"), "Tour",
+            days = 2, nights = mapOf(1 to NightMark(Hotel("Gasthof"))), description = "Text", trails = 6)
+        for (v in (0 until 64).filter(MarkedTrails::isValid)) {
+            val code = PlanCode.encode(plain.copy(trails = v))
+            assertEquals(v, PlanCode.decode(code)!!.trails)
+            // the older app: everything but the choice, „Fähren meiden“ and the level included
+            assertEquals(PlanCode.decode(PlanCode.encode(plain.copy(trails = MarkedTrails.plain(v)))), PlanCode.decode(code, knownTags = 11))
+        }
+        assertEquals("a code without a choice is the one of 0.18.25", "AQACA8TcuQTwjYgBlA3vJIgfnykCAQRUb3VyAgcBQWxndW5kAwECBQsBAgEHR2FzdGhvZgYEVGV4dAgBBg", PlanCode.encode(plain))
     }
 
     @Test fun controlCharactersAreDropped() {

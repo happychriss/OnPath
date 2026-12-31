@@ -6,7 +6,7 @@ Part of the core features (`docs/core-features.md`): every core feature has JVM 
 
 | # | Core feature | Field bugs guarded against | Regression tests |
 | --- | --- | --- | --- |
-| C11 | **Tours & plans are never lost: backup, restore, recycle bin** – a GPX per finished tour / saved plan / import in Documents/OnPath (or a chosen folder), restore after a reinstall / on a new phone, delete = 30-day recycle bin, Export all (ZIP), Android backup of the DB; map updates / Clean up / Clear all never touch tours | – (owner decision); field bug 2026-11-08 (S10 right after a restart: "Volume external_primary not found" → red box at start) | `BackupTest`, `BackupNotReadyTest`, `MapsNeverTouchToursTest`, screenshots `recycleBin*`, `settingsBackup`, `restoreOffer`; emulator `CoreBackupE2ETest` |
+| C11 | **Tours & plans are never lost: backup, restore, recycle bin** – a GPX per finished tour / saved plan / import in Documents/OnPath (or a chosen folder), restore after a reinstall / on a new phone, delete = 30-day recycle bin, Export all (ZIP), Android backup of the DB; map updates / deleting maps never touch tours | – (owner decision); field bug 2026-11-08 (S10 right after a restart: "Volume external_primary not found" → red box at start) | `BackupTest`, `BackupNotReadyTest`, `MapsNeverTouchToursTest`, screenshots `recycleBin*`, `settingsBackup`, `restoreOffer`; emulator `CoreBackupE2ETest` |
 
 C11 details (owner, `backup/`): file `YYYY-MM-DD Name.gpx` (sanitised, unique; rename / re-save overwrite the
 same file via `files/backup-index.json`), GPX 1.1 with `<metadata><extensions><onpath:backup>` = JSON (uuid, type

@@ -13,14 +13,14 @@ class AppSearchHost(private val vm: AppViewModel) : SearchFlow.Host {
     override val mapOverlayOpen: Boolean get() = vm.placeMenus.mapOverlayOpen
     override val routesOpen: Boolean get() = vm.routes.open
     override val showSettings: Boolean get() = vm.settingsSlice.showSettings
-    override val loadModalOpen: Boolean get() = vm.mapData.loadModalOpen
+    override val mapWaitSeen: Boolean get() = vm.mapWaitSeen
     override val waypoints: List<GeoPoint> get() = vm.plan.points
     override fun historyPoints(): Set<GeoPoint> = vm.plan.historyPoints()
     override fun enter(m: AppMode) = vm.tourSession.enter(m)
     override fun closeMapOverlays(why: String) = vm.placeMenus.closeMapOverlays(why)
     override fun backToMap() {
         vm.routes.open = false; vm.settingsSlice.showSettings = false
-        vm.mapData.offlineResult = null; vm.planRoute.timeDetails = null; vm.planEdit.routeDetailsOpen = false
+        vm.mapData.leftOfflineMaps(); vm.planRoute.timeDetails = null; vm.planEdit.routeDetailsOpen = false
     }
     override fun closeShownTrack() { if (vm.routesFlow.shown != null) vm.routesFlow.closeShown() }
     override fun flyTo(at: GeoPoint, zoom: Double) {
@@ -36,3 +36,6 @@ class AppSearchHost(private val vm: AppViewModel) : SearchFlow.Host {
     override fun openPoiMenu(poi: com.onpath.app.poi.Poi) = vm.placeMenus.openPoiMenu(poi)
     override fun say(text: String, kind: NoticeKind, place: NoticePlace) = vm.notices.say(text, kind, place)
 }
+
+/** The user still sees a map wait: it loads, is drawn ([MapReadyHold]), or its window stands – no menu opens by itself meanwhile. */
+internal val AppViewModel.mapWaitSeen: Boolean get() = with(mapData) { loadModalOpen || drawing || loadWindowShown }

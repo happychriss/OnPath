@@ -131,6 +131,9 @@ class MapViewSlice(
     fun planFollowZoom(): Double? = followNear ?: far?.let { FarView.ZOOM }
     fun followZoomTaken() { followNear = null }
 
+    /** The detailed map of the far view's place is on the phone, its zoom ([mapLoaded]) still to come. */
+    val nearerComes: Boolean get() = far?.let { host.hasDetailedMap(if (followMe) position.here() ?: it.at else it.at) } == true
+
     /**
      * The map loaded its style, with the areas on the phone now: when the place seen from farther away has its detailed map,
      * the map goes to the normal zoom, once. While it follows, [planFollowZoom] brings the zoom (never a camera move –

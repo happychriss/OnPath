@@ -53,7 +53,8 @@ GPS noise, and it says plainly when it cannot follow.
 9. An imported track with timestamps shows its moving time from the file: per segment, without stops (within 25 m for
    at least 2 min), never across the gap between segments. Without timestamps the model times each segment; the gap
    between segments is not counted.
-10. Times are rounded: under 20 min to the minute, else to 5 minutes; the arrival clock to 5 minutes. No range is
+10. Times are rounded: under 20 min to the minute, else to 5 minutes; the arrival clock the same,
+    always up, never earlier than the time really left (owner 2026-12-30), also on the live page. No range is
     shown. Tapping the plan's time opens Time details: the route's pieces by slope and by way type, the pace level,
     moving time and the time with breaks.
 

@@ -77,6 +77,9 @@ How the server builds and serves the areas: `map-hosting.md`. File formats and h
     `current.json` and never asks the doorman, so it never starts a build: an old area is built again only when somebody
     plans there. Only on Wi-Fi, not during a tour, not with the battery saver on or below 30 %; every other request goes
     first. It runs only while the app's process lives: no service and no alarm of its own.
+    It loads only when the whole new map store fits beside the old one; else, or when the store cannot be written, its
+    downloads are deleted, the areas on the phone stay as they are, and the next day looks again. An area whose answer
+    from the server is unusable is left out that day; the others go on.
 25. A newer version already built loads in the background; the map is veiled for those seconds, then switches. A
     version that must be built first shows a small hint with the time; planning goes on with the current map.
 26. During a tour an area that was missing appears by itself, softly, as soon as it is loaded; following, voice and recording go
@@ -92,7 +95,7 @@ How the server builds and serves the areas: `map-hosting.md`. File formats and h
 30. A download resumes after a break and is never used half-done; every file is checked against its size and checksum
     before use; a damaged file is loaded again once, then reported.
 31. Before a download and before the map store is written, the phone checks free space; when it is too low nothing is
-    written and the user is told how much is needed.
+    written and the user is told how much is needed. Removing areas needs room only for what stays.
 32. Adding or removing an area writes a complete new map store beside the old one and switches in one step; a crash or
     a failed write leaves the old map working, and a new store the map cannot load is set aside for the previous one.
 33. Reading the map never waits for a write in progress and never reports a store that is just being cleaned up.
@@ -102,6 +105,6 @@ How the server builds and serves the areas: `map-hosting.md`. File formats and h
 
 **Keeping and deleting**
 36. Settings → Offline maps lists the areas by name with size (routing data included) and date, the total, Delete,
-    Clear all and "Update maps now".
+    "Update maps now" and "Delete unused maps" (what stays: `docs/core-features/C14-offline-maps-cleanup.md`).
 37. Deleting an area also removes the routing data no other area needs; nothing is deleted during a tour.
-38. Clear all makes the next start load the map as on a new phone.
+38. Every map deleted: the next start loads the map as on a new phone.

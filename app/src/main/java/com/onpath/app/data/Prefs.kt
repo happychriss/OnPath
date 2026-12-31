@@ -48,6 +48,10 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = StoredState.batterySaveMark(store)
         set(v) = StoredState.setBatterySaveMark(store, v)
 
+    /** What tour [tour] keeps of its battery warnings over a restart (R-10); `recording/BatteryWatch` writes it. */
+    fun batteryWarnings(tour: Long) = com.onpath.app.domain.tour.BatteryWarnings.State.decode(StoredState.batteryWarnings(store), tour)
+    fun setBatteryWarnings(tour: Long, state: com.onpath.app.domain.tour.BatteryWarnings.State) = StoredState.setBatteryWarnings(store, state.encode(tour))
+
     /** The newest crash already announced (Problems' time; the next one is said once). */
     var crashShownUntil: Long
         get() = StoredState.crashShownUntil(store)

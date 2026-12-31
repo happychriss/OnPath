@@ -8,8 +8,8 @@ import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.JunctionCue
 import com.onpath.app.routing.JunctionShape
-import com.onpath.app.routing.MarkedTrails
 import com.onpath.app.routing.WayAttrs
+import com.onpath.app.routing.WayChoice
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
@@ -248,7 +248,7 @@ class NavSessionStore(private val file: File, private val later: SyncLater? = Sy
             .put("lead", s.lead)
             .put("token", s.token)
             .put("firstNumber", s.firstNumber)
-            .put("trails", s.trails ?: JSONObject.NULL)
+            .put("trails", JSONObject.NULL).apply { s.trails?.let { WayChoice.put(this, it) } }
             .put("skipped", JSONArray().apply { s.skipped.sorted().forEach { put(it) } })
             .put("passedBy", JSONArray().apply { s.passedBy.sorted().forEach { put(it) } })
 
@@ -281,7 +281,7 @@ class NavSessionStore(private val file: File, private val later: SyncLater? = Sy
                 reached = o.optBoolean("reached", true),
                 lead = o.optBoolean("lead", false),
                 token = o.optLong("token", 0L),
-                trails = MarkedTrails.known(if (o.isNull("trails")) null else o.optInt("trails", -1)),
+                trails = WayChoice.read(o),
                 firstNumber = o.optInt("firstNumber", 1).coerceAtLeast(1),
                 skipped = o.optJSONArray("skipped")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }.orEmpty(),
                 passedBy = o.optJSONArray("passedBy")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }.orEmpty(),

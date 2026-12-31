@@ -138,6 +138,41 @@ f = await settled(1, false);
 await page.evaluate(() => window.__engine.restart([]));
 await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0] === fp), fpBefore, 10_000).catch(() => {});
 check(f.code === 1 && f.on === 'false' && await fingerprint() === fpBefore, `off again: Standard alone (code ${f.code}), the first fingerprint`);
+// „Wegwahl“ (owner 2026-12-30): asphalt and nature of the open plan, by activity; PlanCode tag 12, here as bits of the value
+/** Polled like [settled]: the plan's code, the asphalt pick and the nature switch. */
+const waysSettled = async (code) => {
+  const until = Date.now() + 30_000;
+  let now;
+  do {
+    now = { code: await codeLevel(), asphalt: await page.getAttribute('#trailsRow [data-asphalt][aria-checked="true"]', 'data-asphalt').catch(() => null),
+      nature: await page.getAttribute('#trailsRow [data-nature]', 'aria-checked').catch(() => null) };
+    if (now.code === code) return now;
+    await page.waitForTimeout(200);
+  } while (Date.now() < until);
+  return now;
+};
+await page.waitForSelector('#trailsRow [data-nature]', { timeout: 10_000 }).catch(() => {});
+let w = await waysSettled(1);
+const foot = await page.getAttribute('#activityMenu [data-group][aria-checked="true"], #activityMenu [data-group].on', 'data-group').catch(() => null);
+const offers = await page.$$eval('#trailsRow [data-asphalt]', (b) => b.map((x) => x.dataset.asphalt).join());
+check(w.asphalt === '0' && w.nature === 'false' && offers === (foot === 'bike' ? '16,0' : '16,0,32'), `Wegwahl: ${foot}: asphalt ${offers}, Standard, nature off (${JSON.stringify(w)})`);
+await page.click('#trailsRow [data-asphalt="16"]');
+await waysSettled(1 + 16);
+await page.click('#trailsRow [data-nature]');
+w = await waysSettled(1 + 16 + 8);
+check(w.code === 25 && w.asphalt === '16' && w.nature === 'true' && !(await page.isHidden('#activityMenu')), `less asphalt and more nature in the plan's code, the list stays open (${JSON.stringify(w)})`);
+await page.click('#trailsRow [data-trails="2"]');
+w = await waysSettled(2 + 16 + 8);
+check(w.code === 26 && w.nature === 'true', `another routes level keeps the Wegwahl (${JSON.stringify(w)})`);
+await page.click('#trailsRow [data-trails="1"]');
+await waysSettled(25);
+await page.click('#trailsRow [data-nature]');
+await waysSettled(17);
+await page.click('#trailsRow [data-asphalt="0"]');
+w = await waysSettled(1);
+await page.evaluate(() => window.__engine.restart([]));
+await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0] === fp), fpBefore, 10_000).catch(() => {});
+check(w.code === 1 && await fingerprint() === fpBefore, `all off again: Standard alone, the first fingerprint (${JSON.stringify(w)})`);
 await page.click('#activityChip'); // closes the drop-down
 await planned(null).catch(() => {}); // a re-plan with Standard again (the same route as before)
 

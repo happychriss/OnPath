@@ -17,6 +17,9 @@ import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.RoutesTab
 import com.onpath.app.e2e.suite.PreparedTourSteps
 import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.rides.RideDetector
+import com.onpath.app.rides.RideView
+import com.onpath.app.ui.EndAsk
 import com.onpath.app.navigation.NavPrompt
 import com.onpath.app.navigation.NavText
 import com.onpath.app.plansync.PlanSync
@@ -42,6 +45,7 @@ import com.onpath.strings.Txt
 import com.onpath.strings.common_ok
 import com.onpath.strings.live_share
 import com.onpath.strings.nav_action_pause
+import com.onpath.strings.multiday_maps_missing
 import com.onpath.strings.nav_end_tour
 import com.onpath.strings.nav_keep_recording
 import com.onpath.strings.nav_save_recording
@@ -75,6 +79,7 @@ import java.util.regex.Pattern
  * The website's phone pictures (docs/design/website-screens.md), taken on an emulator with the real TEST maps. A tool, not a test:
  * it checks nothing, runs in no suite (@OwnJob) and does not count as a test.
  * One method per flow group, each picture a step of its own; a step that fails leaves `fail-<step>` and the next one goes on.
+ * The phone itself speaks the picture language and stands near Vellau (system locale, `adb emu geo fix`).
  * Arguments: `pics_lang` = de | en, `pics` = steps to take, comma list (all when empty). Files: /sdcard/pics/<file>-<lang>.png.
  */
 @OwnJob
@@ -100,7 +105,7 @@ class WebsitePicturesTool : E2EBase() {
     /** A05, A06, D, I04, J, K01, N: at home in Plan, status bar 9:30. */
     @Test fun plan() {
         firstStart()
-        step("D01") { camera(GeoPoint(46.6990, 11.1090), 13.3); pic("D01-handy-leerer-plan") }
+        step("D01") { camera(GeoPoint(46.6950, 11.1090), 13.8); pic("D01-handy-leerer-plan") }
         step("D03") {
             camera(GeoPoint(46.6975, 11.1090), 14.0)
             val (w, h) = mapSize()
@@ -122,12 +127,6 @@ class WebsitePicturesTool : E2EBase() {
             clickText(read { it.planRoute.warningLineText() } ?: error("no hint line"))
             pic("D07-handy-hinweise-steil"); device.pressBack()
         }
-        step("D12") {
-            openPlan(HIKE); size(PlanSize.MINI)
-            (findFresh(By.textContains(Txt.s(Res.string.plan_offline_pill)), 60_000) ?: findFresh(By.descContains(Txt.s(Res.string.plan_offline_pill)), 5_000)
-                ?: error("no „${Txt.s(Res.string.plan_offline_pill)}“")).click()
-            pic("D12-handy-ohne-netz-erklaert"); device.pressBack()
-        }
         step("D08") { openPlan(HIKE); size(PlanSize.MINI); camera(GeoPoint(46.6985, 11.1105), 14.6); pic("D08-handy-t-band-t3") }
         step("D09") {
             openPlan(HIKE); size(PlanSize.MINI)
@@ -136,8 +135,15 @@ class WebsitePicturesTool : E2EBase() {
             waitUntil("the place's menu") { read { it.placeMenus.mapOverlayOpen } }
             pic("D09-handy-ort-halten-als-zwischenstopp"); act { it.placeMenus.closeMapOverlays("picture taken") }
         }
+        step("D12") {
+            openPlan(HIKE); size(PlanSize.MINI)
+            (findFresh(By.textContains(Txt.s(Res.string.plan_offline_pill)), 60_000) ?: findFresh(By.descContains(Txt.s(Res.string.plan_offline_pill)), 5_000)
+                ?: error("no „${Txt.s(Res.string.plan_offline_pill)}“")).click()
+            pic("D12-handy-ohne-netz-erklaert")
+        }
         step("D10") { openPlan(HIKE.copy(sac = 1)); size(PlanSize.MINI); pic("D10-handy-erreichbar-ab-t2") }
         step("D11") { openPlan(WATERFALL); size(PlanSize.FULL); pic("D11-handy-punkteliste") }
+        step("K01") { openPlan(RIDE); mapsHere(); size(PlanSize.COMPACT); fit(); pic("K01-handy-plan-ebike") }
         step("I04") {
             openPlan(HIKE)
             val line = read { it.route!!.points }
@@ -173,7 +179,6 @@ class WebsitePicturesTool : E2EBase() {
             pause(3_000, "the loop is drawn"); pic("N04-handy-rundtour-kartenreihe")
             device.pressBack()
         }
-        step("K01") { openPlan(RIDE); size(PlanSize.COMPACT); pic("K01-handy-plan-ebike") }
     }
 
     /** A02, C05–C09, E07, L02, L03, M04, M05, P18: settings, the browser, My tours; status bar 9:30. */
@@ -182,18 +187,21 @@ class WebsitePicturesTool : E2EBase() {
         step("A02") { page(SettingsPage.PHONE, "A02-handy-einrichten") }
         step("E07") { page(SettingsPage.NAVIGATION, "E07-einstellungen-hinweise-stimme") }
         step("P18-datenschutz") { page(SettingsPage.PRIVACY, "P18-datenschutz-taetigkeit") }
-        step("save") { for (t in SAVED) p.saveLinkPlan(t) }
-        step("trip") { p.saveLinkPlan(TRIP) }
-        step("L03") { page(SettingsPage.BACKUP, "L03-einstellungen-sicherung") }
-        step("C09") { tours(); pic("C09-handy-meine-touren-browser-verbinden"); pic("M04-handy-reise-in-meine-touren"); act { it.routes.open = false } }
-        step("M05") {
-            val t = db.listTours().first { it.name == TRIP.title }
-            tours(); act { it.dayPick.open(t.uuid) }
-            waitUntil("the days", 30_000) { read { it.dayPick.ui?.rows?.size == 5 } }
-            pause(45_000, "the days' numbers and the map picture come"); pic("M05-handy-reise-tage")
-            device.pressBack(); pause(1_000, "back in My tours"); act { it.routes.open = false }
+        step("save") {
+            fun missing() = SAVED.filter { t -> db.listTours().none { it.name == t.title } }
+            // a slow map download can outlast one save
+            for (i in 1..4) for (t in missing()) runCatching { p.saveLinkPlan(t) }.onFailure {
+                Log.i(TAG, "save again: ${t.title} ${it.message?.take(200)}"); raw("fail-save$i")
+                device.pressBack(); pause(1_500, "a keyboard or a menu closes"); newPlan(); pause(20_000, "the maps load on")
+            }
+            check(missing().isEmpty()) { "not saved: ${missing().map { it.title }}" }
         }
-        step("P18-entwurf") { openPlan(DRAFT); tours(); pic("P18-meine-touren-entwurf"); act { it.routes.open = false } }
+        step("trip") {
+            runCatching { p.saveLinkPlan(TRIP) }.onFailure { device.pressBack(); waitUntil("the day sheet closed", 15_000) { read { it.dayPick.ui == null } } }
+            val id = db.listTours().first { it.name == TRIP.title }.id
+            act { it.toursMapCount.load(id) } // "Load maps" in its row
+        }
+        step("L03") { page(SettingsPage.BACKUP, "L03-einstellungen-sicherung") }
         val mailbox = RundgangMailbox()
         val secret = ByteArray(PairCode.SECRET_BYTES) { (it * 7 + 3).toByte() }
         val keys = SyncKeys(secret)
@@ -216,8 +224,19 @@ class WebsitePicturesTool : E2EBase() {
             tours(); pause(30_000, "the browser's tour arrives"); pic("C07-handy-plan-aus-browser"); act { it.routes.open = false }
         }
         step("C08") { page(SettingsPage.SYNC, "C08-handy-trennen") }
+        // the lists without a browser come last: by now the trip has its maps
+        run { val done = CountDownLatch(1); act { it.sync.unpair { done.countDown() } }; done.await(10, TimeUnit.SECONDS) }
+        newPlan()
+        step("C09") { tours(); pic("C09-handy-meine-touren-browser-verbinden"); pic("M04-handy-reise-in-meine-touren"); act { it.routes.open = false } }
+        step("M05") {
+            val t = db.listTours().first { it.name == TRIP.title }
+            tours(); act { it.dayPick.open(t.uuid) }
+            waitUntil("the days", 30_000) { read { it.dayPick.ui?.rows?.size == 5 } }
+            pause(45_000, "the days' numbers and the map picture come"); pic("M05-handy-reise-tage")
+            device.pressBack(); pause(1_000, "back in My tours"); act { it.routes.open = false }
+        }
+        step("P18-entwurf") { openPlan(DRAFT); tours(); pic("P18-meine-touren-entwurf"); act { it.routes.open = false } }
         step("L02") {
-            val done = CountDownLatch(1); act { it.sync.unpair { done.countDown() } }; done.await(10, TimeUnit.SECONDS)
             openPlan(HIKE)
             val part = read { it.route!!.points }.let { l -> val c = Geo.cumulative(l); l.filterIndexed { i, _ -> c[i] < 1_900 } }
             newPlan(); scenario.close()
@@ -267,12 +286,15 @@ class WebsitePicturesTool : E2EBase() {
             val near = line.minByOrNull { Geo.distance(it, n.fix) }!!
             val from = n.fix
             for (i in 1..60) { n.fix = GeoPoint(from.lat + (near.lat - from.lat) * i / 60, from.lon + (near.lon - from.lon) * i / 60); pause(1_000, "back to the route") }
-            walkUntil(50 * 60_000L) { read { it.tour.arrivalAsk } }
+            walkUntil(50 * 60_000L, mps = 3.0) { read { it.tour.arrivalAsk } }
             pause(1_500, "the sheet stands"); pic("H01-handy-angekommen")
         }
         step("H02") {
-            clickText(Txt.s(Res.string.nav_keep_recording)); pause(1_000, "the sheet goes")
-            holdButton(Txt.s(Res.string.nav_action_pause)); clickText(Txt.s(Res.string.nav_end_tour))
+            if (along() < 500 && !read { it.tour.arrivalAsk }) walkUntil(50 * 60_000L, mps = 3.0) { read { it.tour.arrivalAsk } } // a round of its own
+            clickText(Txt.s(Res.string.nav_keep_recording)); pause(2_000, "the sheet goes")
+            val end = By.text(Txt.s(Res.string.nav_end_tour))
+            for (i in 1..3) if (!device.hasObject(end)) { runCatching { holdButton(Txt.s(Res.string.nav_action_pause)) }; findFresh(end, 5_000) }
+            clickText(Txt.s(Res.string.nav_end_tour))
             pause(1_500, "the sheet stands"); pic("H02-handy-tour-beenden")
         }
         step("H04") {
@@ -282,21 +304,29 @@ class WebsitePicturesTool : E2EBase() {
             act { it.routes.open = false }
         }
         step("K02") {
+            if (rec() != null) { act { it.tourEnd.endTourAndDelete() }; waitUntil("no tour", 20_000) { rec() == null }; n.network(true) }
             openPlan(RIDE); mapsHere(); n.fix = read { it.plan.points.first() }; pause(4_000, "the phone is at the station"); n.network(false); start()
             walkUntil(15 * 60_000L, mps = 5.5) { read { it.screenRest } && along() > 400 }
             pic("K02-handy-ruheanzeige")
+        }
+        step("E06") {
+            act { it.tourEnd.endTourAndDelete() }; waitUntil("no tour", 20_000) { rec() == null }; n.network(true)
+            openPlan(HIKE); mapsHere(); n.fix = read { it.plan.points.first() }; pause(4_000, "the phone is at the start"); n.network(false); start()
+            walkUntil { along() > 60 }
+            val end = By.text(Txt.s(Res.string.nav_end_tour))
+            for (i in 1..3) if (!device.hasObject(end)) { runCatching { holdButton(Txt.s(Res.string.nav_action_pause)) }; findFresh(end, 5_000) }
+            check(device.hasObject(end)) { "not paused" }; pause(1_500, "the pause stands"); pic("E06-handy-pause")
         }
     }
 
     /** O01–O03, O05, O06: sharing on the way; H03: a lift journey. */
     @Test fun share() {
         firstStart(demo = false)
-        act { it.prefs.liveName = "Anna" }
         openPlan(HIKE); mapsHere(); start()
         val word = Txt.s(Res.string.live_share)
         step("O01") { walkUntil { along() > 40 }; pic("O01-handy-tour-bubble-teilen") }
         step("O02") {
-            act { com.onpath.app.ui.LiveShares.of(it)!!.share() }
+            act { com.onpath.app.ui.LiveShares.of(it)!!.run { share(); if (askName) nameGiven("Anna") } }
             pause(9_000, "Android's share sheet opens"); pic("O02-handy-standort-teilen-link"); device.pressBack(); pause(1_500, "back in Navigate")
         }
         step("O03") { walkUntil { along() > 90 }; pic("O03-handy-teilen-aktiv") }
@@ -310,9 +340,21 @@ class WebsitePicturesTool : E2EBase() {
             act { it.tourEnd.endTourAndDelete() }; waitUntil("no tour", 20_000) { rec() == null }; newPlan()
             n.fix = GeoPoint(LIFT_FROM.lat - 0.0008, LIFT_FROM.lon + 0.0030); pause(4_000, "a place beside the lift")
             act { it.tourSession.startNavigation(force = true, recordOnly = true) }; waitUntil("recording", 30_000) { rec() != null }
-            go(listOf(n.fix, GeoPoint(LIFT_FROM.lat - 0.0004, LIFT_FROM.lon + 0.0014), LIFT_FROM), 1.3)
-            go(listOf(LIFT_FROM, LIFT_TO), 3.2); go(listOf(LIFT_TO, GeoPoint(LIFT_TO.lat + 0.0005, LIFT_TO.lon + 0.0006)), 1.2)
-            holdButton(Txt.s(Res.string.nav_action_pause)); clickText(Txt.s(Res.string.nav_end_tour))
+            pause(5_000, "the recording runs")
+            // the test GPS has no height, and the ride check needs it: the same walk and lift as points with height
+            val id = rec()!!.tourId
+            val pts = ArrayList<TrackPoint>(); var t = System.currentTimeMillis() - 14 * 60_000L
+            fun leg(a: GeoPoint, b: GeoPoint, eleA: Double, eleB: Double, mps: Double) {
+                val steps = (Geo.distance(a, b) / mps / 2).toInt()
+                for (i in 0..steps) { val f = i.toDouble() / steps; t += 2_000; pts += TrackPoint(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f, eleA + (eleB - eleA) * f, t) }
+            }
+            val mid = GeoPoint(LIFT_FROM.lat - 0.0004, LIFT_FROM.lon + 0.0014)
+            leg(n.fix, mid, 948.0, 957.0, 1.3); leg(mid, LIFT_FROM, 957.0, 965.0, 1.3)
+            leg(LIFT_FROM, LIFT_TO, 965.0, 1_518.0, 3.0)
+            leg(LIFT_TO, GeoPoint(LIFT_TO.lat + 0.0005, LIFT_TO.lon + 0.0006), 1_518.0, 1_522.0, 1.2)
+            val segs = listOf<List<TrackPoint>>(pts)
+            val sum = RideView.summary(segs, RideDetector.detect(segs, Activity.HIKE), onFoot = true) ?: error("no ride found")
+            act { it.tour.endAsk = EndAsk.Rides(id, sum) }
             pause(2_500, "the sheet stands"); pic("H03-handy-liftfahrt-erkannt")
         }
     }
@@ -324,7 +366,10 @@ class WebsitePicturesTool : E2EBase() {
     private fun step(name: String, block: () -> Unit) {
         if (only.isNotEmpty() && name !in only && name !in SETUP) return
         val t0 = System.currentTimeMillis()
-        try { block(); Log.i(TAG, "PICSTEP $name ok ${(System.currentTimeMillis() - t0) / 1000} s") } catch (e: Throwable) {
+        try {
+            if (scenario.state == androidx.lifecycle.Lifecycle.State.DESTROYED) { scenario = ActivityScenario.launch(MainActivity::class.java); waitForMap() } // a Back left the app
+            block(); Log.i(TAG, "PICSTEP $name ok ${(System.currentTimeMillis() - t0) / 1000} s")
+        } catch (e: Throwable) {
             Log.i(TAG, "PICSTEP $name FAILED ${e.javaClass.simpleName} ${e.message?.take(700)?.replace('\n', ' ')}")
             runCatching { raw("fail-$name") }
             runCatching { act { it.placeMenus.closeMapOverlays("a picture step failed"); it.settingsSlice.showSettings = false; it.routes.open = false } }
@@ -336,7 +381,10 @@ class WebsitePicturesTool : E2EBase() {
     /** The screen as it is once the map is drawn; [sheet] = false: only the open map matters (a crop later). */
     @Suppress("UNUSED_PARAMETER")
     private fun pic(file: String, sheet: Boolean = true) {
+        val end = System.currentTimeMillis() + 120_000 // the pill „Umgebung lädt“ is gone
+        while (System.currentTimeMillis() < end && device.hasObject(By.text(LOADING))) pause(2_000, "maps still load")
         pause(3_500, "the map and its signs are drawn, the sheet stands")
+        if (onTheWay) { statusBar(null); pause(700, "the status bar is drawn") }
         raw(file)
         Log.i(TAG, "PIC $file-$lang")
     }
@@ -345,27 +393,34 @@ class WebsitePicturesTool : E2EBase() {
     private fun firstStart(demo: Boolean = true) {
         AppLanguage.set(ctx, if (lang == "de") LanguageChoice.GERMAN else LanguageChoice.ENGLISH)
         ctx.filesDir.mkdirs(); File(ctx.filesDir, TestPill.HIDE).createNewFile()
-        if (demo) statusBar()
+        statusBar(if (demo) "0930" else null)
         n.freshStart()
-        findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 30_000)
-        pic("A06-handy-startseite")
-        clickText(Txt.s(Res.string.plan_bar_go))
-        findFresh(By.text(Txt.s(Res.string.setup_loc_title)), 20_000)
-        pic("A05-handy-erster-start-erster-schritt")
-        clickText(Txt.s(Res.string.setup_continue))
-        n.permissionDialog("permission_allow_foreground_only_button", "dialog-allow")
-        pause(2_000, "the guide goes on")
+        // a second round on the same phone: location is allowed already, no start pages
+        if (findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 30_000) != null) {
+            pic("A06-handy-startseite")
+            clickText(Txt.s(Res.string.plan_bar_go))
+            findFresh(By.text(Txt.s(Res.string.setup_loc_title)), 20_000)
+            pic("A05-handy-erster-start-erster-schritt")
+            clickText(Txt.s(Res.string.setup_continue))
+            n.permissionDialog("permission_allow_foreground_only_button", "dialog-allow")
+            pause(2_000, "the guide goes on")
+        }
         n.closeGuide()
         for (perm in listOf("POST_NOTIFICATIONS")) device.executeShellCommand("pm grant ${ctx.packageName} android.permission.$perm")
         waitUntil("the first map", 10 * 60_000L) { n.loadUi() == null && read { it.cells.installed.value.isNotEmpty() } }
         waitForMap()
     }
 
-    private fun statusBar() {
+    /** A clean status bar at [time]; null = on the way: the real clock (it fits the arrival), no network. */
+    private fun statusBar(time: String?) {
+        onTheWay = time == null
         device.executeShellCommand("settings put global sysui_demo_allowed 1")
-        for (c in listOf("enter", "clock -e hhmm 0930", "network -e wifi show -e level 4 -e fully true -e mobile hide", "battery -e level 100 -e plugged false", "notifications -e visible false"))
+        val clock = time ?: java.text.SimpleDateFormat("HHmm", java.util.Locale.ROOT).format(java.util.Date())
+        for (c in listOf("enter", "clock -e hhmm $clock", "network -e airplane hide -e mobile hide", if (time == null) "network -e wifi hide" else "network -e wifi show -e level 4 -e fully true",
+            "status -e location hide", "battery -e level 100 -e plugged false", "notifications -e visible false"))
             device.executeShellCommand("am broadcast -a com.android.systemui.demo -e command $c")
     }
+    private var onTheWay = false
 
     private fun camera(c: GeoPoint, zoom: Double) {
         act { it.map.followMe = false }
@@ -405,7 +460,8 @@ class WebsitePicturesTool : E2EBase() {
         act { it.settingsSlice.showSettings = false }; pause(800, "back")
     }
 
-    private fun tours() { act { it.routes.tab = RoutesTab.PLANNED; it.routesGo.openRoutes() }; pause(12_000, "the rows' map pictures are made") }
+    private fun tours() { act { it.routes.tab = RoutesTab.PLANNED; it.routesGo.openRoutes() }; pause(12_000, "the rows' map pictures are made")
+        waitUntil("every tour has its maps", 8 * 60_000L) { !device.hasObject(By.textContains(Txt.s(Res.string.multiday_maps_missing))) }; pause(2_000, "the rows stand") }
 
     private fun share(text: String) = scenario.onActivity { a ->
         a.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).setPackage(a.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -422,7 +478,11 @@ class WebsitePicturesTool : E2EBase() {
     }
 
     private fun firstHit(name: String) {
-        val row = device.findObjects(By.text(name)).filter { it.className != "android.widget.EditText" }.minByOrNull { it.visibleBounds.top } ?: error("no hit „$name“")
+        // in English a place carries both names: "Algund - Lagundo"
+        fun rows() = device.findObjects(By.textStartsWith(name)).filter { it.className != "android.widget.EditText" && (it.text == name || it.text.startsWith("$name - ")) }
+        waitUntil("the hit „$name“", 15_000) { rows().isNotEmpty() }
+        pause(1_000, "the list stands")
+        val row = rows().minByOrNull { it.visibleBounds.top } ?: error("no hit „$name“")
         row.click(); pause(1_500, "the hit is taken")
     }
 
@@ -459,10 +519,13 @@ class WebsitePicturesTool : E2EBase() {
 
     private fun along(): Double = nav()?.progressM ?: 0.0
 
-    /** The metres of the green turn card; a large number when it shows none. */
+    /** The metres of the green turn card – it is one spoken text ("In 190 m links"); a large number when it shows none. */
     private fun turnM(): Int {
-        val m = Pattern.compile("(\\d+)[\\s\\u00a0\\u202f]*m")
-        return runCatching { device.findObjects(By.text(m)).filter { it.visibleBounds.top < device.displayHeight / 7 }.minByOrNull { it.visibleBounds.top }?.text?.filter { it.isDigit() }?.toInt() }.getOrNull() ?: 9_999
+        val m = Pattern.compile("\\D*(\\d+)[\\s\\u00a0\\u202f]*m\\b.*", Pattern.DOTALL)
+        return runCatching {
+            device.findObjects(By.desc(m)).filter { it.visibleBounds.top < device.displayHeight / 7 }.minByOrNull { it.visibleBounds.top }
+                ?.contentDescription?.let { t -> m.matcher(t).takeIf { it.matches() }?.group(1)?.toInt() }
+        }.getOrNull() ?: 9_999
     }
 
     /** Walks on along the followed line at [mps] until [until]. */
@@ -503,6 +566,7 @@ class WebsitePicturesTool : E2EBase() {
 
     private companion object {
         const val TAG = "WebsitePictures"
+        val LOADING: Pattern = Pattern.compile(".*(lädt|[Ll]oading).*(MB|…|\\.\\.).*")
         val SETUP = setOf("save", "trip", "back")
         fun plan(code: String): SharedPlan = PlanCode.decode(code) ?: error("plan code")
         /** Vellau Korblift → Leiteralm, Hike T2. */

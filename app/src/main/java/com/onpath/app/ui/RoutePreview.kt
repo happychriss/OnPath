@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -379,7 +378,7 @@ private fun OverviewFoot(onPlan: () -> Unit, onGo: () -> Unit, onCancel: () -> U
         androidx.compose.material3.FilledTonalButton(onPlan, modifier = m.heightIn(min = 56.dp),
             colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = OnPathColors.EditTonal,
                 contentColor = OnPathColors.OnEditTonal)) {
-            Icon(Icons.Filled.Route, null, Modifier.size(20.dp)); androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+            Icon(OnPathIcons.Route, null, Modifier.size(20.dp)); androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
             Text(str(Res.string.routes_overview_plan), fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
         }
     }

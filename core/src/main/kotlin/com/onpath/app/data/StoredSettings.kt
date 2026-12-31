@@ -4,6 +4,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.poi.PoiKinds
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.MarkedTrails
+import com.onpath.app.routing.WayChoice
 import com.onpath.app.time.Pace
 
 /**
@@ -49,6 +50,8 @@ object SettingKeys {
     const val DEFAULT_SAC = "defaultSac"
     const val SAC = "sac"
     const val PLAN_TRAILS = "planTrails"
+    /** The open plan's „Wegwahl“ beside [PLAN_TRAILS] ([WayChoice.code]); missing = none. */
+    const val PLAN_WAYS = "planWays"
     const val PLAN_SAC = "planSac"
 }
 
@@ -83,10 +86,13 @@ object StoredSettings {
 
     fun setSac(sp: KeyValueStore, v: Int) = sp.edit().putInt(SettingKeys.LAST_SAC, v.coerceIn(1, 5)).apply()
 
-    fun planTrails(sp: KeyValueStore): Int? = MarkedTrails.known(intPref(sp, SettingKeys.PLAN_TRAILS))
+    fun planTrails(sp: KeyValueStore): Int? = WayChoice.join(intPref(sp, SettingKeys.PLAN_TRAILS), intPref(sp, SettingKeys.PLAN_WAYS))
 
     fun setPlanTrails(sp: KeyValueStore, v: Int?) =
-        sp.edit().apply { if (v == null) remove(SettingKeys.PLAN_TRAILS) else putInt(SettingKeys.PLAN_TRAILS, v) }.apply()
+        sp.edit().apply {
+            if (v == null) remove(SettingKeys.PLAN_TRAILS) else putInt(SettingKeys.PLAN_TRAILS, MarkedTrails.plain(v))
+            if (WayChoice.code(v) == 0) remove(SettingKeys.PLAN_WAYS) else putInt(SettingKeys.PLAN_WAYS, WayChoice.code(v))
+        }.apply()
 
     fun planSac(sp: KeyValueStore): Int? = intPref(sp, SettingKeys.PLAN_SAC)?.takeIf { it in 1..5 }
 

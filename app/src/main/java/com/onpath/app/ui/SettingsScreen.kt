@@ -26,21 +26,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Navigation
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.filled.Check
@@ -163,6 +162,8 @@ fun SettingsScreen(
     /** Settings → "Offline maps" (downloaded map areas); null = topic hidden. */
     offlineMaps: OfflineMapsUi? = null,
     offlineMapsCb: OfflineMapsCallbacks = OfflineMapsCallbacks(),
+    /** Offline maps: the downloaded maps unfolded from the start (screenshots). */
+    offlineMapsOpen: Boolean = false,
     /** Settings → "Backup" (tours and routes as GPX in Documents/OnPath); null = topic hidden. */
     backup: BackupUi? = null,
     backupCb: BackupCallbacks = BackupCallbacks(),
@@ -173,6 +174,8 @@ fun SettingsScreen(
     activity: Activity = Activity.HIKE,
     /** Plan → „Fähren meiden“ of the open plan (owner, under „Radrouten folgen“); null = no switch. */
     avoidFerries: Boolean? = null, onAvoidFerries: (Boolean) -> Unit = {},
+    /** Plan → „Wegwahl“ of the open plan (asphalt, nature); null = no rows. */
+    planWays: PlanWays? = null,
     /** Diagnostics → "Developer tools" open at first (screenshots). */
     devToolsOpen: Boolean = false,
     /** Diagnostics: the problem list unfolded (screenshot tests); on the phone it always opens folded (owner). */
@@ -299,15 +302,21 @@ fun SettingsScreen(
                 LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (shown!!) {
-                        // Plan (owner): your pace, following marked trails, the vibration while planning
+                        // Plan (owner): your pace, „Wegwahl“ (asphalt, nature, marked trails, ferries), the vibration while planning
                         SettingsPage.PLAN, SettingsPage.PACE -> {
                             item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 SettingsGroupHeader(SettingsPage.PACE.title)
                                 PaceSection(settings, onChange, activity) // PaceSettings.kt
                             } }
+                            item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SettingsGroupHeader(str(Res.string.settings_group_ways))
+                                SettingsCard {
+                                    if (planWays != null) WayChoiceRows(planWays, activity) // PaceSettings.kt
+                                    MarkedTrailsRow(settings, onChange, activity) // PaceSettings.kt
+                                    if (avoidFerries != null) SwitchRow(str(Res.string.route_avoid_ferries), null, avoidFerries) { onAvoidFerries(it) }
+                                }
+                            } }
                             item { SettingsCard {
-                                MarkedTrailsRow(settings, onChange, activity) // PaceSettings.kt
-                                if (avoidFerries != null) SwitchRow(str(Res.string.route_avoid_ferries), null, avoidFerries) { onAvoidFerries(it) }
                                 SwitchRow(str(Res.string.settings_map_vibrate), null, settings.planVibrate) { onChange(settings.copy(planVibrate = it)) }
                             } }
                         }
@@ -325,7 +334,7 @@ fun SettingsScreen(
                             }
                         }
                         SettingsPage.POI -> item { PoiSection(settings, onChange, initiallyExpanded) }
-                        SettingsPage.OFFLINE_MAPS -> if (offlineMaps != null) item { OfflineMapsSection(offlineMaps, offlineMapsCb) }
+                        SettingsPage.OFFLINE_MAPS -> if (offlineMaps != null) item { OfflineMapsSection(offlineMaps, offlineMapsCb, initialOpen = offlineMapsOpen) }
                         SettingsPage.NAVIGATION -> item {
                             NavigationSection(settings, onChange, onPhoneSetup = { onPage(SettingsPage.PHONE) },
                                 onTestVibration = { onPhoneFix(CheckId.VIBRATION) },
@@ -408,7 +417,7 @@ private fun AllSettingsRow(onClick: () -> Unit) {
 
 private val SettingsPage.icon: ImageVector
     get() = when (this) {
-        SettingsPage.PLAN -> Icons.Outlined.Route
+        SettingsPage.PLAN -> OnPathIcons.RouteOutlined
         SettingsPage.BACKUP_SYNC -> Icons.Outlined.SaveAlt
         SettingsPage.PACE -> Icons.Outlined.Timer
         SettingsPage.POI -> Icons.Outlined.Place
@@ -418,11 +427,11 @@ private val SettingsPage.icon: ImageVector
         SettingsPage.BACKUP -> Icons.Outlined.SaveAlt
         SettingsPage.SYNC -> Icons.Outlined.Sync
         SettingsPage.LIVE -> Icons.Outlined.Share
-        SettingsPage.PRIVACY -> Icons.Outlined.Lock
+        SettingsPage.PRIVACY -> Icons.Outlined.Shield
         SettingsPage.PHONE -> Icons.Outlined.PhoneAndroid
         SettingsPage.UPDATES -> Icons.Outlined.SystemUpdate
         SettingsPage.DIAGNOSTICS -> Icons.Outlined.BugReport
-        SettingsPage.LEGAL -> Icons.Outlined.Gavel
+        SettingsPage.LEGAL -> Icons.Outlined.Balance
         SettingsPage.ABOUT -> Icons.Outlined.Info
     }
 

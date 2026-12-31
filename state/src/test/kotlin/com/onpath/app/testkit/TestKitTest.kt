@@ -155,8 +155,9 @@ class TestKitTest {
             "try { if (routeChecked) checkOffRoute(p, loc.accuracy.toDouble(), nowEl) else navigator?.onGpsLost() }",
             "try { checkArrived(p.toGeo(), loc.accuracy.toDouble()) }",
             "if (!GuidanceGate.arrivalCheck(arrived, paused, planQuiet())) return",
-            "val remaining = (len - (st.shownAlongM ?: st.progressM)).coerceAtLeast(0.0)",
-            "if (!arrivalGate.onFix(pos, st.line.last(), remaining, accuracyM, openStops = nav.session.openStops)) return",
+            "if (tourRun.arrivesAt(pos, nav.state, hike, accuracyM, nav.session.openStops, SystemClock.elapsedRealtime())) arrivedNow(nav)",
+            "if (nav == null || !GuidanceGate.arrivalCheck(arrived, paused, planQuiet())) arrivalGate.hold()",
+            "else if (arrivalGate.tick(now)) arrivedNow(nav)",
             // no precise location at a start: told, nothing started (the row untouched)
             "if (!tracker.hasFinePermission()) {",
             "\"${FakeRecording.NO_PERMISSION}\")",
