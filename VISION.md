@@ -14,7 +14,7 @@ When principles collide, this order decides: never lose a tour, then offline on 
 A recorded track is never lost to a dead zone, GPS loss, a phone call, an empty battery or a crash.
 Every point is saved at once, and a recording ends only on purpose.
 Changing the plan never ends the recording.
-In a critical moment, such as a battery that will not last, the app does not decide alone, it asks; when a choice has to be made, arriving comes before recording.
+In a critical moment, such as a battery that will not last, the app acts so that the user arrives, says what it did and lets them undo it with one tap; arriving comes before recording.
 Missing maps, data or network never crash the app; the old map stays until the new one is complete.
 When robustness and a new feature get in each other's way, robustness wins.
 A change to recording, navigation or the map ships only after it has run on a real tour; other changes may ship with green tests.
