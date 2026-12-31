@@ -183,7 +183,12 @@ class WebsitePicturesTool : E2EBase() {
         step("A02") { page(SettingsPage.PHONE, "A02-handy-einrichten") }
         step("E07") { page(SettingsPage.NAVIGATION, "E07-einstellungen-hinweise-stimme") }
         step("P18-datenschutz") { page(SettingsPage.PRIVACY, "P18-datenschutz-taetigkeit") }
-        step("save") { for (t in SAVED) p.saveLinkPlan(t) }
+        step("save") {
+            fun missing() = SAVED.filter { t -> db.listTours().none { it.name == t.title } }
+            // a slow map download can outlast one save
+            for (i in 1..4) for (t in missing()) runCatching { p.saveLinkPlan(t) }.onFailure { mapsHere() }
+            check(missing().isEmpty()) { "not saved: ${missing().map { it.title }}" }
+        }
         step("trip") { p.saveLinkPlan(TRIP) }
         step("L03") { page(SettingsPage.BACKUP, "L03-einstellungen-sicherung") }
         step("C09") { tours(); pic("C09-handy-meine-touren-browser-verbinden"); pic("M04-handy-reise-in-meine-touren"); act { it.routes.open = false } }
@@ -419,7 +424,8 @@ class WebsitePicturesTool : E2EBase() {
         act { it.settingsSlice.showSettings = false }; pause(800, "back")
     }
 
-    private fun tours() { act { it.routes.tab = RoutesTab.PLANNED; it.routesGo.openRoutes() }; pause(12_000, "the rows' map pictures are made") }
+    private fun tours() { act { it.routes.tab = RoutesTab.PLANNED; it.routesGo.openRoutes() }; pause(12_000, "the rows' map pictures are made")
+        waitUntil("every tour has its maps", 8 * 60_000L) { !device.hasObject(By.textContains(Txt.s(Res.string.multiday_maps_missing))) }; pause(2_000, "the rows stand") }
 
     private fun share(text: String) = scenario.onActivity { a ->
         a.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).setPackage(a.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
