@@ -190,10 +190,17 @@ class WebsitePicturesTool : E2EBase() {
         step("save") {
             fun missing() = SAVED.filter { t -> db.listTours().none { it.name == t.title } }
             // a slow map download can outlast one save
-            for (i in 1..4) for (t in missing()) runCatching { p.saveLinkPlan(t) }.onFailure { mapsHere() }
+            for (i in 1..4) for (t in missing()) runCatching { p.saveLinkPlan(t) }.onFailure {
+                Log.i(TAG, "save again: ${t.title} ${it.message?.take(200)}"); raw("fail-save$i")
+                device.pressBack(); pause(1_500, "a keyboard or a menu closes"); newPlan(); pause(20_000, "the maps load on")
+            }
             check(missing().isEmpty()) { "not saved: ${missing().map { it.title }}" }
         }
-        step("trip") { p.saveLinkPlan(TRIP) }
+        step("trip") {
+            runCatching { p.saveLinkPlan(TRIP) }.onFailure { device.pressBack(); waitUntil("the day sheet closed", 15_000) { read { it.dayPick.ui == null } } }
+            val id = db.listTours().first { it.name == TRIP.title }.id
+            act { it.toursMapCount.load(id) } // "Load maps" in its row
+        }
         step("L03") { page(SettingsPage.BACKUP, "L03-einstellungen-sicherung") }
         val mailbox = RundgangMailbox()
         val secret = ByteArray(PairCode.SECRET_BYTES) { (it * 7 + 3).toByte() }
