@@ -436,7 +436,12 @@ class WebsitePicturesTool : E2EBase() {
     }
 
     private fun firstHit(name: String) {
-        val row = device.findObjects(By.text(name)).filter { it.className != "android.widget.EditText" }.minByOrNull { it.visibleBounds.top } ?: error("no hit „$name“")
+        // in English a place carries both names: "Algund - Lagundo"
+        fun rows() = (device.findObjects(By.text(name)).ifEmpty { device.findObjects(By.textStartsWith("$name - ")) }.ifEmpty { device.findObjects(By.textStartsWith(name)) })
+            .filter { it.className != "android.widget.EditText" }
+        waitUntil("the hit „$name“", 15_000) { rows().isNotEmpty() }
+        pause(1_000, "the list stands")
+        val row = rows().minByOrNull { it.visibleBounds.top } ?: error("no hit „$name“")
         row.click(); pause(1_500, "the hit is taken")
     }
 
