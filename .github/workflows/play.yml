@@ -226,8 +226,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: play-closed
+    permissions:
+      contents: read
+      actions: read # the run's approvals
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # An environment without its reviewer lets a job through unasked (run 51460819805): the approval recorded for this
+      # very run is what counts, not the setting.
+      - name: The owner's approval is on record for this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          WHO=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
+            --jq '[.[] | select(.state == "approved" and any(.environments[]; .name == "play-closed")) | .user.login] | join(",")')
+          case ",$WHO," in
+            *",$GITHUB_REPOSITORY_OWNER,"*) echo "approved by $WHO" ;;
+            *) echo "::error::no approval by $GITHUB_REPOSITORY_OWNER on record for this run – nothing goes to the closed test"; exit 1 ;;
+          esac
       - name: Internal → closed test
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
