@@ -9,6 +9,10 @@ the captain copies it here.
 `app/…/ui/Screens.kt`, `app/…/ui/PlanPanel.kt`, `app/…/ui/AppViewModel.kt`, `state/…/plan/PlanRecalcState.kt`,
 `core/…/routing/PlanStitch.kt`, `core/…/domain/WaitProgress.kt` (mirrored in the planner). Rule (owner 2026-11-27): new UI goes into its own file.
 
+## State 2027-01-01
+
+Release 0.18.26 (1826) is done: `main` = v0.18.26 = 090e5c685, Play internal + closed test completed, map build, search and planner in production. Next: the ordered after-release list (coordinator, `nach-0-18-26/liste.md`), first the FirstStartE2ETest wait on findFresh, the areas-smoke flaky row and the backlog cleanup. The sections below are older history.
+
 **Night 27./28.11.: plan in `items/2026-11-27-night-plan.md` (owner's go, release 0.18.12 in the morning: Pixel first).**
 
 ## State 06.12. 14:25 CET – the owner's decisions of the day, what still goes into the release
